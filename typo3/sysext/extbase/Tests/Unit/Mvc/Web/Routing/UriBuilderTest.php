@@ -37,17 +37,15 @@ use TYPO3\CMS\Core\Routing\BackendEntryPointResolver;
 use TYPO3\CMS\Core\Routing\RequestContextFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
-use TYPO3\CMS\Extbase\Mvc\Exception\InvalidArgumentValueException;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Extbase\Mvc\Request;
 use TYPO3\CMS\Extbase\Mvc\Web\Routing\UriBuilder;
-use TYPO3\CMS\Extbase\Persistence\ObjectStorage;
 use TYPO3\CMS\Extbase\Reflection\ReflectionService;
+use TYPO3\CMS\Extbase\Routing\BackendUriGenerator;
+use TYPO3\CMS\Extbase\Routing\DomainObjectArgumentsConverter;
+use TYPO3\CMS\Extbase\Routing\FrontendUriGenerator;
 use TYPO3\CMS\Extbase\Service\ExtensionService;
 use TYPO3\CMS\Extbase\Tests\Fixture\StringBackedEnum;
-use TYPO3\CMS\Extbase\Tests\Unit\Mvc\Web\Routing\Fixtures\EntityFixture;
-use TYPO3\CMS\Extbase\Tests\Unit\Mvc\Web\Routing\Fixtures\ValueObjectFixture;
-use TYPO3\CMS\Extbase\Tests\Unit\Reflection\Fixture\ScopeValueObjectFixture;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -71,7 +69,6 @@ final class UriBuilderTest extends UnitTestCase
         $formProtectionFactory->method('createForType')->willReturn(new DisabledFormProtection());
         $container = new Container();
         $container->set(BackendUriBuilder::class, new BackendUriBuilder($router, $formProtectionFactory, $requestContextFactory, $backendEntryPointResolver));
-        $container->set(ReflectionService::class, new ReflectionService(new NullFrontend('extbase'), 'uri-builder-test'));
         GeneralUtility::setContainer($container);
     }
 
@@ -119,7 +116,7 @@ final class UriBuilderTest extends UnitTestCase
         $mockRequest = $this->createMock(Request::class);
         $mockRequest->expects($this->atMost(PHP_INT_MAX))->method('getAttribute')->with('applicationType')->willReturn(SystemEnvironmentBuilder::REQUESTTYPE_BE);
         $extensionServiceStub = self::createStub(ExtensionService::class);
-        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub]);
+        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub, new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($mockRequest);
         $subject->uriFor(null, ['foo' => 'bar', 'baz' => ['extbase' => 'fluid']], 'SomeController', 'SomeExtension', 'SomePlugin');
         self::assertEquals($expectedArguments, $subject->getArguments());
@@ -134,7 +131,7 @@ final class UriBuilderTest extends UnitTestCase
         $mockRequest = $this->createMock(Request::class);
         $mockRequest->expects($this->atMost(PHP_INT_MAX))->method('getAttribute')->with('applicationType')->willReturn(SystemEnvironmentBuilder::REQUESTTYPE_BE);
         $extensionServiceStub = self::createStub(ExtensionService::class);
-        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub]);
+        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub, new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($mockRequest);
         $subject->setArguments($arguments);
         $subject->uriFor(null, $controllerArguments, 'SomeController', 'SomeExtension', 'SomePlugin');
@@ -148,7 +145,7 @@ final class UriBuilderTest extends UnitTestCase
         $mockRequest = $this->createMock(Request::class);
         $mockRequest->expects($this->atMost(PHP_INT_MAX))->method('getAttribute')->with('applicationType')->willReturn(SystemEnvironmentBuilder::REQUESTTYPE_BE);
         $extensionServiceStub = self::createStub(ExtensionService::class);
-        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub]);
+        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub, new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($mockRequest);
         $subject->uriFor(null, [], 'SomeController', 'SomeExtension', 'SomePlugin');
         self::assertEquals($expectedArguments, $subject->getArguments());
@@ -162,7 +159,7 @@ final class UriBuilderTest extends UnitTestCase
         $expectedArguments = ['controller' => 'SomeControllerFromRequest', 'route' => 'SomePlugin'];
         $mockRequest->expects($this->atMost(PHP_INT_MAX))->method('getAttribute')->with('applicationType')->willReturn(SystemEnvironmentBuilder::REQUESTTYPE_BE);
         $extensionServiceStub = self::createStub(ExtensionService::class);
-        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub]);
+        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub, new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($mockRequest);
         $subject->uriFor(null, [], null, 'SomeExtension', 'SomePlugin');
         self::assertEquals($expectedArguments, $subject->getArguments());
@@ -176,7 +173,7 @@ final class UriBuilderTest extends UnitTestCase
         $expectedArguments = ['controller' => 'SomeController', 'route' => 'SomePlugin'];
         $mockRequest->expects($this->atMost(PHP_INT_MAX))->method('getAttribute')->with('applicationType')->willReturn(SystemEnvironmentBuilder::REQUESTTYPE_BE);
         $extensionServiceStub = self::createStub(ExtensionService::class);
-        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub]);
+        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub, new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($mockRequest);
         $subject->uriFor(null, [], 'SomeController', null, 'SomePlugin');
         self::assertEquals($expectedArguments, $subject->getArguments());
@@ -191,7 +188,7 @@ final class UriBuilderTest extends UnitTestCase
         $mockRequest->expects($this->once())->method('getPluginName')->willReturn('SomePluginNameFromRequest');
         $expectedArguments = ['tx_someextension_somepluginnamefromrequest' => ['controller' => 'SomeController']];
         $mockRequest->expects($this->atMost(PHP_INT_MAX))->method('getAttribute')->with('applicationType')->willReturn(SystemEnvironmentBuilder::REQUESTTYPE_FE);
-        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$mockExtensionService]);
+        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$mockExtensionService, new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($mockRequest);
         $subject->uriFor(null, [], 'SomeController', 'SomeExtension');
         self::assertEquals($expectedArguments, $subject->getArguments());
@@ -205,7 +202,7 @@ final class UriBuilderTest extends UnitTestCase
         $expectedArguments = ['controller' => 'SomeController', 'route' => 'SomePluginNameFromRequest'];
         $mockRequest->expects($this->atMost(PHP_INT_MAX))->method('getAttribute')->with('applicationType')->willReturn(SystemEnvironmentBuilder::REQUESTTYPE_BE);
         $extensionServiceStub = self::createStub(ExtensionService::class);
-        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub]);
+        $subject = $this->getAccessibleMock(UriBuilder::class, ['build'], [$extensionServiceStub, new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($mockRequest);
         $subject->uriFor(null, [], 'SomeController', 'SomeExtension');
         self::assertEquals($expectedArguments, $subject->getArguments());
@@ -218,7 +215,7 @@ final class UriBuilderTest extends UnitTestCase
         $serverRequest = $this->getRequestWithRouteAttribute()->withQueryParams(['id' => 'pageId', 'foo' => 'bar'])
             ->withAttribute('extbase', $extbaseParameters);
         $request = new Request($serverRequest);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         $subject->setAddQueryString(true);
         $expectedResult = '/typo3/test/Path?token=dummyToken&id=pageId&foo=bar';
@@ -236,7 +233,7 @@ final class UriBuilderTest extends UnitTestCase
             ->withQueryParams(['route' => 'module_key', 'id' => 'pageId', 'foo' => 'bar'])
             ->withAttribute('extbase', $extbaseParameters);
         $request = new Request($serverRequest);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         $subject->setAddQueryString(true);
         $expectedResult = '/typo3/test/Path2?token=dummyToken&id=pageId&foo=bar';
@@ -316,7 +313,7 @@ final class UriBuilderTest extends UnitTestCase
             ->withQueryParams($parameters)
             ->withAttribute('extbase', new ExtbaseRequestParameters());
         $request = new Request($serverRequest);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         $subject->setAddQueryString(true);
         $subject->setArgumentsToBeExcludedFromQueryString($excluded);
@@ -334,7 +331,7 @@ final class UriBuilderTest extends UnitTestCase
             ->withAttribute('extbase', new ExtbaseRequestParameters())
         ;
         $request = new Request($serverRequest);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         $expectedResult = '/typo3/test/Path?token=dummyToken&id=pageId';
         $actualResult = $subject->buildBackendUri();
@@ -348,7 +345,7 @@ final class UriBuilderTest extends UnitTestCase
             ->withQueryParams(['id' => 'pageId', 'foo' => 'bar'])
             ->withAttribute('extbase', new ExtbaseRequestParameters());
         $request =  new Request($serverRequest);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         $subject->setArguments(['route' => 'module_key2', 'somePrefix' => ['bar' => 'baz']]);
         $expectedResult = '/typo3/test/Path2?token=dummyToken&id=pageId&somePrefix%5Bbar%5D=baz';
@@ -361,7 +358,7 @@ final class UriBuilderTest extends UnitTestCase
         $serverRequest = $this->getRequestWithRouteAttribute()
             ->withAttribute('extbase', new ExtbaseRequestParameters());
         $request =  new Request($serverRequest);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         $mockDomainObject = $this->getAccessibleMock(AbstractEntity::class, null);
         $mockDomainObject->_set('uid', 123);
@@ -376,7 +373,7 @@ final class UriBuilderTest extends UnitTestCase
         $serverRequest = $this->getRequestWithRouteAttribute()
             ->withAttribute('extbase', new ExtbaseRequestParameters());
         $request =  new Request($serverRequest);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         $subject->setArguments(['somePrefix' => ['someDomainObject' => StringBackedEnum::FirstCase]]);
         $expectedResult = '/typo3/test/Path?token=dummyToken&somePrefix%5BsomeDomainObject%5D=' . StringBackedEnum::FirstCase->value;
@@ -389,7 +386,7 @@ final class UriBuilderTest extends UnitTestCase
     {
         $serverRequest = $this->getRequestWithRouteAttribute()->withAttribute('extbase', new ExtbaseRequestParameters());
         $request =  new Request($serverRequest);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         $subject->setSection('someSection');
         $expectedResult = '/typo3/test/Path?token=dummyToken#someSection';
@@ -404,7 +401,7 @@ final class UriBuilderTest extends UnitTestCase
             ->withAttribute('normalizedParams', NormalizedParams::createFromServerParams($_SERVER))
             ->withAttribute('extbase', new ExtbaseRequestParameters());
         $mvcRequest = new Request($request);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($mvcRequest);
         $subject->setCreateAbsoluteUri(true);
         $subject->setArguments(['route' => 'module_key']);
@@ -421,7 +418,7 @@ final class UriBuilderTest extends UnitTestCase
             ->getRequestWithRouteAttribute()
             ->withAttribute('extbase', new ExtbaseRequestParameters());
         $request = new Request($serverRequest);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         $subject->setArguments(['controller' => 'controller', 'action' => 'action']);
         $expectedResult = '/typo3/test/Path/Controller/action?token=dummyToken';
@@ -435,7 +432,7 @@ final class UriBuilderTest extends UnitTestCase
             ->getRequestWithRouteAttribute('module_key.controller_action')
             ->withAttribute('extbase', new ExtbaseRequestParameters());
         $request = new Request($serverRequest);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         $subject->setArguments(['controller' => 'controller2', 'action' => 'action2']);
         $expectedResult = '/typo3/test/Path/Controller2/action2?token=dummyToken';
@@ -452,7 +449,7 @@ final class UriBuilderTest extends UnitTestCase
             ->withAttribute('currentContentObject', $mockContentObject);
         $request = new Request($serverRequest);
         $expectedResult = 'relative/uri';
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         self::assertSame($expectedResult, $subject->buildFrontendUri());
     }
@@ -466,7 +463,7 @@ final class UriBuilderTest extends UnitTestCase
             ->withAttribute('extbase', new ExtbaseRequestParameters())
             ->withAttribute('currentContentObject', $mockContentObject);
         $request = new Request($serverRequest);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
         $subject->setRequest($request);
         $expectedResult = '/relative/uri';
         self::assertSame($expectedResult, $subject->buildFrontendUri());
@@ -476,12 +473,17 @@ final class UriBuilderTest extends UnitTestCase
     public function buildFrontendUriCreatesAbsoluteUrisIfSpecified(): void
     {
         $mockContentObject = $this->createMock(ContentObjectRenderer::class);
-        $mockContentObject->expects($this->once())->method('createUrl')->with(['foo' => 'bar', 'forceAbsoluteUrl' => true])->willReturn('http://baseuri/relative/uri');
-        $mockRequest = $this->createMock(Request::class);
-        $mockRequest->expects($this->atMost(PHP_INT_MAX))->method('getAttribute')->with('currentContentObject')->willReturn($mockContentObject);
-        $subject = $this->getAccessibleMock(UriBuilder::class, ['buildTypolinkConfiguration'], [], '', false);
-        $subject->setRequest($mockRequest);
-        $subject->expects($this->once())->method('buildTypolinkConfiguration')->willReturn(['foo' => 'bar']);
+        $mockContentObject->expects($this->once())
+            ->method('createUrl')
+            ->with(['parameter' => 1, 'forceAbsoluteUrl' => true])
+            ->willReturn('http://baseuri/relative/uri');
+        $serverRequest = new ServerRequest(new Uri('http://baseuri/'))
+            ->withAttribute('extbase', new ExtbaseRequestParameters())
+            ->withAttribute('currentContentObject', $mockContentObject);
+        $request = new Request($serverRequest);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
+        $subject->setRequest($request);
+        $subject->setTargetPageUid(1);
         $subject->setCreateAbsoluteUri(true);
         $expectedResult = 'http://baseuri/relative/uri';
         self::assertSame($expectedResult, $subject->buildFrontendUri());
@@ -493,13 +495,15 @@ final class UriBuilderTest extends UnitTestCase
         $mockContentObject = $this->createMock(ContentObjectRenderer::class);
         $mockContentObject->expects($this->once())
             ->method('createUrl')
-            ->with(['foo' => 'bar', 'forceAbsoluteUrl' => true, 'forceAbsoluteUrl.' => ['scheme' => 'someScheme']])
+            ->with(['parameter' => 1, 'forceAbsoluteUrl' => true, 'forceAbsoluteUrl.' => ['scheme' => 'someScheme']])
             ->willReturn('http://baseuri/relative/uri');
-        $mockRequest = $this->createMock(Request::class);
-        $mockRequest->expects($this->atMost(PHP_INT_MAX))->method('getAttribute')->with('currentContentObject')->willReturn($mockContentObject);
-        $subject = $this->getAccessibleMock(UriBuilder::class, ['buildTypolinkConfiguration'], [], '', false);
-        $subject->setRequest($mockRequest);
-        $subject->expects($this->once())->method('buildTypolinkConfiguration')->willReturn(['foo' => 'bar']);
+        $serverRequest = new ServerRequest(new Uri('http://baseuri/'))
+            ->withAttribute('extbase', new ExtbaseRequestParameters())
+            ->withAttribute('currentContentObject', $mockContentObject);
+        $request = new Request($serverRequest);
+        $subject = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
+        $subject->setRequest($request);
+        $subject->setTargetPageUid(1);
         $subject->setCreateAbsoluteUri(true);
         $subject->setAbsoluteUriScheme('someScheme');
         $expectedResult = 'http://baseuri/relative/uri';
@@ -509,61 +513,22 @@ final class UriBuilderTest extends UnitTestCase
     #[Test]
     public function buildFrontendUriDoesNotSetAbsoluteUriSchemeIfCreateAbsoluteUriIsFalse(): void
     {
-        $uriBuilder = $this->getAccessibleMock(UriBuilder::class, ['buildTypolinkConfiguration'], [], '', false);
-        $mockRequest = $this->createMock(Request::class);
         $mockContentObject = $this->createMock(ContentObjectRenderer::class);
-        $mockRequest->expects($this->atMost(PHP_INT_MAX))->method('getAttribute')->with('currentContentObject')->willReturn($mockContentObject);
-        $uriBuilder->setRequest($mockRequest);
-        $uriBuilder->expects($this->once())->method('buildTypolinkConfiguration')->willReturn(['foo' => 'bar']);
-        $mockContentObject->expects($this->once())->method('createUrl')->with(['foo' => 'bar'])->willReturn('http://baseuri/relative/uri');
+        $mockContentObject->expects($this->once())
+            ->method('createUrl')
+            ->with(['parameter' => 1])
+            ->willReturn('http://baseuri/relative/uri');
+        $serverRequest = new ServerRequest(new Uri('http://baseuri/'))
+            ->withAttribute('extbase', new ExtbaseRequestParameters())
+            ->withAttribute('currentContentObject', $mockContentObject);
+        $request = new Request($serverRequest);
+        $uriBuilder = $this->getAccessibleMock(UriBuilder::class, null, [self::createStub(ExtensionService::class), new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class)), new BackendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), GeneralUtility::makeInstance(BackendUriBuilder::class))]);
+        $uriBuilder->setRequest($request);
+        $uriBuilder->setTargetPageUid(1);
         $uriBuilder->setCreateAbsoluteUri(false);
         $uriBuilder->setAbsoluteUriScheme('someScheme');
         $expectedResult = 'http://baseuri/relative/uri';
         self::assertSame($expectedResult, $uriBuilder->buildFrontendUri());
-    }
-
-    #[Test]
-    public function buildFrontendUriConvertsEnumAfterArgumentsHaveBeenMerged(): void
-    {
-        $mockContentObject = self::createStub(ContentObjectRenderer::class);
-        $serverRequest = $this->getRequestWithRouteAttribute()
-            ->withAttribute('extbase', new ExtbaseRequestParameters());
-        $request =  new Request($serverRequest);
-        $mockContentObject->method('createUrl')->willReturn('/benni');
-        $request = $request->withAttribute('currentContentObject', $mockContentObject);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $subject->setRequest($request);
-        $subject->setTargetPageUid(1);
-        $subject->setArguments(['somePrefix' => ['someDomainObject' => StringBackedEnum::FirstCase]]);
-        self::assertEquals([
-            'parameter' => 1,
-            'queryParameters' => ['somePrefix' => ['someDomainObject' => StringBackedEnum::FirstCase->value]],
-        ], $subject->_call('buildTypolinkConfiguration'));
-    }
-
-    #[Test]
-    public function buildFrontendUriConvertsStringableAfterArgumentsHaveBeenMerged(): void
-    {
-        $stringable = new class implements \Stringable {
-            public function __toString(): string
-            {
-                return 'string-from-stringable';
-            }
-        };
-        $mockContentObject = self::createStub(ContentObjectRenderer::class);
-        $serverRequest = $this->getRequestWithRouteAttribute()
-            ->withAttribute('extbase', new ExtbaseRequestParameters());
-        $request =  new Request($serverRequest);
-        $mockContentObject->method('createUrl')->willReturn('/benni');
-        $request = $request->withAttribute('currentContentObject', $mockContentObject);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $subject->setRequest($request);
-        $subject->setTargetPageUid(1);
-        $subject->setArguments(['somePrefix' => ['someStringableObject' => $stringable]]);
-        self::assertEquals([
-            'parameter' => 1,
-            'queryParameters' => ['somePrefix' => ['someStringableObject' => 'string-from-stringable']],
-        ], $subject->_call('buildTypolinkConfiguration'));
     }
 
     #[Test]
@@ -597,324 +562,5 @@ final class UriBuilderTest extends UnitTestCase
         self::assertEquals(0, $subject->getTargetPageType());
         self::assertFalse($subject->getNoCache());
         self::assertNull($subject->getAbsoluteUriScheme());
-    }
-
-    #[Test]
-    public function buildTypolinkConfigurationRespectsSpecifiedTargetPageUid(): void
-    {
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $subject->setTargetPageUid(321);
-        $expectedConfiguration = ['parameter' => 321];
-        self::assertEquals($expectedConfiguration, $subject->_call('buildTypolinkConfiguration'));
-    }
-
-    #[Test]
-    public function buildTypolinkConfigurationProperlySetsAdditionalArguments(): void
-    {
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $subject->setTargetPageUid(123);
-        $subject->setArguments(['foo' => 'bar', 'baz' => ['extbase' => 'fluid']]);
-        $expectedConfiguration = ['parameter' => 123, 'queryParameters' => ['foo' => 'bar', 'baz' => ['extbase' => 'fluid']]];
-        $actualConfiguration = $subject->_call('buildTypolinkConfiguration');
-        self::assertEquals($expectedConfiguration, $actualConfiguration);
-    }
-
-    public static function buildTypolinkConfigurationProperlySetsAddQueryStringDataProvider(): \Generator
-    {
-        yield 'AddQueryString not set' => [
-            null,
-            ['parameter' => 123],
-        ];
-        yield 'AddQueryString set to FALSE' => [
-            false,
-            ['parameter' => 123],
-        ];
-        yield 'AddQueryString set to "FALSE"' => [
-            'false',
-            ['parameter' => 123],
-        ];
-        yield 'AddQueryString set to 0' => [
-            0,
-            ['parameter' => 123],
-        ];
-        yield 'AddQueryString set to "0"' => [
-            '0',
-            ['parameter' => 123],
-        ];
-        yield 'AddQueryString set to TRUE' => [
-            true,
-            ['parameter' => 123, 'addQueryString' => 1],
-        ];
-        yield 'AddQueryString set to "TRUE"' => [
-            'true',
-            ['parameter' => 123, 'addQueryString' => 'true'],
-        ];
-        yield 'AddQueryString set to 1' => [
-            1,
-            ['parameter' => 123, 'addQueryString' => 1],
-        ];
-        yield 'AddQueryString set to "1"' => [
-            '1',
-            ['parameter' => 123, 'addQueryString' => 1],
-        ];
-        yield 'AddQueryString set to \'untrusted\'' => [
-            'untrusted',
-            ['parameter' => 123, 'addQueryString' => 'untrusted'],
-        ];
-    }
-
-    #[DataProvider('buildTypolinkConfigurationProperlySetsAddQueryStringDataProvider')]
-    #[Test]
-    public function buildTypolinkConfigurationProperlySetsAddQueryString(bool|string|int|null $addQueryString, array $expectedConfiguration): void
-    {
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $subject->setTargetPageUid(123);
-        if ($addQueryString !== null) {
-            $subject->setAddQueryString($addQueryString);
-        }
-        self::assertEquals($expectedConfiguration, $subject->_call('buildTypolinkConfiguration'));
-    }
-
-    #[Test]
-    public function buildTypolinkConfigurationConvertsDomainObjects(): void
-    {
-        $mockDomainObject1 = $this->getAccessibleMock(AbstractEntity::class, null);
-        $mockDomainObject1->_set('uid', 123);
-        $mockDomainObject2 = $this->getAccessibleMock(AbstractEntity::class, null);
-        $mockDomainObject2->_set('uid', 321);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $subject->setTargetPageUid(123);
-        $subject->setArguments([
-            'someDomainObject' => $mockDomainObject1,
-            'baz' => ['someOtherDomainObject' => $mockDomainObject2],
-        ]);
-        $expectedConfiguration = ['parameter' => 123, 'queryParameters' => ['someDomainObject' => 123, 'baz' => ['someOtherDomainObject' => 321]]];
-        self::assertEquals($expectedConfiguration, $subject->_call('buildTypolinkConfiguration'));
-    }
-
-    #[Test]
-    public function buildTypolinkConfigurationResolvesPageTypeFromFormat(): void
-    {
-        $mockExtensionService = $this->createMock(ExtensionService::class);
-        $mockExtensionService->expects($this->atMost(PHP_INT_MAX))->method('getTargetPageTypeByFormat')->with('SomeExtensionNameFromRequest', 'txt')->willReturn(2);
-        $mockRequest = $this->createMock(Request::class);
-        $mockRequest->expects($this->once())->method('getControllerExtensionName')->willReturn('SomeExtensionNameFromRequest');
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [$mockExtensionService]);
-        $subject->setRequest($mockRequest);
-        $subject->setTargetPageUid(123);
-        $subject->setFormat('txt');
-        $expectedConfiguration = ['parameter' => '123,2'];
-        self::assertEquals($expectedConfiguration, $subject->_call('buildTypolinkConfiguration'));
-    }
-
-    #[Test]
-    public function buildTypolinkConfigurationResolvesDefaultPageTypeFromFormatIfNoMappingIsConfigured(): void
-    {
-        $mockExtensionService = $this->createMock(ExtensionService::class);
-        $mockExtensionService->expects($this->atMost(PHP_INT_MAX))->method('getTargetPageTypeByFormat')->with(null, 'txt')->willReturn(0);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [$mockExtensionService]);
-        $subject->setTargetPageUid(123);
-        $subject->setFormat('txt');
-        $requestStub = self::createStub(Request::class);
-        $subject->setRequest($requestStub);
-        $expectedConfiguration = ['parameter' => '123,0'];
-        self::assertEquals($expectedConfiguration, $subject->_call('buildTypolinkConfiguration'));
-    }
-
-    #[Test]
-    public function buildTypolinkConfigurationResolvesDefaultPageTypeFromFormatIfFormatIsNotMapped(): void
-    {
-        $mockExtensionService = $this->createMock(ExtensionService::class);
-        $mockExtensionService->expects($this->atMost(PHP_INT_MAX))->method('getTargetPageTypeByFormat')->with(null, 'txt')->willReturn(0);
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [$mockExtensionService]);
-        $subject->setTargetPageUid(123);
-        $subject->setFormat('txt');
-        $subject->setRequest(self::createStub(Request::class));
-        $expectedConfiguration = ['parameter' => '123,0'];
-        self::assertEquals($expectedConfiguration, $subject->_call('buildTypolinkConfiguration'));
-    }
-
-    #[Test]
-    public function buildTypolinkConfigurationDisablesCacheHashIfNoCacheIsSet(): void
-    {
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $subject->setTargetPageUid(123);
-        $subject->setNoCache(true);
-        $expectedConfiguration = ['parameter' => 123, 'no_cache' => 1];
-        self::assertEquals($expectedConfiguration, $subject->_call('buildTypolinkConfiguration'));
-    }
-
-    #[Test]
-    public function buildTypolinkConfigurationConsidersSection(): void
-    {
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $subject->setTargetPageUid(123);
-        $subject->setSection('SomeSection');
-        $expectedConfiguration = ['parameter' => 123, 'section' => 'SomeSection'];
-        self::assertEquals($expectedConfiguration, $subject->_call('buildTypolinkConfiguration'));
-    }
-
-    #[Test]
-    public function buildTypolinkConfigurationLinkAccessRestrictedPagesSetting(): void
-    {
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $subject->setTargetPageUid(123);
-        $subject->setLinkAccessRestrictedPages(true);
-        $expectedConfiguration = ['parameter' => 123, 'linkAccessRestrictedPages' => 1];
-        self::assertEquals($expectedConfiguration, $subject->_call('buildTypolinkConfiguration'));
-    }
-
-    #[Test]
-    public function convertDomainObjectsToIdentityArraysConvertsDomainObjects(): void
-    {
-        $mockDomainObject1 = $this->getAccessibleMock(AbstractEntity::class, null);
-        $mockDomainObject1->_set('uid', 123);
-        $mockDomainObject2 = $this->getAccessibleMock(AbstractEntity::class, null);
-        $mockDomainObject2->_set('uid', 321);
-        $expectedResult = ['foo' => ['bar' => 'baz'], 'domainObject1' => '123', 'second' => ['domainObject2' => '321']];
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $actualResult = $subject->_call('convertDomainObjectsToIdentityArrays', ['foo' => ['bar' => 'baz'], 'domainObject1' => $mockDomainObject1, 'second' => ['domainObject2' => $mockDomainObject2]]);
-        self::assertEquals($expectedResult, $actualResult);
-    }
-
-    #[Test]
-    public function convertDomainObjectsToIdentityArraysConvertsObjectStoragesWithDomainObjects(): void
-    {
-        $objectStorage  = new ObjectStorage();
-        $mockChildObject1 = $this->getAccessibleMock(AbstractEntity::class, null);
-        $mockChildObject1->_set('uid', 123);
-        $objectStorage->attach($mockChildObject1);
-        $expectedResult = ['foo' => ['bar' => 'baz'], 'objectStorage' => ['123']];
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        self::assertEquals($expectedResult, $subject->_call('convertDomainObjectsToIdentityArrays', ['foo' => ['bar' => 'baz'], 'objectStorage' => $objectStorage]));
-    }
-
-    #[Test]
-    public function conversionOfTransientObjectsIsInvoked(): void
-    {
-        $mockValueObject = new ValueObjectFixture();
-        $mockValueObject->name = 'foo';
-        $subject = $this->getAccessibleMock(UriBuilder::class, ['convertTransientObjectToArray'], [], '', false);
-        $subject->expects($this->once())->method('convertTransientObjectToArray')->willReturn(['foo' => 'bar']);
-        $expectedResult = ['object' => ['foo' => 'bar']];
-        self::assertEquals($expectedResult, $subject->_call('convertDomainObjectsToIdentityArrays', ['object' => $mockValueObject]));
-    }
-
-    #[Test]
-    public function conversionOfTransientObjectsThrowsExceptionForOtherThanValueObjects(): void
-    {
-        $this->expectException(InvalidArgumentValueException::class);
-        $this->expectExceptionCode(1260881688);
-        $mockEntity = new EntityFixture();
-        $mockEntity->name = 'foo';
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $subject->_call('convertDomainObjectsToIdentityArrays', ['object' => $mockEntity]);
-    }
-
-    #[Test]
-    public function transientObjectsAreConvertedToAnArrayOfProperties(): void
-    {
-        $mockValueObject = new ValueObjectFixture();
-        $mockValueObject->name = 'foo';
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $expectedResult = ['name' => 'foo', 'object' => null, 'uid' => null, 'pid' => null];
-        self::assertEquals($expectedResult, $subject->_call('convertTransientObjectToArray', $mockValueObject));
-    }
-
-    #[Test]
-    public function transientObjectConversionReadsPropertiesOfAllVisibilitiesOfConcreteClassButNoPrivateParentProperties(): void
-    {
-        // Given a value object with public, protected and private properties in the concrete class and its parent,
-        // a hooked property and a virtual property
-        $valueObject = new ScopeValueObjectFixture();
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-
-        // When it is converted
-        $result = $subject->_call('convertTransientObjectToArray', $valueObject);
-
-        // Then the private property of the parent class is missing, the uninitialized and the virtual property are skipped
-        // and the hooked property yields its raw value
-        self::assertEquals(
-            [
-                'ownPublic' => 'ownPublic',
-                'ownProtected' => 'ownProtected',
-                'ownPrivate' => 'ownPrivate',
-                'hooked' => 'raw',
-                'parentPublic' => 'parentPublic',
-                'parentProtected' => 'parentProtected',
-                'uid' => null,
-                'pid' => null,
-            ],
-            $result
-        );
-    }
-
-    #[Test]
-    public function transientObjectsWithObjectStorageAreConvertedToAnArrayOfProperties(): void
-    {
-        $mockValueObject = new ValueObjectFixture();
-        $objectStorage = new ObjectStorage();
-        $mockValueObject->name = 'foo';
-        $mockValueObject2 = new ValueObjectFixture();
-        $mockValueObject2->name = 'bar';
-        $objectStorage->attach($mockValueObject2);
-        $mockValueObject->object = $objectStorage;
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $expectedResult = [
-            'name' => 'foo',
-            'object' => [
-                [
-                    'name' => 'bar',
-                    'uid' => null,
-                    'pid' => null,
-                    'object' => null,
-                ],
-            ],
-            'uid' => null,
-            'pid' => null,
-        ];
-        self::assertEquals($expectedResult, $subject->_call('convertTransientObjectToArray', $mockValueObject));
-    }
-
-    #[Test]
-    public function transientObjectsAreRecursivelyConverted(): void
-    {
-        $mockInnerValueObject2 = new ValueObjectFixture();
-        $mockInnerValueObject2->name = 'foo';
-        $mockInnerValueObject2->uid = 99;
-        $mockInnerValueObject1 = new ValueObjectFixture();
-        $mockInnerValueObject1->object = $mockInnerValueObject2;
-        $mockValueObject = new ValueObjectFixture();
-        $mockValueObject->object = $mockInnerValueObject1;
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        $expectedResult = [
-            'name' => null,
-            'object' => [
-                'name' => null,
-                'object' => 99,
-                'uid' => null,
-                'pid' => null,
-            ],
-            'uid' => null,
-            'pid' => null,
-        ];
-        self::assertEquals($expectedResult, $subject->_call('convertTransientObjectToArray', $mockValueObject));
-    }
-
-    public static function convertIteratorToArrayConvertsIteratorsToArrayProvider(): array
-    {
-        return [
-            'Extbase ObjectStorage' => [new ObjectStorage()],
-            'SplObjectStorage' => [new \SplObjectStorage()],
-            'ArrayIterator' => [new \ArrayIterator()],
-        ];
-    }
-
-    #[DataProvider('convertIteratorToArrayConvertsIteratorsToArrayProvider')]
-    #[Test]
-    public function convertIteratorToArrayConvertsIteratorsToArray($iterator): void
-    {
-        $subject = $this->getAccessibleMock(UriBuilder::class, null, [], '', false);
-        self::assertIsArray($subject->_call('convertIteratorToArray', $iterator));
     }
 }

@@ -15,15 +15,22 @@ declare(strict_types=1);
  * The TYPO3 project - inspiring people to share!
  */
 
-namespace TYPO3\CMS\Extbase\Tests\Unit\Mvc\Web\Routing\Fixtures;
-
-use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
+namespace TYPO3\CMS\Extbase\Routing;
 
 /**
- * Fixture overwriting uid
+ * Defines which of the current request's GET parameters are added to a built frontend URI.
+ *
+ * @internal only to be used within Extbase, not part of TYPO3 Core API.
  */
-final class EntityFixture extends AbstractEntity
+enum QueryStringMode
 {
-    public string $name = '';
-    public ?int $uid = null;
+    /**
+     * Only GET parameters that are mapped through page routing are added.
+     */
+    case Trusted;
+
+    /**
+     * GET parameters that are not mapped through page routing are added as well.
+     */
+    case Untrusted;
 }

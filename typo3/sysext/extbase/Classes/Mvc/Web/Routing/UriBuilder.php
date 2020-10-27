@@ -18,19 +18,19 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Extbase\Mvc\Web\Routing;
 
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
-use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Extbase\DomainObject\AbstractValueObject;
-use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
-use TYPO3\CMS\Extbase\Mvc\Exception\InvalidArgumentValueException;
 use TYPO3\CMS\Extbase\Mvc\RequestInterface;
-use TYPO3\CMS\Extbase\Persistence\Generic\LazyLoadingProxy;
-use TYPO3\CMS\Extbase\Reflection\ReflectionService;
+use TYPO3\CMS\Extbase\Routing\BackendLinkTarget;
+use TYPO3\CMS\Extbase\Routing\BackendUriGenerator;
+use TYPO3\CMS\Extbase\Routing\BackendUriGeneratorOptions;
+use TYPO3\CMS\Extbase\Routing\DomainObjectArgumentsConverter;
+use TYPO3\CMS\Extbase\Routing\FrontendLinkTarget;
+use TYPO3\CMS\Extbase\Routing\FrontendUriGenerator;
+use TYPO3\CMS\Extbase\Routing\FrontendUriGeneratorOptions;
 use TYPO3\CMS\Extbase\Service\ExtensionService;
-use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 
 /**
  * URI Builder for extbase requests.
@@ -55,9 +55,21 @@ class UriBuilder
     protected string $format = '';
     protected ?string $argumentPrefix = null;
 
+    private readonly DomainObjectArgumentsConverter $domainObjectArgumentsConverter;
+    private readonly FrontendUriGenerator $frontendUriGenerator;
+    private readonly BackendUriGenerator $backendUriGenerator;
+
     public function __construct(
         protected readonly ExtensionService $extensionService,
-    ) {}
+        ?DomainObjectArgumentsConverter $domainObjectArgumentsConverter = null,
+        ?FrontendUriGenerator $frontendUriGenerator = null,
+        ?BackendUriGenerator $backendUriGenerator = null,
+    ) {
+        // Fallback for subclasses with their own constructor calling parent::__construct() with the previous signature
+        $this->domainObjectArgumentsConverter = $domainObjectArgumentsConverter ?? GeneralUtility::makeInstance(DomainObjectArgumentsConverter::class);
+        $this->frontendUriGenerator = $frontendUriGenerator ?? GeneralUtility::makeInstance(FrontendUriGenerator::class);
+        $this->backendUriGenerator = $backendUriGenerator ?? GeneralUtility::makeInstance(BackendUriGenerator::class);
+    }
 
     /**
      * Sets the current request
@@ -450,13 +462,19 @@ class UriBuilder
      */
     public function buildBackendUri(): string
     {
+        $uriGeneratorOptions = new BackendUriGeneratorOptions();
+
         $arguments = [];
         if ($this->addQueryString && $this->addQueryString !== 'false') {
+            $uriGeneratorOptions = $uriGeneratorOptions->withGlobalGetParametersAddedToArguments();
             $arguments = $this->request->getQueryParams();
-            foreach ($this->argumentsToBeExcludedFromQueryString as $argumentToBeExcluded) {
-                $argumentArrayToBeExcluded = [];
-                parse_str($argumentToBeExcluded, $argumentArrayToBeExcluded);
-                $arguments = ArrayUtility::arrayDiffKeyRecursive($arguments, $argumentArrayToBeExcluded);
+            if (!empty($this->argumentsToBeExcludedFromQueryString)) {
+                $uriGeneratorOptions = $uriGeneratorOptions->withExcludedArgumentsFromServerQueryStringAndGlobalGetParameters($this->argumentsToBeExcludedFromQueryString);
+                foreach ($this->argumentsToBeExcludedFromQueryString as $argumentToBeExcluded) {
+                    $argumentArrayToBeExcluded = [];
+                    parse_str($argumentToBeExcluded, $argumentArrayToBeExcluded);
+                    $arguments = ArrayUtility::arrayDiffKeyRecursive($arguments, $argumentArrayToBeExcluded);
+                }
             }
         } else {
             $id = $this->request->getParsedBody()['id'] ?? $this->request->getQueryParams()['id'] ?? null;
@@ -469,7 +487,7 @@ class UriBuilder
             $arguments['route'] = $route->getOption('_identifier');
         }
         $arguments = array_replace_recursive($arguments, $this->arguments);
-        $arguments = $this->convertDomainObjectsToIdentityArrays($arguments);
+        $arguments = $this->domainObjectArgumentsConverter->convertDomainObjectsToIdentityArrays($arguments);
         $this->lastArguments = $arguments;
         $routeIdentifier = $arguments['route'] ?? null;
         unset($arguments['route'], $arguments['token']);
@@ -485,170 +503,79 @@ class UriBuilder
             $routeIdentifier .= '.' . $arguments['controller'] . '_' . $arguments['action'];
             unset($arguments['controller'], $arguments['action']);
         }
-        $uri = '';
-        if ($routeIdentifier) {
-            $backendUriBuilder = GeneralUtility::makeInstance(\TYPO3\CMS\Backend\Routing\UriBuilder::class);
-            try {
-                if ($this->createAbsoluteUri) {
-                    $uri = (string)$backendUriBuilder->buildUriFromRoute($routeIdentifier, $arguments, \TYPO3\CMS\Backend\Routing\UriBuilder::ABSOLUTE_URL);
-                } else {
-                    $uri = (string)$backendUriBuilder->buildUriFromRoute($routeIdentifier, $arguments);
-                }
-            } catch (RouteNotFoundException) {
-                // empty URL
-            }
+        if (!$routeIdentifier) {
+            return $this->section !== '' ? '#' . $this->section : '';
+        }
+
+        $backendLinkTarget = new BackendLinkTarget($routeIdentifier);
+        foreach ($arguments as $argumentName => $argumentValue) {
+            $backendLinkTarget = $backendLinkTarget->withAddedArgument((string)$argumentName, $argumentValue);
         }
         if ($this->section !== '') {
-            $uri .= '#' . $this->section;
+            $backendLinkTarget = $backendLinkTarget->withFragment($this->section);
         }
-        return $uri;
+        if ($this->createAbsoluteUri) {
+            $uriGeneratorOptions = $uriGeneratorOptions->withAbsoluteUriRenderingEnabled();
+        }
+
+        return (string)$this->backendUriGenerator->generate($backendLinkTarget, $this->request, $uriGeneratorOptions);
     }
 
     /**
      * Builds the URI, frontend flavour
      *
      * @return string The URI
-     * @see buildTypolinkConfiguration()
      * @internal only to be used within Extbase, not part of TYPO3 Core API.
      */
     public function buildFrontendUri(): string
     {
-        $typolinkConfiguration = $this->buildTypolinkConfiguration();
-        if ($this->createAbsoluteUri === true) {
-            $typolinkConfiguration['forceAbsoluteUrl'] = true;
-            if ($this->absoluteUriScheme !== null) {
-                $typolinkConfiguration['forceAbsoluteUrl.']['scheme'] = $this->absoluteUriScheme;
-            }
-        }
-        /** @var ?ContentObjectRenderer $currentContentObject */
-        $currentContentObject = $this->request->getAttribute('currentContentObject');
-        if (!$currentContentObject) {
-            throw new \RuntimeException('Extbase UriBuilder needs a ContentObjectRenderer on its request', 1779442754);
-        }
-        return $currentContentObject->createUrl($typolinkConfiguration);
-    }
+        $pageId = $this->targetPageUid ?? $this->request->getAttribute('frontend.page.information')?->getId() ?? 0;
+        $frontendLinkTarget = new FrontendLinkTarget($pageId);
 
-    /**
-     * Builds a TypoLink configuration array from the current settings
-     *
-     * @return array typolink configuration array
-     * @see https://docs.typo3.org/permalink/t3tsref:typolink
-     */
-    protected function buildTypolinkConfiguration(): array
-    {
-        $typolinkConfiguration = [];
-        $typolinkConfiguration['parameter'] = $this->targetPageUid ?? $this->request->getAttribute('frontend.page.information')?->getId() ?? '';
         if ($this->targetPageType !== 0) {
-            $typolinkConfiguration['parameter'] .= ',' . $this->targetPageType;
+            $frontendLinkTarget = $frontendLinkTarget->withPageType($this->targetPageType);
         } elseif ($this->format !== '') {
-            $targetPageType = $this->extensionService->getTargetPageTypeByFormat($this->request->getControllerExtensionName(), $this->format);
-            $typolinkConfiguration['parameter'] .= ',' . $targetPageType;
+            $frontendLinkTarget = $frontendLinkTarget->withFormat($this->format);
         }
+
         if (!empty($this->arguments)) {
-            $arguments = $this->convertDomainObjectsToIdentityArrays($this->arguments);
+            $arguments = $this->domainObjectArgumentsConverter->convertDomainObjectsToIdentityArrays($this->arguments);
             $this->lastArguments = $arguments;
-            $typolinkConfiguration['queryParameters'] = $arguments;
-        }
-        if ($this->addQueryString && $this->addQueryString !== 'false') {
-            $typolinkConfiguration['addQueryString'] = $this->addQueryString;
-            if (!empty($this->argumentsToBeExcludedFromQueryString)) {
-                $typolinkConfiguration['addQueryString.'] = [
-                    'exclude' => implode(',', $this->argumentsToBeExcludedFromQueryString),
-                ];
+            foreach ($arguments as $argumentName => $argumentValue) {
+                $frontendLinkTarget = $frontendLinkTarget->withAddedArgument((string)$argumentName, $argumentValue);
             }
         }
+
         if ($this->language !== null) {
-            $typolinkConfiguration['language'] = $this->language;
+            $frontendLinkTarget = $frontendLinkTarget->withLanguage($this->language);
+        }
+
+        if ($this->section !== '') {
+            $frontendLinkTarget = $frontendLinkTarget->withFragment($this->section);
+        }
+
+        $uriGeneratorOptions = new FrontendUriGeneratorOptions();
+        if ($this->addQueryString && $this->addQueryString !== 'false') {
+            $uriGeneratorOptions = $this->addQueryString === 'untrusted'
+                ? $uriGeneratorOptions->withUntrustedGlobalGetParametersAddedToArguments()
+                : $uriGeneratorOptions->withGlobalGetParametersAddedToArguments();
+            if (!empty($this->argumentsToBeExcludedFromQueryString)) {
+                $uriGeneratorOptions = $uriGeneratorOptions->withExcludedArgumentsFromGlobalGetParameters($this->argumentsToBeExcludedFromQueryString);
+            }
         }
         if ($this->noCache === true) {
-            $typolinkConfiguration['no_cache'] = 1;
-        }
-        if ($this->section !== '') {
-            $typolinkConfiguration['section'] = $this->section;
+            $uriGeneratorOptions = $uriGeneratorOptions->withNoCacheQueryArgumentEnabled();
         }
         if ($this->linkAccessRestrictedPages === true) {
-            $typolinkConfiguration['linkAccessRestrictedPages'] = 1;
+            $uriGeneratorOptions = $uriGeneratorOptions->withLinksToAccessRestrictedPagesEnabled();
         }
-        return $typolinkConfiguration;
-    }
+        if ($this->createAbsoluteUri === true) {
+            if ($this->absoluteUriScheme !== null) {
+                $frontendLinkTarget = $frontendLinkTarget->withScheme($this->absoluteUriScheme);
+            }
+            $uriGeneratorOptions = $uriGeneratorOptions->withAbsoluteUriRenderingEnabled();
+        }
 
-    /**
-     * Recursively iterates through the specified arguments and turns instances of type \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
-     * into an arrays containing the uid of the domain object.
-     *
-     * @param array $arguments The arguments to be iterated
-     * @throws InvalidArgumentValueException
-     * @return array The modified arguments array
-     */
-    protected function convertDomainObjectsToIdentityArrays(array $arguments): array
-    {
-        foreach ($arguments as $argumentKey => $argumentValue) {
-            // if we have a LazyLoadingProxy here, make sure to get the real instance for further processing
-            if ($argumentValue instanceof LazyLoadingProxy) {
-                $argumentValue = $argumentValue->_loadRealInstance();
-                // also update the value in the arguments array, because the lazyLoaded object could be
-                // hidden and thus the $argumentValue would be NULL.
-                $arguments[$argumentKey] = $argumentValue;
-            }
-            if ($argumentValue instanceof \Iterator) {
-                $argumentValue = $this->convertIteratorToArray($argumentValue);
-            }
-            if ($argumentValue instanceof DomainObjectInterface) {
-                if ($argumentValue->getUid() !== null) {
-                    $arguments[$argumentKey] = $argumentValue->getUid();
-                } elseif ($argumentValue instanceof AbstractValueObject) {
-                    $arguments[$argumentKey] = $this->convertTransientObjectToArray($argumentValue);
-                } else {
-                    throw new InvalidArgumentValueException('Could not serialize Domain Object ' . get_class($argumentValue) . '. It is neither an Entity with identity properties set, nor a Value Object.', 1260881688);
-                }
-            } elseif (is_array($argumentValue)) {
-                $arguments[$argumentKey] = $this->convertDomainObjectsToIdentityArrays($argumentValue);
-            } elseif ($argumentValue instanceof \UnitEnum) {
-                $arguments[$argumentKey] = $argumentValue->value ?? $argumentValue->name;
-            } elseif ($argumentValue instanceof \Stringable) {
-                $arguments[$argumentKey] = (string)$argumentValue;
-            }
-        }
-        return $arguments;
-    }
-
-    protected function convertIteratorToArray(\Iterator $iterator): array
-    {
-        if (method_exists($iterator, 'toArray')) {
-            $array = $iterator->toArray();
-        } else {
-            $array = iterator_to_array($iterator);
-        }
-        return $array;
-    }
-
-    /**
-     * Converts a given object recursively into an array.
-     *
-     * @todo Refactor this into convertDomainObjectsToIdentityArrays()
-     */
-    protected function convertTransientObjectToArray(DomainObjectInterface $object): array
-    {
-        $result = [];
-        // @todo Not injected to keep the constructor signature of this non-final class stable;
-        //       this path goes away with the deprecation of value objects as URI arguments.
-        $reflectionService = GeneralUtility::makeInstance(ReflectionService::class);
-        foreach ($reflectionService->getRawEntityPropertyValues($object) as $propertyName => $propertyValue) {
-            if ($propertyValue instanceof \Iterator) {
-                $propertyValue = $this->convertIteratorToArray($propertyValue);
-            }
-            if ($propertyValue instanceof DomainObjectInterface) {
-                if ($propertyValue->getUid() !== null) {
-                    $result[$propertyName] = $propertyValue->getUid();
-                } else {
-                    $result[$propertyName] = $this->convertTransientObjectToArray($propertyValue);
-                }
-            } elseif (is_array($propertyValue)) {
-                $result[$propertyName] = $this->convertDomainObjectsToIdentityArrays($propertyValue);
-            } else {
-                $result[$propertyName] = $propertyValue;
-            }
-        }
-        return $result;
+        return (string)$this->frontendUriGenerator->generate($frontendLinkTarget, $this->request, $uriGeneratorOptions, $this->request->getControllerExtensionName());
     }
 }

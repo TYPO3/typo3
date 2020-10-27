@@ -15,16 +15,15 @@ declare(strict_types=1);
  * The TYPO3 project - inspiring people to share!
  */
 
-namespace TYPO3\CMS\Extbase\Tests\Unit\Mvc\Web\Routing\Fixtures;
+namespace TYPO3\CMS\Extbase\Tests\Fixture;
 
-use TYPO3\CMS\Extbase\DomainObject\AbstractValueObject;
+use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 
 /**
  * Fixture overwriting uid
  */
-final class ValueObjectFixture extends AbstractValueObject
+final class EntityFixture extends AbstractEntity
 {
     public string $name = '';
-    public ?object $object = null;
     public ?int $uid = null;
 }
