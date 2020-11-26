@@ -88,6 +88,12 @@ final class LocalizationRepositoryTest extends FunctionalTestCase
                 1,
                 [],
             ],
+            'from language 0 to 1 connected mode without l10n_source' => [
+                4,
+                1,
+                0,
+                [],
+            ],
         ];
     }
 

@@ -3,6 +3,7 @@
 ,1,0,256,0,"Connected mode",,,
 ,2,0,512,0,"Free mode",,,
 ,3,0,768,0,"Free mode CE copied from pid 2",,,
+,4,0,1024,0,"Connected mode without l10n_source",,,
 "tt_content",,,,,,,,,
 ,"uid","pid","sorting","deleted","sys_language_uid","l18n_parent","l10n_source","header"
 ,297,1,256,0,0,0,0,"Regular Element #1"
@@ -17,3 +18,5 @@
 ,313,3,128,0,0,0,0,"Regular Element #10"
 ,314,3,256,0,1,0,313,"[Translate to Dansk:] Regular Element #10"
 ,315,3,512,0,2,0,314,"[Translate to Deutsch:] [Translate to Dansk:] Regular Element #10"
+,316,4,0,0,0,0,0,"Regular Element #1"
+,317,4,0,0,1,316,0,"[Translate to Dansk:] Regular Element #1"
