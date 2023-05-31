@@ -63,11 +63,23 @@ abstract class AbstractSoftReferenceParser implements SoftReferenceParserInterfa
      */
     protected function resolveRecordLinkTable(string $identifier, string $referenceTable, int $referenceUid): string
     {
-        $referencePageId = $referenceTable === 'pages'
-            ? $referenceUid
-            : (int)(BackendUtility::getRecord($referenceTable, $referenceUid)['pid'] ?? 0);
+        $referencePageId = $this->resolveReferencePageId($referenceTable, $referenceUid);
         $pageTsConfig = BackendUtility::getPagesTSconfig($referencePageId);
         return $pageTsConfig['TCEMAIN.']['linkHandler.'][$identifier . '.']['configuration.']['table'] ?? $identifier;
+    }
+
+    /**
+     * Resolves the page a record belongs to, which is the page "t3://page?uid=current" points to.
+     * This is always the page in the default language, as records of all languages are stored there.
+     * Returns 0 if there is no such page.
+     */
+    protected function resolveReferencePageId(string $referenceTable, int $referenceUid): int
+    {
+        $record = BackendUtility::getRecord($referenceTable, $referenceUid);
+        if ($referenceTable !== 'pages') {
+            return (int)($record['pid'] ?? 0);
+        }
+        return (int)($record['l10n_parent'] ?? 0) ?: (int)($record['t3ver_oid'] ?? 0) ?: $referenceUid;
     }
 
     /**

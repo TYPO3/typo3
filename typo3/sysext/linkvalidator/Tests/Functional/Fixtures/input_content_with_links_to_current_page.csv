@@ -1,0 +1,16 @@
+"pages",,,,,,,,
+,"uid","pid","sys_language_uid","l10n_parent","title","canonical_link","doktype","hidden"
+,1,0,0,0,"Page","",1,0
+,2,0,1,1,"Translated page","t3://page?uid=current#c10",1,0
+,3,0,0,0,"Hidden page","",1,1
+,4,0,0,0,"Hidden folder","",254,1
+"tt_content",,,,,,
+,"uid","pid","CType","header","header_link","bodytext"
+,10,1,"text","Links to current page","t3://page?uid=current","<p><a href=""t3://page?uid=current"">current page</a></p>"
+# The fragment is not checked
+,11,1,"text","Links with fragment","t3://page?uid=current#c999","<p><a href=""t3://page?uid=current#999"">missing content</a></p>"
+,12,1,"text","Short link with fragment","#c999",""
+,20,3,"text","Links to hidden current page","t3://page?uid=current","<p><a href=""t3://page?uid=current#top"">hidden page</a></p>"
+,21,3,"text","Short link to hidden current page","#top",""
+# The page a record of a folder is displayed on is unknown, only the link with a page uid is checked
+,30,4,"text","Content of folder","t3://page?uid=current","<p><a href=""t3://page?uid=current"">unknown</a> <a href=""t3://page?uid=3"">hidden page</a></p>"

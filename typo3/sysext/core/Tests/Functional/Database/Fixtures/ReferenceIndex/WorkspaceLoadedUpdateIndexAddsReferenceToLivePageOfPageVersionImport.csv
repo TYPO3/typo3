@@ -1,0 +1,7 @@
+"pages",,,,,,,,,,
+,"uid","pid","sorting","deleted","t3ver_wsid","t3ver_state","t3ver_stage","t3ver_oid","title","canonical_link"
+,1,0,256,0,0,0,0,0,"Page",""
+,2,0,256,0,1,0,0,1,"Page version","t3://page?uid=current"
+"sys_workspace",,,,,,,,,,
+,"uid","pid","deleted","title"
+,1,0,0,"Workspace #1"

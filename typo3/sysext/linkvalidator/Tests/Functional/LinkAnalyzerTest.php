@@ -92,6 +92,12 @@ final class LinkAnalyzerTest extends FunctionalTestCase
                     [10],
                     __DIR__ . '/Fixtures/expected_link_with_page_ce.csv',
                 ],
+            'Test with links to the current page'
+                => [
+                    __DIR__ . '/Fixtures/input_content_with_links_to_current_page.csv',
+                    [1, 2, 3, 4],
+                    __DIR__ . '/Fixtures/expected_output_content_with_links_to_current_page.csv',
+                ],
         ];
     }
 

@@ -1,0 +1,8 @@
+"tt_content",,,,,,,,
+,"uid","pid","header","sys_language_uid","l18n_parent","CType","colPos","header_link"
+,4,2,"Header with link to current page",0,0,"header",0,"t3://page?uid=current"
+,5,2,"Translated header with link to current page",1,4,"header",0,"t3://page?uid=current"
+"sys_refindex",,,,,,,,
+,"hash","tablename","recuid","field","softref_key","softref_id","workspace","ref_table","ref_uid"
+,"outdated4","tt_content",4,"header_link","typolink","outdated",0,"pages",2
+,"outdated5","tt_content",5,"header_link","typolink","outdated",0,"pages",2

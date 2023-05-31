@@ -55,13 +55,17 @@ class TypolinkTagSoftReferenceParser extends AbstractSoftReferenceParser
                         $token = $this->makeTokenID((string)$key);
                         $linkTags[$key] = str_replace($matches[1], '{softref:' . $token . '}', $foundValue);
                         $elements[$key] = new SoftReference($foundValue, SoftReferenceSubstitution::forRecord($token, $matches[1], 'sys_file', (int)$fileIdMatch[1], $linkType));
-                    } elseif ($linkType === LinkService::TYPE_PAGE && preg_match('/page\?(?:[^#]*?&(?:amp;)?)?uid=(\d+)/', $matches[1], $pageUidMatch, PREG_OFFSET_CAPTURE)) {
+                    } elseif ($linkType === LinkService::TYPE_PAGE && preg_match('/page\?(?:[^#]*?&(?:amp;)?)?uid=(\d+|current(?=[&#]|$))/', $matches[1], $pageUidMatch, PREG_OFFSET_CAPTURE)) {
+                        [$linkedPage, $linkedPageOffset] = $pageUidMatch[1];
+                        $pageUid = $linkedPage === 'current' ? $this->resolveReferencePageId($table, $uid) : (int)$linkedPage;
+                        if ($linkedPage === 'current' && $pageUid === 0) {
+                            continue;
+                        }
                         $token = $this->makeTokenID((string)$key);
-                        $pageUid = (int)($linkDetails['pageuid'] ?? 0);
-                        $elements[$key] = new SoftReference($foundValue, SoftReferenceSubstitution::forRecord($token, (string)($linkDetails['pageuid'] ?? ''), 'pages', $pageUid, $linkType));
+                        // The token value "current" keeps the link to the current page on import
+                        $elements[$key] = new SoftReference($foundValue, SoftReferenceSubstitution::forRecord($token, $linkedPage, 'pages', $pageUid, $linkType));
                         // Only the page uid is tokenized, the link keeps its scheme, parameters and fragment
-                        [$pageUidInHref, $pageUidOffset] = $pageUidMatch[1];
-                        $tokenizedLink = substr_replace($matches[1], '{softref:' . $token . '}', $pageUidOffset, strlen($pageUidInHref));
+                        $tokenizedLink = substr_replace($matches[1], '{softref:' . $token . '}', $linkedPageOffset, strlen($linkedPage));
                         $linkTags[$key] = str_replace($matches[1], $tokenizedLink, $foundValue);
                     } elseif ($linkType === LinkService::TYPE_RECORD) {
                         $token = $this->makeTokenID((string)$key);

@@ -1,0 +1,28 @@
+"pages",,,,,,
+,"uid","pid","sys_language_uid","l10n_parent","title","canonical_link"
+,1,0,0,0,"Page","t3://page?uid=current"
+,2,0,1,1,"Translated page","t3://page?uid=current"
+"tt_content",,,,,,
+,"uid","pid","CType","header","header_link","bodytext"
+,1,1,"textmedia","CE with links to current page","t3://page?uid=current","<p><a href=""t3://page?uid=current"">link</a></p>"
+,2,1,"textmedia","CE with parameters and fragment in links to current page","t3://page?uid=current&L=1#1 _blank","<p><a href=""t3://page?uid=current&amp;L=1#1"">link</a></p>"
+# Short forms without a page uid point to the current page as well
+,3,1,"textmedia","CE with short links","#1",""
+,4,1,"textmedia","CE with short links","t3://page#1",""
+# There is no current page for a record without a page, and "current-foo" is not the current page
+,5,0,"textmedia","CE without page","t3://page?uid=current","<p><a href=""t3://page?uid=current"">link</a></p>"
+,6,1,"textmedia","CE with invalid page","","<p><a href=""t3://page?uid=current-foo"">link</a></p>"
+"tx_test_refindex_softref",,,,,,
+,"uid","pid","flex_1"
+,1,1,"<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?>
+<T3FlexForms>
+    <data>
+        <sheet index=""sheet_1"">
+            <language index=""lDEF"">
+                <field index=""link_1"">
+                    <value index=""vDEF"">t3://page?uid=current</value>
+                </field>
+            </language>
+        </sheet>
+    </data>
+</T3FlexForms>"

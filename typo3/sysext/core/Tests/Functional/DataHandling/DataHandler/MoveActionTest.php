@@ -84,4 +84,15 @@ final class MoveActionTest extends FunctionalTestCase
             self::assertSame(3, (int)$record['colPos'], 'tt_content:' . $uid);
         }
     }
+
+    #[Test]
+    public function moveRecordToOtherPageUpdatesReferencesOfLinksToCurrentPage(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/DataSet/MoveRecordWithLinkToCurrentPage.csv');
+        $this->subject->start([], ['tt_content' => [4 => ['move' => 3]]]);
+        $this->subject->process_cmdmap();
+
+        self::assertEmpty($this->subject->errorLog);
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/MoveRecordWithLinkToCurrentPageResult.csv');
+    }
 }

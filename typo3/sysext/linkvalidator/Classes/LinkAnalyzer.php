@@ -26,7 +26,9 @@ use TYPO3\CMS\Core\Database\Query\Restriction\HiddenRestriction;
 use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceParserFactory;
 use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceParserResult;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
+use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Html\HtmlParser;
+use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
@@ -402,6 +404,9 @@ class LinkAnalyzer
      * "linkType", if there is one. Linktypes can be selected by this link type, while the "type"
      * of matches added as arrays may be a custom one.
      *
+     * Links to the current page are left out if the record is stored in a folder, as the page the
+     * record is displayed on is not known then.
+     *
      * @return array<array-key, array>
      */
     private function getSubstitutions(SoftReferenceParserResult $parserResult): array
@@ -414,9 +419,22 @@ class LinkAnalyzer
             if ($substitution !== [] && $linkType !== '') {
                 $substitution['linkType'] = $linkType;
             }
+            if ($linkType === LinkService::TYPE_PAGE && ($substitution['tokenValue'] ?? '') === 'current') {
+                $currentPageId = (int)explode(':', $substitution['recordRef'])[1];
+                if ($this->isFolder($currentPageId)) {
+                    continue;
+                }
+                $substitution['tokenValue'] = (string)$currentPageId;
+            }
             $substitutions[$key] = $substitution;
         }
         return $substitutions;
+    }
+
+    private function isFolder(int $pageId): bool
+    {
+        $page = BackendUtility::getRecord('pages', $pageId, ['doktype']);
+        return (int)($page['doktype'] ?? 0) === PageRepository::DOKTYPE_SYSFOLDER;
     }
 
     /**

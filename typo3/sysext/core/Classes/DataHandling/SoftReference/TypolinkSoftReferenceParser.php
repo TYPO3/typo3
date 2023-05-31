@@ -106,6 +106,10 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
                     $finalTagParts['recordLink'] = $link_param;
                     break;
                 case LinkService::TYPE_PAGE:
+                    if (($linkData['pageuid'] ?? null) === 'current') {
+                        $finalTagParts['linksToCurrentPage'] = true;
+                        $linkData['pageuid'] = $this->resolveReferencePageId($referenceTable, $referenceUid);
+                    }
                     $linkData['pageuid'] = (int)($linkData['pageuid'] ?? 0);
                     if (isset($linkData['pagetype'])) {
                         $linkData['pagetype'] = (int)$linkData['pagetype'];
@@ -209,6 +213,9 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
                 }
                 break;
             case LinkService::TYPE_PAGE:
+                if ($tLP['linksToCurrentPage'] ?? false) {
+                    return $this->tokenizeLinkToCurrentPage($tLP, $elements, $matchString, $tokenID, $key);
+                }
                 // Rebuild page reference typolink part:
                 $content = '';
                 // Set page id:
@@ -263,5 +270,21 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
         $tLP['url'] = $content;
         // Return rebuilt typolink value
         return GeneralUtility::makeInstance(TypoLinkCodecService::class)->encode($tLP);
+    }
+
+    /**
+     * Only "current" is tokenized, the link keeps its scheme, parameters, fragment, target, class
+     * and title. The token value is "current", so that an import keeps the link to the current page.
+     *
+     * @param array $tLP TypoLink properties
+     * @param array<array-key, SoftReference|array> $elements
+     */
+    private function tokenizeLinkToCurrentPage(array $tLP, array &$elements, string $content, string $tokenId, string $key): string
+    {
+        if ($tLP['pageuid'] === 0) {
+            return $content;
+        }
+        $elements[$key] = new SoftReference($content, SoftReferenceSubstitution::forRecord($tokenId, 'current', 'pages', $tLP['pageuid'], LinkService::TYPE_PAGE));
+        return (string)preg_replace('/([?&](?:amp;)?uid=)current\b/', '${1}{softref:' . $tokenId . '}', $content, 1);
     }
 }

@@ -1,0 +1,5 @@
+"sys_refindex",,,,,,,,
+,"tablename","recuid","field","softref_key","workspace","ref_table","ref_uid"
+,"tt_content",4,"header_link","typolink",0,"pages",3
+,"tt_content",5,"header_link","typolink",0,"pages",3
+,"tt_content",5,"l18n_parent","",0,"tt_content",4

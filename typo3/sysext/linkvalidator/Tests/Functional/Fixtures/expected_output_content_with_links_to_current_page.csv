@@ -1,0 +1,6 @@
+"tx_linkvalidator_link",,,,,,,,
+,"record_uid","record_pid","field","table_name","link_title","url","link_type","headline"
+,20,3,"bodytext","tt_content","hidden page","3","db","Links to hidden current page"
+,20,3,"header_link","tt_content","","3","db","Links to hidden current page"
+,21,3,"header_link","tt_content","","3","db","Short link to hidden current page"
+,30,4,"bodytext","tt_content","hidden page","3","db","Content of folder"

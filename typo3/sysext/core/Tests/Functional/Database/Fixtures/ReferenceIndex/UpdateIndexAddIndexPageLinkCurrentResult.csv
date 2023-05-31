@@ -1,0 +1,12 @@
+"sys_refindex",,,,,,
+,"tablename","recuid","field","softref_key","ref_table","ref_uid"
+,"pages",1,"canonical_link","typolink","pages",1
+,"pages",2,"canonical_link","typolink","pages",1
+,"pages",2,"l10n_parent","","pages",1
+,"tt_content",1,"header_link","typolink","pages",1
+,"tt_content",1,"bodytext","typolink_tag","pages",1
+,"tt_content",2,"header_link","typolink","pages",1
+,"tt_content",2,"bodytext","typolink_tag","pages",1
+,"tt_content",3,"header_link","typolink","pages",1
+,"tt_content",4,"header_link","typolink","pages",1
+,"tx_test_refindex_softref",1,"flex_1","typolink","pages",1
