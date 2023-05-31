@@ -1723,6 +1723,10 @@ class Import extends ImportExport
                     // This is almost the same as handling relations:
                     // - Adjusting the record reference to link to the already imported record - if any.
                     [$tempTable, $tempUid] = explode(':', (string)($softref['subst']['recordRef'] ?? ':'));
+                    if ($tempTable === 'pages' && $insertValue === 'current') {
+                        // A link to the current page stays one, the record is imported along with its page
+                        break;
+                    }
                     if (isset($this->importMapId[$tempTable][$tempUid])) {
                         $insertValue = BackendUtility::wsMapId($tempTable, $this->importMapId[$tempTable][$tempUid]);
                         $tokenValue = (string)$softref['subst']['tokenValue'];

@@ -201,4 +201,69 @@ final class ImportExportTest extends AbstractImportExportTestCase
             $importedRecords['Links']['bodytext']
         );
     }
+
+    #[Test]
+    public function importExportKeepsLinksToCurrentPage(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/DatabaseImports/tt_content-with-current-page-links.csv');
+
+        $export = $this->get(Export::class);
+        $export->setRecord(['tt_content:1']);
+        $export->process();
+
+        $exportFile = Environment::getPublicPath() . '/fileadmin/xml_exports/current-page-links.xml';
+        GeneralUtility::mkdir_deep(dirname($exportFile));
+        GeneralUtility::writeFile($exportFile, $export->render(), true);
+        $this->testFilesToDelete[] = $exportFile;
+
+        $import = $this->get(Import::class);
+        $import->setPid(3);
+        $import->loadFile('fileadmin/xml_exports/current-page-links.xml');
+        $import->importData();
+
+        $importedRecord = $this->getConnectionPool()
+            ->getConnectionForTable('tt_content')
+            ->executeQuery('SELECT uid, pid, header_link, bodytext FROM tt_content WHERE uid > 1')
+            ->fetchAssociative();
+
+        self::assertSame(
+            [
+                'uid' => $importedRecord['uid'],
+                'pid' => 3,
+                'header_link' => 't3://page?uid=current&L=1#' . $importedRecord['uid'] . ' _blank',
+                'bodytext' => '<p><a href="t3://page?uid=current&amp;L=1#top">Read more</a></p>',
+            ],
+            $importedRecord
+        );
+    }
+
+    #[Test]
+    public function importExportKeepsLinksToCurrentPageIfThePageIsImported(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/DatabaseImports/tt_content-with-current-page-links.csv');
+
+        $export = $this->get(Export::class);
+        $export->setPid(2);
+        $export->setTables(['_ALL']);
+        $export->process();
+
+        $exportFile = Environment::getPublicPath() . '/fileadmin/xml_exports/current-page-links-of-page.xml';
+        GeneralUtility::mkdir_deep(dirname($exportFile));
+        GeneralUtility::writeFile($exportFile, $export->render(), true);
+        $this->testFilesToDelete[] = $exportFile;
+
+        $import = $this->get(Import::class);
+        $import->setPid(3);
+        $import->loadFile('fileadmin/xml_exports/current-page-links-of-page.xml');
+        $import->importData();
+
+        $importedRecord = $this->getConnectionPool()
+            ->getConnectionForTable('tt_content')
+            ->executeQuery('SELECT uid, pid, header_link, bodytext FROM tt_content WHERE uid > 1')
+            ->fetchAssociative();
+
+        self::assertGreaterThan(3, $importedRecord['pid']);
+        self::assertSame('t3://page?uid=current&L=1#' . $importedRecord['uid'] . ' _blank', $importedRecord['header_link']);
+        self::assertSame('<p><a href="t3://page?uid=current&amp;L=1#top">Read more</a></p>', $importedRecord['bodytext']);
+    }
 }

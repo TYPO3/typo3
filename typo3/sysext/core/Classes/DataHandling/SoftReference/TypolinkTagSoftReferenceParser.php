@@ -60,17 +60,23 @@ class TypolinkTagSoftReferenceParser extends AbstractSoftReferenceParser
                             'tokenID' => $token,
                             'tokenValue' => $matches[1],
                         ];
-                    } elseif ($linkDetails['type'] === LinkService::TYPE_PAGE && preg_match('/page\?(?:[^#]*?&(?:amp;)?)?uid=(\d+)[^#]*(?:#(\d+)$)?/', $matches[1], $pageAndAnchorMatches, PREG_OFFSET_CAPTURE)) {
+                    } elseif ($linkDetails['type'] === LinkService::TYPE_PAGE && preg_match('/page\?(?:[^#]*?&(?:amp;)?)?uid=(\d+|current(?=[&#]|$))[^#]*(?:#(\d+)$)?/', $matches[1], $pageAndAnchorMatches, PREG_OFFSET_CAPTURE)) {
+                        $linkedPage = $pageAndAnchorMatches[1][0];
+                        $pageUid = $linkedPage === 'current' ? $this->resolveReferencePageId($table, $uid) : (int)$linkedPage;
+                        if ($linkedPage === 'current' && $pageUid === 0) {
+                            continue;
+                        }
                         $token = $this->makeTokenID((string)$key);
                         // Only the page uid and a content element uid in the fragment are tokenized,
                         // the link keeps its scheme, parameters and fragment
                         $tokenizedHref = $matches[1];
+                        // The token value "current" keeps the link to the current page on import
                         $elements[$key]['matchString'] = $foundValue;
                         $elements[$key]['subst'] = [
                             'type' => 'db',
-                            'recordRef' => 'pages:' . ($linkDetails['pageuid'] ?? 0),
+                            'recordRef' => 'pages:' . $pageUid,
                             'tokenID' => $token,
-                            'tokenValue' => $linkDetails['pageuid'] ?? '',
+                            'tokenValue' => $linkedPage,
                         ];
                         if (isset($pageAndAnchorMatches[2]) && $pageAndAnchorMatches[2][1] >= 0) {
                             // Anchor is assumed to point to a content element:
@@ -87,8 +93,8 @@ class TypolinkTagSoftReferenceParser extends AbstractSoftReferenceParser
                                 'tokenValue' => $contentElementUid,
                             ];
                         }
-                        [$pageUid, $pageUidOffset] = $pageAndAnchorMatches[1];
-                        $tokenizedHref = substr_replace($tokenizedHref, '{softref:' . $token . '}', $pageUidOffset, strlen($pageUid));
+                        [$pageUidInHref, $pageUidOffset] = $pageAndAnchorMatches[1];
+                        $tokenizedHref = substr_replace($tokenizedHref, '{softref:' . $token . '}', $pageUidOffset, strlen($pageUidInHref));
                         $linkTags[$key] = str_replace($matches[1], $tokenizedHref, $foundValue);
                     } elseif ($linkDetails['type'] === LinkService::TYPE_RECORD) {
                         $token = $this->makeTokenID((string)$key);

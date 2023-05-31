@@ -4779,6 +4779,10 @@ class DataHandler
 
         $this->registerRecordIdForPageCacheClearing($table, $sourceUid, $table === 'pages' ? $workspaceRecord['uid'] ?? $liveRecord['uid'] : $workspaceRecord['pid'] ?? $liveRecord['pid']);
         $this->connectionPool->getConnectionForTable($table)->update($table, $updateFields, ['uid' => $sourceUid]);
+        if ($table !== 'pages' && $isMovingToDifferentPid) {
+            // Links to the current page (t3://page?uid=current) refer to the page the record is located on
+            $this->updateRefIndex($table, $sourceUid);
+        }
         if ($tableLanguageFieldName && (int)($workspaceRecord[$tableLanguageFieldName] ?? $liveRecord[$tableLanguageFieldName]) === LanguageMarker::DEFAULT_LANGUAGE) {
             $this->moveL10nOverlayRecords($table, $sourceUid, $updateFields['pid'], $destination);
         }

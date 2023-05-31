@@ -105,6 +105,10 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
                     $finalTagParts['recordLink'] = $link_param;
                     break;
                 case LinkService::TYPE_PAGE:
+                    if (($linkData['pageuid'] ?? null) === 'current') {
+                        $finalTagParts['linksToCurrentPage'] = true;
+                        $linkData['pageuid'] = $this->resolveReferencePageId($referenceTable, $referenceUid);
+                    }
                     $linkData['pageuid'] = (int)($linkData['pageuid'] ?? 0);
                     if (isset($linkData['pagetype'])) {
                         $linkData['pagetype'] = (int)$linkData['pagetype'];
@@ -221,6 +225,9 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
                 }
                 break;
             case LinkService::TYPE_PAGE:
+                if ($tLP['linksToCurrentPage'] ?? false) {
+                    return $this->tokenizeLinkToCurrentPage($tLP, $elements, $content, $idx, $tokenID);
+                }
                 // Rebuild page reference typolink part:
                 $content = '';
                 // Set page id:
@@ -285,5 +292,41 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
         $tLP['url'] = $content;
         // Return rebuilt typolink value
         return GeneralUtility::makeInstance(TypoLinkCodecService::class)->encode($tLP);
+    }
+
+    /**
+     * Only "current" and a content element uid in the fragment are tokenized, the link keeps its
+     * scheme, parameters, target, class and title. The token value is "current", so that an import
+     * keeps the link to the current page.
+     *
+     * @param array $tLP TypoLink properties
+     */
+    private function tokenizeLinkToCurrentPage(array $tLP, array &$elements, string $content, int $idx, string $tokenId): string
+    {
+        $anchor = (string)($tLP['anchor'] ?? '');
+        if ($tLP['pageuid'] > 0) {
+            $elements[$tokenId . ':' . $idx]['subst'] = [
+                'type' => 'db',
+                'recordRef' => 'pages:' . $tLP['pageuid'],
+                'tokenID' => $tokenId,
+                'tokenValue' => 'current',
+            ];
+            $content = (string)preg_replace('/([?&](?:amp;)?uid=)current\b/', '${1}{softref:' . $tokenId . '}', $content, 1);
+        }
+        if (MathUtility::canBeInterpretedAsInteger($anchor)) {
+            // Anchor is assumed to point to a content element
+            $anchorTokenId = $this->makeTokenID('setTypoLinkPartsElement:anchor:' . $idx);
+            $elements[$anchorTokenId . ':' . $idx] = [
+                'matchString' => 'Anchor Content Element: ' . $anchor,
+                'subst' => [
+                    'type' => 'db',
+                    'recordRef' => 'tt_content:' . $anchor,
+                    'tokenID' => $anchorTokenId,
+                    'tokenValue' => $anchor,
+                ],
+            ];
+            $content = (string)preg_replace('/#' . $anchor . '\b/', '#{softref:' . $anchorTokenId . '}', $content, 1);
+        }
+        return $content;
     }
 }

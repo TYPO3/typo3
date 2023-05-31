@@ -1,0 +1,10 @@
+"tx_linkvalidator_link",,,,,,,,
+,"record_uid","record_pid","field","table_name","link_title","url","link_type","headline"
+,12,1,"bodytext","tt_content","missing content","1#c999","db","Links to missing content"
+,12,1,"header_link","tt_content","","1#c999","db","Links to missing content"
+,13,1,"bodytext","tt_content","other content","1#c20","db","Links to content of other page"
+,13,1,"header_link","tt_content","","1#c20","db","Links to content of other page"
+,14,1,"bodytext","tt_content","missing 998","1#c998","db","Several links"
+,14,1,"bodytext","tt_content","missing 999","1#c999","db","Several links"
+,15,1,"header_link","tt_content","","1#c999","db","Short link to missing content"
+,30,4,"bodytext","tt_content","missing 997","1#c997","db","Content of folder"

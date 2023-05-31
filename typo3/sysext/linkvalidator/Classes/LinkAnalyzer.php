@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Database\Query\Restriction\HiddenRestriction;
 use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceParserFactory;
 use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceParserResult;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
+use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Html\HtmlParser;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
@@ -402,6 +403,47 @@ class LinkAnalyzer
     }
 
     /**
+     * The "subst" arrays of the matches.
+     *
+     * Links to the current page are left out, including their content element, if the record is
+     * stored in a folder or on no page: The page the record is displayed on is not known then.
+     *
+     * @return array<array-key, array>
+     */
+    private function getSubstitutions(SoftReferenceParserResult $parserResult): array
+    {
+        $substitutions = [];
+        $isLinkedPageKnown = false;
+        foreach ($parserResult->getMatchedElements() as $key => $element) {
+            $substitution = is_array($element['subst'] ?? null) ? $element['subst'] : [];
+            [$linkedTable, $linkedUid] = explode(':', (string)($substitution['recordRef'] ?? '')) + ['', ''];
+            if ($linkedTable === 'pages') {
+                $isLinkedPageKnown = true;
+                if (($substitution['tokenValue'] ?? '') === 'current') {
+                    $isLinkedPageKnown = !$this->isFolder((int)$linkedUid);
+                    $substitution['tokenValue'] = $linkedUid;
+                }
+                if (!$isLinkedPageKnown) {
+                    continue;
+                }
+            } elseif ($linkedTable === 'tt_content'
+                && str_starts_with((string)($element['matchString'] ?? ''), 'Anchor Content Element: ')
+                && !$isLinkedPageKnown
+            ) {
+                continue;
+            }
+            $substitutions[$key] = $substitution;
+        }
+        return $substitutions;
+    }
+
+    private function isFolder(int $pageId): bool
+    {
+        $page = BackendUtility::getRecord('pages', $pageId, ['doktype']);
+        return (int)($page['doktype'] ?? 0) === PageRepository::DOKTYPE_SYSFOLDER;
+    }
+
+    /**
      * Find all supported broken links for a specific link list
      *
      * @param SoftReferenceParserResult $parserResult findRef parsed records
@@ -415,8 +457,7 @@ class LinkAnalyzer
      */
     protected function analyzeLinks(SoftReferenceParserResult $parserResult, array &$results, array $record, $field, $table, array &$foundTokenValues = [])
     {
-        foreach ($parserResult->getMatchedElements() as $element) {
-            $reference = $element['subst'] ?? [];
+        foreach ($this->getSubstitutions($parserResult) as $reference) {
             $type = '';
             $idRecord = $record['uid'];
             if (empty($reference)) {
@@ -474,8 +515,7 @@ class LinkAnalyzer
             $currentR = [];
             $wasPage = false;
             $pageAndAnchor = '';
-            foreach ($parserResult->getMatchedElements() as $element) {
-                $r = $element['subst'] ?? [];
+            foreach ($this->getSubstitutions($parserResult) as $r) {
                 if (empty($r)) {
                     continue;
                 }
@@ -533,6 +573,7 @@ class LinkAnalyzer
     protected function analyzeTypoLinks(SoftReferenceParserResult $parserResult, array &$results, HtmlParser $htmlParser, array $record, string $field, string $table, array &$foundTokenValues = [])
     {
         $linkTags = $htmlParser->splitIntoBlock('a,link', $parserResult->getContent());
+        $substitutions = $this->getSubstitutions($parserResult);
         $idRecord = $record['uid'];
         $type = '';
         $title = '';
@@ -540,9 +581,8 @@ class LinkAnalyzer
         for ($i = 1; $i < $countLinkTags; $i += 2) {
             $currentR = [];
             $referencedRecordType = '';
-            foreach ($parserResult->getMatchedElements() as $element) {
+            foreach ($substitutions as $r) {
                 $type = '';
-                $r = $element['subst'];
                 if (empty($r['tokenID']) || substr_count($linkTags[$i], $r['tokenID']) === 0) {
                     continue;
                 }
@@ -567,8 +607,9 @@ class LinkAnalyzer
             if (empty($currentR)) {
                 continue;
             }
-            $tokenValue = (string)($currentR['tokenValue'] ?? '');
-            if ($tokenValue !== '' && isset($foundTokenValues[$tokenValue])) {
+            // Links to different content elements of the same page are different link targets
+            $linkTarget = $referencedRecordType ?: (string)($currentR['tokenValue'] ?? '');
+            if ($linkTarget !== '' && isset($foundTokenValues[$linkTarget])) {
                 continue;
             }
             foreach ($this->linktypeRegistry->getLinktypes() as $keyArr => $linkType) {
@@ -586,8 +627,8 @@ class LinkAnalyzer
             $results[$type][$table . ':' . $field . ':' . $idRecord . ':' . $currentR['tokenID']]['uid'] = $idRecord;
             $results[$type][$table . ':' . $field . ':' . $idRecord . ':' . $currentR['tokenID']]['link_title'] = $title;
             $results[$type][$table . ':' . $field . ':' . $idRecord . ':' . $currentR['tokenID']]['pageAndAnchor'] = $referencedRecordType;
-            if ($tokenValue !== '') {
-                $foundTokenValues[$tokenValue] = true;
+            if ($linkTarget !== '') {
+                $foundTokenValues[$linkTarget] = true;
             }
         }
     }

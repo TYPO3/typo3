@@ -1,0 +1,17 @@
+"pages",,,,,,,
+,"uid","pid","sys_language_uid","l10n_parent","title","canonical_link","doktype"
+,1,0,0,0,"Page","",1
+,2,0,1,1,"Translated page","t3://page?uid=current#10",1
+,3,0,0,0,"Other page","",1
+,4,0,0,0,"Folder","",254
+"tt_content",,,,,
+,"uid","pid","CType","header","header_link","bodytext"
+,10,1,"text","Links to current page","t3://page?uid=current","<p><a href=""t3://page?uid=current"">current page</a></p>"
+,11,1,"text","Links to content on current page","t3://page?uid=current#10","<p><a href=""t3://page?uid=current#10"">existing content</a></p>"
+,12,1,"text","Links to missing content","t3://page?uid=current#999","<p><a href=""t3://page?uid=current#999"">missing content</a></p>"
+,13,1,"text","Links to content of other page","t3://page?uid=current#20","<p><a href=""t3://page?uid=current#20"">other content</a></p>"
+,20,3,"text","Content of other page","",""
+,14,1,"text","Several links","","<p><a href=""t3://page?uid=current#10"">existing</a> <a href=""t3://page?uid=current#998"">missing 998</a> <a href=""t3://page?uid=1#999"">missing 999</a></p>"
+,15,1,"text","Short link to missing content","#999",""
+# The page a record of a folder is displayed on is unknown, only the link with a page uid is checked
+,30,4,"text","Content of folder","t3://page?uid=current#10","<p><a href=""t3://page?uid=current#10"">unknown</a> <a href=""t3://page?uid=1#997"">missing 997</a></p>"

@@ -27,6 +27,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 final class ReferenceIndexWorkspaceLoadedTest extends FunctionalTestCase
 {
     protected array $coreExtensionsToLoad = [
+        'seo',
         'workspaces',
     ];
 
@@ -87,5 +88,13 @@ final class ReferenceIndexWorkspaceLoadedTest extends FunctionalTestCase
         $subjectMethodReflection = new \ReflectionMethod($subject, 'getListOfActiveWorkspaces');
         $expected = [0, 1, 2];
         self::assertSame($expected, $subjectMethodReflection->invoke($subject));
+    }
+
+    #[Test]
+    public function updateIndexAddsReferenceToLivePageForLinkToCurrentPageOfPageVersion(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/WorkspaceLoadedUpdateIndexAddsReferenceToLivePageOfPageVersionImport.csv');
+        $this->get(ReferenceIndex::class)->updateIndex(false);
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/WorkspaceLoadedUpdateIndexAddsReferenceToLivePageOfPageVersionResult.csv');
     }
 }

@@ -39,6 +39,14 @@ final class ReferenceIndexTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function updateIndexAddsReferenceToPageLinkCurrent(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/UpdateIndexAddIndexPageLinkCurrent.csv');
+        $this->get(ReferenceIndex::class)->updateIndex(false);
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/UpdateIndexAddIndexPageLinkCurrentResult.csv');
+    }
+
+    #[Test]
     public function updateIndexRemovesRecordsOfManyToManyForeignSideDeletedRows(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/UpdateIndexRemovesRecordsOfManyToManyForeignSideDeletedRowsImport.csv');
