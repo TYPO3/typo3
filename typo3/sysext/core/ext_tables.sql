@@ -44,7 +44,7 @@ CREATE TABLE pages (
 
 	KEY determineSiteRoot (is_siteroot),
 	KEY contentFromPid (content_from_pid),
-	KEY slug (slug(127))
+	KEY slug (slug(127),sys_language_uid)
 );
 
 # Define table and fields since it has no TCA
