@@ -65,7 +65,7 @@ class LocalConfiguration extends AbstractInteractableModule {
         if (toggleButton) {
           toggleButton.classList.toggle('collapsed', !this.toggleAll);
         }
-        Collapse.getOrCreateInstance(panel)[action]();
+        Collapse.getOrCreateInstance(panel, { toggle: false })[action]();
       });
     }).delegateTo(currentModal, Identifiers.toggleAllTrigger);
 
@@ -165,7 +165,7 @@ class LocalConfiguration extends AbstractInteractableModule {
     this.currentModal.querySelectorAll<HTMLElement>('.searchhit').forEach((resultElement) => {
       const collapseElement = resultElement.closest('.panel-collapse');
       if (collapseElement !== null) {
-        Collapse.getOrCreateInstance(collapseElement).show();
+        Collapse.getOrCreateInstance(collapseElement, { toggle: false }).show();
       }
     });
   }

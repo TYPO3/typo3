@@ -195,7 +195,7 @@ class UpgradeDocs extends AbstractInteractableModule {
           }
         }, { once: true }).bindTo(panel);
 
-        Collapse.getOrCreateInstance(panel).hide();
+        Collapse.getOrCreateInstance(panel, { toggle: false }).hide();
       });
       return;
     }
@@ -238,7 +238,7 @@ class UpgradeDocs extends AbstractInteractableModule {
       const panelElement = hitElement.closest('.panel-collapse');
 
       window.setTimeout((): void => {
-        Collapse.getOrCreateInstance(panelElement!).show();
+        Collapse.getOrCreateInstance(panelElement!, { toggle: false }).show();
       }, 20);
     });
 
@@ -247,7 +247,7 @@ class UpgradeDocs extends AbstractInteractableModule {
       if (element.querySelectorAll('.searchhit, .filterhit').length < 1) {
         const panelElement = element.querySelector(':scope > .panel-collapse');
 
-        Collapse.getOrCreateInstance(panelElement!).hide();
+        Collapse.getOrCreateInstance(panelElement!, { toggle: false }).hide();
       }
     });
   }

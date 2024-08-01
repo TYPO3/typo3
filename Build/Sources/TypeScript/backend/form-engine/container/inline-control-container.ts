@@ -273,7 +273,7 @@ class InlineControlContainer extends HTMLElement {
   }
 
   private collapseElement(objectId: string): void {
-    Collapse.getOrCreateInstance(this.getCollapseContent(objectId)).hide();
+    Collapse.getOrCreateInstance(this.getCollapseContent(objectId), { toggle: false }).hide();
   }
 
 
@@ -733,7 +733,7 @@ class InlineControlContainer extends HTMLElement {
         if (this.expandSingle) {
           this.collapseAllRecords(recordContainer.dataset.objectUid ?? '');
         }
-        Collapse.getOrCreateInstance(recordFieldsContainer).show();
+        Collapse.getOrCreateInstance(recordFieldsContainer, { toggle: false }).show();
 
         FormEngine.reinitialize();
         FormEngineValidation.initializeInputFields();

@@ -86,7 +86,7 @@ class ExtensionConfiguration extends AbstractInteractableModule {
       }
     });
     this.currentModal.querySelectorAll<HTMLElement>('.searchhit').forEach((resultElement) => {
-      Collapse.getOrCreateInstance(resultElement).show();
+      Collapse.getOrCreateInstance(resultElement, { toggle: false }).show();
     });
   }
 

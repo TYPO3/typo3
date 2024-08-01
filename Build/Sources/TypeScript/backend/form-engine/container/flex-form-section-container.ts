@@ -52,7 +52,7 @@ class FlexFormSectionContainer {
   }
 
   private static getCollapseInstance(container: HTMLElement): Collapse {
-    return Collapse.getInstance(container) ?? new Collapse(container, { toggle: false });
+    return Collapse.getOrCreateInstance(container, { toggle: false });
   }
 
   public getContainer(): HTMLElement {

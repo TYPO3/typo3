@@ -60,10 +60,6 @@ class FlexFormContainerContainer {
     this.registerEvents();
   }
 
-  private static getCollapseInstance(container: HTMLElement, toggle: boolean): Collapse {
-    return Collapse.getInstance(container) ?? new Collapse(container, { toggle });
-  }
-
   public getCollapseContent(): HTMLElement {
     return this.containerContent;
   }
@@ -129,7 +125,12 @@ class FlexFormContainerContainer {
 
   private async registerToggle(): Promise<void> {
     const isCollapsed = (ClientStorage.get(this.toggleKeyInLocalStorage) ?? '1') === '1';
-    FlexFormContainerContainer.getCollapseInstance(this.containerContent, !isCollapsed);
+    const collapseInstance = Collapse.getOrCreateInstance(this.containerContent, { toggle: false });
+    if (isCollapsed) {
+      collapseInstance.hide();
+    } else {
+      collapseInstance.show();
+    }
     await FormEngine.ready();
     this.generatePreview();
   }
