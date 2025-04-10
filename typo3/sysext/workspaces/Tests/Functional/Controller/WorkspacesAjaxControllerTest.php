@@ -23,15 +23,24 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\ReferenceIndex;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\StreamFactory;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Workspaces\Controller\WorkspacesAjaxController;
+use TYPO3\CMS\Workspaces\Service\WorkspaceService;
+use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\ActionService;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class WorkspacesAjaxControllerTest extends FunctionalTestCase
 {
     protected array $coreExtensionsToLoad = ['workspaces'];
+
+    protected array $pathsToProvideInTestInstance = [
+        'typo3/sysext/workspaces/Tests/Functional/Controller/Fixtures/Folders/fileadmin/user_upload' => 'fileadmin/user_upload',
+    ];
 
     protected function setUp(): void
     {
@@ -138,7 +147,7 @@ final class WorkspacesAjaxControllerTest extends FunctionalTestCase
         $commandMap = [
             'pages' => array_map(static fn(int $versionId): array => ['version' => ['action' => 'swap', 'swapWith' => $versionId]], $versionIds),
         ];
-        $backendUser->setAndSaveSessionData('workspaceMassAction', $commandMap);
+        $backendUser->setAndSaveSessionData('workspaceMassAction', [$commandMap]);
         $backendUser->setAndSaveSessionData('workspaceMassAction_total', 34);
         $backendUser->setAndSaveSessionData('workspaceMassAction_processed', 0);
 
@@ -200,6 +209,102 @@ final class WorkspacesAjaxControllerTest extends FunctionalTestCase
         self::assertSame('Page 1100', BackendUtility::getRecord('pages', 1100)['title'] ?? null);
     }
 
+    /**
+     * The workspace is published in several requests. The new pages put the move of page 4 into
+     * a later request than the deletion of its parent page 3, if they were published in this order.
+     */
+    #[Test]
+    public function publishEntireWorkspaceKeepsSubpageMovedAwayFromDeletedPage(): void
+    {
+        $this->setUpWorkspaceUser(1);
+        $dataMap = [];
+        for ($i = 1; $i <= 35; $i++) {
+            $dataMap['pages']['NEW' . $i] = ['pid' => 5, 'title' => 'New page ' . $i];
+        }
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start($dataMap, []);
+        $dataHandler->process_datamap();
+        $actionService = new ActionService();
+        $actionService->moveRecord('pages', 4, 5);
+        $actionService->deleteRecord('pages', 3);
+
+        $results = $this->runMassAction('publishEntireWorkspace');
+
+        $result = end($results);
+        self::assertFalse($result['error']);
+        self::assertSame($result['total'], $result['processed']);
+
+        self::assertGreaterThan(35, $result['total']);
+        self::assertNull(BackendUtility::getRecord('pages', 3));
+        self::assertSame(5, (int)(BackendUtility::getRecord('pages', 4)['pid'] ?? 0));
+        self::assertSame([], $this->get(WorkspaceService::class)->getCmdArrayForPublishWS(91));
+    }
+
+    /**
+     * The changed file reference of page 1200 is published with the first request. The deletion
+     * of page 1200 is its parent, so it would be published along with it, before the move of
+     * content element 10, which is left for the second request.
+     */
+    #[Test]
+    public function publishEntireWorkspaceKeepsContentMovedAwayFromDeletedPageWithChangedMedia(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/mass_action_moved_content_on_page_with_media.csv');
+        $this->get(ReferenceIndex::class)->updateRefIndexTable('pages', 1200);
+        $this->setUpWorkspaceUser(1, 92);
+        $dataMap = [];
+        for ($i = 1; $i <= 35; $i++) {
+            $dataMap['tt_content']['NEW' . $i] = ['pid' => 5, 'header' => 'New content ' . $i];
+        }
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start($dataMap, []);
+        $dataHandler->process_datamap();
+        $actionService = new ActionService();
+        $actionService->modifyRecord('sys_file_reference', 1, ['title' => 'Changed media of page 1200']);
+        $actionService->moveRecord('tt_content', 10, 5);
+        $actionService->deleteRecord('pages', 1200);
+
+        $results = $this->runMassAction('publishEntireWorkspace');
+
+        $result = end($results);
+        self::assertFalse($result['error']);
+        self::assertSame($result['total'], $result['processed']);
+        self::assertNull(BackendUtility::getRecord('pages', 1200));
+        self::assertSame(1, (int)(BackendUtility::getRecord('sys_file_reference', 1, '*', '', false)['deleted'] ?? 0));
+        self::assertSame(5, (int)(BackendUtility::getRecord('tt_content', 10)['pid'] ?? 0));
+        self::assertSame([], $this->get(WorkspaceService::class)->getCmdArrayForPublishWS(92));
+    }
+
+    /**
+     * The second request holds the last new pages, the move of content element 10 and the
+     * deletion of page 3. The pages come first in that request, still the deletion is
+     * processed after the move.
+     */
+    #[Test]
+    public function publishEntireWorkspaceProcessesMovesBeforePageDeletionsOfTheSameRequest(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../DataHandler/Fixtures/ContentOnSubpage.csv');
+        $this->setUpWorkspaceUser(1);
+        $dataMap = [];
+        for ($i = 1; $i <= 35; $i++) {
+            $dataMap['pages']['NEW' . $i] = ['pid' => 5, 'title' => 'New page ' . $i];
+        }
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start($dataMap, []);
+        $dataHandler->process_datamap();
+        $actionService = new ActionService();
+        $actionService->moveRecord('tt_content', 10, 5);
+        $actionService->deleteRecord('pages', 3);
+
+        $results = $this->runMassAction('publishEntireWorkspace');
+
+        $result = end($results);
+        self::assertFalse($result['error']);
+        self::assertSame([0, 30, $result['total']], array_column($results, 'processed'));
+        self::assertNull(BackendUtility::getRecord('pages', 3));
+        self::assertSame(5, (int)(BackendUtility::getRecord('tt_content', 10)['pid'] ?? 0));
+        self::assertSame([], $this->get(WorkspaceService::class)->getCmdArrayForPublishWS(91));
+    }
+
     private function setUpWorkspaceUser(int $uid, int $workspaceId = 91): BackendUserAuthentication
     {
         $backendUser = $this->setUpBackendUser($uid);
@@ -255,11 +360,19 @@ final class WorkspacesAjaxControllerTest extends FunctionalTestCase
 
     private function createPublishRequest(): ServerRequest
     {
+        return $this->createRequest(
+            'publishPageCollectionExecute',
+            ['affects' => ['pages' => [['uid' => 102]]], 'stageId' => -20, 'comments' => '']
+        );
+    }
+
+    private function createRequest(string $method, array|object $data): ServerRequest
+    {
         $body = $this->get(StreamFactory::class)->createStream(json_encode([
             [
                 'action' => 'RemoteServer',
-                'method' => 'publishPageCollectionExecute',
-                'data' => [['affects' => ['pages' => [['uid' => 102]]], 'stageId' => -20, 'comments' => '']],
+                'method' => $method,
+                'data' => [$data],
                 'type' => 'rpc',
                 'tid' => 1,
             ],

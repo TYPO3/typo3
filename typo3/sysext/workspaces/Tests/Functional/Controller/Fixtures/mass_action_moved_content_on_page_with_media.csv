@@ -1,0 +1,12 @@
+"pages"
+,"uid","pid","title","sorting","t3ver_oid","t3ver_state","t3ver_stage","t3ver_wsid","deleted","perms_everybody","sys_language_uid","l10n_parent","media"
+,1200,1,"Page with media",512,0,0,0,0,0,15,0,0,1
+"sys_file"
+,"uid","pid","storage","type","identifier","identifier_hash","folder_hash","extension","mime_type","name","sha1","size","missing"
+,1,0,1,1,"/user_upload/media.txt","78a07280f4a8b13b25f031381aa15dd70671bf76","85b130b44ae1a7dae9348a42b3d4a68e5450fc44","txt","text/plain","media.txt","05537313838ee770d9d2721dfbb8402b20772165",19,0
+"sys_file_reference"
+,"uid","pid","deleted","sys_language_uid","l10n_parent","t3ver_wsid","t3ver_state","t3ver_stage","t3ver_oid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","title"
+,1,1200,0,0,0,0,0,0,0,1,1200,"pages","media",1,"Media of page 1200"
+"tt_content"
+,"uid","pid","header","sorting","t3ver_oid","t3ver_state","t3ver_stage","t3ver_wsid","deleted","sys_language_uid","l18n_parent"
+,10,1200,"Content on page 1200",256,0,0,0,0,0,0,0

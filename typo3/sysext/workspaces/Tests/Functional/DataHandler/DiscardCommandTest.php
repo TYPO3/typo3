@@ -19,7 +19,6 @@ namespace TYPO3\CMS\Workspaces\Tests\Functional\DataHandler;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
@@ -165,7 +164,7 @@ final class DiscardCommandTest extends FunctionalTestCase
         $actionService = $this->setUpWorkspace(91);
         [$contentVersionId, $hotelVersionId] = $this->deleteParentWithInlineChildInWorkspace($actionService, 91);
 
-        $commandMap = new CommandMap($this->get(EventDispatcherInterface::class))->process([
+        $commandMap = $this->get(CommandMap::class)->process([
             'tt_content' => [$contentVersionId => ['version' => ['action' => 'clearWSID']]],
             'tx_testirrecsv_hotel' => [$hotelVersionId => ['discard' => true]],
         ], 91);
@@ -207,7 +206,7 @@ final class DiscardCommandTest extends FunctionalTestCase
         $actionService = $this->setUpWorkspace(91);
         [$contentVersionId, $hotelVersionId] = $this->deleteParentWithInlineChildInWorkspace($actionService, 91);
 
-        $commandMap = new CommandMap($this->get(EventDispatcherInterface::class))->process(['tx_testirrecsv_hotel' => [$hotelVersionId => $command]], 91);
+        $commandMap = $this->get(CommandMap::class)->process(['tx_testirrecsv_hotel' => [$hotelVersionId => $command]], 91);
 
         self::assertSame(
             [
@@ -224,7 +223,7 @@ final class DiscardCommandTest extends FunctionalTestCase
         $actionService = $this->setUpWorkspace(91);
         [$contentVersionId, $hotelVersionId] = $this->deleteParentWithInlineChildInWorkspace($actionService, 91);
 
-        $commandMap = new CommandMap($this->get(EventDispatcherInterface::class))->process(['tx_testirrecsv_hotel' => [$hotelVersionId => [
+        $commandMap = $this->get(CommandMap::class)->process(['tx_testirrecsv_hotel' => [$hotelVersionId => [
             'discard' => true,
             'version' => ['action' => 'flush'],
         ]]], 91);
@@ -245,7 +244,7 @@ final class DiscardCommandTest extends FunctionalTestCase
         $actionService->modifyRecord('tt_content', 1, ['header' => 'Changed in workspace']);
         $versionId = $this->resolveVersionId('tt_content', 1, 91);
 
-        $commandMap = new CommandMap($this->get(EventDispatcherInterface::class))->process(['tt_content' => [$versionId => ['discard' => true]]], 91);
+        $commandMap = $this->get(CommandMap::class)->process(['tt_content' => [$versionId => ['discard' => true]]], 91);
 
         self::assertSame(['tt_content' => [$versionId => ['discard' => true]]], $commandMap);
     }

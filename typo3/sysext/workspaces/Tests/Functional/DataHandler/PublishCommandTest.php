@@ -25,6 +25,7 @@ use TYPO3\CMS\Core\Database\ReferenceIndex;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Workspaces\DataHandler\CommandMap;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\ActionService;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -77,6 +78,40 @@ final class PublishCommandTest extends FunctionalTestCase
             ->select(['*'], $table, ['uid' => $uid])
             ->fetchAssociative();
         return $row === false ? null : $row;
+    }
+
+    private function publishRecord(string $table, int $liveId, bool $legacyCommand): void
+    {
+        $commandMap = [$table => [$this->resolveVersionId($table, $liveId, 92) => ['publish' => []]]];
+        if ($legacyCommand) {
+            $commandMap = [$table => [$liveId => ['version' => ['action' => 'swap', 'swapWith' => $this->resolveVersionId($table, $liveId, 92)]]]];
+        }
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], $commandMap);
+        $dataHandler->process_cmdmap();
+        self::assertSame([], $dataHandler->errorLog);
+    }
+
+    /**
+     * The record is soft deleted in live, so it can be restored, and no version is left.
+     */
+    private function assertDeletedInLiveOnPage(string $table, int $uid, int $pid): void
+    {
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable($table);
+        $queryBuilder->getRestrictions()->removeAll();
+        $rows = $queryBuilder->select('uid', 'pid', 'deleted', 't3ver_wsid', 't3ver_oid')
+            ->from($table)
+            ->where($queryBuilder->expr()->or(
+                $queryBuilder->expr()->eq('uid', $uid),
+                $queryBuilder->expr()->eq('t3ver_oid', $uid)
+            ))
+            ->executeQuery()
+            ->fetchAllAssociative();
+        self::assertSame(
+            [['uid' => $uid, 'pid' => $pid, 'deleted' => 1, 't3ver_wsid' => 0, 't3ver_oid' => 0]],
+            array_map(static fn(array $row): array => array_map(intval(...), $row), $rows),
+            sprintf('%s:%d is deleted in live on page %d', $table, $uid, $pid)
+        );
     }
 
     #[Test]
@@ -415,5 +450,249 @@ final class PublishCommandTest extends FunctionalTestCase
         foreach ($referencedChange as $fieldName => $value) {
             self::assertSame($value, $publishedReferencedRecord[$fieldName]);
         }
+    }
+
+    /**
+     * The delete placeholder is published last, whatever its position in the command map,
+     * so deleting the live page recursively does not delete the subpage moved away from it.
+     */
+    #[Test]
+    public function subpageMovedAwayFromDeletedPageIsKept(): void
+    {
+        $actionService = $this->setUpWorkspace(92);
+        $actionService->moveRecord('pages', 4, 5);
+        $actionService->deleteRecord('pages', 3);
+
+        $this->publish(['pages' => [
+            $this->resolveVersionId('pages', 3, 92) => ['publish' => []],
+            $this->resolveVersionId('pages', 4, 92) => ['publish' => []],
+        ]]);
+
+        self::assertNull($this->fetchRecord('pages', 3), 'Page 3 is deleted');
+        $subpage = $this->fetchRecord('pages', 4);
+        self::assertIsArray($subpage, 'Subpage is not deleted');
+        self::assertSame(5, (int)$subpage['pid']);
+        self::assertSame(0, (int)$subpage['t3ver_wsid']);
+    }
+
+    #[Test]
+    public function contentMovedAwayFromDeletedPageIsKept(): void
+    {
+        $actionService = $this->setUpWorkspace(92);
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ContentOnSubpage.csv');
+        $actionService->moveRecord('tt_content', 10, 5);
+        $actionService->deleteRecord('pages', 3);
+
+        $this->publish([
+            'pages' => [$this->resolveVersionId('pages', 3, 92) => ['publish' => []]],
+            'tt_content' => [$this->resolveVersionId('tt_content', 10, 92) => ['publish' => []]],
+        ]);
+
+        self::assertNull($this->fetchRecord('pages', 3), 'Page 3 is deleted');
+        $content = $this->fetchRecord('tt_content', 10);
+        self::assertIsArray($content, 'Content element is not deleted');
+        self::assertSame(5, (int)$content['pid']);
+        self::assertSame(0, (int)$content['t3ver_wsid']);
+    }
+
+    #[Test]
+    public function subpageMovedAwayFromDeletedPageIsKeptWithLegacyCommand(): void
+    {
+        $actionService = $this->setUpWorkspace(92);
+        $actionService->moveRecord('pages', 4, 5);
+        $actionService->deleteRecord('pages', 3);
+
+        $actionService->publishRecords(['pages' => [3, 4]], false);
+
+        self::assertNull($this->fetchRecord('pages', 3), 'Page 3 is deleted');
+        $subpage = $this->fetchRecord('pages', 4);
+        self::assertIsArray($subpage, 'Subpage is not deleted');
+        self::assertSame(5, (int)$subpage['pid']);
+        self::assertSame(0, (int)$subpage['t3ver_wsid']);
+    }
+
+    #[Test]
+    public function contentMovedAwayFromDeletedPageIsKeptWithLegacyCommand(): void
+    {
+        $actionService = $this->setUpWorkspace(92);
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ContentOnSubpage.csv');
+        $actionService->moveRecord('tt_content', 10, 5);
+        $actionService->deleteRecord('pages', 3);
+
+        $actionService->publishRecords(['pages' => [3], 'tt_content' => [10]], false);
+
+        self::assertNull($this->fetchRecord('pages', 3), 'Page 3 is deleted');
+        $content = $this->fetchRecord('tt_content', 10);
+        self::assertIsArray($content, 'Content element is not deleted');
+        self::assertSame(5, (int)$content['pid']);
+        self::assertSame(0, (int)$content['t3ver_wsid']);
+    }
+
+    /**
+     * Page 4 is located below page 3, both are deleted.
+     */
+    #[Test]
+    public function contentMovedAwayFromNestedDeletedPagesIsKept(): void
+    {
+        $actionService = $this->setUpWorkspace(92);
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ContentOnMovedSubpage.csv');
+        $actionService->moveRecord('tt_content', 11, 5);
+        $actionService->deleteRecord('pages', 4);
+        $actionService->deleteRecord('pages', 3);
+
+        $this->publish([
+            'pages' => [
+                $this->resolveVersionId('pages', 3, 92) => ['publish' => []],
+                $this->resolveVersionId('pages', 4, 92) => ['publish' => []],
+            ],
+            'tt_content' => [$this->resolveVersionId('tt_content', 11, 92) => ['publish' => []]],
+        ]);
+
+        self::assertNull($this->fetchRecord('pages', 3), 'Page 3 is deleted');
+        self::assertNull($this->fetchRecord('pages', 4), 'Page 4 is deleted');
+        self::assertSame(5, (int)($this->fetchRecord('tt_content', 11)['pid'] ?? 0));
+    }
+
+    /**
+     * The move is processed before the deletion of page 3. Page 5 has been deleted in live
+     * meanwhile, so the content element is deleted on page 5, as if the move had been
+     * published before that deletion.
+     */
+    #[Test]
+    public function contentMovedToPageDeletedInLiveIsDeletedOnThatPage(): void
+    {
+        $actionService = $this->setUpWorkspace(92);
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ContentOnSubpage.csv');
+        $actionService->moveRecord('tt_content', 10, 5);
+        $actionService->deleteRecord('pages', 3);
+        $GLOBALS['BE_USER']->workspace = 0;
+        $actionService->deleteRecord('pages', 5);
+        $GLOBALS['BE_USER']->workspace = 92;
+
+        $this->publish([
+            'pages' => [$this->resolveVersionId('pages', 3, 92) => ['publish' => []]],
+            'tt_content' => [$this->resolveVersionId('tt_content', 10, 92) => ['publish' => []]],
+        ]);
+
+        self::assertNull($this->fetchRecord('pages', 3), 'Page 3 is deleted');
+        $this->assertDeletedInLiveOnPage('tt_content', 10, 5);
+    }
+
+    /**
+     * The changed file reference of page 4 depends on the deletion of page 4, publishing it
+     * publishes the deletion along with it, so it goes with the page deletions.
+     */
+    #[Test]
+    public function recordsDependingOnPageDeletionsAreSeparatedWithThem(): void
+    {
+        $actionService = $this->setUpWorkspace(92);
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_file.csv');
+        $this->getConnectionPool()->getConnectionForTable('sys_file_reference')->insert('sys_file_reference', [
+            'uid' => 1, 'pid' => 4, 'uid_local' => 1, 'uid_foreign' => 4, 'tablenames' => 'pages', 'fieldname' => 'media',
+        ]);
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['media' => 1], ['uid' => 4]);
+        $this->get(ReferenceIndex::class)->updateRefIndexTable('pages', 4);
+        $actionService->modifyRecord('sys_file_reference', 1, ['title' => 'Changed in workspace']);
+        $actionService->modifyRecord('tt_content', 1, ['header' => 'Changed in workspace']);
+        $actionService->deleteRecord('pages', 4);
+        $pageDeletion = [$this->resolveVersionId('pages', 4, 92) => ['publish' => []]];
+        $legacyFileReferencePublish = [1 => ['version' => ['action' => 'swap', 'swapWith' => $this->resolveVersionId('sys_file_reference', 1, 92)]]];
+        $contentPublish = [$this->resolveVersionId('tt_content', 1, 92) => ['publish' => []]];
+
+        $steps = $this->get(CommandMap::class)->separatePageDeletionsWithDependencies([
+            'pages' => $pageDeletion,
+            'sys_file_reference' => $legacyFileReferencePublish,
+            'tt_content' => $contentPublish,
+        ], 92);
+
+        self::assertSame(
+            [
+                ['pages' => [], 'sys_file_reference' => [], 'tt_content' => $contentPublish],
+                ['pages' => $pageDeletion, 'sys_file_reference' => $legacyFileReferencePublish],
+            ],
+            $steps
+        );
+    }
+
+    public static function publishCommandIsLegacyDataProvider(): iterable
+    {
+        yield 'publish command' => [false];
+        yield 'legacy version command' => [true];
+    }
+
+    /**
+     * The deletion of page 5 is published before the move, as when publishing record by record.
+     * The move is published and the content element is deleted along with it, as if the move had
+     * been published before the deletion.
+     */
+    #[DataProvider('publishCommandIsLegacyDataProvider')]
+    #[Test]
+    public function contentMovedToPageWhoseDeletionIsPublishedFirstIsDeletedOnThatPage(bool $legacyCommand): void
+    {
+        $actionService = $this->setUpWorkspace(92);
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ContentOnSubpage.csv');
+        $actionService->moveRecord('tt_content', 10, 5);
+        $actionService->deleteRecord('pages', 5);
+
+        $this->publishRecord('pages', 5, $legacyCommand);
+        $this->publishRecord('tt_content', 10, $legacyCommand);
+
+        self::assertNull($this->fetchRecord('pages', 5), 'Page 5 is deleted');
+        $this->assertDeletedInLiveOnPage('tt_content', 10, 5);
+    }
+
+    /**
+     * Page 5 is deleted by another editor in live. The move of page 4 is published and page 4
+     * is deleted with its content, as with a recursive deletion of page 5.
+     */
+    #[DataProvider('publishCommandIsLegacyDataProvider')]
+    #[Test]
+    public function subpageMovedToPageDeletedInLiveIsDeletedWithItsContent(bool $legacyCommand): void
+    {
+        $actionService = $this->setUpWorkspace(92);
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ContentOnMovedSubpage.csv');
+        $actionService->moveRecord('pages', 4, 5);
+        $GLOBALS['BE_USER']->workspace = 0;
+        $actionService->deleteRecord('pages', 5);
+        $GLOBALS['BE_USER']->workspace = 92;
+
+        $this->publishRecord('pages', 4, $legacyCommand);
+
+        $this->assertDeletedInLiveOnPage('pages', 4, 5);
+        $this->assertDeletedInLiveOnPage('tt_content', 11, 4);
+    }
+
+    #[Test]
+    public function pageDeletionsAreOrderedBehindTheCommandsOfAllTables(): void
+    {
+        $actionService = $this->setUpWorkspace(92);
+        $actionService->modifyRecord('tt_content', 1, ['header' => 'Changed in workspace']);
+        $actionService->modifyRecord('pages', 6, ['title' => 'Changed in workspace']);
+        $actionService->deleteRecord('pages', 3);
+        $actionService->deleteRecord('pages', 5);
+        $contentVersionId = $this->resolveVersionId('tt_content', 1, 92);
+        $changedPageVersionId = $this->resolveVersionId('pages', 6, 92);
+        $legacyDeletion = ['version' => ['action' => 'swap', 'swapWith' => $this->resolveVersionId('pages', 5, 92)]];
+
+        $commandMap = $this->get(CommandMap::class)->process([
+            'pages' => [
+                $this->resolveVersionId('pages', 3, 92) => ['publish' => []],
+                5 => $legacyDeletion,
+                $changedPageVersionId => ['publish' => []],
+            ],
+            'tt_content' => [$contentVersionId => ['publish' => []]],
+        ], 92);
+
+        self::assertSame(
+            [
+                'tt_content' => [$contentVersionId => ['publish' => []]],
+                'pages' => [
+                    $changedPageVersionId => ['publish' => []],
+                    $this->resolveVersionId('pages', 3, 92) => ['publish' => []],
+                    5 => $legacyDeletion,
+                ],
+            ],
+            $commandMap
+        );
     }
 }

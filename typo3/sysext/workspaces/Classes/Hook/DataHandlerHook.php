@@ -361,6 +361,11 @@ class DataHandlerHook
             $dataHandler->log($table, $id, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::SYSTEM_ERROR, 'Error: Either online or swap version for {table}:{uid}->{offlineUid} could not be selected', null, ['table' => $table, 'uid' => $id, 'offlineUid' => $swapWith]);
             return;
         }
+        // A record moved to a page deleted in live meanwhile is deleted after publishing the move,
+        // as if the move had been published before the deletion of the page
+        $isMovedToDeletedPage = VersionState::tryFrom($swapVersion['t3ver_state'] ?? 0) === VersionState::MOVE_POINTER
+            && (int)$swapVersion['pid'] > 0
+            && BackendUtility::getRecord('pages', (int)$swapVersion['pid']) === null;
         $workspaceId = (int)$swapVersion['t3ver_wsid'];
         $currentStage = (int)$swapVersion['t3ver_stage'];
         if (!$this->workspacePublishGate->isGranted($dataHandler->BE_USER, $workspaceId)) {
@@ -464,9 +469,9 @@ class DataHandlerHook
         // Register swapped ids for later remapping:
         $this->remappedIds[$table][$id] = $swapWith;
         $this->remappedIds[$table][$swapWith] = $id;
-        if (VersionState::tryFrom($t3ver_state['swapVersion'] ?? 0) === VersionState::DELETE_PLACEHOLDER) {
-            // We're publishing a delete placeholder t3ver_state = 2. This means the live record should
-            // be set to deleted. We're currently in some workspace and deal with a live record here. Thus,
+        if (VersionState::tryFrom($t3ver_state['swapVersion'] ?? 0) === VersionState::DELETE_PLACEHOLDER || $isMovedToDeletedPage) {
+            // We're publishing a delete placeholder t3ver_state = 2 or a move to a deleted page. This means the live
+            // record should be set to deleted. We're currently in some workspace and deal with a live record here. Thus,
             // we temporarily set backend user workspace to 0 so all operations happen as in live.
             $dataHandler->BE_USER->workspace = 0;
             // @todo: This should probably not use such a high level method
