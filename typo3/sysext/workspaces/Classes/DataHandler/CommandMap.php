@@ -18,9 +18,14 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Workspaces\DataHandler;
 
 use Psr\EventDispatcher\EventDispatcherInterface;
+use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Platform\PlatformInformation;
+use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
+use TYPO3\CMS\Core\Versioning\VersionState;
 use TYPO3\CMS\Workspaces\Dependency\DependencyCollectionAction;
 use TYPO3\CMS\Workspaces\Dependency\DependencyResolver;
 use TYPO3\CMS\Workspaces\Dependency\ElementEntity;
@@ -35,6 +40,7 @@ readonly class CommandMap
 {
     public function __construct(
         protected EventDispatcherInterface $eventDispatcher,
+        protected ConnectionPool $connectionPool,
     ) {}
 
     /**
@@ -44,7 +50,127 @@ readonly class CommandMap
     {
         $commandMap = $this->resolveWorkspacesPublishDependencies($commandMap, $workspace);
         $commandMap = $this->resolveWorkspacesSetStageDependencies($commandMap, $workspace);
-        return $this->resolveWorkspacesDiscardDependencies($commandMap, $workspace);
+        $commandMap = $this->resolveWorkspacesDiscardDependencies($commandMap, $workspace);
+        return $this->orderPageDeletionsLast($commandMap);
+    }
+
+    /**
+     * Splits a command map publishing a whole workspace in several runs into the commands to be
+     * published first and the commands publishing page deletions. Publishing a record publishes
+     * the records depending on it along with it, so the records in a dependency group with a page
+     * deletion, such as the file references of the page, are published with the page deletions.
+     *
+     * @return array{0: array, 1: array} The commands to be published first, the commands publishing page deletions
+     */
+    public function separatePageDeletionsWithDependencies(array $commandMap, int $workspace): array
+    {
+        [$commandMap, $pageDeletions] = $this->separatePageDeletions($commandMap);
+        if ($pageDeletions === []) {
+            return [$commandMap, []];
+        }
+        $deletePlaceholderIds = array_column($this->getPageDeletions($pageDeletions), 'uid');
+        $dependency = $this->createPublishDependencyResolver($commandMap, $workspace);
+        foreach ($dependency->getOuterMostParents() as $outerMostParent) {
+            $dependentElements = $dependency->getNestedElements($outerMostParent);
+            $pageDeletionElements = array_filter(
+                $dependentElements,
+                static fn(ElementEntity $element): bool => $element->getTable() === 'pages' && in_array($element->getId(), $deletePlaceholderIds, true)
+            );
+            if ($pageDeletionElements === []) {
+                continue;
+            }
+            foreach ($dependentElements as $element) {
+                $table = $element->getTable();
+                $liveId = (int)$element->getDataValue('liveId');
+                if (isset($commandMap[$table][$liveId])) {
+                    $pageDeletions[$table][$liveId] = $commandMap[$table][$liveId];
+                    unset($commandMap[$table][$liveId]);
+                }
+            }
+        }
+        return [$commandMap, $pageDeletions];
+    }
+
+    /**
+     * Splits a command map into the commands publishing the deletion of a page and all others.
+     *
+     * @return array{0: array, 1: array} The other commands, the commands publishing page deletions
+     */
+    protected function separatePageDeletions(array $commandMap): array
+    {
+        $pageDeletions = array_intersect_key($commandMap['pages'] ?? [], $this->getPageDeletions($commandMap));
+        if ($pageDeletions === []) {
+            return [$commandMap, []];
+        }
+        $commandMap['pages'] = array_diff_key($commandMap['pages'], $pageDeletions);
+        return [$commandMap, ['pages' => $pageDeletions]];
+    }
+
+    /**
+     * Finds the "version" commands publishing the deletion of a page.
+     *
+     * @return array<int, array{uid: int, t3ver_oid: int, t3ver_wsid: int, l10n_parent: int}> Delete placeholders, keyed by the live uid
+     */
+    public function getPageDeletions(array $commandMap): array
+    {
+        $versionIds = [];
+        foreach ($commandMap['pages'] ?? [] as $liveId => $commandCollection) {
+            $properties = $commandCollection['version'] ?? null;
+            if (in_array($properties['action'] ?? '', ['publish', 'swap'], true)
+                && MathUtility::canBeInterpretedAsInteger($properties['swapWith'] ?? null)
+            ) {
+                $versionIds[$liveId] = (int)$properties['swapWith'];
+            }
+        }
+        $deletePlaceholders = $this->fetchDeletePlaceholdersOfPages($versionIds);
+        return array_filter(array_map(static fn(int $versionId): ?array => $deletePlaceholders[$versionId] ?? null, $versionIds));
+    }
+
+    /**
+     * Publishing the deletion of a page deletes its live subtree recursively. Pages and records
+     * moved away from that subtree in the workspace are located in it until their move is
+     * published, so the deletions have to be processed after the commands of all tables.
+     */
+    protected function orderPageDeletionsLast(array $commandMap): array
+    {
+        [$commandMap, $pageDeletions] = $this->separatePageDeletions($commandMap);
+        if ($pageDeletions === []) {
+            return $commandMap;
+        }
+        $pageCommands = $commandMap['pages'] ?? [];
+        unset($commandMap['pages']);
+        $commandMap['pages'] = $pageCommands + $pageDeletions['pages'];
+        return $commandMap;
+    }
+
+    /**
+     * @param int[] $versionIds
+     * @return array<int, array{uid: int, t3ver_oid: int, t3ver_wsid: int, l10n_parent: int}>
+     */
+    protected function fetchDeletePlaceholdersOfPages(array $versionIds): array
+    {
+        $deletePlaceholders = [];
+        $connection = $this->connectionPool->getConnectionForTable('pages');
+        // Leave some room for the other parameters of the query
+        $chunkSize = PlatformInformation::getMaxBindParameters($connection->getDatabasePlatform()) - 10;
+        foreach (array_chunk($versionIds, $chunkSize) as $versionIdChunk) {
+            $queryBuilder = $connection->createQueryBuilder();
+            $queryBuilder->getRestrictions()->removeAll()->add(GeneralUtility::makeInstance(DeletedRestriction::class));
+            $result = $queryBuilder
+                ->select('uid', 't3ver_oid', 't3ver_wsid', 'l10n_parent')
+                ->from('pages')
+                ->where(
+                    $queryBuilder->expr()->in('uid', $queryBuilder->createNamedParameter($versionIdChunk, Connection::PARAM_INT_ARRAY)),
+                    $queryBuilder->expr()->gt('t3ver_wsid', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
+                    $queryBuilder->expr()->eq('t3ver_state', $queryBuilder->createNamedParameter(VersionState::DELETE_PLACEHOLDER->value, Connection::PARAM_INT))
+                )
+                ->executeQuery();
+            while ($row = $result->fetchAssociative()) {
+                $row = array_map(intval(...), $row);
+                $deletePlaceholders[$row['uid']] = $row;
+            }
+        }
+        return $deletePlaceholders;
     }
 
     /**
@@ -55,21 +181,7 @@ readonly class CommandMap
      */
     protected function resolveWorkspacesPublishDependencies(array $commandMap, int $workspace): array
     {
-        $dependency = GeneralUtility::makeInstance(DependencyResolver::class);
-        $dependency->setWorkspace($workspace);
-        $dependency->setEventDispatcher($this->eventDispatcher);
-        $dependency->setAction(DependencyCollectionAction::Publish);
-        foreach ($commandMap as $table => $liveIdCollection) {
-            foreach ($liveIdCollection as $liveId => $commandCollection) {
-                foreach ($commandCollection as $command => $properties) {
-                    if ($command === 'version' && isset($properties['action']) && in_array($properties['action'], ['publish', 'swap'], true)) {
-                        if (isset($properties['swapWith']) && MathUtility::canBeInterpretedAsInteger($properties['swapWith'])) {
-                            $dependency->addElement($table, (int)$properties['swapWith'], ['liveId' => $liveId, 'properties' => $properties]);
-                        }
-                    }
-                }
-            }
-        }
+        $dependency = $this->createPublishDependencyResolver($commandMap, $workspace);
         $elementsToBeVersioned = $dependency->getElements();
         // Use the uid of the live record instead of the workspace record:
         $elementsToBeVersioned = $this->transformDependentElementsToUseLiveId($elementsToBeVersioned);
@@ -100,6 +212,26 @@ readonly class CommandMap
             }
         }
         return $commandMap;
+    }
+
+    protected function createPublishDependencyResolver(array $commandMap, int $workspace): DependencyResolver
+    {
+        $dependency = GeneralUtility::makeInstance(DependencyResolver::class);
+        $dependency->setWorkspace($workspace);
+        $dependency->setEventDispatcher($this->eventDispatcher);
+        $dependency->setAction(DependencyCollectionAction::Publish);
+        foreach ($commandMap as $table => $liveIdCollection) {
+            foreach ($liveIdCollection as $liveId => $commandCollection) {
+                foreach ($commandCollection as $command => $properties) {
+                    if ($command === 'version' && isset($properties['action']) && in_array($properties['action'], ['publish', 'swap'], true)) {
+                        if (isset($properties['swapWith']) && MathUtility::canBeInterpretedAsInteger($properties['swapWith'])) {
+                            $dependency->addElement($table, (int)$properties['swapWith'], ['liveId' => $liveId, 'properties' => $properties]);
+                        }
+                    }
+                }
+            }
+        }
+        return $dependency;
     }
 
     /**

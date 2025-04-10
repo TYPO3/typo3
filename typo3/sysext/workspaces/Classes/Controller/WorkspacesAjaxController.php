@@ -35,6 +35,7 @@ use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Workspaces\Authorization\WorkspacePublishGate;
+use TYPO3\CMS\Workspaces\DataHandler\CommandMap;
 use TYPO3\CMS\Workspaces\Domain\Model\CombinedRecord;
 use TYPO3\CMS\Workspaces\Domain\Model\WorkspaceStage;
 use TYPO3\CMS\Workspaces\Domain\Repository\WorkspaceRepository;
@@ -67,6 +68,7 @@ final readonly class WorkspacesAjaxController
         private WorkspaceRepository $workspaceRepository,
         private WorkspaceStageRepository $workspaceStageRepository,
         private WorkspacePublishGate $workspacePublishGate,
+        private CommandMap $commandMap,
         private LoggerInterface $logger,
         private ConnectionPool $connectionPool,
     ) {}
@@ -752,7 +754,12 @@ final readonly class WorkspacesAjaxController
                     $recordCount += count($recs);
                 }
                 if ($recordCount > 0) {
-                    $backendUser->setAndSaveSessionData('workspaceMassAction', $publishData);
+                    // Deleting a live page also deletes the records on it that are moved away in the
+                    // workspace, so page deletions go into the last batches, after all moves.
+                    $backendUser->setAndSaveSessionData(
+                        'workspaceMassAction',
+                        $this->commandMap->separatePageDeletionsWithDependencies($publishData, $backendUser->workspace)
+                    );
                     $backendUser->setAndSaveSessionData('workspaceMassAction_total', $recordCount);
                     $backendUser->setAndSaveSessionData('workspaceMassAction_processed', 0);
                 }
@@ -795,7 +802,7 @@ final readonly class WorkspacesAjaxController
                     $recordCount += count($recs);
                 }
                 if ($recordCount > 0) {
-                    $backendUser->setAndSaveSessionData('workspaceMassAction', $flushData);
+                    $backendUser->setAndSaveSessionData('workspaceMassAction', [$flushData]);
                     $backendUser->setAndSaveSessionData('workspaceMassAction_total', $recordCount);
                     $backendUser->setAndSaveSessionData('workspaceMassAction_processed', 0);
                 }
@@ -928,16 +935,16 @@ final readonly class WorkspacesAjaxController
         $recordsProcessed = (int)$backendUser->getSessionData('workspaceMassAction_processed');
         $limitedCmd = [];
         $numRecs = 0;
-        foreach ($processData as $table => $recs) {
-            foreach ($recs as $key => $value) {
-                $numRecs++;
-                $limitedCmd[$table][$key] = $value;
-                if ($numRecs == self::MAX_RECORDS_TO_PROCESS) {
-                    break;
+        foreach ($processData as $step => $commandMap) {
+            foreach ($commandMap as $table => $recs) {
+                foreach ($recs as $key => $value) {
+                    $numRecs++;
+                    $limitedCmd[$table][$key] = $value;
+                    unset($processData[$step][$table][$key]);
+                    if ($numRecs === self::MAX_RECORDS_TO_PROCESS) {
+                        break 3;
+                    }
                 }
-            }
-            if ($numRecs == self::MAX_RECORDS_TO_PROCESS) {
-                break;
             }
         }
         if ($numRecs == 0) {
@@ -954,13 +961,7 @@ final readonly class WorkspacesAjaxController
                     throw new \Exception(implode(', ', $errors), 1476048278);
                 }
             }
-            // Unset processed records
-            foreach ($limitedCmd as $table => $recs) {
-                foreach ($recs as $key => $value) {
-                    $recordsProcessed++;
-                    unset($processData[$table][$key]);
-                }
-            }
+            $recordsProcessed += $numRecs;
             $backendUser->setAndSaveSessionData('workspaceMassAction', $processData);
             $backendUser->setAndSaveSessionData('workspaceMassAction_processed', $recordsProcessed);
         }
