@@ -22,9 +22,12 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
+use TYPO3\CMS\Core\Schema\Capability\FieldCapability;
 use TYPO3\CMS\Core\Schema\Capability\LanguageAwareSchemaCapability;
+use TYPO3\CMS\Core\Schema\Capability\SystemInternalFieldCapability;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
+use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Seo\XmlSitemap\Exception\MissingConfigurationException;
@@ -73,6 +76,17 @@ class RecordsXmlSitemapDataProvider implements XmlSitemapDataProviderInterface
         $changeFreqField = $schema->hasField($configuration['changeFreqField'] ?? '') ? $configuration['changeFreqField'] : '';
         $priorityField = $schema->hasField($configuration['priorityField'] ?? '') ? $configuration['priorityField'] : '';
 
+        $selectFields = GeneralUtility::trimExplode(',', (string)($configuration['selectFields'] ?? ''), true);
+        if ($selectFields === [] || in_array('*', $selectFields, true)) {
+            // MySQL and MariaDB reject an unqualified "*" next to other fields
+            $selectFields = ['*'];
+        } else {
+            $selectFields = array_values(array_unique(array_merge(
+                $this->getMandatoryFields($schema, $configuration, $lastModifiedField, $changeFreqField, $priorityField),
+                $selectFields
+            )));
+        }
+
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
 
         $constraints = [];
@@ -103,7 +117,7 @@ class RecordsXmlSitemapDataProvider implements XmlSitemapDataProviderInterface
             ->removeAll()
             ->add(GeneralUtility::makeInstance(FrontendRestrictionContainer::class));
 
-        $queryBuilder->select('*')
+        $queryBuilder->select(...$selectFields)
             ->from($table);
 
         if (!empty($constraints)) {
@@ -118,6 +132,10 @@ class RecordsXmlSitemapDataProvider implements XmlSitemapDataProviderInterface
 
         $items = [];
         foreach ($rows as $row) {
+            $this->pageRepository->versionOL($table, $row, true);
+            if (!is_array($row)) {
+                continue;
+            }
             $item = [
                 'data' => $row,
                 'lastMod' => (int)$row[$lastModifiedField],
@@ -129,6 +147,49 @@ class RecordsXmlSitemapDataProvider implements XmlSitemapDataProviderInterface
             $items[] = $item;
         }
         return $items;
+    }
+
+    /**
+     * Fields the sitemap generation relies on. They are always selected, even if they are
+     * missing in a "selectFields" configuration, to not end up with broken sitemap entries.
+     */
+    protected function getMandatoryFields(TcaSchema $schema, array $configuration, string $lastModifiedField, string $changeFreqField, string $priorityField): array
+    {
+        $fields = ['uid', 'pid'];
+
+        if ($schema->isLanguageAware()) {
+            /** @var LanguageAwareSchemaCapability $languageCapability */
+            $languageCapability = $schema->getCapability(TcaSchemaCapability::Language);
+            $fields[] = $languageCapability->getLanguageField()->getName();
+            $fields[] = $languageCapability->getTranslationOriginPointerField()->getName();
+        }
+
+        if ($schema->isWorkspaceAware()) {
+            array_push($fields, 't3ver_oid', 't3ver_state');
+        }
+
+        foreach (TcaSchemaCapability::getSystemCapabilities() as $capability) {
+            if ($capability === TcaSchemaCapability::InternalDescription || !$schema->hasCapability($capability)) {
+                continue;
+            }
+            /** @var FieldCapability|SystemInternalFieldCapability $capabilityInstance */
+            $capabilityInstance = $schema->getCapability($capability);
+            $fields[] = $capabilityInstance->getFieldName();
+        }
+
+        foreach ([$lastModifiedField, $changeFreqField, $priorityField] as $field) {
+            if ($field !== '') {
+                $fields[] = $field;
+            }
+        }
+
+        if (is_array($configuration['url']['fieldToParameterMap'] ?? null)) {
+            foreach (array_keys($configuration['url']['fieldToParameterMap']) as $field) {
+                $fields[] = (string)$field;
+            }
+        }
+
+        return $fields;
     }
 
     protected function defineUrl(array $data, XmlSitemapRequest $sitemapRequest): array

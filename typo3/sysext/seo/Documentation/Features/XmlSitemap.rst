@@ -121,6 +121,19 @@ following example shows how to add a sitemap for news records:
 ..  literalinclude:: _xmlSitemap/_record.typoscript
     :caption: EXT:my_extension/Configuration/Sets/XmlSitemapNews/setup.typoscript
 
+By default, all fields of the table are selected. For tables with many columns,
+use the option :typoscript:`selectFields` to select fewer fields. All fields
+needed to build the sitemap are always added automatically, for example the
+fields configured in :typoscript:`lastModifiedField` and
+:typoscript:`url.fieldToParameterMap`. :typoscript:`selectFields = uid` is
+therefore sufficient for the default template. List additional fields only if a
+custom template or an extended data provider uses them.
+
+..  note::
+    If :typoscript:`selectFields` is set, every configured field must exist as a
+    database column. This includes :typoscript:`lastModifiedField`, which
+    defaults to :sql:`tstamp`.
+
 You can add multiple sitemaps and they will be added to the sitemap index
 automatically. Use different types to have multiple, independent sitemaps:
 

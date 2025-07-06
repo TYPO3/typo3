@@ -1,0 +1,1 @@
+<f:for each="{items}" as="item"><f:for each="{item.data}" key="field" as="value">[{field}]</f:for></f:for>
