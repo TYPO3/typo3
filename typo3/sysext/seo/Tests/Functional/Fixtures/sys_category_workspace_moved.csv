@@ -1,0 +1,7 @@
+"sys_workspace",,,,
+,"uid","pid","title","deleted"
+,1,0,"Workspace",0
+"sys_category",,,,,,,,,,,,,,
+,"uid","pid","tstamp","crdate","deleted","hidden","starttime","endtime","sorting","title","sys_language_uid","t3ver_oid","t3ver_wsid","t3ver_state"
+,5,11,1537545656,1537545656,0,0,0,0,512,"Examples",0,1,1,4
+,6,12,1537545656,1537545656,0,0,0,0,512,"News",0,2,1,4

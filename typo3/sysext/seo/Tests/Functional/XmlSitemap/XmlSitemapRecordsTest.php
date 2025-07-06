@@ -19,15 +19,17 @@ namespace TYPO3\CMS\Seo\Tests\Functional\XmlSitemap;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Frontend\Tests\Functional\SiteHandling\AbstractTestCase;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
+use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 
 /**
  * Contains functional tests for the XmlSitemap Index
  */
 final class XmlSitemapRecordsTest extends AbstractTestCase
 {
-    protected array $coreExtensionsToLoad = ['seo'];
+    protected array $coreExtensionsToLoad = ['seo', 'workspaces'];
 
     protected array $configurationToUseInTestInstance = [
         'FE' => [
@@ -179,6 +181,157 @@ final class XmlSitemapRecordsTest extends AbstractTestCase
         self::assertStringContainsString('<priority>0.7</priority>', $content);
 
         self::assertGreaterThan(0, $response->getHeader('Content-Length')[0]);
+    }
+
+    #[DataProvider('selectFieldsTypoScriptConfigurationsToCheck')]
+    #[Test]
+    public function checkSiteMapWithSelectFieldsConfiguration(string $sitemap): void
+    {
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest('http://localhost/'))->withQueryParameters(
+                [
+                    'id' => 1,
+                    'type' => 1533906435,
+                    'tx_seo[sitemap]' => $sitemap,
+                ]
+            )
+        );
+
+        self::assertEquals(200, $response->getStatusCode());
+        $stream = $response->getBody();
+        $stream->rewind();
+        $content = $stream->getContents();
+
+        self::assertStringContainsString('tx_example_category%5Bid%5D=1&amp;tx_example_category%5Btitle%5D=Examples', $content);
+        self::assertStringContainsString('tx_example_category%5Bid%5D=2&amp;tx_example_category%5Btitle%5D=News', $content);
+        self::assertStringNotContainsString('tx_example_category%5Bid%5D=3', $content);
+        self::assertStringNotContainsString('tx_example_category%5Bid%5D=4', $content);
+        self::assertStringContainsString('<lastmod>' . date('c', 1537545656) . '</lastmod>', $content);
+    }
+
+    #[Test]
+    public function defaultLastModifiedFieldIsSelectedWithSelectFields(): void
+    {
+        $tca = $GLOBALS['TCA'];
+        unset($tca['sys_category']['ctrl']['tstamp']);
+        $this->get(TcaSchemaFactory::class)->load($tca, true);
+
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest('http://localhost/'))->withQueryParameters(
+                [
+                    'id' => 1,
+                    'type' => 1533906435,
+                    'tx_seo[sitemap]' => 'records_with_select_fields_default_last_modified',
+                ]
+            )
+        );
+
+        $stream = $response->getBody();
+        $stream->rewind();
+        self::assertStringContainsString('<lastmod>' . date('c', 1537545656) . '</lastmod>', $stream->getContents());
+    }
+
+    #[Test]
+    public function recordsAreOverlaidInWorkspaceWithSelectFields(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_users.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_category_workspace.csv');
+
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest('http://localhost/'))->withQueryParameters(
+                [
+                    'id' => 1,
+                    'type' => 1533906435,
+                    'tx_seo[sitemap]' => 'records_with_select_fields',
+                ]
+            ),
+            (new InternalRequestContext())->withBackendUserId(1)->withWorkspaceId(1)
+        );
+
+        $stream = $response->getBody();
+        $stream->rewind();
+        $content = $stream->getContents();
+        self::assertStringContainsString('tx_example_category%5Bid%5D=1&amp;tx_example_category%5Btitle%5D=Examples%20WS', $content);
+        self::assertStringNotContainsString('tx_example_category%5Bid%5D=5', $content);
+        self::assertStringNotContainsString('tx_example_category%5Btitle%5D=Examples&', $content);
+    }
+
+    public static function selectedFieldsDataProvider(): array
+    {
+        return [
+            'only mandatory fields' => ['selected_fields_mandatory_only', ['uid', 'pid', 'tstamp', 't3ver_oid'], ['title', 'description']],
+            'additional field' => ['selected_fields_additional', ['uid', 'pid', 'tstamp', 't3ver_oid', 'title'], ['description']],
+            'wildcard' => ['selected_fields_wildcard', ['uid', 'title', 'description'], []],
+            'wildcard within a list' => ['selected_fields_wildcard_in_list', ['uid', 'title', 'description'], []],
+            'not configured' => ['selected_fields_not_configured', ['uid', 'title', 'description'], []],
+        ];
+    }
+
+    #[DataProvider('selectedFieldsDataProvider')]
+    #[Test]
+    public function itemDataContainsSelectedFields(string $sitemap, array $expectedFields, array $notExpectedFields): void
+    {
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest('http://localhost/'))->withQueryParameters(
+                [
+                    'id' => 1,
+                    'type' => 1533906435,
+                    'tx_seo[sitemap]' => $sitemap,
+                ]
+            )
+        );
+
+        $content = (string)$response->getBody();
+        foreach ($expectedFields as $field) {
+            self::assertStringContainsString('[' . $field . ']', $content);
+        }
+        foreach ($notExpectedFields as $field) {
+            self::assertStringNotContainsString('[' . $field . ']', $content);
+        }
+    }
+
+    public static function movedRecordsDataProvider(): array
+    {
+        return [
+            'with select fields' => ['records_with_select_fields'],
+            'without select fields' => ['records_without_select_fields'],
+        ];
+    }
+
+    #[DataProvider('movedRecordsDataProvider')]
+    #[Test]
+    public function recordsMovedInWorkspaceAreListedOnceAndOnlyWithinConfiguredPages(string $sitemap): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_users.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_category_workspace_moved.csv');
+
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest('http://localhost/'))->withQueryParameters(
+                [
+                    'id' => 1,
+                    'type' => 1533906435,
+                    'tx_seo[sitemap]' => $sitemap,
+                ]
+            ),
+            (new InternalRequestContext())->withBackendUserId(1)->withWorkspaceId(1)
+        );
+
+        $content = (string)$response->getBody();
+        self::assertSame(1, substr_count($content, '<loc>'));
+        self::assertStringContainsString('tx_example_category%5Bid%5D=1&amp;', $content);
+    }
+
+    /**
+     * @return array[]
+     */
+    public static function selectFieldsTypoScriptConfigurationsToCheck(): array
+    {
+        return [
+            'explicit select fields are used' => ['records_with_select_fields'],
+            'whitespace and empty segments in select fields are ignored' => ['records_with_select_fields_containing_whitespace'],
+            'all fields are selected without select fields configuration' => ['records_without_select_fields'],
+            'mandatory fields are added to incomplete select fields' => ['records_with_incomplete_select_fields'],
+        ];
     }
 
     #[DataProvider('additionalWhereTypoScriptConfigurationsToCheck')]

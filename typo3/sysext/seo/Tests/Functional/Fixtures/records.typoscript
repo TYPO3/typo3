@@ -1,4 +1,5 @@
 plugin.tx_seo {
+  view.templateRootPaths.20 = EXT:seo/Tests/Functional/Fixtures/Templates
   config {
     xmlSitemap {
       sitemaps {
@@ -40,6 +41,162 @@ plugin.tx_seo {
             additionalWhere = AND (uid=2)
             sortField = sorting
             lastModifiedField = tstamp
+            pid = 11
+            url {
+              pageId = 1
+              fieldToParameterMap {
+                uid = tx_example_category[id]
+              }
+            }
+          }
+        }
+        records_with_select_fields {
+          provider = TYPO3\CMS\Seo\XmlSitemap\RecordsXmlSitemapDataProvider
+          config {
+            table = sys_category
+            selectFields = uid,pid,tstamp,sorting,title
+            sortField = sorting
+            lastModifiedField = tstamp
+            pid = 11
+            url {
+              pageId = 1
+              fieldToParameterMap {
+                uid = tx_example_category[id]
+                title = tx_example_category[title]
+              }
+            }
+          }
+        }
+        records_with_select_fields_default_last_modified {
+          provider = TYPO3\CMS\Seo\XmlSitemap\RecordsXmlSitemapDataProvider
+          config {
+            table = sys_category
+            selectFields = title
+            pid = 11
+            url {
+              pageId = 1
+              fieldToParameterMap {
+                uid = tx_example_category[id]
+                title = tx_example_category[title]
+              }
+            }
+          }
+        }
+        records_with_select_fields_containing_whitespace {
+          provider = TYPO3\CMS\Seo\XmlSitemap\RecordsXmlSitemapDataProvider
+          config {
+            table = sys_category
+            selectFields = uid , pid ,, tstamp , sorting , title
+            sortField = sorting
+            lastModifiedField = tstamp
+            pid = 11
+            url {
+              pageId = 1
+              fieldToParameterMap {
+                uid = tx_example_category[id]
+                title = tx_example_category[title]
+              }
+            }
+          }
+        }
+        records_with_incomplete_select_fields {
+          provider = TYPO3\CMS\Seo\XmlSitemap\RecordsXmlSitemapDataProvider
+          config {
+            table = sys_category
+            selectFields = title
+            sortField = sorting
+            lastModifiedField = tstamp
+            pid = 11
+            url {
+              pageId = 1
+              fieldToParameterMap {
+                uid = tx_example_category[id]
+                title = tx_example_category[title]
+              }
+            }
+          }
+        }
+        records_without_select_fields {
+          provider = TYPO3\CMS\Seo\XmlSitemap\RecordsXmlSitemapDataProvider
+          config {
+            table = sys_category
+            sortField = sorting
+            lastModifiedField = tstamp
+            pid = 11
+            url {
+              pageId = 1
+              fieldToParameterMap {
+                uid = tx_example_category[id]
+                title = tx_example_category[title]
+              }
+            }
+          }
+        }
+        selected_fields_additional {
+          provider = TYPO3\CMS\Seo\XmlSitemap\RecordsXmlSitemapDataProvider
+          config {
+            template = SelectedFields
+            table = sys_category
+            selectFields = title
+            pid = 11
+            url {
+              pageId = 1
+              fieldToParameterMap {
+                uid = tx_example_category[id]
+              }
+            }
+          }
+        }
+        selected_fields_mandatory_only {
+          provider = TYPO3\CMS\Seo\XmlSitemap\RecordsXmlSitemapDataProvider
+          config {
+            template = SelectedFields
+            table = sys_category
+            selectFields = uid
+            pid = 11
+            url {
+              pageId = 1
+              fieldToParameterMap {
+                uid = tx_example_category[id]
+              }
+            }
+          }
+        }
+        selected_fields_wildcard {
+          provider = TYPO3\CMS\Seo\XmlSitemap\RecordsXmlSitemapDataProvider
+          config {
+            template = SelectedFields
+            table = sys_category
+            selectFields = *
+            pid = 11
+            url {
+              pageId = 1
+              fieldToParameterMap {
+                uid = tx_example_category[id]
+              }
+            }
+          }
+        }
+        selected_fields_wildcard_in_list {
+          provider = TYPO3\CMS\Seo\XmlSitemap\RecordsXmlSitemapDataProvider
+          config {
+            template = SelectedFields
+            table = sys_category
+            selectFields = title, *
+            pid = 11
+            url {
+              pageId = 1
+              fieldToParameterMap {
+                uid = tx_example_category[id]
+              }
+            }
+          }
+        }
+        selected_fields_not_configured {
+          provider = TYPO3\CMS\Seo\XmlSitemap\RecordsXmlSitemapDataProvider
+          config {
+            template = SelectedFields
+            table = sys_category
             pid = 11
             url {
               pageId = 1
