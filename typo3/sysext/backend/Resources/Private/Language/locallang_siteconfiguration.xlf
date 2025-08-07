@@ -279,6 +279,15 @@
       <trans-unit id="contextMenu.editSiteConfiguration">
         <source>Edit Site</source>
       </trans-unit>
+      <trans-unit id="save.message.updated">
+        <source>Configuration updated</source>
+      </trans-unit>
+      <trans-unit id="save.message.created">
+        <source>Configuration created</source>
+      </trans-unit>
+      <trans-unit id="save.message.noupdate">
+        <source>No changes detected. Your configuration is already up to date.</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

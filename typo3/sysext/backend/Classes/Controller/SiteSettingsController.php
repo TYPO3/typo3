@@ -230,36 +230,36 @@ readonly class SiteSettingsController
 
         $newSettings = $this->siteSettingsService->createSettingsFromFormData($site, $parsedBody['settings'] ?? []);
         $settingsDiff = $this->siteSettingsService->computeSettingsDiff($site, $newSettings);
-        try {
-            $this->siteSettingsService->writeSettings($site, $settingsDiff->asArray());
-        } catch (SiteConfigurationWriteException $e) {
-            $this->getBackendUser()->writelog(
-                Type::SITE,
-                SettingAction::CHANGE,
-                SystemLogErrorClassification::SYSTEM_ERROR,
-                null,
-                'Failed to write site settings for \'%s\': %s',
-                [$site->getIdentifier(), $e->getMessage()],
-                'site'
-            );
-            $message = sprintf(
-                $this->getLanguageService()->sL('LLL:EXT:backend/Resources/Private/Language/locallang_sitesettings.xlf:save.error.writeSettings'),
-                $site->getIdentifier()
-            );
-            // see SiteWriter::protectPlaceholders()
-            if ($e->getCode() === 1670361271) {
-                $message .= ' ' . $e->getMessage();
-            }
-            $flashMessage = new FlashMessage($message, '', ContextualFeedbackSeverity::ERROR, true);
-            $this->flashMessageService->getMessageQueueByIdentifier()->enqueue($flashMessage);
-            $editRoute = $this->uriBuilder->buildUriFromRoute('site_configuration.editSettings', array_filter([
-                'site' => $site->getIdentifier(),
-                'returnUrl' => $returnUrl,
-            ], static fn(?string $v): bool => $v !== null));
-            return new RedirectResponse($editRoute);
-        }
 
         if ($settingsDiff->changes !== [] || $settingsDiff->deletions !== []) {
+            try {
+                $this->siteSettingsService->writeSettings($site, $settingsDiff->asArray());
+            } catch (SiteConfigurationWriteException $e) {
+                $this->getBackendUser()->writelog(
+                    Type::SITE,
+                    SettingAction::CHANGE,
+                    SystemLogErrorClassification::SYSTEM_ERROR,
+                    null,
+                    'Failed to write site settings for \'%s\': %s',
+                    [$site->getIdentifier(), $e->getMessage()],
+                    'site'
+                );
+                $message = sprintf(
+                    $this->getLanguageService()->sL('LLL:EXT:backend/Resources/Private/Language/locallang_sitesettings.xlf:save.error.writeSettings'),
+                    $site->getIdentifier()
+                );
+                // see SiteWriter::protectPlaceholders()
+                if ($e->getCode() === 1670361271) {
+                    $message .= ' ' . $e->getMessage();
+                }
+                $flashMessage = new FlashMessage($message, '', ContextualFeedbackSeverity::ERROR, true);
+                $this->flashMessageService->getMessageQueueByIdentifier()->enqueue($flashMessage);
+                $editRoute = $this->uriBuilder->buildUriFromRoute('site_configuration.editSettings', array_filter([
+                    'site' => $site->getIdentifier(),
+                    'returnUrl' => $returnUrl,
+                ], static fn(?string $v): bool => $v !== null));
+                return new RedirectResponse($editRoute);
+            }
             $this->getBackendUser()->writelog(
                 Type::SITE,
                 SettingAction::CHANGE,
@@ -271,8 +271,14 @@ readonly class SiteSettingsController
             );
 
             $languageService = $this->getLanguageService();
-            $message = $languageService->sL('LLL:EXT:backend/Resources/Private/Language/locallang_sitesettings.xlf:save.message.updated');
+            $message = $languageService->label('backend.sitesettings:save.message.updated');
             $flashMessage = new FlashMessage($message, '', ContextualFeedbackSeverity::OK, true);
+            $defaultFlashMessageQueue = $this->flashMessageService->getMessageQueueByIdentifier();
+            $defaultFlashMessageQueue->enqueue($flashMessage);
+        } else {
+            $languageService = $this->getLanguageService();
+            $message = $languageService->label('backend.sitesettings:save.message.noupdate');
+            $flashMessage = new FlashMessage($message, '', ContextualFeedbackSeverity::INFO, true);
             $defaultFlashMessageQueue = $this->flashMessageService->getMessageQueueByIdentifier();
             $defaultFlashMessageQueue->enqueue($flashMessage);
         }
