@@ -132,14 +132,18 @@ class TypolinkTagSoftReferenceParser extends AbstractSoftReferenceParser
                         ];
                     } else {
                         $token = $this->makeTokenID((string)$key);
+                        $elements[$key]['matchString'] = $foundValue;
                         $event = new AppendLinkHandlerElementsEvent($linkDetails, $content, $elements, $key, $token);
                         $this->eventDispatcher->dispatch($event);
-
-                        if (!$event->isResolved()) {
+                        $elements = $event->getElements();
+                        if ($event->isResolved()) {
                             continue;
                         }
-
-                        $elements = $event->getElements();
+                        if ($linkDetails['type'] === LinkService::TYPE_FOLDER || $linkDetails['type'] === LinkService::TYPE_FILE) {
+                            unset($elements[$key]);
+                        } else {
+                            $elements[$key]['error'] = 'Couldn\'t decide typolink mode.';
+                        }
                     }
                 } catch (\Exception $e) {
                     // skip invalid links

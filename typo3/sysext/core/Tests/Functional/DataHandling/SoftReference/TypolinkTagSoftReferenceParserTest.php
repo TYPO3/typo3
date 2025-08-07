@@ -81,7 +81,30 @@ final class TypolinkTagSoftReferenceParserTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function appendLinkHandlerElementsEventIsSkippedWhenNotResolved(): void
+    public function appendLinkHandlerElementsEventProvidesMatchStringOfCurrentElement(): void
+    {
+        $elements = [];
+
+        /** @var Container $container */
+        $container = $this->get('service_container');
+        $container->set(
+            'test-append-link-handler-elements-tag-match-string-listener',
+            static function (AppendLinkHandlerElementsEvent $event) use (&$elements) {
+                $elements = $event->getElements();
+            }
+        );
+
+        $eventListener = $container->get(ListenerProvider::class);
+        $eventListener->addListener(AppendLinkHandlerElementsEvent::class, 'test-append-link-handler-elements-tag-match-string-listener');
+
+        $content = '<p><a href="customhandler:123">Click here</a></p>';
+        $this->get(TypolinkTagSoftReferenceParser::class)->parse('tt_content', 'bodytext', 1, $content);
+
+        self::assertSame([1 => ['matchString' => '<a href="customhandler:123">']], $elements);
+    }
+
+    #[Test]
+    public function appendLinkHandlerElementsEventReportsErrorWhenNotResolved(): void
     {
         $eventFired = false;
 
@@ -101,6 +124,10 @@ final class TypolinkTagSoftReferenceParserTest extends FunctionalTestCase
         $result = $this->get(TypolinkTagSoftReferenceParser::class)->parse('tt_content', 'bodytext', 1, $content);
 
         self::assertTrue($eventFired);
-        self::assertFalse($result->hasMatched());
+        self::assertSame($content, $result->getContent());
+        self::assertSame(
+            [1 => ['matchString' => '<a href="customhandler:123">', 'error' => 'Couldn\'t decide typolink mode.']],
+            $result->getMatchedElements()
+        );
     }
 }
