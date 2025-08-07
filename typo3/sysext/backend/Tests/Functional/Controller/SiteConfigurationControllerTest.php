@@ -57,6 +57,106 @@ final class SiteConfigurationControllerTest extends FunctionalTestCase
         self::assertStringContainsString('title="Reload"', (string)$response->getBody());
     }
 
+    #[Test]
+    public function saveDoesNotWriteUnchangedSite(): void
+    {
+        $this->writeSiteWithLanguages([0, 1], [
+            'websiteTitle' => 'Main',
+            'settings' => ['foo' => ['bar' => 'baz']],
+        ]);
+        $configFile = $this->appendCommentToSiteConfiguration('main');
+
+        $response = $this->get(SiteConfigurationController::class)->saveAction(
+            $this->createSaveRequest(1, 'main', $this->getUnchangedLanguagesFormData([0, 1]), ['websiteTitle' => 'Main', 'errorHandling' => ''])
+        );
+
+        self::assertStringEndsWith('# untouched', file_get_contents($configFile));
+        self::assertSame(['No changes detected. Your configuration is already up to date.'], $this->getFlashMessageBodies());
+        self::assertStringContainsString('/module/site/configuration/edit', $response->getHeaderLine('Location'));
+    }
+
+    #[Test]
+    public function saveAndCloseOfUnchangedSiteReturnsToReturnUrl(): void
+    {
+        $this->writeSiteWithLanguages([0]);
+        $request = $this->createSaveRequest(1, 'main', $this->getUnchangedLanguagesFormData([0]))
+            ->withAttribute('normalizedParams', NormalizedParams::createFromServerParams(['HTTP_HOST' => 'example.com', 'HTTPS' => 'on']));
+        $parsedBody = $request->getParsedBody();
+        unset($parsedBody['_savedok']);
+        $parsedBody['_saveandclosedok'] = '1';
+        $parsedBody['returnUrl'] = 'https://example.com/typo3/module/web/layout?id=1';
+
+        $response = $this->get(SiteConfigurationController::class)->saveAction($request->withParsedBody($parsedBody));
+
+        self::assertSame(['No changes detected. Your configuration is already up to date.'], $this->getFlashMessageBodies());
+        self::assertSame('https://example.com/typo3/module/web/layout?id=1', $response->getHeaderLine('Location'));
+    }
+
+    #[Test]
+    public function saveWithRenamedIdentifierOnlyReportsAnUpdate(): void
+    {
+        $this->writeSiteWithLanguages([0]);
+
+        $response = $this->get(SiteConfigurationController::class)->saveAction(
+            $this->createSaveRequest(1, 'renamed', $this->getUnchangedLanguagesFormData([0]))
+        );
+
+        self::assertSame(['renamed'], array_keys($this->get(SiteConfiguration::class)->resolveAllExistingSitesRaw()));
+        self::assertSame(['Configuration updated'], $this->getFlashMessageBodies());
+        self::assertStringContainsString('site=renamed', $response->getHeaderLine('Location'));
+    }
+
+    #[Test]
+    public function saveReplacesEmptyValueWithArray(): void
+    {
+        // An "errorHandling:" line without a value, as in a manually edited config.yaml
+        $this->writeSiteWithLanguages([0], ['errorHandling' => null]);
+
+        $this->get(SiteConfigurationController::class)->saveAction($this->createSaveRequest(
+            1,
+            'main',
+            $this->getUnchangedLanguagesFormData([0]),
+            ['errorHandling' => 'NEW1'],
+            ['site_errorhandling' => ['NEW1' => ['errorCode' => '404', 'errorHandler' => 'Page', 'errorContentSource' => 't3://page?uid=1']]]
+        ));
+
+        self::assertSame(['Configuration updated'], $this->getFlashMessageBodies());
+        self::assertSame(
+            [['errorCode' => 404, 'errorHandler' => 'Page', 'errorContentSource' => 't3://page?uid=1']],
+            $this->get(SiteConfiguration::class)->load('main')['errorHandling']
+        );
+    }
+
+    public static function saveComparesUnresolvedPlaceholdersDataProvider(): array
+    {
+        return [
+            'placeholder kept' => [
+                'https://%env(TYPO3_TESTING_SITE_CONFIGURATION_HOST)%/',
+                'No changes detected. Your configuration is already up to date.',
+            ],
+            'placeholder replaced by the value it resolves to' => [
+                'https://example.org/',
+                'Configuration updated',
+            ],
+        ];
+    }
+
+    #[DataProvider('saveComparesUnresolvedPlaceholdersDataProvider')]
+    #[Test]
+    public function saveComparesUnresolvedPlaceholders(string $submittedBase, string $expectedMessage): void
+    {
+        putenv('TYPO3_TESTING_SITE_CONFIGURATION_HOST=example.org');
+        $this->writeSiteWithLanguages([0], ['base' => 'https://%env(TYPO3_TESTING_SITE_CONFIGURATION_HOST)%/']);
+
+        $this->get(SiteConfigurationController::class)->saveAction(
+            $this->createSaveRequest(1, 'main', $this->getUnchangedLanguagesFormData([0]), ['base' => $submittedBase])
+        );
+        putenv('TYPO3_TESTING_SITE_CONFIGURATION_HOST');
+
+        self::assertSame([$expectedMessage], $this->getFlashMessageBodies());
+        self::assertSame($submittedBase, $this->get(SiteConfiguration::class)->load('main')['base']);
+    }
+
     public static function saveRefusesInvalidEntryPointsDataProvider(): \Generator
     {
         yield 'malformed site base' => [
@@ -127,7 +227,7 @@ final class SiteConfigurationControllerTest extends FunctionalTestCase
         ], ['base' => 'https://%env(TYPO3_TESTING_SITE_CONFIGURATION_HOST)%/']));
         putenv('TYPO3_TESTING_SITE_CONFIGURATION_HOST');
 
-        self::assertSame([], $this->getFlashMessageTitles());
+        self::assertSame(['Configuration updated'], $this->getFlashMessageBodies());
         $configuration = $this->get(SiteConfiguration::class)->load('main');
         self::assertSame('https://%env(TYPO3_TESTING_SITE_CONFIGURATION_HOST)%/', $configuration['base']);
         self::assertSame('/en/', $configuration['languages'][0]['base']);
@@ -175,8 +275,9 @@ final class SiteConfigurationControllerTest extends FunctionalTestCase
 
     /**
      * @param list<int> $languageIds
+     * @param array<string, mixed> $additionalConfiguration
      */
-    private function writeSiteWithLanguages(array $languageIds): void
+    private function writeSiteWithLanguages(array $languageIds, array $additionalConfiguration = []): void
     {
         $languages = [];
         foreach ($languageIds as $languageId) {
@@ -192,17 +293,48 @@ final class SiteConfigurationControllerTest extends FunctionalTestCase
             'rootPageId' => 1,
             'base' => 'https://example.com/',
             'languages' => $languages,
+            ...$additionalConfiguration,
         ]);
     }
 
     /**
+     * Form data matching writeSiteWithLanguages(), submitted as strings like in the browser.
+     *
+     * @param list<int> $languageIds
+     * @return array<int, array<string, string>>
+     */
+    private function getUnchangedLanguagesFormData(array $languageIds): array
+    {
+        $languages = [];
+        foreach ($languageIds as $index => $languageId) {
+            $languages[$index] = [
+                'languageId' => (string)$languageId,
+                'title' => 'Language ' . $languageId,
+                'base' => '/' . $languageId . '/',
+                'locale' => 'en_US.UTF-8',
+                'flag' => 'us',
+            ];
+        }
+        return $languages;
+    }
+
+    /**
+     * Writing the site configuration drops comments, so the comment shows whether the file was written.
+     */
+    private function appendCommentToSiteConfiguration(string $siteIdentifier): string
+    {
+        $configFile = $this->instancePath . '/typo3conf/sites/' . $siteIdentifier . '/config.yaml';
+        file_put_contents($configFile, '# untouched', FILE_APPEND);
+        return $configFile;
+    }
+
     /**
      * @return list<string>
      */
-    private function getFlashMessageTitles(): array
+    private function getFlashMessageBodies(): array
     {
         $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
-        return array_map(static fn(FlashMessage $message): string => $message->getTitle(), $messages);
+        return array_map(static fn(FlashMessage $message): string => $message->getMessage(), $messages);
     }
 
     /**

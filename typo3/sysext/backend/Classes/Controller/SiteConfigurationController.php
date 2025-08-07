@@ -562,18 +562,33 @@ readonly class SiteConfigurationController
                 $siteIdentifier
             );
 
+            $isRenamed = !$isNewConfiguration && $currentIdentifier !== $siteIdentifier;
+            // Compare with the configuration as stored in the file: the form submits placeholders unresolved as well
+            $isConfigurationChanged = $isNewConfiguration
+                || $this->isConfigurationChanged($this->siteConfiguration->load($currentIdentifier), $newSiteConfiguration);
+
             // Persist the configuration
             try {
-                if (!$isNewConfiguration && $currentIdentifier !== $siteIdentifier) {
+                if ($isRenamed) {
                     $this->siteWriter->rename($currentIdentifier, $siteIdentifier);
                     $this->getBackendUser()->writelog(Type::SITE, SiteAction::RENAME, SystemLogErrorClassification::MESSAGE, null, 'Site configuration \'%s\' was renamed to \'%s\'.', [$currentIdentifier, $siteIdentifier], 'site');
                 }
-                $this->siteWriter->write($siteIdentifier, $newSiteConfiguration, true);
-                if ($isNewConfiguration) {
-                    $this->getBackendUser()->writelog(Type::SITE, SiteAction::CREATE, SystemLogErrorClassification::MESSAGE, null, 'Site configuration \'%s\' was created.', [$siteIdentifier], 'site');
-                } else {
-                    $this->getBackendUser()->writelog(Type::SITE, SiteAction::UPDATE, SystemLogErrorClassification::MESSAGE, null, 'Site configuration \'%s\' was updated.', [$siteIdentifier], 'site');
+                if ($isConfigurationChanged) {
+                    $this->siteWriter->write($siteIdentifier, $newSiteConfiguration, true);
+                    if ($isNewConfiguration) {
+                        $this->getBackendUser()->writelog(Type::SITE, SiteAction::CREATE, SystemLogErrorClassification::MESSAGE, null, 'Site configuration \'%s\' was created.', [$siteIdentifier], 'site');
+                    } else {
+                        $this->getBackendUser()->writelog(Type::SITE, SiteAction::UPDATE, SystemLogErrorClassification::MESSAGE, null, 'Site configuration \'%s\' was updated.', [$siteIdentifier], 'site');
+                    }
                 }
+
+                [$label, $severity] = match (true) {
+                    $isNewConfiguration => ['save.message.created', ContextualFeedbackSeverity::OK],
+                    $isRenamed, $isConfigurationChanged => ['save.message.updated', ContextualFeedbackSeverity::OK],
+                    default => ['save.message.noupdate', ContextualFeedbackSeverity::INFO],
+                };
+                $flashMessage = new FlashMessage($this->getLanguageService()->label('backend.siteconfiguration:' . $label), '', $severity, true);
+                $this->flashMessageService->getMessageQueueByIdentifier()->enqueue($flashMessage);
             } catch (SiteConfigurationWriteException $e) {
                 $flashMessage = GeneralUtility::makeInstance(FlashMessage::class, $e->getMessage(), '', ContextualFeedbackSeverity::WARNING, true);
                 $defaultFlashMessageQueue = $this->flashMessageService->getMessageQueueByIdentifier();
@@ -591,6 +606,32 @@ readonly class SiteConfigurationController
             return new RedirectResponse($returnUrl);
         }
         return new RedirectResponse($saveRoute);
+    }
+
+    protected function isConfigurationChanged(array $storedConfiguration, array $newConfiguration): bool
+    {
+        // Settings are not part of the form, `Site` adds them to `getConfiguration()` for BC
+        unset($storedConfiguration['settings'], $newConfiguration['settings']);
+        return $this->isValueChanged($storedConfiguration, $newConfiguration);
+    }
+
+    /**
+     * Strict comparison that ignores the order of array keys.
+     */
+    private function isValueChanged(mixed $storedValue, mixed $newValue): bool
+    {
+        if (!is_array($storedValue) || !is_array($newValue)) {
+            return $storedValue !== $newValue;
+        }
+        if (count($storedValue) !== count($newValue)) {
+            return true;
+        }
+        foreach ($newValue as $key => $value) {
+            if (!array_key_exists($key, $storedValue) || $this->isValueChanged($storedValue[$key], $value)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

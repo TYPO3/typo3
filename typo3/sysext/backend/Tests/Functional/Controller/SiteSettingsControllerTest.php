@@ -66,6 +66,30 @@ final class SiteSettingsControllerTest extends FunctionalTestCase
         );
     }
 
+    #[Test]
+    public function saveActionDoesNotWriteUnchangedSettings(): void
+    {
+        $response = $this->get(SiteSettingsController::class)->saveAction($this->createSaveRequest([]));
+
+        self::assertSame(302, $response->getStatusCode());
+        self::assertFileDoesNotExist($this->instancePath . '/typo3conf/sites/settings-site/settings.yaml');
+        $flashMessages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessagesAndFlush();
+        self::assertCount(1, $flashMessages);
+        self::assertSame(ContextualFeedbackSeverity::INFO, $flashMessages[0]->getSeverity());
+        self::assertSame('No changes detected. Your settings are already up to date.', $flashMessages[0]->getMessage());
+    }
+
+    #[Test]
+    public function saveActionWritesChangedSettings(): void
+    {
+        $this->get(SiteSettingsController::class)->saveAction($this->createSaveRequest(['placeholder.string' => 'changed']));
+
+        self::assertStringContainsString('changed', file_get_contents($this->instancePath . '/typo3conf/sites/settings-site/settings.yaml'));
+        $flashMessages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessagesAndFlush();
+        self::assertCount(1, $flashMessages);
+        self::assertSame(ContextualFeedbackSeverity::OK, $flashMessages[0]->getSeverity());
+    }
+
     private function createSaveRequest(array $settings): ServerRequest
     {
         $request = (new ServerRequest('https://example.com/typo3/', 'POST'))
