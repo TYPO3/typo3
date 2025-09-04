@@ -101,7 +101,7 @@ typo3-backend-live-search-result-list {
         &.sticky {
             position: sticky;
             top: 0;
-            z-index: 2;
+            z-index: 3;
         }
     }
 }
@@ -208,6 +208,7 @@ typo3-backend-live-search-result-item-action {
 
     &:focus-within {
         outline: var(--typo3-outline-width) var(--typo3-outline-style) color-mix(in srgb, var(--typo3-livesearch-result-item-border-color), transparent 25%);
+        z-index: 2;
     }
 
     .livesearch-expand-action {
