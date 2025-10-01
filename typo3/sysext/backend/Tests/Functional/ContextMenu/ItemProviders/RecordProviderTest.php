@@ -100,4 +100,14 @@ final class RecordProviderTest extends FunctionalTestCase
         self::assertArrayHasKey('edit', $items);
         self::assertArrayNotHasKey('enable', $items);
     }
+
+    #[Test]
+    public function contextMenuOfPageTreeRootOffersNewSubpage(): void
+    {
+        $items = $this->get(ContextMenu::class)->getItems('pages', '0');
+
+        self::assertArrayHasKey('new', $items);
+        self::assertArrayNotHasKey('edit', $items);
+        self::assertArrayNotHasKey('disable', $items);
+    }
 }
