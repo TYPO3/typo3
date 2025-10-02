@@ -17,13 +17,18 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Dashboard;
 
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
+
 /**
  * @internal
  */
+#[Autoconfigure(
+    configurator: '@' . WidgetGroupRegistryConfigurator::class,
+)]
 class WidgetGroupRegistry
 {
     /**
-     * @var WidgetGroup[]
+     * @var array<string, WidgetGroup>
      */
     private array $widgetGroups = [];
 
@@ -32,8 +37,10 @@ class WidgetGroupRegistry
         return $this->widgetGroups;
     }
 
-    public function registerWidgetGroup(WidgetGroup $widgetGroup): void
+    public function registerWidgetGroup(WidgetGroup ...$widgetGroups): void
     {
-        $this->widgetGroups[$widgetGroup->getIdentifier()] = $widgetGroup;
+        foreach ($widgetGroups as $widgetGroup) {
+            $this->widgetGroups[$widgetGroup->getIdentifier()] = $widgetGroup;
+        }
     }
 }

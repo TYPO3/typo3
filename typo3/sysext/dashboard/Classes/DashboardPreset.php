@@ -22,18 +22,18 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 /**
  * @internal
  */
-readonly class DashboardPreset implements \JsonSerializable
+final readonly class DashboardPreset implements \JsonSerializable
 {
     /**
      * @param list<array{identifier: string, settings?: array<string, mixed>}> $widgets
      */
     public function __construct(
-        protected string $identifier,
-        protected string $title,
-        protected string $description,
-        protected string $icon = 'content-dashboard',
-        protected array $widgets = [],
-        protected bool $showInWizard = true
+        private string $identifier,
+        private string $title,
+        private string $description,
+        private string $icon = 'content-dashboard',
+        private array $widgets = [],
+        private bool $showInWizard = true
     ) {}
 
     public function getIdentifier(): string
@@ -69,7 +69,7 @@ readonly class DashboardPreset implements \JsonSerializable
         return $this->showInWizard;
     }
 
-    protected function getLanguageService(): LanguageService
+    private function getLanguageService(): LanguageService
     {
         return $GLOBALS['LANG'];
     }
@@ -84,5 +84,10 @@ readonly class DashboardPreset implements \JsonSerializable
             'widgets' => $this->getDefaultWidgets(),
             'showInWizard' => $this->isShowInWizard(),
         ];
+    }
+
+    public static function __set_state(array $state): self
+    {
+        return new self(...$state);
     }
 }

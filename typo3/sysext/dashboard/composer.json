@@ -48,7 +48,6 @@
 		"typo3/cms": {
 			"extension-key": "dashboard",
 			"Package": {
-				"serviceProvider": "TYPO3\\CMS\\Dashboard\\ServiceProvider",
 				"partOfFactoryDefault": true
 			}
 		}

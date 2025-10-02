@@ -22,9 +22,12 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 /**
  * @internal
  */
-readonly class WidgetGroup
+final readonly class WidgetGroup
 {
-    public function __construct(protected string $identifier, protected string $title) {}
+    public function __construct(
+        private string $identifier,
+        private string $title
+    ) {}
 
     public function getIdentifier(): string
     {
@@ -36,8 +39,13 @@ readonly class WidgetGroup
         return $this->getLanguageService()->sL($this->title) ?: $this->title;
     }
 
-    protected function getLanguageService(): LanguageService
+    private function getLanguageService(): LanguageService
     {
         return $GLOBALS['LANG'];
+    }
+
+    public static function __set_state(array $state): self
+    {
+        return new self(...$state);
     }
 }

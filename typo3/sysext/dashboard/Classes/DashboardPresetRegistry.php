@@ -17,13 +17,18 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Dashboard;
 
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
+
 /**
  * @internal
  */
+#[Autoconfigure(
+    configurator: '@' . DashboardPresetRegistryConfigurator::class,
+)]
 class DashboardPresetRegistry
 {
     /**
-     * @var DashboardPreset[]
+     * @var array<string, DashboardPreset>
      */
     private array $dashboardPresets = [];
 
@@ -47,8 +52,10 @@ class DashboardPresetRegistry
         return $this->dashboardPresets;
     }
 
-    public function registerDashboardPreset(DashboardPreset $dashboardPreset): void
+    public function registerDashboardPreset(DashboardPreset ...$dashboardPresets): void
     {
-        $this->dashboardPresets[$dashboardPreset->getIdentifier()] = $dashboardPreset;
+        foreach ($dashboardPresets as $dashboardPreset) {
+            $this->dashboardPresets[$dashboardPreset->getIdentifier()] = $dashboardPreset;
+        }
     }
 }
