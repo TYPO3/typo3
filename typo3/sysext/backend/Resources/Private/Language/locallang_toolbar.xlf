@@ -18,8 +18,11 @@
       <trans-unit id="toolbarItems.search">
         <source>Search</source>
       </trans-unit>
-      <trans-unit id="toolbarItems.searchbarOpenClose">
+      <trans-unit id="toolbarItems.searchbarOpenClose" x-unused-since="15.0">
         <source>Open/Close searchbar</source>
+      </trans-unit>
+      <trans-unit id="toolbarItems.openSearchDialog">
+        <source>Open search dialog</source>
       </trans-unit>
       <trans-unit id="toolbarItems.sysinfo">
         <source>System Information</source>
