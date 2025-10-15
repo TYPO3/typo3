@@ -21,6 +21,9 @@
       <trans-unit id="toolbarItems.searchbarOpenClose">
         <source>Open/Close searchbar</source>
       </trans-unit>
+      <trans-unit id="toolbarItems.openSearchDialog">
+        <source>Open search dialog</source>
+      </trans-unit>
       <trans-unit id="toolbarItems.sysinfo">
         <source>System Information</source>
       </trans-unit>
