@@ -1,0 +1,12 @@
+tt_content
+,uid,pid,CType,header,image,tx_testirrecsv_hotels
+,4,1,textpic,"Content with inline children",1,1
+tx_testirrecsv_hotel
+,uid,pid,title
+,1,1,"Hotel"
+sys_file
+,uid,pid,storage,type,identifier,identifier_hash,folder_hash,extension,mime_type,name,sha1,size,missing
+,1,0,1,2,"/user_upload/image.jpg","a20385b6dd064be08d6930ccb84ef25e8b1684d7","19669f1e02c2f16705ec7587044c66443be70725","jpg","image/jpeg","image.jpg","da5de02721c004987c4d7dcc520ba1eeb24c63ea",1121638,0
+sys_file_reference
+,uid,pid,uid_foreign,tablenames,fieldname,sorting_foreign,uid_local
+,1,1,4,tt_content,image,1,1

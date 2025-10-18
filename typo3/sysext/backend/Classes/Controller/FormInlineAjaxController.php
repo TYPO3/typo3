@@ -109,6 +109,7 @@ readonly class FormInlineAjaxController extends AbstractFormEngineAjaxController
             'inlineStructure' => $inlineStructure,
             'inlineFirstPid' => $inlineFirstPid,
             'inlineParentUid' => $inlineParent['uid'],
+            'inlineParentRecordType' => (string)($parentConfig['inline']['parentRecordType'] ?? ''),
             'inlineParentTableName' => $inlineParent['table'],
             'inlineParentFieldName' => $inlineParent['field'],
             'inlineParentConfig' => $parentConfig,
@@ -463,6 +464,7 @@ readonly class FormInlineAjaxController extends AbstractFormEngineAjaxController
             // values of the current parent element
             // it is always a string either an id or new...
             'inlineParentUid' => $parentData['databaseRow']['uid'] ?? $parentData['uid'],
+            'inlineParentRecordType' => (string)($parentConfig['inline']['parentRecordType'] ?? ''),
             'inlineParentTableName' => $parentData['tableName'],
             'inlineParentFieldName' => $parentFieldName,
 

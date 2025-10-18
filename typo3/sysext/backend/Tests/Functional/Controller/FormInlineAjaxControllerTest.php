@@ -19,7 +19,9 @@ namespace TYPO3\CMS\Backend\Tests\Functional\Controller;
 
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Controller\FormInlineAjaxController;
+use TYPO3\CMS\Backend\Form\FormDataProvider\TcaColumnsProcessFieldLabels;
 use TYPO3\CMS\Backend\Routing\Route;
+use TYPO3\CMS\Backend\Tests\Functional\Form\Fixtures\InlineParentRecordTypeLabelProvider;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -159,7 +161,53 @@ final class FormInlineAjaxControllerTest extends FunctionalTestCase
         self::assertDoesNotMatchRegularExpression('/<select[^>]* name="data\[tx_testirrecsv_offer\]\[NEW[[:alnum:]]+\]\[sys_language_uid\]"[^>]*>/', $jsonArray['data']);
     }
 
-    private function getContextForSysLanguageUid(int $sysLanguageUid): array
+    #[Test]
+    public function createActionPassesParentRecordTypeToInlineChild(): void
+    {
+        $this->registerInlineParentRecordTypeLabelProvider();
+        $parsedBody = [
+            'ajax' => [
+                0 => 'data-1-tx_testirrecsv_hotel-NEW59c1062549e56282348897-offers-tx_testirrecsv_offer',
+                'context' => json_encode($this->getContextForSysLanguageUid(0, ['parentRecordType' => 'textpic'])),
+            ],
+        ];
+        $request = new ServerRequest();
+        $request = $request->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $request = $request->withAttribute('route', new Route('path', ['packageName' => 'typo3/cms-backend']));
+        $request = $request->withParsedBody($parsedBody);
+        $response = $this->get(FormInlineAjaxController::class)->createAction($request);
+        $jsonArray = json_decode((string)$response->getBody(), true);
+        self::assertStringContainsString('Parent record type: textpic', $jsonArray['data']);
+    }
+
+    #[Test]
+    public function detailsActionPassesParentRecordTypeToInlineChild(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/tx_testirrecsv_offer.csv');
+        $this->registerInlineParentRecordTypeLabelProvider();
+        $parsedBody = [
+            'ajax' => [
+                0 => 'data-1-tx_testirrecsv_hotel-1-offers-tx_testirrecsv_offer-1',
+                'context' => json_encode($this->getContextForSysLanguageUid(0, ['parentRecordType' => 'textpic'], ['originalReturnUrl' => ''])),
+            ],
+        ];
+        $request = new ServerRequest();
+        $request = $request->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $request = $request->withAttribute('route', new Route('path', ['packageName' => 'typo3/cms-backend']));
+        $request = $request->withParsedBody($parsedBody);
+        $response = $this->get(FormInlineAjaxController::class)->detailsAction($request);
+        $jsonArray = json_decode((string)$response->getBody(), true);
+        self::assertStringContainsString('Parent record type: textpic', $jsonArray['data']);
+    }
+
+    private function registerInlineParentRecordTypeLabelProvider(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['formDataGroup']['tcaDatabaseRecord'][InlineParentRecordTypeLabelProvider::class] = [
+            'depends' => [TcaColumnsProcessFieldLabels::class],
+        ];
+    }
+
+    private function getContextForSysLanguageUid(int $sysLanguageUid, array $inline = [], array $additionalConfig = []): array
     {
         $config = [
             'type' => 'inline',
@@ -185,8 +233,8 @@ final class FormInlineAjaxControllerTest extends FunctionalTestCase
                 'parentSysLanguageUid' => $sysLanguageUid,
                 'first' => false,
                 'last' => false,
-            ],
-        ];
+            ] + $inline,
+        ] + $additionalConfig;
         $configJson = json_encode($config);
         return [
             'config' => $configJson,
