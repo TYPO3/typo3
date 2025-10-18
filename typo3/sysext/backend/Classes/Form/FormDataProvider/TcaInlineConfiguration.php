@@ -47,6 +47,7 @@ class TcaInlineConfiguration implements FormDataProviderInterface
 
             $result = $this->initializeMinMaxItems($result, $fieldName);
             $result = $this->initializeChildrenLanguage($result, $fieldName);
+            $result['processedTca']['columns'][$fieldName]['config']['inline']['parentRecordType'] = $result['recordTypeValue'];
             $result = $this->initializeAppearance($result, $fieldName);
             $result = $this->addInlineSelectorAndUniqueConfiguration($result, $fieldName);
         }

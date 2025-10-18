@@ -42,6 +42,10 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 final class FormDataProviderTest extends FunctionalTestCase
 {
+    protected array $testExtensionsToLoad = [
+        'typo3/sysext/core/Tests/Functional/Fixtures/Extensions/test_irre_csv',
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -152,6 +156,28 @@ final class FormDataProviderTest extends FunctionalTestCase
         self::assertGreaterThan(array_search(DatabaseRecordOverrideValues::class, $providers, true), $rawRecordPosition);
         foreach ([TcaInlineExpandCollapseState::class, TcaText::class, TcaSelectItems::class, TcaRecordTitle::class] as $provider) {
             self::assertLessThan(array_search($provider, $providers, true), $rawRecordPosition, $provider);
+        }
+    }
+
+    #[Test]
+    public function inlineChildrenAndFileReferencesReceiveRecordTypeOfTheirParent(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/FormDataProviderInlineParent.csv');
+        $formData = $this->get(FormDataCompiler::class)->compile(
+            [
+                'vanillaUid' => 4,
+                'request' => new ServerRequest(),
+                'command' => 'edit',
+                'tableName' => 'tt_content',
+            ],
+            $this->get(TcaDatabaseRecord::class),
+        );
+
+        foreach (['tx_testirrecsv_hotels', 'image'] as $fieldName) {
+            $column = $formData['processedTca']['columns'][$fieldName];
+            self::assertSame('textpic', $column['config']['inline']['parentRecordType'], $fieldName);
+            self::assertCount(1, $column['children'], $fieldName);
+            self::assertSame('textpic', $column['children'][0]['inlineParentRecordType'], $fieldName);
         }
     }
 }

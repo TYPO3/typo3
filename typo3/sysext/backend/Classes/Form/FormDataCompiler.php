@@ -237,6 +237,8 @@ readonly class FormDataCompiler
             'isInlineAjaxOpeningContext' => false,
             // Uid of the direct parent of the inline element. Handled as string since it may be a "NEW123" string
             'inlineParentUid' => '',
+            // Record type value of the direct parent of the inline element
+            'inlineParentRecordType' => '',
             // Table name of the direct parent of the inline element
             'inlineParentTableName' => '',
             // Field name of the direct parent of the inline element

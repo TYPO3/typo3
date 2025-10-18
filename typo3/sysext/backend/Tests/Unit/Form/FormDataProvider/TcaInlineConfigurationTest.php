@@ -36,6 +36,9 @@ final class TcaInlineConfigurationTest extends UnitTestCase
         'foreign_table' => 'aForeignTableName',
         'minitems' => 0,
         'maxitems' => 99999,
+        'inline' => [
+            'parentRecordType' => 'aType',
+        ],
         'appearance' => [
             'levelLinksPosition' => 'top',
             'showPossibleLocalizationRecords' => false,
@@ -88,9 +91,11 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             ],
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 
@@ -111,10 +116,12 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             ],
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
         $expected['processedTca']['columns']['aField']['config']['minitems'] = 23;
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 
@@ -135,10 +142,12 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             ],
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
         $expected['processedTca']['columns']['aField']['config']['minitems'] = 0;
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 
@@ -159,10 +168,12 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             ],
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
         $expected['processedTca']['columns']['aField']['config']['maxitems'] = 23;
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 
@@ -183,10 +194,12 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             ],
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
         $expected['processedTca']['columns']['aField']['config']['maxitems'] = 1;
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 
@@ -212,11 +225,13 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             ],
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
         $expected['processedTca']['columns']['aField']['config']['appearance']['levelLinksPosition'] = 'both';
         $expected['processedTca']['columns']['aField']['config']['appearance']['enabledControls']['dragdrop'] = false;
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 
@@ -244,6 +259,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             'foreign_table' => 'anotherForeignTableName',
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
         $expected['processedTca']['columns']['aField']['config']['foreign_selector'] = 'aField';
@@ -263,6 +279,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
         $expected['processedTca']['columns']['aField']['config']['appearance']['showNewRecordLink'] = false;
         $expected['processedTca']['aForeignTableName'] = $input['processedTca']['aForeignTableName'];
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 
@@ -291,6 +308,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             'foreign_table' => 'anotherForeignTableName',
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
         $expected['processedTca']['columns']['aField']['config']['foreign_selector'] = 'aField';
@@ -308,6 +326,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
         $expected['processedTca']['columns']['aField']['config']['appearance']['levelLinksPosition'] = 'both';
         $expected['processedTca']['aForeignTableName'] = $input['processedTca']['aForeignTableName'];
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 
@@ -330,10 +349,12 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             ],
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
         $expected['processedTca']['columns']['aField']['config']['appearance']['showPossibleLocalizationRecords'] = true;
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 
@@ -356,10 +377,12 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             ],
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
         $expected['processedTca']['columns']['aField']['config']['appearance']['showPossibleLocalizationRecords'] = false;
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 
@@ -383,6 +406,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
         ];
         $input['processedTca']['aForeignTableName'] = [];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionCode(1444995464);
         new TcaInlineConfiguration()->addData($input);
@@ -407,6 +431,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
         ];
         $input['processedTca']['aForeignTableName'] = [];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionCode(1444996537);
         new TcaInlineConfiguration()->addData($input);
@@ -431,6 +456,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
         ];
         $input['processedTca']['aForeignTableName'] = [];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionCode(1444996537);
         new TcaInlineConfiguration()->addData($input);
@@ -457,6 +483,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             'type' => 'notSelectOrGroup',
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionCode(1444996537);
         new TcaInlineConfiguration()->addData($input);
@@ -483,6 +510,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             'type' => 'select',
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionCode(1445078627);
         new TcaInlineConfiguration()->addData($input);
@@ -507,6 +535,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
         ];
         $input['processedTca']['aForeignTableName']['columns']['aField']['config'] = ['type' => 'group'];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionCode(1445078628);
         new TcaInlineConfiguration()->addData($input);
@@ -533,6 +562,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             'foreign_table' => 'anotherForeignTableName',
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
         $expected['processedTca']['columns']['aField']['config']['foreign_unique'] = 'aField';
@@ -548,6 +578,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
         ];
         $expected['processedTca']['aForeignTableName'] = $input['processedTca']['aForeignTableName'];
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 
@@ -587,6 +618,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
             'aGivenSetting' => 'aGivenValue',
         ];
         $input['tcaSchemata'] = $this->getSchemaCollection($input['processedTca']);
+        $input['recordTypeValue'] = 'aType';
 
         $expected = [];
         $expected['processedTca']['columns']['aField']['config'] = $this->defaultConfig;
@@ -622,6 +654,7 @@ final class TcaInlineConfigurationTest extends UnitTestCase
         ];
         $expected['processedTca']['aForeignTableName'] = $input['processedTca']['aForeignTableName'];
         $expected['tcaSchemata'] = $input['tcaSchemata'];
+        $expected['recordTypeValue'] = 'aType';
         self::assertEquals($expected, new TcaInlineConfiguration()->addData($input));
     }
 

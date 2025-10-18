@@ -364,6 +364,7 @@ class TcaInline extends AbstractDatabaseRecordProvider implements FormDataProvid
             // values of the current parent element
             // it is always a string either an id or new...
             'inlineParentUid' => $result['databaseRow']['uid'],
+            'inlineParentRecordType' => $result['recordTypeValue'],
             'inlineParentTableName' => $result['tableName'],
             'inlineParentFieldName' => $parentFieldName,
 

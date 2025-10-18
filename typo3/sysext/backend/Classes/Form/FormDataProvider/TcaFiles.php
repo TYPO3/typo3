@@ -85,6 +85,7 @@ class TcaFiles extends AbstractDatabaseRecordProvider implements FormDataProvide
 
             $result = $this->initializeMinMaxItems($result, $fieldName);
             $result = $this->initializeParentSysLanguageUid($result, $fieldName);
+            $result['processedTca']['columns'][$fieldName]['config']['inline']['parentRecordType'] = $result['recordTypeValue'];
             $result = $this->initializeAppearance($result, $fieldName);
 
             // If field is set to readOnly, set all fields of the relation to readOnly as well
@@ -306,6 +307,7 @@ class TcaFiles extends AbstractDatabaseRecordProvider implements FormDataProvide
                     'inlineFirstPid' => $result['inlineFirstPid'],
                     'inlineParentConfig' => $result['processedTca']['columns'][$parentFieldName]['config'],
                     'inlineParentUid' => $result['databaseRow']['uid'],
+                    'inlineParentRecordType' => $result['recordTypeValue'],
                     'inlineParentTableName' => $result['tableName'],
                     'inlineParentFieldName' => $parentFieldName,
                     'inlineTopMostParentUid' => $result['inlineTopMostParentUid'] ?: $inlineTopMostParent['uid'] ?? '',
