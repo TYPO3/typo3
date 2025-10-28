@@ -750,7 +750,9 @@ final class SlugServiceTest extends FunctionalTestCase
     public function pageTypeZeroRedirectCreatesOnlyOneRedirectForHiddenPageSlugChange(): void
     {
         $newPageSlug = '/test-new';
-        $this->buildBaseSiteWithLanguages();
+        $this->buildBaseSiteWithLanguagesAndAdditionalConfiguration([
+            'settings' => ['redirects' => ['autoCreateRedirectsForHiddenPages' => true]],
+        ]);
         $this->importCSVDataSet(__DIR__ . '/Fixtures/SlugServiceTest_hiddenPage.csv');
 
         $subject = $this->createSubject();
@@ -810,7 +812,9 @@ final class SlugServiceTest extends FunctionalTestCase
     public function pageTypeZeroRedirectCreatesOnlyOneRedirectForPageNotReachedStarttimePageSlugChange(): void
     {
         $newPageSlug = '/test-new';
-        $this->buildBaseSiteWithLanguages();
+        $this->buildBaseSiteWithLanguagesAndAdditionalConfiguration([
+            'settings' => ['redirects' => ['autoCreateRedirectsForHiddenPages' => true]],
+        ]);
         $this->importCSVDataSet(__DIR__ . '/Fixtures/SlugServiceTest_starttime.csv');
 
         $subject = $this->createSubject();
@@ -829,6 +833,126 @@ final class SlugServiceTest extends FunctionalTestCase
                 ['uid' => 1, 'source_host' => '*', 'source_path' => '/en/dummy-1-2', 'target' => 't3://page?uid=2&_language=0'],
             ],
             true,
+        );
+    }
+
+    #[Test]
+    public function hiddenPageSlugChangeCreatesNoRedirect(): void
+    {
+        $newPageSlug = '/test-new';
+        $this->buildBaseSiteWithLanguages();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SlugServiceTest_hiddenPage.csv');
+
+        $subject = $this->createSubject();
+        $changeItem = $this->get(SlugRedirectChangeItemFactory::class)->create(2);
+        $changeItem = $changeItem->withChanged(array_merge($changeItem->getOriginal(), ['slug' => $newPageSlug]));
+        $subject->rebuildSlugsForSlugChange(2, $changeItem, $this->createCorrelationId());
+        $this->setPageSlug(2, $newPageSlug);
+
+        $this->assertSlugsAndRedirectsExists(['/', $newPageSlug], []);
+    }
+
+    #[Test]
+    public function notYetStartedPageSlugChangeCreatesNoRedirect(): void
+    {
+        $newPageSlug = '/test-new';
+        $this->buildBaseSiteWithLanguages();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SlugServiceTest_starttime.csv');
+
+        $subject = $this->createSubject();
+        $changeItem = $this->get(SlugRedirectChangeItemFactory::class)->create(2);
+        $changeItem = $changeItem->withChanged(array_merge($changeItem->getOriginal(), ['slug' => $newPageSlug]));
+        $subject->rebuildSlugsForSlugChange(2, $changeItem, $this->createCorrelationId());
+        $this->setPageSlug(2, $newPageSlug);
+
+        $this->assertSlugsAndRedirectsExists(['/', $newPageSlug], []);
+    }
+
+    #[Test]
+    public function startedPageSlugChangeCreatesRedirect(): void
+    {
+        $newPageSlug = '/test-new';
+        $this->buildBaseSite();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SlugServiceTest_starttimeInThePast.csv');
+
+        $subject = $this->createSubject();
+        $changeItem = $this->get(SlugRedirectChangeItemFactory::class)->create(2);
+        $changeItem = $changeItem->withChanged(array_merge($changeItem->getOriginal(), ['slug' => $newPageSlug]));
+        $subject->rebuildSlugsForSlugChange(2, $changeItem, $this->createCorrelationId());
+        $this->setPageSlug(2, $newPageSlug);
+
+        $this->assertSlugsAndRedirectsExists(
+            ['/', $newPageSlug],
+            [
+                ['source_host' => '*', 'source_path' => '/dummy-1-2', 'target' => 't3://page?uid=2&_language=0'],
+            ]
+        );
+    }
+
+    #[Test]
+    public function hiddenPageSlugChangeUpdatesSubPagesAndCreatesRedirectsOnlyForVisibleSubPages(): void
+    {
+        $newPageSlug = '/test-new';
+        $this->buildBaseSite();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SlugServiceTest_hiddenPageWithSubPages.csv');
+
+        $subject = $this->createSubject();
+        $changeItem = $this->get(SlugRedirectChangeItemFactory::class)->create(2);
+        $changeItem = $changeItem->withChanged(array_merge($changeItem->getOriginal(), ['slug' => $newPageSlug]));
+        $subject->rebuildSlugsForSlugChange(2, $changeItem, $this->createCorrelationId());
+        $this->setPageSlug(2, $newPageSlug);
+
+        $this->assertSlugsAndRedirectsExists(
+            [
+                '/',
+                '/test-new',
+                '/test-new/visible-1-2-3',
+                '/test-new/hidden-1-2-4',
+            ],
+            [
+                ['source_host' => '*', 'source_path' => '/hidden-1-2/visible-1-2-3', 'target' => 't3://page?uid=3&_language=0'],
+            ]
+        );
+    }
+
+    #[Test]
+    public function changingSlugOfHiddenPageViaDataHandlerCreatesNoRedirect(): void
+    {
+        $this->buildBaseSite();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SlugServiceTest_hiddenPage.csv');
+        $this->get(SiteMatcher::class)->refresh();
+        $this->get(SiteFinder::class)->getAllSites(false);
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['pages' => [2 => ['slug' => '/test-new']]], []);
+        $dataHandler->process_datamap();
+        self::assertSame([], $dataHandler->errorLog);
+
+        $this->assertSlugsAndRedirectsExists(['/', '/test-new'], []);
+    }
+
+    #[Test]
+    public function changingSlugOfHiddenPageViaDataHandlerCreatesRedirectIfEnabledInSiteSettings(): void
+    {
+        $this->get(SiteWriter::class)->write('testing', [
+            'rootPageId' => 1,
+            'base' => '/',
+            'settings' => ['redirects' => ['autoCreateRedirectsForHiddenPages' => true]],
+        ]);
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SlugServiceTest_hiddenPage.csv');
+        $this->get(SiteMatcher::class)->refresh();
+        $this->get(SiteFinder::class)->getAllSites(false);
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['pages' => [2 => ['slug' => '/test-new']]], []);
+        $dataHandler->process_datamap();
+        self::assertSame([], $dataHandler->errorLog);
+
+        $this->assertSlugsAndRedirectsExists(
+            ['/', '/test-new'],
+            [
+                ['source_host' => '*', 'source_path' => '/dummy-1-2', 'target' => 't3://page?uid=2&_language=0'],
+            ]
         );
     }
 

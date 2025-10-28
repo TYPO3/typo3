@@ -18,6 +18,12 @@
       <trans-unit id="settings.description.redirects.autoCreateRedirects">
         <source>This feature works only in LIVE workspace.</source>
       </trans-unit>
+      <trans-unit id="settings.redirects.autoCreateRedirectsForHiddenPages">
+        <source>Automatically create redirects for hidden pages with a new slug</source>
+      </trans-unit>
+      <trans-unit id="settings.description.redirects.autoCreateRedirectsForHiddenPages">
+        <source>Pages count as hidden if they are disabled or their start time lies in the future. Their previous URL was not publicly reachable, so no redirect is created by default. The slugs of sub pages are updated nevertheless.</source>
+      </trans-unit>
       <trans-unit id="settings.redirects.redirectTTL">
         <source>Time To Live in days for redirect records to be created</source>
       </trans-unit>

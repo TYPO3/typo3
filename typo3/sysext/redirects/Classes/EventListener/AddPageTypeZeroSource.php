@@ -56,9 +56,6 @@ final readonly class AddPageTypeZeroSource
             return;
         }
 
-        // @todo Consider to make creation of source skip-able if page is hidden or scheduled. Should be in sync with
-        //       PlainSlugReplacementSource creation. Eventually configurable OR omitting in SlugRedirectChangeItemFactory.
-
         try {
             $pageTypeZeroSource = $this->createPageTypeZeroSource(
                 $changeItem->getPageId(),

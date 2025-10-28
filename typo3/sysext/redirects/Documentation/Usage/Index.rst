@@ -468,6 +468,14 @@ A redirect from the old URL to the new URL will be created. All sub pages are
 checked too and the slugs will be updated and redirects will be created for
 these as well.
 
+..  versionchanged:: 15.0
+    No redirect is created for a page which is hidden or whose start time lies
+    in the future at the time its slug changes, since its previous URL was not
+    publicly reachable. The slugs of its sub pages are still updated, and each
+    sub page gets a redirect unless it is hidden or not yet started itself. The
+    site setting `redirects.autoCreateRedirectsForHiddenPages` restores the
+    previous behaviour.
+
 After the creation of the redirects a notification will be shown to the user.
 
 .. figure:: ../Images/RedirectRevert.png

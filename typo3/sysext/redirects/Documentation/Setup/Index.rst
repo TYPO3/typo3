@@ -44,6 +44,7 @@ For sites using site sets, add the settings to
 .. code-block:: yaml
 
    redirects.autoCreateRedirects: false
+   redirects.autoCreateRedirectsForHiddenPages: false
    redirects.autoUpdateSlugs: true
    redirects.redirectTTL: 0
    redirects.httpStatusCode: 307
@@ -88,6 +89,15 @@ settings if you use the defaults.
 **autoCreateRedirects**
    Automatically create redirects for pages with a new slug (works only in
    LIVE workspace) (default: ``true``)
+
+**autoCreateRedirectsForHiddenPages**
+   Automatically create redirects also for pages which are hidden or whose
+   start time lies in the future when their slug changes. Their previous URL
+   was not publicly reachable, so no redirect is created for them by default.
+   The slugs of their sub pages are updated in either case (default:
+   ``false``)
+
+   ..  versionadded:: 15.0
 
 **redirectTTL**
    Time To Live in days for redirect records to be created - ``0`` disables

@@ -10,6 +10,10 @@ settings:
     type: bool
     default: true
     category: redirects
+  redirects.autoCreateRedirectsForHiddenPages:
+    type: bool
+    default: false
+    category: redirects
   redirects.redirectTTL:
     type: int
     default: 0
