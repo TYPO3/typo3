@@ -30,40 +30,46 @@
             value="1"
         >
             <core:icon identifier="actions-upload" size="small" />
-            <f:translate key="LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:makesavefo_load" />
+            <f:translate key="load" domain="core.action" />
         </button>
         <button
             type="button"
             name="preset[save]"
             class="btn btn-default t3js-confirm-trigger"
-            data-title="{f:translate(key: 'LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:pleaseConfirm')}"
-            data-message="{f:translate(key: 'LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:makesavefo_areYouSure')}"
+            data-severity="warning"
+            data-button-ok-text="{f:translate(key: 'save', domain: 'core.action')}"
+            data-title="{f:translate(key: 'preset.save', domain: 'impexp.label')}"
+            data-message="{f:translate(key: 'preset.save.confirm', domain: 'impexp.messages')}"
             value="1"
         >
             <core:icon identifier="actions-save" size="small" />
-            <f:translate key="LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:makesavefo_save" />
+            <f:translate key="save" domain="core.action" />
         </button>
         <button
             type="button"
             name="preset[delete]"
             class="btn btn-default t3js-confirm-trigger"
-            data-title="{f:translate(key: 'LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:pleaseConfirm')}"
-            data-message="{f:translate(key: 'LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:makesavefo_areYouSure')}"
+            data-severity="error"
+            data-button-ok-text="{f:translate(key: 'delete', domain: 'core.action')}"
+            data-title="{f:translate(key: 'preset.delete', domain: 'impexp.label')}"
+            data-message="{f:translate(key: 'preset.delete.confirm', domain: 'impexp.messages')}"
             value="1"
         >
             <core:icon identifier="actions-delete" size="small" />
-            <f:translate key="LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:makesavefo_delete" />
+            <f:translate key="delete" domain="core.action" />
         </button>
         <button
             type="button"
             name="preset[merge]"
             class="btn btn-default t3js-confirm-trigger"
-            data-title="{f:translate(key: 'LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:pleaseConfirm')}"
-            data-message="{f:translate(key: 'LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:makesavefo_areYouSure')}"
+            data-severity="warning"
+            data-button-ok-text="{f:translate(key: 'merge', domain: 'impexp.action')}"
+            data-title="{f:translate(key: 'preset.merge', domain: 'impexp.label')}"
+            data-message="{f:translate(key: 'preset.merge.confirm', domain: 'impexp.messages')}"
             value="1"
         >
             <core:icon identifier="actions-code-merge" size="small" />
-            <f:translate key="LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:makesavefo_merge" />
+            <f:translate key="merge" domain="impexp.action" />
         </button>
     </div>
 
@@ -178,7 +184,7 @@
             class="btn btn-default"
         >
             <core:icon identifier="actions-refresh" size="small" />
-            <f:translate key="LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:makesavefo_update" />
+            <f:translate key="update" domain="core.action" />
         </button>
         <button
             type="submit"

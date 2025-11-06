@@ -180,12 +180,14 @@
                                 type="button"
                                 name="tx_impexp[import_file]"
                                 class="btn btn-default t3js-confirm-trigger"
-                                data-title="{f:translate(key: 'LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:pleaseConfirm')}"
-                                data-message="{f:translate(key: 'LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:makesavefo_areYouSure')}"
+                                data-severity="warning"
+                                data-button-ok-text="{f:translate(key: 'update', domain: 'core.action')}"
+                                data-title="{f:translate(key: 'import.updateRecords', domain: 'impexp.label')}"
+                                data-message="{f:translate(key: 'import.updateRecords.confirm', domain: 'impexp.messages')}"
                                 value="1"
                             >
                                 <core:icon identifier="actions-upload" size="small" />
-                                <f:translate key="LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:importdata_update" />
+                                <f:translate key="update" domain="core.action" />
                             </button>
                         </f:then>
                         <f:else>
@@ -193,12 +195,14 @@
                                 type="button"
                                 name="tx_impexp[import_file]"
                                 class="btn btn-default t3js-confirm-trigger"
-                                data-title="{f:translate(key: 'LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:pleaseConfirm')}"
-                                data-message="{f:translate(key: 'LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:makesavefo_areYouSure')}"
+                                data-severity="warning"
+                                data-button-ok-text="{f:translate(key: 'import', domain: 'impexp.action')}"
+                                data-title="{f:translate(key: 'import.data', domain: 'impexp.label')}"
+                                data-message="{f:translate(key: 'import.data.confirm', domain: 'impexp.messages')}"
                                 value="1"
                             >
                                 <core:icon identifier="actions-upload" size="small" />
-                                <f:translate key="LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:importdata_import" />
+                                <f:translate key="import" domain="impexp.action" />
                             </button>
                         </f:else>
                     </f:if>

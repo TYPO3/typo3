@@ -132,7 +132,7 @@
       <trans-unit id="makeadvanc_selectExtensionsThatThe">
         <source>Select extensions that the exported content depends on</source>
       </trans-unit>
-      <trans-unit id="makesavefo_update">
+      <trans-unit id="makesavefo_update" x-unused-since="15.0">
         <source>Update</source>
       </trans-unit>
       <trans-unit id="makesavefo_presets">
@@ -141,22 +141,22 @@
       <trans-unit id="makesavefo_selectPreset">
         <source>Select preset</source>
       </trans-unit>
-      <trans-unit id="makesavefo_load">
+      <trans-unit id="makesavefo_load" x-unused-since="15.0">
         <source>Load</source>
       </trans-unit>
-      <trans-unit id="makesavefo_save">
+      <trans-unit id="makesavefo_save" x-unused-since="15.0">
         <source>Save</source>
       </trans-unit>
-      <trans-unit id="pleaseConfirm">
+      <trans-unit id="pleaseConfirm" x-unused-since="15.0">
         <source>Please confirm</source>
       </trans-unit>
-      <trans-unit id="makesavefo_areYouSure">
+      <trans-unit id="makesavefo_areYouSure" x-unused-since="15.0">
         <source>Are you sure?</source>
       </trans-unit>
-      <trans-unit id="makesavefo_delete">
+      <trans-unit id="makesavefo_delete" x-unused-since="15.0">
         <source>Delete</source>
       </trans-unit>
-      <trans-unit id="makesavefo_merge">
+      <trans-unit id="makesavefo_merge" x-unused-since="15.0">
         <source>Merge</source>
       </trans-unit>
       <trans-unit id="makesavefo_titleOfNewPreset">
@@ -434,6 +434,21 @@
       </trans-unit>
       <trans-unit id="impexpcore_printerror_description">
         <source>Description</source>
+      </trans-unit>
+      <trans-unit id="import.data.confirm">
+        <source>Import all data shown? Review the pages and records listed above first. This action cannot be undone.</source>
+      </trans-unit>
+      <trans-unit id="import.updateRecords.confirm">
+        <source>Import the data and overwrite the existing records? This action cannot be undone.</source>
+      </trans-unit>
+      <trans-unit id="preset.delete.confirm">
+        <source>Delete this preset? This action cannot be undone.</source>
+      </trans-unit>
+      <trans-unit id="preset.merge.confirm">
+        <source>Merge this preset?</source>
+      </trans-unit>
+      <trans-unit id="preset.save.confirm">
+        <source>Save this preset?</source>
       </trans-unit>
     </body>
   </file>

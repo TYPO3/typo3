@@ -16,9 +16,24 @@
         <source>Delete</source>
       </segment>
     </unit>
+    <unit id="load">
+      <segment>
+        <source>Load</source>
+      </segment>
+    </unit>
     <unit id="move">
       <segment>
         <source>Move</source>
+      </segment>
+    </unit>
+    <unit id="save">
+      <segment>
+        <source>Save</source>
+      </segment>
+    </unit>
+    <unit id="update">
+      <segment>
+        <source>Update</source>
       </segment>
     </unit>
   </file>

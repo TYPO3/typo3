@@ -14,6 +14,10 @@
 import Modal from '@typo3/backend/modal';
 import RegularEvent from '@typo3/core/event/regular-event';
 import DocumentService from '@typo3/core/document-service';
+import { SeverityEnum } from '@typo3/backend/enum/severity';
+import Severity from '@typo3/backend/severity';
+import actionCoreLabels from '~labels/core.action';
+import commonCoreLabels from '~labels/core.common';
 
 /**
  * Module: @typo3/impexp/import-export
@@ -35,7 +39,25 @@ class ImportExport {
   }
 
   private triggerConfirmation(this: HTMLButtonElement): void {
-    const modal = Modal.confirm(this.dataset.title ?? '', this.dataset.message ?? '');
+    const severity = this.dataset.severity === 'error' ? SeverityEnum.error : SeverityEnum.warning;
+    const modal = Modal.confirm(
+      this.dataset.title ?? '',
+      this.dataset.message ?? '',
+      severity,
+      [
+        {
+          text: actionCoreLabels.get('cancel'),
+          active: true,
+          btnClass: 'btn-default',
+          name: 'cancel',
+        },
+        {
+          text: this.dataset.buttonOkText || commonCoreLabels.get('ok'),
+          btnClass: 'btn-' + Severity.getCssClass(severity),
+          name: 'ok',
+        },
+      ]
+    );
     modal.addEventListener('confirm.button.ok', (): void => {
       const submitTrigger: HTMLInputElement = document.getElementById('t3js-submit-field') as HTMLInputElement;
       submitTrigger.name = this.name;
