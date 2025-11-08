@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Resource\ResourceInterface;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 
 /**
  * Factory for creating breadcrumb contexts from controller actions.
@@ -193,6 +194,17 @@ final readonly class BreadcrumbFactory
     public function forResource(ResourceInterface $resource): BreadcrumbContext
     {
         return new BreadcrumbContext($resource, []);
+    }
+
+    /**
+     * Creates breadcrumb context for any site.
+     *
+     * @param SiteInterface $site The site
+     * @return BreadcrumbContext Context with the site
+     */
+    public function forSite(SiteInterface $site): BreadcrumbContext
+    {
+        return new BreadcrumbContext($site, []);
     }
 
     /**

@@ -29,7 +29,6 @@ use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Domain\RecordInterface;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
-use TYPO3\CMS\Core\Localization\LanguageService;
 
 /**
  * Breadcrumb provider for TYPO3 records (pages, content elements, etc.).
@@ -44,6 +43,7 @@ final readonly class RecordBreadcrumbProvider implements BreadcrumbProviderInter
         private IconFactory $iconFactory,
         private ModuleResolver $moduleResolver,
         private UriBuilder $uriBuilder,
+        private ModuleBreadcrumbBuilder $moduleBreadcrumbBuilder,
         private LoggerInterface $logger,
         private PageAncestryResolver $pageAncestryResolver,
         private Context $context,
@@ -70,7 +70,7 @@ final readonly class RecordBreadcrumbProvider implements BreadcrumbProviderInter
 
         // Add module hierarchy (for third-level modules, this includes parent modules)
         if ($currentModule !== null) {
-            $breadcrumb = array_merge($breadcrumb, $this->buildModuleHierarchy($currentModule, $request, $showRootline));
+            $breadcrumb = $this->moduleBreadcrumbBuilder->build($currentModule, $targetModule);
         } else {
             $breadcrumb[] = new BreadcrumbNode(
                 identifier: '0',
@@ -180,53 +180,6 @@ final readonly class RecordBreadcrumbProvider implements BreadcrumbProviderInter
     }
 
     /**
-     * Builds the module hierarchy including parent modules.
-     *
-     * For third-level modules, this returns [parent, current].
-     * For second-level modules, this returns [current].
-     * For standalone modules, this returns [current].
-     *
-     * @return BreadcrumbNode[]
-     */
-    private function buildModuleHierarchy(ModuleInterface $currentModule, ?ServerRequestInterface $request, bool $showRootline): array
-    {
-        $modules = [];
-        $moduleChain = [];
-
-        // Build chain from current to root
-        $module = $currentModule;
-        while ($module !== null) {
-            $moduleChain[] = $module;
-            $module = $module->getParentModule();
-        }
-
-        // Reverse to get root-to-current order and skip the top-level parent (main menu item)
-        $moduleChain = array_reverse($moduleChain);
-
-        // Skip the first item if we have more than one (first is the main menu container like "web")
-        if (count($moduleChain) > 1) {
-            array_shift($moduleChain);
-        }
-
-        // Build breadcrumb nodes for each module in the chain
-        foreach ($moduleChain as $index => $module) {
-            $isLastModule = $index === count($moduleChain) - 1;
-            // For the last module (current), use the full route identifier to preserve route/action
-            // For parent modules, use base module identifier
-            $routeIdentifier = $isLastModule ? $this->extractRouteIdentifier($request, $module, $showRootline) : $module->getIdentifier();
-            $modules[] = new BreadcrumbNode(
-                identifier: $module->getIdentifier(),
-                label: $this->getLanguageService()->sL($module->getTitle()),
-                icon: $module->getIconIdentifier(),
-                url: (string)$this->uriBuilder->buildUriFromRoute($routeIdentifier, $showRootline ? ['id' => '0'] : []),
-                forceShowIcon: true,
-            );
-        }
-
-        return $modules;
-    }
-
-    /**
      * Determines if the rootline should be shown based on the current module.
      *
      * Modules using the page tree navigation component typically support page-based navigation.
@@ -290,10 +243,5 @@ final readonly class RecordBreadcrumbProvider implements BreadcrumbProviderInter
         }
 
         return $routeIdentifier;
-    }
-
-    private function getLanguageService(): LanguageService
-    {
-        return $GLOBALS['LANG'];
     }
 }

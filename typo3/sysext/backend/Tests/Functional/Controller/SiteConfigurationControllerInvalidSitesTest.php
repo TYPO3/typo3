@@ -82,6 +82,19 @@ final class SiteConfigurationControllerInvalidSitesTest extends FunctionalTestCa
         self::assertStringContainsString('https://language.example.com/', $html, 'Form contains the stored configuration');
     }
 
+    #[Test]
+    public function editViewOfInvalidSiteShowsItsRootPageUnlinkedInBreadcrumb(): void
+    {
+        $response = $this->get(SiteConfigurationController::class)->editAction(
+            $this->createRequest('site_configuration.edit', '/module/site/configuration/edit', ['site' => 'invalid-language-base'])
+        );
+        $html = html_entity_decode((string)$response->getBody());
+
+        self::assertStringContainsString('"identifier":"site-root-page-2"', $html);
+        self::assertStringContainsString('"identifier":"site-configuration-step"', $html);
+        self::assertStringNotContainsString('"identifier":"site-invalid-language-base"', $html);
+    }
+
     public static function settingsActionDataProvider(): iterable
     {
         yield 'valid site' => ['valid', true];

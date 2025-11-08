@@ -19,9 +19,7 @@ namespace TYPO3\CMS\Backend\Breadcrumb;
 
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Dto\Breadcrumb\BreadcrumbNode;
-use TYPO3\CMS\Backend\Module\ModuleInterface;
 use TYPO3\CMS\Backend\Module\ModuleResolver;
-use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 
@@ -38,7 +36,7 @@ final readonly class NullContextBreadcrumbProvider implements BreadcrumbProvider
     public function __construct(
         private ModuleResolver $moduleResolver,
         private StorageRepository $storageRepository,
-        private UriBuilder $uriBuilder,
+        private ModuleBreadcrumbBuilder $moduleBreadcrumbBuilder,
     ) {}
 
     public function supports(?BreadcrumbContext $context): bool
@@ -54,7 +52,7 @@ final readonly class NullContextBreadcrumbProvider implements BreadcrumbProvider
         $currentModule = $this->moduleResolver->resolveModule($request);
         if ($currentModule !== null) {
             // Add parent modules first (for third-level modules)
-            $breadcrumb = $this->buildModuleHierarchy($currentModule);
+            $breadcrumb = $this->moduleBreadcrumbBuilder->build($currentModule);
         }
 
         // Handle file storage tree
@@ -93,49 +91,6 @@ final readonly class NullContextBreadcrumbProvider implements BreadcrumbProvider
     {
         // Low priority - only handles null contexts as fallback
         return 0;
-    }
-
-    /**
-     * Builds the module hierarchy including parent modules.
-     *
-     * For third-level modules, this returns [parent, current].
-     * For second-level modules, this returns [current].
-     * For standalone modules, this returns [current].
-     *
-     * @return BreadcrumbNode[]
-     */
-    private function buildModuleHierarchy(ModuleInterface $currentModule): array
-    {
-        $modules = [];
-        $moduleChain = [];
-
-        // Build chain from current to root
-        $module = $currentModule;
-        while ($module !== null) {
-            $moduleChain[] = $module;
-            $module = $module->getParentModule();
-        }
-
-        // Reverse to get root-to-current order and skip the top-level parent (main menu item)
-        $moduleChain = array_reverse($moduleChain);
-
-        // Skip the first item if we have more than one (first is the main menu container like "web")
-        if (count($moduleChain) > 1) {
-            array_shift($moduleChain);
-        }
-
-        // Build breadcrumb nodes for each module in the chain
-        foreach ($moduleChain as $module) {
-            $modules[] = new BreadcrumbNode(
-                identifier: $module->getIdentifier(),
-                label: $this->getLanguageService()->sL($module->getTitle()),
-                icon: $module->getIconIdentifier(),
-                url: (string)$this->uriBuilder->buildUriFromRoute($module->getIdentifier(), $module->getNavigationComponent() === '@typo3/backend/tree/page-tree-element' ? ['id' => '0'] : []),
-                forceShowIcon: true,
-            );
-        }
-
-        return $modules;
     }
 
     private function getLanguageService(): LanguageService

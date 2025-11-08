@@ -20,12 +20,13 @@ namespace TYPO3\CMS\Backend\Breadcrumb;
 use TYPO3\CMS\Backend\Dto\Breadcrumb\BreadcrumbNode;
 use TYPO3\CMS\Core\Domain\RecordInterface;
 use TYPO3\CMS\Core\Resource\ResourceInterface;
+use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 
 /**
  * Represents a breadcrumb context with the main entity and optional suffix nodes.
  *
  * A breadcrumb context consists of:
- * - A main context (record or resource) that determines the base breadcrumb trail
+ * - A main context (record, resource or site) that determines the base breadcrumb trail
  * - Optional suffix nodes that are appended after the main trail
  *
  * Suffix nodes are useful for:
@@ -47,11 +48,11 @@ use TYPO3\CMS\Core\Resource\ResourceInterface;
 final readonly class BreadcrumbContext
 {
     /**
-     * @param RecordInterface|ResourceInterface|null $mainContext The main entity (record or resource)
+     * @param RecordInterface|ResourceInterface|SiteInterface|null $mainContext The main entity (record, resource or site)
      * @param BreadcrumbNode[] $suffixNodes Additional nodes to append after the main breadcrumb trail
      */
     public function __construct(
-        public RecordInterface|ResourceInterface|null $mainContext,
+        public RecordInterface|ResourceInterface|SiteInterface|null $mainContext,
         public array $suffixNodes = [],
     ) {}
 

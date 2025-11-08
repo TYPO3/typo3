@@ -25,6 +25,7 @@ use TYPO3\CMS\Backend\Dto\Breadcrumb\BreadcrumbNode;
 use TYPO3\CMS\Backend\Template\Components\Buttons\Action\ShortcutButton;
 use TYPO3\CMS\Backend\Template\Components\Buttons\ButtonInterface;
 use TYPO3\CMS\Core\Resource\ResourceInterface;
+use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -77,7 +78,7 @@ class DocHeaderComponent
     /**
      * Context information for breadcrumb rendering.
      *
-     * Contains the main context (page, record, or resource) and optional suffix nodes
+     * Contains the main context (page, record, resource or site) and optional suffix nodes
      * for additional navigation elements.
      */
     protected ?BreadcrumbContext $breadcrumbContext = null;
@@ -120,6 +121,7 @@ class DocHeaderComponent
      * - setPageBreadcrumb() for page records
      * - setRecordBreadcrumb() for any record
      * - setResourceBreadcrumb() for files or folders
+     * - setSiteBreadcrumb() for sites
      *
      * @param BreadcrumbContext|null $breadcrumbContext The breadcrumb context
      */
@@ -167,6 +169,19 @@ class DocHeaderComponent
     public function setResourceBreadcrumb(ResourceInterface $resource): void
     {
         $this->breadcrumbContext = $this->breadcrumbFactory->forResource($resource);
+    }
+
+    /**
+     * Sets breadcrumb for any site.
+     *
+     * Example:
+     *     $view->getDocHeaderComponent()->setSiteBreadcrumb($site);
+     *
+     * @param SiteInterface $site The site
+     */
+    public function setSiteBreadcrumb(SiteInterface $site): void
+    {
+        $this->breadcrumbContext = $this->breadcrumbFactory->forSite($site);
     }
 
     /**

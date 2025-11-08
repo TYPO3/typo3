@@ -22,6 +22,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Breadcrumb\BreadcrumbContext;
 use TYPO3\CMS\Backend\Controller\SiteConfigurationController;
 use TYPO3\CMS\Backend\Controller\SiteSettingsController;
+use TYPO3\CMS\Backend\Dto\Breadcrumb\BreadcrumbNode;
 use TYPO3\CMS\Backend\Module\ModuleProvider;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Routing\RouteResult;
@@ -33,6 +34,7 @@ use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -53,82 +55,125 @@ final class SiteBreadcrumbTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function detailViewMarksTheRootPageAsCurrentPosition(): void
+    public function detailViewMarksTheSiteAsCurrentPosition(): void
     {
-        $context = $this->buildSiteConfigurationBreadcrumb(['uid' => 1, 'title' => 'Root Page'], null, null);
+        $nodes = $this->renderSiteConfigurationBreadcrumb(new Site('main', 1, []));
 
-        self::assertCount(1, $context->suffixNodes);
-        self::assertSame('Root Page', $context->suffixNodes[0]->label);
-        self::assertNull($context->suffixNodes[0]->url, 'The detail view is the current position and carries no link');
+        self::assertCount(2, $nodes);
+        self::assertSame('site_configuration', $nodes[0]->identifier);
+        self::assertSame('Root Page', $nodes[1]->label);
+        self::assertNull($nodes[1]->url, 'The detail view is the current position and carries no link');
     }
 
     #[Test]
-    public function editViewLinksTheRootPageToTheDetailView(): void
+    public function editViewLinksTheSiteToTheDetailView(): void
     {
-        $context = $this->buildSiteConfigurationBreadcrumb(['uid' => 1, 'title' => 'Root Page'], 'main', 'Site configuration', 'actions-open');
+        $nodes = $this->renderSiteConfigurationBreadcrumb(new Site('main', 1, []), [], 'Site configuration', 'actions-open');
 
-        self::assertCount(2, $context->suffixNodes);
-
-        self::assertSame('Root Page', $context->suffixNodes[0]->label);
-        self::assertNotNull($context->suffixNodes[0]->url);
-        self::assertStringContainsString('/module/site/configuration/detail', $context->suffixNodes[0]->url);
-        self::assertStringContainsString('site=main', $context->suffixNodes[0]->url);
-
-        self::assertSame('Site configuration', $context->suffixNodes[1]->label);
-        self::assertSame('actions-open', $context->suffixNodes[1]->icon, 'Same icon as the overview button leading here');
-        self::assertNull($context->suffixNodes[1]->url, 'The current step carries no link');
-    }
-
-    #[Test]
-    public function newSiteHasNoRootPageAndNoDetailView(): void
-    {
-        $context = $this->buildSiteConfigurationBreadcrumb([], null, 'Create new site', 'actions-plus');
-
-        self::assertCount(1, $context->suffixNodes);
-        self::assertSame('Create new site', $context->suffixNodes[0]->label);
-        self::assertSame('actions-plus', $context->suffixNodes[0]->icon);
-        self::assertNull($context->suffixNodes[0]->url);
-    }
-
-    #[Test]
-    public function siteSettingsLinkTheRootPageToTheDetailView(): void
-    {
-        $site = new Site('main', 1, []);
-        $controller = $this->get(SiteSettingsController::class);
-        $moduleTemplate = $this->get(ModuleTemplateFactory::class)->create($this->createSiteConfigurationRequest());
-
-        new \ReflectionMethod($controller, 'addDocHeaderBreadcrumb')->invoke($controller, $moduleTemplate, $site);
-
-        $context = $this->readBreadcrumbContext($moduleTemplate);
-
-        self::assertCount(2, $context->suffixNodes);
-
-        self::assertSame('Root Page', $context->suffixNodes[0]->label);
-        self::assertNotNull($context->suffixNodes[0]->url);
-        self::assertStringContainsString('/module/site/configuration/detail', $context->suffixNodes[0]->url);
-        self::assertStringContainsString('site=main', $context->suffixNodes[0]->url);
-
-        self::assertSame('actions-cog', $context->suffixNodes[1]->icon, 'Same icon as the overview button leading here');
-        self::assertNull($context->suffixNodes[1]->url, 'The current step carries no link');
-    }
-
-    #[Test]
-    public function renderedTrailCarriesTheModuleAndNoVirtualPageRoot(): void
-    {
-        $context = $this->buildSiteConfigurationBreadcrumb(['uid' => 1, 'title' => 'Root Page'], 'main', 'Site configuration', 'actions-open');
-
-        $nodes = $this->get(Breadcrumb::class)->getBreadcrumb($this->createSiteConfigurationRequest(), $context);
-
-        // Module node, root page, current step - the module is not page-tree navigated, so no
+        // Module node, site, current step - the module is not page-tree navigated, so no
         // virtual page root node is added in front of them.
         self::assertCount(3, $nodes);
         self::assertSame('site_configuration', $nodes[0]->identifier);
-        self::assertSame('Root Page', $nodes[1]->label);
-        self::assertSame('Site configuration', $nodes[2]->label);
 
-        // The module node must not lead back into the edit route the request came from.
+        self::assertSame('Root Page', $nodes[1]->label);
+        self::assertNotNull($nodes[1]->url);
+        self::assertStringContainsString('/module/site/configuration/detail', $nodes[1]->url);
+        self::assertStringContainsString('site=main', $nodes[1]->url);
+
+        self::assertSame('Site configuration', $nodes[2]->label);
+        self::assertSame('actions-open', $nodes[2]->icon, 'Same icon as the overview button leading here');
+        self::assertNull($nodes[2]->url, 'The current step carries no link');
+    }
+
+    #[Test]
+    public function moduleNodeDoesNotLeadBackIntoTheEditRoute(): void
+    {
+        $nodes = $this->renderSiteConfigurationBreadcrumb(new Site('main', 1, []), [], 'Site configuration', 'actions-open');
+
+        self::assertSame('site_configuration', $nodes[0]->identifier);
         self::assertNotNull($nodes[0]->url);
         self::assertStringNotContainsString('/configuration/edit', $nodes[0]->url);
+    }
+
+    #[Test]
+    public function newSiteShowsItsRootPageUnlinked(): void
+    {
+        $nodes = $this->renderSiteConfigurationBreadcrumb(null, ['uid' => 2, 'pid' => 1, 'title' => 'Test Page'], 'Create new site', 'actions-plus');
+
+        self::assertCount(3, $nodes);
+        self::assertSame('site_configuration', $nodes[0]->identifier);
+        self::assertSame('Test Page', $nodes[1]->label);
+        self::assertNull($nodes[1]->url, 'There is no detail view for a site that does not exist yet');
+        self::assertSame('Create new site', $nodes[2]->label);
+        self::assertSame('actions-plus', $nodes[2]->icon);
+        self::assertNull($nodes[2]->url);
+    }
+
+    #[Test]
+    public function siteWithoutRootPageIsLabelledByItsIdentifier(): void
+    {
+        $nodes = $this->renderSiteConfigurationBreadcrumb(new Site('orphan', 4711, []), [], 'Site configuration', 'actions-open');
+
+        self::assertCount(3, $nodes);
+        self::assertSame('orphan', $nodes[1]->label);
+        self::assertNotNull($nodes[1]->url);
+        self::assertStringContainsString('site=orphan', $nodes[1]->url);
+    }
+
+    #[Test]
+    public function siteSettingsLinkTheSiteToTheDetailView(): void
+    {
+        $request = $this->createSiteConfigurationRequest();
+        $controller = $this->get(SiteSettingsController::class);
+        $moduleTemplate = $this->get(ModuleTemplateFactory::class)->create($request);
+
+        new \ReflectionMethod($controller, 'addDocHeaderBreadcrumb')->invoke($controller, $moduleTemplate, new Site('main', 1, []));
+
+        $nodes = $this->get(Breadcrumb::class)->getBreadcrumb($request, $this->readBreadcrumbContext($moduleTemplate));
+
+        self::assertCount(3, $nodes);
+        self::assertSame('site_configuration', $nodes[0]->identifier);
+
+        self::assertSame('Root Page', $nodes[1]->label);
+        self::assertNotNull($nodes[1]->url);
+        self::assertStringContainsString('/module/site/configuration/detail', $nodes[1]->url);
+        self::assertStringContainsString('site=main', $nodes[1]->url);
+
+        self::assertSame('actions-cog', $nodes[2]->icon, 'Same icon as the overview button leading here');
+        self::assertNull($nodes[2]->url, 'The current step carries no link');
+    }
+
+    #[Test]
+    public function siteIsNotLinkedForUsersWithoutAccessToTheSiteConfigurationModule(): void
+    {
+        $GLOBALS['BE_USER']->user['admin'] = 0;
+        $suffixNode = new BreadcrumbNode(identifier: 'step', label: 'Some step');
+
+        $nodes = $this->get(Breadcrumb::class)->getBreadcrumb(
+            $this->createSiteConfigurationRequest(),
+            new BreadcrumbContext(new Site('main', 1, []), [$suffixNode]),
+        );
+
+        self::assertSame('Root Page', $nodes[0]->label);
+        self::assertNull($nodes[0]->url);
+    }
+
+    #[Test]
+    public function nullSiteIsShownAsUnlinkedRootOfTheInstallation(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['sitename'] = 'My installation';
+
+        $nodes = $this->get(Breadcrumb::class)->getBreadcrumb(
+            $this->createSiteConfigurationRequest(),
+            new BreadcrumbContext(new NullSite(), [new BreadcrumbNode(identifier: 'step', label: 'Some step')]),
+        );
+
+        self::assertCount(3, $nodes);
+        self::assertSame('site_configuration', $nodes[0]->identifier);
+        self::assertSame('My installation', $nodes[1]->label);
+        self::assertSame('apps-pagetree-root', $nodes[1]->icon);
+        self::assertNull($nodes[1]->url, 'There is no detail view for the NullSite');
+        self::assertSame('Some step', $nodes[2]->label);
     }
 
     private function createSiteConfigurationRequest(): ServerRequestInterface
@@ -150,16 +195,18 @@ final class SiteBreadcrumbTest extends FunctionalTestCase
 
     /**
      * @param array<string, mixed> $pageRecord
+     * @return BreadcrumbNode[]
      */
-    private function buildSiteConfigurationBreadcrumb(array $pageRecord, ?string $siteIdentifier, ?string $currentStepLabel, ?string $currentStepIcon = null): BreadcrumbContext
+    private function renderSiteConfigurationBreadcrumb(?Site $site, array $pageRecord = [], ?string $currentStepLabel = null, ?string $currentStepIcon = null): array
     {
+        $request = $this->createSiteConfigurationRequest();
         $controller = $this->get(SiteConfigurationController::class);
-        $moduleTemplate = $this->get(ModuleTemplateFactory::class)->create($this->createSiteConfigurationRequest());
+        $moduleTemplate = $this->get(ModuleTemplateFactory::class)->create($request);
 
         new \ReflectionMethod($controller, 'addDocHeaderBreadcrumb')
-            ->invoke($controller, $moduleTemplate, $pageRecord, $siteIdentifier, $currentStepLabel, $currentStepIcon);
+            ->invoke($controller, $moduleTemplate, $site, $pageRecord, $currentStepLabel, $currentStepIcon);
 
-        return $this->readBreadcrumbContext($moduleTemplate);
+        return $this->get(Breadcrumb::class)->getBreadcrumb($request, $this->readBreadcrumbContext($moduleTemplate));
     }
 
     private function readBreadcrumbContext(ModuleTemplate $moduleTemplate): BreadcrumbContext
