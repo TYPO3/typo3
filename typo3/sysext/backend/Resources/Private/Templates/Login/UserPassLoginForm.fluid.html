@@ -20,10 +20,10 @@
                         name="username"
                         value="{presetUsername}"
                         class="form-control input-login t3js-capslockwarning t3js-login-username-field"
-                        autofocus="autofocus"
                         autocomplete="username"
                         required="required"
                         spellcheck="false"
+                        {f:if(condition: hasLoginError, then: 'aria-errormessage="t3-login-error" aria-invalid="true"', else: '')}
                         data-capslockwarning-title="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.error.capslock')}"
                         data-capslockwarning-message="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang.xlf:login.error.capslockStatus')}"
                     />

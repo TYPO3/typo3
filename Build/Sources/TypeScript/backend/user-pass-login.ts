@@ -33,29 +33,66 @@ class UserPassLogin {
       usernameField: '.t3js-login-username-field',
       passwordField: '.t3js-login-password-field',
       copyrightLink: '.t3js-login-copyright-link',
+      errorAlertId: 't3-login-error',
     };
-    const usernameField: HTMLInputElement = document.querySelector(this.options.usernameField);
-    const passwordField: HTMLInputElement = document.querySelector(this.options.passwordField);
-    const copyrightLink: HTMLInputElement = document.querySelector(this.options.copyrightLink);
+    const usernameField = document.querySelector<HTMLInputElement>(this.options.usernameField);
+    const passwordField = document.querySelector<HTMLInputElement>(this.options.passwordField);
+    const copyrightLink = document.querySelector<HTMLAnchorElement>(this.options.copyrightLink);
+    const errorAlert = document.getElementById(this.options.errorAlertId);
 
     // register submit handler
     Login.options.submitHandler = this.resetPassword;
 
-    ['input', 'change'].forEach((eventName) => new RegularEvent(eventName, this.showPasswordToggle).bindTo(passwordField));
-    new RegularEvent('keydown', this.toggleCopyright).bindTo(copyrightLink);
+    if (passwordField) {
+      ['input', 'change'].forEach((eventName) => new RegularEvent(eventName, this.showPasswordToggle).bindTo(passwordField));
+    }
+    if (copyrightLink) {
+      new RegularEvent('keydown', this.toggleCopyright).bindTo(copyrightLink);
+    }
+
+    if (errorAlert) {
+      const eventCollection: RegularEvent[] = [];
+      const runOnce = () => {
+        this.resetErrorAlert();
+        eventCollection.forEach((event) => event.release());
+      };
+
+      ['input', 'change'].forEach((eventName) => {
+        [usernameField, passwordField].forEach((field) => {
+          if (!field) {
+            return;
+          }
+          const event = new RegularEvent(eventName, runOnce);
+          event.bindTo(field);
+          eventCollection.push(event);
+        });
+      });
+    }
 
     // if the login screen is shown in the login_frameset window for re-login,
     // then try to get the username of the current/former login from opening windows main frame:
-    if (parent.opener?.TYPO3?.configuration?.username) {
+    if (usernameField && parent.opener?.TYPO3?.configuration?.username) {
       usernameField.value = parent.opener.TYPO3.configuration.username;
     }
 
-    if (usernameField.value === '') {
-      usernameField.focus();
+    if (errorAlert || usernameField?.value === '') {
+      // A11y: Focus username field on login error. Thereby `aria-errormessage` is read-out by screenreader.
+      usernameField?.focus();
     } else {
-      passwordField.focus();
+      passwordField?.focus();
     }
   }
+
+  /**
+   * Hide error message and reset aria-invalid state.
+   */
+  private readonly resetErrorAlert = (): void => {
+    const usernameField = document.querySelector<HTMLInputElement>(this.options.usernameField);
+    if (usernameField) {
+      usernameField.ariaInvalid = 'false';
+    }
+    document.getElementById(this.options.errorAlertId)?.classList.add('hidden');
+  };
 
   /**
    * Reset user password field to prevent it from being submitted

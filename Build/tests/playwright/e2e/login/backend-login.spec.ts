@@ -27,6 +27,23 @@ test.describe('Backend login', () => {
     await expect(page.locator('#t3-login-error')).toContainText('Your login attempt did not succeed');
   });
 
+  test('a login error is bound to the username field and hidden on typing', async ({ page }) => {
+    await page.getByLabel('Username').fill('testify');
+    await page.getByLabel('Password').fill('123456');
+    await page.getByRole('button', { name: 'Login' }).click();
+
+    const username = page.getByLabel('Username');
+    const error = page.locator('#t3-login-error');
+    await expect(error).toBeVisible();
+    await expect(username).toHaveAttribute('aria-invalid', 'true');
+    await expect(username).toHaveAttribute('aria-errormessage', 't3-login-error');
+    await expect(username).toBeFocused();
+
+    await page.keyboard.type('x');
+    await expect(error).toBeHidden();
+    await expect(username).toHaveAttribute('aria-invalid', 'false');
+  });
+
   test('editor user sees no System modules and a restricted toolbar', async ({ page }) => {
     await page.getByLabel('Username').fill('editor');
     await page.getByLabel('Password').fill('password');
