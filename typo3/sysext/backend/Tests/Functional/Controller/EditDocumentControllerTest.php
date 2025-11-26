@@ -54,7 +54,7 @@ final class EditDocumentControllerTest extends FunctionalTestCase
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
 
         $this->subject = $this->get(EditDocumentController::class);
-        $this->normalizedParams = new NormalizedParams([], [], '', '');
+        $this->normalizedParams = new NormalizedParams(['HTTP_HOST' => 'www.example.com', 'HTTPS' => 'on', 'SCRIPT_NAME' => '/index.php', 'REQUEST_URI' => '/typo3/record/edit'], [], '', '');
     }
 
     #[Test]
@@ -461,7 +461,128 @@ final class EditDocumentControllerTest extends FunctionalTestCase
         self::assertArrayNotHasKey('unknown', $query);
     }
 
+    public static function newRecordDataProvider(): \Generator
+    {
+        yield 'content element created after another one' => [
+            'tt_content', -1, 'https://www.example.com/typo3/module/web/layout?id=1#element-tt_content-1', 'https://www.example.com/typo3/module/web/layout?id=1#element-tt_content-2',
+        ];
+        yield 'content element created on top of the page' => [
+            'tt_content', 1, 'https://www.example.com/typo3/module/web/layout?id=1', 'https://www.example.com/typo3/module/web/layout?id=1#element-tt_content-2',
+        ];
+        yield 'return URL with a fragment of another module' => [
+            'tt_content', 1, 'https://www.example.com/typo3/module/custom?id=1#tab-2', 'https://www.example.com/typo3/module/custom?id=1#tab-2',
+        ];
+        yield 'record of another table' => [
+            'be_groups', 0, 'https://www.example.com/typo3/module/content/records?id=0#t3-table-be_groups', 'https://www.example.com/typo3/module/content/records?id=0#element-be_groups-1',
+        ];
+    }
+
+    #[DataProvider('newRecordDataProvider')]
+    #[Test]
+    public function returnUrlPointsToTheNewRecordAfterSaving(string $table, int $target, string $returnUrl, string $expectedReturnUrl): void
+    {
+        $query = $this->getQueryOfTheRedirectAfterAPost(
+            ['edit' => [$table => [$target => 'new']], 'returnUrl' => $returnUrl],
+            $this->getDataOfANewRecord($table, $target) + ['_savedok' => '1'],
+        );
+
+        self::assertSame($expectedReturnUrl, $query['returnUrl']);
+        self::assertSame($target < 0 ? (string)abs($target) : null, $query['adjacentRecord'] ?? null);
+    }
+
+    #[DataProvider('newRecordDataProvider')]
+    #[Test]
+    public function saveAndCloseOfANewRecordRedirectsToThatRecord(string $table, int $target, string $returnUrl, string $expectedReturnUrl): void
+    {
+        $response = $this->subject->mainAction($this->createPostRequest(
+            ['edit' => [$table => [$target => 'new']], 'returnUrl' => $returnUrl],
+            $this->getDataOfANewRecord($table, $target) + ['_saveandclosedok' => '1'],
+        ));
+
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame($expectedReturnUrl, $response->getHeaderLine('Location'));
+    }
+
+    #[Test]
+    public function returnUrlPointsToTheDuplicateAfterDuplicating(): void
+    {
+        $query = $this->getQueryOfTheRedirectAfterAPost(
+            ['edit' => ['tt_content' => [1 => 'edit']], 'returnUrl' => 'https://www.example.com/typo3/module/web/layout?id=1#element-tt_content-1'],
+            ['data' => ['tt_content' => [1 => ['header' => 'Changed']]], '_duplicatedoc' => '1'],
+        );
+
+        self::assertSame(['tt_content' => ['2' => 'edit']], $query['edit']);
+        self::assertSame('https://www.example.com/typo3/module/web/layout?id=1#element-tt_content-2', $query['returnUrl']);
+        self::assertSame('1', $query['adjacentRecord'] ?? null);
+    }
+
+    #[Test]
+    public function returnUrlStaysTheSameAfterSavingAnExistingRecord(): void
+    {
+        $query = $this->getQueryOfTheRedirectAfterAPost(
+            ['edit' => ['tt_content' => [1 => 'edit']], 'returnUrl' => 'https://www.example.com/typo3/module/web/layout?id=1#element-tt_content-1', 'adjacentRecord' => '5'],
+            ['data' => ['tt_content' => [1 => ['header' => 'Changed']]], '_savedok' => '1'],
+        );
+
+        self::assertSame('https://www.example.com/typo3/module/web/layout?id=1#element-tt_content-1', $query['returnUrl']);
+        self::assertSame('5', $query['adjacentRecord'] ?? null);
+    }
+
+    #[Test]
+    public function editConfigurationIsAddedToTheQueryOfAReturnUrlWithFragment(): void
+    {
+        $response = $this->subject->mainAction($this->createPostRequest(
+            [
+                'edit' => ['tt_content' => [-1 => 'new']],
+                'returnUrl' => 'https://www.example.com/typo3/wizard/add?id=1#element-tt_content-1',
+                'returnEditConf' => '1',
+            ],
+            $this->getDataOfANewRecord('tt_content', -1) + ['_saveandclosedok' => '1'],
+        ));
+
+        self::assertSame(
+            'https://www.example.com/typo3/wizard/add?id=1&returnEditConf=' . rawurlencode('{"tt_content":{"2":"edit"}}') . '#element-tt_content-1',
+            $response->getHeaderLine('Location')
+        );
+    }
+
+    public static function deleteButtonRedirectsToTheAdjacentRecordDataProvider(): \Generator
+    {
+        yield 'adjacent record given' => ['5', 'https://www.example.com/typo3/module/web/layout?id=1#element-tt_content-5'];
+        yield 'no adjacent record given' => [null, 'https://www.example.com/typo3/module/web/layout?id=1#element-tt_content-1'];
+        yield 'invalid adjacent record given' => [['5'], 'https://www.example.com/typo3/module/web/layout?id=1#element-tt_content-1'];
+    }
+
+    #[DataProvider('deleteButtonRedirectsToTheAdjacentRecordDataProvider')]
+    #[Test]
+    public function deleteButtonRedirectsToTheAdjacentRecord(string|array|null $adjacentRecord, string $expectedRedirect): void
+    {
+        $response = $this->subject->mainAction($this->createGetRequest(array_filter([
+            'edit' => ['tt_content' => [1 => 'edit']],
+            'returnUrl' => 'https://www.example.com/typo3/module/web/layout?id=1#element-tt_content-1',
+            'adjacentRecord' => $adjacentRecord,
+        ])));
+
+        self::assertSame(1, preg_match('/href="([^"]*)"[^>]*t3js-editform-delete-record|t3js-editform-delete-record[^>]*href="([^"]*)"/', (string)$response->getBody(), $matches));
+        parse_str((string)parse_url(html_entity_decode(end($matches)), PHP_URL_QUERY), $query);
+        self::assertSame($expectedRedirect, $query['redirect']);
+    }
+
+    private function getDataOfANewRecord(string $table, int $pid): array
+    {
+        return ['data' => [$table => ['NEW123456' => ['pid' => $pid, $table === 'be_groups' ? 'title' : 'header' => 'New record']]]];
+    }
+
     private function getQueryOfTheRedirectAfterAPost(array $queryParams, array $parsedBody): array
+    {
+        $response = $this->subject->mainAction($this->createPostRequest($queryParams, $parsedBody));
+
+        self::assertSame(302, $response->getStatusCode());
+        parse_str((string)parse_url($response->getHeaderLine('Location'), PHP_URL_QUERY), $query);
+        return $query;
+    }
+
+    private function createPostRequest(array $queryParams, array $parsedBody): ServerRequest
     {
         $request = new ServerRequest('https://www.example.com/typo3/record/edit', 'POST')
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
@@ -470,12 +591,7 @@ final class EditDocumentControllerTest extends FunctionalTestCase
             ->withQueryParams($queryParams)
             ->withParsedBody($parsedBody);
         $GLOBALS['TYPO3_REQUEST'] = $request;
-
-        $response = $this->subject->mainAction($request);
-
-        self::assertSame(302, $response->getStatusCode());
-        parse_str((string)parse_url($response->getHeaderLine('Location'), PHP_URL_QUERY), $query);
-        return $query;
+        return $request;
     }
 
     #[DataProvider('invalidEditParametersDoNotRenderAnEditFormDataProvider')]

@@ -588,6 +588,37 @@ final class DatabaseRecordListTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function recordLinksReturnToTheRowOfTheRecord(): void
+    {
+        $xpath = $this->renderListOfPageWithOrphanedLanguages('tt_content');
+        $rows = $xpath->query('//tr[@data-table="tt_content"][@data-uid]');
+        $uids = [];
+        foreach ($rows as $row) {
+            self::assertInstanceOf(\DOMElement::class, $row);
+            $uids[] = (int)$row->getAttribute('data-uid');
+        }
+        self::assertGreaterThan(1, count($uids));
+
+        foreach ($rows as $index => $row) {
+            self::assertInstanceOf(\DOMElement::class, $row);
+            $anchor = 'element-tt_content-' . $uids[$index];
+            self::assertSame($anchor, $row->getAttribute('id'));
+
+            $editLinks = 0;
+            foreach ($xpath->query('.//a[contains(@href, "/record/edit")]', $row) as $link) {
+                self::assertInstanceOf(\DOMElement::class, $link);
+                parse_str((string)parse_url($link->getAttribute('href'), PHP_URL_QUERY), $query);
+                self::assertSame($anchor, parse_url($query['returnUrl'], PHP_URL_FRAGMENT));
+                if (in_array('edit', $query['edit']['tt_content'], true)) {
+                    $editLinks++;
+                    self::assertContains((int)($query['adjacentRecord'] ?? 0), array_diff($uids, [$uids[$index]]));
+                }
+            }
+            self::assertGreaterThan(0, $editLinks);
+        }
+    }
+
+    #[Test]
     public function afterRecordListRowPreparedEventIsTriggered(): void
     {
         $request = new ServerRequest('http://localhost/')

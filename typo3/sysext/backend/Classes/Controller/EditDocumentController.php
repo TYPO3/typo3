@@ -168,6 +168,12 @@ class EditDocumentController
     protected bool $returnEditConf = false;
 
     /**
+     * Uid of a record next to the edited one in the module the document was opened from.
+     * Deleting the edited record returns to that record. 0 if there is none.
+     */
+    private int $adjacentRecord = 0;
+
+    /**
      * Set by processData() when a "_savedokaddrecord" request resolved the
      * real, now-persisted uid of a record that was still new when its own
      * "+ add related record" wizard link was clicked; mainAction() redirects
@@ -249,6 +255,8 @@ class EditDocumentController
         $this->overrideVals = $parsedBody['overrideVals'] ?? $queryParams['overrideVals'] ?? null;
         $this->returnUrl = GeneralUtility::sanitizeLocalUrl($parsedBody['returnUrl'] ?? $queryParams['returnUrl'] ?? '', $request);
         $this->returnEditConf = (bool)($parsedBody['returnEditConf'] ?? $queryParams['returnEditConf'] ?? false);
+        $adjacentRecord = $queryParams['adjacentRecord'] ?? 0;
+        $this->adjacentRecord = is_scalar($adjacentRecord) ? max(0, (int)$adjacentRecord) : 0;
         $this->columnsOnly = $this->prepareColumnsOnlyConfigurationFromRequest($request);
         $this->popViewId = (int)($parsedBody['popViewId'] ?? $queryParams['popViewId'] ?? 0);
 
@@ -292,6 +300,10 @@ class EditDocumentController
         }
         $queryParamsForGeneratingCurrentUrl['edit'] = $this->editconf;
         $queryParamsForGeneratingCurrentUrl['returnUrl'] = $this->retUrl;
+        unset($queryParamsForGeneratingCurrentUrl['adjacentRecord']);
+        if ($this->adjacentRecord > 0) {
+            $queryParamsForGeneratingCurrentUrl['adjacentRecord'] = $this->adjacentRecord;
+        }
         if ($requestAction->shouldProcessData()) {
             // Unset default values since we don't need them anymore. But only if no
             // "new" command is left in editconf: If a DataHandler hook rejected a new
@@ -582,6 +594,8 @@ class EditDocumentController
                             if (!(is_array($dataHandler->newRelatedIDs[$tableName] ?? null)
                                 && in_array($editId, $dataHandler->newRelatedIDs[$tableName]))
                             ) {
+                                // A negative target is the record the new one has been created after
+                                $this->returnToCreatedRecord($tableName, (int)$editId, -(int)array_key_first($tableCmds), $request);
                                 // Translate new id to the workspace version
                                 if ($versionRec = BackendUtility::getWorkspaceVersionOfRecord(
                                     $beUser->workspace,
@@ -598,7 +612,7 @@ class EditDocumentController
                                 && $this->retUrl !== $this->getCloseUrl($request)
                                 && $this->returnNewPageId
                             ) {
-                                $this->retUrl .= '&id=' . $dataHandler->substNEWwithIDs[$key];
+                                $this->retUrl = $this->addQueryParameterToUrl($this->retUrl, 'id', (string)$dataHandler->substNEWwithIDs[$key]);
                             }
                         }
                     } else {
@@ -777,6 +791,7 @@ class EditDocumentController
                 }
 
                 $this->editconf[$nTable][$duplicateUid] = 'edit';
+                $this->returnToCreatedRecord($nTable, (int)$duplicateUid, abs($relatedPageId), $request);
 
                 // Inform the user of the duplication
                 $view->addFlashMessage($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.recordDuplicated'));
@@ -1246,6 +1261,9 @@ class EditDocumentController
             return;
         }
         $returnUrl = $this->retUrl;
+        if ($this->adjacentRecord > 0) {
+            $returnUrl = $this->pointUrlToRecord($returnUrl, $this->firstEl->table, $this->adjacentRecord);
+        }
         if ($this->firstEl->table === 'pages') {
             // The below is a hack to replace the return url with an url to the current module on id=0. Otherwise,
             // this might lead to empty views, since the current id is the page, which is about to be deleted.
@@ -1594,6 +1612,43 @@ class EditDocumentController
     {
         $backendUser = $this->getBackendUser();
         return $this->firstEl?->table === 'be_users' && (int)($this->firstEl->uid) === $backendUser->getUserId();
+    }
+
+    /**
+     * Let the return URL point to a record which has just been created, instead of the one it was created from.
+     */
+    private function returnToCreatedRecord(string $table, int $uid, int $adjacentRecord, ServerRequestInterface $request): void
+    {
+        $this->adjacentRecord = max(0, $adjacentRecord);
+        if ($this->returnEditConf
+            || (string)$this->returnUrl === ''
+            || $this->shouldRedirectToEmptyPage()
+            || $this->retUrl === $this->getCloseUrl($request)
+        ) {
+            return;
+        }
+        $this->retUrl = $this->pointUrlToRecord($this->retUrl, $table, $uid);
+    }
+
+    /**
+     * Only replaces the anchors of the page and records module, other modules may use the fragment on their own.
+     */
+    private function pointUrlToRecord(string $url, string $table, int $uid): string
+    {
+        [$urlWithoutFragment, $fragment] = explode('#', $url, 2) + [1 => ''];
+        if ($fragment !== '' && !str_starts_with($fragment, 'element-') && !str_starts_with($fragment, 't3-table-')) {
+            return $url;
+        }
+        return $urlWithoutFragment . '#element-' . $table . '-' . $uid;
+    }
+
+    /**
+     * Keeps a fragment at the end of the URL, as the parameter would become part of it otherwise.
+     */
+    private function addQueryParameterToUrl(string $url, string $name, string $value): string
+    {
+        [$urlWithoutFragment, $fragment] = explode('#', $url, 2) + [1 => ''];
+        return $urlWithoutFragment . '&' . $name . '=' . rawurlencode($value) . ($fragment !== '' ? '#' . $fragment : '');
     }
 
     /**
@@ -1993,7 +2048,7 @@ class EditDocumentController
             // If ->returnEditConf is set, then add the current content of editconf to the ->retUrl variable: used by
             // other scripts, like wizard_add, to know which records was created or so...
             if ($this->returnEditConf && !$this->shouldRedirectToEmptyPage()) {
-                $this->retUrl .= '&returnEditConf=' . rawurlencode((string)json_encode($this->editconf));
+                $this->retUrl = $this->addQueryParameterToUrl($this->retUrl, 'returnEditConf', (string)json_encode($this->editconf));
             }
             return new RedirectResponse($this->retUrl, 303);
         }

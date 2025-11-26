@@ -231,6 +231,38 @@ final class PageLayoutControllerTest extends FunctionalTestCase
         }
     }
 
+    #[Test]
+    public function contentElementLinksReturnToTheContentElement(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
+        $connection->delete('tt_content', ['pid' => self::PAGE_WITHOUT_TRANSLATIONS]);
+        foreach ([9001, 9002, 9003] as $uid) {
+            $connection->insert('tt_content', ['uid' => $uid, 'pid' => self::PAGE_WITHOUT_TRANSLATIONS, 'CType' => 'text', 'header' => 'Element ' . $uid, 'sorting' => $uid]);
+        }
+
+        $dom = new \DOMDocument();
+        @$dom->loadHTML($this->renderPageLayout(self::PAGE_WITHOUT_TRANSLATIONS, PageViewMode::LayoutView));
+        $xpath = new \DOMXPath($dom);
+
+        // The element that takes the place of a deleted one: the previous one, or the next one for the first element
+        foreach ([9001 => 9002, 9002 => 9001, 9003 => 9002] as $uid => $adjacentUid) {
+            $element = $xpath->query('//*[@id="element-tt_content-' . $uid . '"]')->item(0);
+            self::assertNotNull($element);
+
+            $deleteUrl = $xpath->query('.//a[contains(@href, "delete")]/@href', $element)->item(0)?->nodeValue;
+            parse_str((string)parse_url((string)$deleteUrl, PHP_URL_QUERY), $query);
+            self::assertStringEndsWith('#element-tt_content-' . $adjacentUid, $query['redirect']);
+
+            $trigger = $xpath->query('.//typo3-backend-contextual-record-edit-trigger', $element)->item(0);
+            self::assertInstanceOf(\DOMElement::class, $trigger);
+            foreach (['url', 'edit-url'] as $attribute) {
+                parse_str((string)parse_url($trigger->getAttribute($attribute), PHP_URL_QUERY), $query);
+                self::assertStringEndsWith('#element-tt_content-' . $uid, $query['returnUrl']);
+                self::assertSame((string)$adjacentUid, $query['adjacentRecord'] ?? null);
+            }
+        }
+    }
+
     private function renderPageLayout(int $pageId, PageViewMode $storedViewMode, ?array $languages = null): string
     {
         $moduleData = new ModuleData('web_layout', ['viewMode' => $storedViewMode->value], []);

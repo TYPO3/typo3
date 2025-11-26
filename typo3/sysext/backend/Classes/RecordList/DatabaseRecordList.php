@@ -402,6 +402,13 @@ class DatabaseRecordList
     protected bool $showOnlyTranslatedRecords = false;
 
     /**
+     * Uid of the record to return to once a record is deleted, with the table and the uid of that record as keys
+     *
+     * @var array<string, array<int, int>>
+     */
+    private array $adjacentRecordUids = [];
+
+    /**
      * This array contains all possible language uids, which could be translations of a record (excluding pages) in the default language
      *
      * It mainly depends on the current pageUid.
@@ -830,6 +837,12 @@ class DatabaseRecordList
                     $prevUid = $record->getUid();
                 }
             }
+            foreach ($accRows as $position => $record) {
+                $adjacentRecord = $accRows[$position - 1] ?? $accRows[$position + 1] ?? null;
+                if ($adjacentRecord !== null) {
+                    $this->adjacentRecordUids[$table][$record->getUid()] = $adjacentRecord->getUid();
+                }
+            }
             // Render items:
             $this->CBnames = [];
             $this->duplicateStack = [];
@@ -901,6 +914,7 @@ class DatabaseRecordList
                             }
 
                             $currentIdList[] = $translationRecord->getUid();
+                            $this->adjacentRecordUids[$table][$translationRecord->getUid()] = $record->getUid();
                             $rowOutput .= $this->renderListRow($table, $translationRecord, 1, [], false);
                         }
                     }
@@ -1060,7 +1074,7 @@ class DatabaseRecordList
                     ],
                 ],
                 'module' => $this->request->getAttribute('module')?->getIdentifier() ?? '',
-                'returnUrl' => $this->listURL(),
+                'returnUrl' => (string)$this->listURL()->withFragment('t3-table-' . $table),
             ]
         ));
         return $button->setDataAttributes($dataAttributes);
@@ -1258,6 +1272,7 @@ class DatabaseRecordList
         }
 
         $tagAttributes = [
+            'id' => $this->getRowIdentifier($table, $record),
             'class' => [],
             'data-table' => $table,
             'title' => 'id=' . $record->getUid(),
@@ -1714,7 +1729,8 @@ class DatabaseRecordList
                 $params['overrideVals']['pages']['sys_language_uid'] = $record->getRawRecord()?->has($languageFieldName) ? $record->getRawRecord()->get($languageFieldName) : LanguageMarker::DEFAULT_LANGUAGE;
                 $iconIdentifier = 'actions-page-open';
             }
-            $params['returnUrl'] = $this->listURL();
+            $params['returnUrl'] = $this->getReturnUrlOfRecord($table, $record);
+            $params['adjacentRecord'] = $this->adjacentRecordUids[$table][$record->getUid()] ?? null;
             $editLink = $this->uriBuilder->buildUriFromRoute('record_edit', $params);
 
             $editButton = $this->componentFactory->createLinkButton()
@@ -1783,7 +1799,7 @@ class DatabaseRecordList
                 if (!$isDeletePlaceHolder) {
                     $moduleUrl = $this->uriBuilder->buildUriFromRoute('record_history', [
                         'element' => $table . ':' . $record->getUid(),
-                        'returnUrl' => $this->listURL(),
+                        'returnUrl' => $this->getReturnUrlOfRecord($table, $record),
                     ])->withFragment('#latest');
                     $historyButton = $this->componentFactory->createLinkButton()
                         ->setIcon($this->iconFactory->getIcon('actions-document-history-open', IconSize::SMALL))
@@ -1800,7 +1816,7 @@ class DatabaseRecordList
                     $params = [
                         'id' => $record->getUid(),
                         'action' => 'edit',
-                        'returnUrl' => $this->listURL(),
+                        'returnUrl' => $this->getReturnUrlOfRecord($table, $record),
                     ];
                     $href = $this->uriBuilder->buildUriFromRoute('permissions_pages', $params);
                     $permsButton = $this->componentFactory->createLinkButton()
@@ -1825,7 +1841,7 @@ class DatabaseRecordList
                                 ],
                             ],
                             'module' => $this->request->getAttribute('module')?->getIdentifier() ?? '',
-                            'returnUrl' => $this->listURL(),
+                            'returnUrl' => $this->getReturnUrlOfRecord($table, $record),
                         ];
                         $icon = ($table === 'pages' ? $this->iconFactory->getIcon('actions-page-new', IconSize::SMALL) : $this->iconFactory->getIcon('actions-plus', IconSize::SMALL));
                         $titleLabel = $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_mod_web_list.xlf:new');
@@ -2993,7 +3009,8 @@ class DatabaseRecordList
                             ],
                         ],
                         'module' => $this->request->getAttribute('module')?->getIdentifier() ?? '',
-                        'returnUrl' => $this->listURL(),
+                        'returnUrl' => $this->getReturnUrlOfRecord($table, $record),
+                        'adjacentRecord' => $this->adjacentRecordUids[$table][$record->getUid()] ?? null,
                     ];
                     $editLink = (string)$this->uriBuilder->buildUriFromRoute('record_edit', $params);
                     $label = htmlspecialchars($lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_mod_web_list.xlf:edit'));
@@ -3108,6 +3125,19 @@ class DatabaseRecordList
             $this->request,
             array_replace($urlParameters, $this->overrideUrlParameters)
         );
+    }
+
+    private function getRowIdentifier(string $table, RecordInterface $record): string
+    {
+        return 'element-' . $table . '-' . $record->getUid();
+    }
+
+    /**
+     * The URL of the list, scrolled to the row of the record
+     */
+    private function getReturnUrlOfRecord(string $table, RecordInterface $record): string
+    {
+        return (string)$this->listURL()->withFragment($this->getRowIdentifier($table, $record));
     }
 
     /**

@@ -50,6 +50,29 @@ final class ContextualRecordEditControllerTest extends FunctionalTestCase
         $this->normalizedParams = new NormalizedParams([], [], '', '');
     }
 
+    #[Test]
+    public function fullEditUrlKeepsTheReturnUrlAndTheAdjacentRecord(): void
+    {
+        $returnUrl = 'https://www.example.com/typo3/module/web/layout?id=1#element-test_persist_null-1';
+        $request = new ServerRequest('https://www.example.com/typo3/record/edit/contextual', 'GET')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
+            ->withAttribute('normalizedParams', new NormalizedParams(['HTTP_HOST' => 'www.example.com', 'HTTPS' => 'on', 'SCRIPT_NAME' => '/index.php'], [], '', ''))
+            ->withAttribute('route', new Route('path', ['packageName' => 'typo3/cms-backend']))
+            ->withQueryParams([
+                'edit' => ['test_persist_null' => [1 => 'edit']],
+                'returnUrl' => $returnUrl,
+                'adjacentRecord' => '2',
+            ]);
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+
+        $body = (string)$this->subject->mainAction($request)->getBody();
+
+        self::assertSame(1, preg_match('#"([^"]*/record/edit\?[^"]*)"#', $body, $matches));
+        parse_str((string)parse_url(html_entity_decode($matches[1]), PHP_URL_QUERY), $query);
+        self::assertSame($returnUrl, $query['returnUrl']);
+        self::assertSame('2', $query['adjacentRecord'] ?? null);
+    }
+
     public static function saveNullValuesViaControlDataProvider(): \Generator
     {
         yield 'field "input_null": save value without setting control' => [

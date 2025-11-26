@@ -199,6 +199,9 @@ readonly class ContextualRecordEditController
             'edit' => [$table => [$uid => 'edit']],
             'returnUrl' => $returnUrl,
         ];
+        if (is_scalar($queryParams['adjacentRecord'] ?? null)) {
+            $fullEditParams['adjacentRecord'] = (int)$queryParams['adjacentRecord'];
+        }
         if ($module !== null) {
             $fullEditParams['module'] = $module->getIdentifier();
         }

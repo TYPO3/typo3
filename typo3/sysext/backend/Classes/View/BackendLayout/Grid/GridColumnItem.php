@@ -152,6 +152,7 @@ class GridColumnItem
 
     public function getDeleteUrl(): string
     {
+        $adjacentItem = $this->getAdjacentItem();
         return (string)GeneralUtility::makeInstance(UriBuilder::class)->buildUriFromRoute(
             'tce_db',
             [
@@ -162,9 +163,22 @@ class GridColumnItem
                         ],
                     ],
                 ],
-                'redirect' => $this->context->getReturnUrl(),
+                'redirect' => $this->context->getReturnUrl() . ($adjacentItem !== null ? '#element-' . $this->table . '-' . $adjacentItem->getRecord()->getUid() : ''),
             ]
         );
+    }
+
+    /**
+     * The item to return to once this one is deleted: the previous one in the column, or the next one for the first item
+     */
+    private function getAdjacentItem(): ?GridColumnItem
+    {
+        $items = $this->column->getItems();
+        $position = array_search($this, $items, true);
+        if ($position === false) {
+            return null;
+        }
+        return $items[$position - 1] ?? $items[$position + 1] ?? null;
     }
 
     public function getDeleteMessage(): string
@@ -340,7 +354,7 @@ class GridColumnItem
             'sys_language_uid' => $this->context->getSiteLanguage()->getLanguageId(),
             'colPos' => $this->column->getColumnNumber(),
             'uid_pid' => -$this->record->getUid(),
-            'returnUrl' => $this->context->getReturnUrl(),
+            'returnUrl' => $this->context->getReturnUrl() . '#element-' . $this->table . '-' . $this->record->getUid(),
         ]);
     }
 
@@ -403,6 +417,7 @@ class GridColumnItem
             ],
             'module' => 'web_layout',
             'returnUrl' => $this->context->getReturnUrl() . '#element-' . $this->table . '-' . $this->record->getUid(),
+            'adjacentRecord' => $this->getAdjacentItem()?->getRecord()->getUid(),
         ];
         $uriBuilder = GeneralUtility::makeInstance(UriBuilder::class);
         return $uriBuilder->buildUriFromRoute('record_edit', $urlParameters) . '#element-' . $this->table . '-' . $this->record->getUid();
@@ -418,6 +433,7 @@ class GridColumnItem
             ],
             'module' => 'web_layout',
             'returnUrl' => $this->context->getReturnUrl() . '#element-' . $this->table . '-' . $this->record->getUid(),
+            'adjacentRecord' => $this->getAdjacentItem()?->getRecord()->getUid(),
         ];
         return (string)GeneralUtility::makeInstance(UriBuilder::class)->buildUriFromRoute('record_edit_contextual', $urlParameters);
     }

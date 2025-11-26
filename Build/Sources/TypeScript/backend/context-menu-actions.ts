@@ -38,11 +38,12 @@ import { openPageWizardModal } from '@typo3/backend/page-wizard/helper/wizard-he
  */
 class ContextMenuActions {
   /**
-   * @returns {string}
+   * If a record is given, the URL points to its element in the page or records module
    */
-  public static getReturnUrl(): string {
+  public static getReturnUrl(table?: string, uid?: number): string {
     const location = topWindow.list_frame.document.location;
-    return encodeURIComponent(location.pathname + location.search);
+    const fragment = table && uid ? `#element-${table}-${uid}` : '';
+    return encodeURIComponent(location.pathname + location.search + fragment);
   }
 
   public static editRecord(table: string, uid: number, dataset: DOMStringMap): void {
@@ -57,7 +58,7 @@ class ContextMenuActions {
     const editParameters = '&edit[' + table + '][' + uid + ']=edit'
       + overrideVals
       + '&module=' + encodeURIComponent(topWindow.TYPO3.ModuleMenu.App.getCurrentModule()!)
-      + '&returnUrl=' + ContextMenuActions.getReturnUrl();
+      + '&returnUrl=' + ContextMenuActions.getReturnUrl(table, uid);
 
     if (isContextualRecordEditOpen()) {
       openContextualRecordEdit(topWindow.TYPO3.settings.FormEngine.contextualUrl + editParameters, table);
@@ -134,7 +135,7 @@ class ContextMenuActions {
   public static newContentWizard(table: string, uid: number, dataset: DOMStringMap): void {
     let wizardUrl = dataset.newWizardUrl;
     if (wizardUrl) {
-      wizardUrl += '&returnUrl=' + ContextMenuActions.getReturnUrl();
+      wizardUrl += '&returnUrl=' + ContextMenuActions.getReturnUrl(table, uid);
       Modal.advanced({
         title: dataset.title,
         type: Modal.types.ajax,
@@ -160,13 +161,13 @@ class ContextMenuActions {
     }
 
     Viewport.ContentContainer.setUrl(
-      topWindow.TYPO3.settings.FormEngine.moduleUrl + '&edit[' + table + '][' + (table !== 'pages' ? '-' : '') + uid + ']=new&returnUrl=' + ContextMenuActions.getReturnUrl(),
+      topWindow.TYPO3.settings.FormEngine.moduleUrl + '&edit[' + table + '][' + (table !== 'pages' ? '-' : '') + uid + ']=new&returnUrl=' + ContextMenuActions.getReturnUrl(table, uid),
     );
   }
 
   public static openHistoryPopUp(table: string, uid: number): void {
     Viewport.ContentContainer.setUrl(
-      topWindow.TYPO3.settings.RecordHistory.moduleUrl + '&element=' + table + ':' + uid + '&returnUrl=' + ContextMenuActions.getReturnUrl(),
+      topWindow.TYPO3.settings.RecordHistory.moduleUrl + '&element=' + table + ':' + uid + '&returnUrl=' + ContextMenuActions.getReturnUrl(table, uid),
     );
   }
 
