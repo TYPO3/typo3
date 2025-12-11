@@ -68,6 +68,17 @@ class BackendEntryPointResolver
         return new Uri($normalizedParams->getSiteUrl() . $entryPoint . '/' . ltrim($additionalPathPart, '/'));
     }
 
+    /**
+     * Whether the TYPO3 Backend is configured with a host of its own,
+     * e.g. "https://backend.example.com/typo3" or "//backend.example.com".
+     *
+     * @internal
+     */
+    public function hasOwnHost(): bool
+    {
+        return str_contains($this->getEntryPointConfiguration(), '//');
+    }
+
     public function isBackendRoute(ServerRequestInterface $request): bool
     {
         return $this->getBackendRoutePath($request) !== null;

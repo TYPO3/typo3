@@ -36,14 +36,17 @@ readonly class RequestContextFactory
 
     public function fromBackendRequest(ServerRequestInterface $request): RequestContext
     {
-        $scheme = $request->getUri()->getScheme();
+        $uri = $this->backendEntryPointResolver->hasOwnHost()
+            ? $this->backendEntryPointResolver->getUriFromRequest($request)
+            : $request->getUri();
+        $scheme = $uri->getScheme();
         return new RequestContext(
             $this->backendEntryPointResolver->getPathFromRequest($request),
             $request->getMethod(),
-            $request->getUri()->getHost() ? (string)idn_to_ascii($request->getUri()->getHost()) : '',
-            $request->getUri()->getScheme(),
-            $scheme === 'http' ? $request->getUri()->getPort() ?? 80 : 80,
-            $scheme === 'https' ? $request->getUri()->getPort() ?? 443 : 443,
+            $uri->getHost() ? (string)idn_to_ascii($uri->getHost()) : '',
+            $scheme,
+            $scheme === 'http' ? $uri->getPort() ?? 80 : 80,
+            $scheme === 'https' ? $uri->getPort() ?? 443 : 443,
         );
     }
 
