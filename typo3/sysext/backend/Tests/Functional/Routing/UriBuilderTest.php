@@ -17,12 +17,16 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Functional\Routing;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class UriBuilderTest extends FunctionalTestCase
@@ -91,5 +95,98 @@ final class UriBuilderTest extends FunctionalTestCase
         $subject = $this->get(UriBuilder::class);
         $request = new ServerRequest('https://example.com/', 'GET');
         $subject->buildUriFromRequest($request, ['foo' => 'bar']);
+    }
+
+    public static function buildUriFromRouteRespectsBackendEntryPointDataProvider(): \Generator
+    {
+        yield 'default entry point, path' => [
+            'entryPoint' => '/typo3',
+            'requestUrl' => 'https://example.com/',
+            'referenceType' => UriBuilder::ABSOLUTE_PATH,
+            'expected' => '/typo3/login',
+        ];
+        yield 'default entry point, url' => [
+            'entryPoint' => '/typo3',
+            'requestUrl' => 'https://example.com/',
+            'referenceType' => UriBuilder::ABSOLUTE_URL,
+            'expected' => 'https://example.com/typo3/login',
+        ];
+        yield 'entry point with own host, request on backend host, path' => [
+            'entryPoint' => 'https://backend.example.com/admin',
+            'requestUrl' => 'https://backend.example.com/admin/main',
+            'referenceType' => UriBuilder::ABSOLUTE_PATH,
+            'expected' => '/admin/login',
+        ];
+        yield 'entry point with own host, request on backend host, url' => [
+            'entryPoint' => 'https://backend.example.com/admin',
+            'requestUrl' => 'https://backend.example.com/admin/main',
+            'referenceType' => UriBuilder::ABSOLUTE_URL,
+            'expected' => 'https://backend.example.com/admin/login',
+        ];
+        yield 'entry point with own host, request on frontend host, path' => [
+            'entryPoint' => 'https://backend.example.com/admin',
+            'requestUrl' => 'https://www.example.com/',
+            'referenceType' => UriBuilder::ABSOLUTE_PATH,
+            'expected' => 'https://backend.example.com/admin/login',
+        ];
+        yield 'entry point with own host, request on frontend host, url' => [
+            'entryPoint' => 'https://backend.example.com/admin',
+            'requestUrl' => 'https://www.example.com/',
+            'referenceType' => UriBuilder::ABSOLUTE_URL,
+            'expected' => 'https://backend.example.com/admin/login',
+        ];
+        yield 'entry point with own host in root, request on frontend host, path' => [
+            'entryPoint' => 'https://backend.example.com',
+            'requestUrl' => 'https://www.example.com/',
+            'referenceType' => UriBuilder::ABSOLUTE_PATH,
+            'expected' => 'https://backend.example.com/login',
+        ];
+        yield 'protocol-relative entry point, request on frontend host, path' => [
+            'entryPoint' => '//backend.example.com',
+            'requestUrl' => 'http://www.example.com/',
+            'referenceType' => UriBuilder::ABSOLUTE_PATH,
+            'expected' => 'http://backend.example.com/login',
+        ];
+        yield 'protocol-relative entry point, request on backend host, path' => [
+            'entryPoint' => '//backend.example.com',
+            'requestUrl' => 'https://backend.example.com/main',
+            'referenceType' => UriBuilder::ABSOLUTE_PATH,
+            'expected' => '/login',
+        ];
+        yield 'entry point with own scheme, request on other scheme, path' => [
+            'entryPoint' => 'https://example.com/typo3',
+            'requestUrl' => 'http://example.com/',
+            'referenceType' => UriBuilder::ABSOLUTE_PATH,
+            'expected' => 'https://example.com/typo3/login',
+        ];
+        yield 'entry point with own port, request on default port, path' => [
+            'entryPoint' => 'https://example.com:8443/typo3',
+            'requestUrl' => 'https://example.com/',
+            'referenceType' => UriBuilder::ABSOLUTE_PATH,
+            'expected' => 'https://example.com:8443/typo3/login',
+        ];
+    }
+
+    #[DataProvider('buildUriFromRouteRespectsBackendEntryPointDataProvider')]
+    #[Test]
+    public function buildUriFromRouteRespectsBackendEntryPoint(string $entryPoint, string $requestUrl, string $referenceType, string $expected): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['BE']['entryPoint'] = $entryPoint;
+        $requestUri = new Uri($requestUrl);
+        $serverParams = array_replace($_SERVER, [
+            'HTTP_HOST' => $requestUri->getHost() . ($requestUri->getPort() !== null ? ':' . $requestUri->getPort() : ''),
+            'HTTPS' => $requestUri->getScheme() === 'https' ? 'on' : 'off',
+            'SCRIPT_NAME' => '/index.php',
+        ]);
+        $request = new ServerRequest($requestUri, 'GET', null, [], $serverParams);
+        $GLOBALS['TYPO3_REQUEST'] = $request
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
+        try {
+            $uri = $this->get(UriBuilder::class)->buildUriFromRoute('login', [], $referenceType);
+        } finally {
+            unset($GLOBALS['TYPO3_REQUEST']);
+        }
+        self::assertSame($expected, (string)$uri);
     }
 }

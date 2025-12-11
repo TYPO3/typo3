@@ -29,9 +29,12 @@ use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\FormProtection\FormProtectionFactory;
 use TYPO3\CMS\Core\Http\Error\MethodNotAllowedException;
+use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequestFactory;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Routing\BackendEntryPointResolver;
 use TYPO3\CMS\Core\Routing\RequestContextFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Main UrlGenerator for creating URLs for the Backend. Generates a URL based on
@@ -50,7 +53,9 @@ class UriBuilder
     public const ABSOLUTE_URL = 'url';
 
     /**
-     * Generates an absolute path
+     * Generates an absolute path, or an absolute URL if the TYPO3 Backend is
+     * configured with an own host (BE/entryPoint) and the current request is
+     * served from another origin.
      */
     public const ABSOLUTE_PATH = 'absolute';
 
@@ -72,7 +77,8 @@ class UriBuilder
     public function __construct(
         protected readonly Router $router,
         protected readonly FormProtectionFactory $formProtectionFactory,
-        protected readonly RequestContextFactory $requestContextFactory
+        protected readonly RequestContextFactory $requestContextFactory,
+        protected readonly BackendEntryPointResolver $backendEntryPointResolver,
     ) {}
 
     /**
@@ -190,17 +196,42 @@ class UriBuilder
      */
     protected function buildUri(string $routeName, array $parameters, string $referenceType): UriInterface
     {
+        $request = null;
         if (isset($this->requestContext)) {
             $requestContext = $this->requestContext;
         } elseif (isset($GLOBALS['TYPO3_REQUEST'])) {
-            $requestContext = $this->requestContextFactory->fromBackendRequest($GLOBALS['TYPO3_REQUEST']);
+            $request = $GLOBALS['TYPO3_REQUEST'];
         } elseif (!Environment::isCli()) {
-            $requestContext = $this->requestContextFactory->fromBackendRequest(ServerRequestFactory::fromGlobals()->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE));
+            $request = ServerRequestFactory::fromGlobals()->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+            $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
         } else {
             $requestContext = new RequestContext('/typo3/');
         }
+        $generatorReferenceType = $referenceType === self::ABSOLUTE_PATH ? UrlGeneratorInterface::ABSOLUTE_PATH : UrlGeneratorInterface::ABSOLUTE_URL;
+        if ($request !== null) {
+            $requestContext = $this->requestContextFactory->fromBackendRequest($request);
+            if ($generatorReferenceType === UrlGeneratorInterface::ABSOLUTE_PATH
+                && $this->backendEntryPointResolver->hasOwnHost()
+                && $this->isOtherOrigin($requestContext, $request)
+            ) {
+                // A path would resolve against the current request, which is not served by the TYPO3 Backend host
+                $generatorReferenceType = UrlGeneratorInterface::ABSOLUTE_URL;
+            }
+        }
         $urlGenerator = new UrlGenerator($this->router->getRouteCollection(), $requestContext);
-        $url = $urlGenerator->generate($routeName, $parameters, $referenceType === self::ABSOLUTE_PATH ? UrlGeneratorInterface::ABSOLUTE_PATH : UrlGeneratorInterface::ABSOLUTE_URL);
+        $url = $urlGenerator->generate($routeName, $parameters, $generatorReferenceType);
         return new Uri($url);
+    }
+
+    private function isOtherOrigin(RequestContext $requestContext, ServerRequestInterface $request): bool
+    {
+        $scheme = $requestContext->getScheme();
+        $port = $scheme === 'https' ? $requestContext->getHttpsPort() : $requestContext->getHttpPort();
+        $backendOrigin = $scheme . '://' . $requestContext->getHost() . ($port === ($scheme === 'https' ? 443 : 80) ? '' : ':' . $port);
+        try {
+            return !GeneralUtility::isOnCurrentHost($backendOrigin, $request);
+        } catch (\RuntimeException) {
+            return false;
+        }
     }
 }

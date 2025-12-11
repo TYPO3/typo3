@@ -40,7 +40,7 @@ final class LinkViewHelperTest extends FunctionalTestCase
         $backendEntryPointResolver = new BackendEntryPointResolver();
         $requestContextFactory = new RequestContextFactory($backendEntryPointResolver);
         $router = new Router($requestContextFactory, $backendEntryPointResolver);
-        $uriBuilderMock = $this->getMockBuilder(UriBuilder::class)->setConstructorArgs([$router, $formProtectionFactoryStub, $requestContextFactory])->getMock();
+        $uriBuilderMock = $this->getMockBuilder(UriBuilder::class)->setConstructorArgs([$router, $formProtectionFactoryStub, $requestContextFactory, $backendEntryPointResolver])->getMock();
         $uriBuilderMock->expects($this->once())->method('buildUriFromRoute')
             ->with('theRouteArgument', ['parameter' => 'to pass'], 'theReferenceTypeArgument')->willReturn('theUri');
         /** @var Container $container */
@@ -62,7 +62,7 @@ final class LinkViewHelperTest extends FunctionalTestCase
         $backendEntryPointResolver = new BackendEntryPointResolver();
         $requestContextFactory = new RequestContextFactory($backendEntryPointResolver);
         $router = new Router($requestContextFactory, $backendEntryPointResolver);
-        $uriBuilderMock = $this->getMockBuilder(UriBuilder::class)->setConstructorArgs([$router, $formProtectionFactoryStub, $requestContextFactory])->getMock();
+        $uriBuilderMock = $this->getMockBuilder(UriBuilder::class)->setConstructorArgs([$router, $formProtectionFactoryStub, $requestContextFactory, $backendEntryPointResolver])->getMock();
         $uriBuilderMock->expects($this->once())->method('buildUriFromRoute')
             ->with('theRouteArgument', [], 'theReferenceTypeArgument')->willReturn('theUri');
         /** @var Container $container */
@@ -84,7 +84,7 @@ final class LinkViewHelperTest extends FunctionalTestCase
         $backendEntryPointResolver = new BackendEntryPointResolver();
         $requestContextFactory = new RequestContextFactory($backendEntryPointResolver);
         $router = new Router($requestContextFactory, $backendEntryPointResolver);
-        $uriBuilderMock = $this->getMockBuilder(UriBuilder::class)->setConstructorArgs([$router, $formProtectionFactoryStub, $requestContextFactory])->getMock();
+        $uriBuilderMock = $this->getMockBuilder(UriBuilder::class)->setConstructorArgs([$router, $formProtectionFactoryStub, $requestContextFactory, $backendEntryPointResolver])->getMock();
         $uriBuilderMock->expects($this->once())->method('buildUriFromRoute')
             ->with('theRouteArgument', ['parameter' => 'to pass'], 'theReferenceTypeArgument')->willReturn('theUri');
         /** @var Container $container */

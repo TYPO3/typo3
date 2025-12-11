@@ -70,7 +70,7 @@ final class UriBuilderTest extends UnitTestCase
         $formProtectionFactory = self::createStub(FormProtectionFactory::class);
         $formProtectionFactory->method('createForType')->willReturn(new DisabledFormProtection());
         $container = new Container();
-        $container->set(BackendUriBuilder::class, new BackendUriBuilder($router, $formProtectionFactory, $requestContextFactory));
+        $container->set(BackendUriBuilder::class, new BackendUriBuilder($router, $formProtectionFactory, $requestContextFactory, $backendEntryPointResolver));
         $container->set(ReflectionService::class, new ReflectionService(new NullFrontend('extbase'), 'uri-builder-test'));
         GeneralUtility::setContainer($container);
     }

@@ -90,7 +90,7 @@ final class UriBuilderTest extends UnitTestCase
         }
         $formProtectionFactory = self::createStub(FormProtectionFactory::class);
         $formProtectionFactory->method('createForType')->willReturn(new DisabledFormProtection());
-        $subject = new UriBuilder($router, $formProtectionFactory, $requestContextFactory);
+        $subject = new UriBuilder($router, $formProtectionFactory, $requestContextFactory, $backendEntryPointResolver);
         $uri = $subject->buildUriFromRoute(
             $routeName,
             $routeParameters
@@ -109,7 +109,7 @@ final class UriBuilderTest extends UnitTestCase
         $this->expectExceptionCode(1476050190);
         $backendEntryPointResolver = new BackendEntryPointResolver();
         $requestContextFactory = new RequestContextFactory($backendEntryPointResolver);
-        $subject = new UriBuilder(new Router($requestContextFactory, $backendEntryPointResolver), $formProtectionFactory, $requestContextFactory);
+        $subject = new UriBuilder(new Router($requestContextFactory, $backendEntryPointResolver), $formProtectionFactory, $requestContextFactory, $backendEntryPointResolver);
         $subject->buildUriFromRoute(StringUtility::getUniqueId('any'));
     }
 }
