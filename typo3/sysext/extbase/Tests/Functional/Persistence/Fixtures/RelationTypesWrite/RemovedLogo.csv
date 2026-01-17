@@ -4,4 +4,4 @@
 "sys_file_reference"
 ,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","deleted","tstamp","crdate"
 ,1,2,1,1,"tx_blogexample_domain_model_blog","logo",1,1,1700000000,1500000000
-,2,2,2,1,"tx_blogexample_domain_model_blog","logo",1,0,1700000000,1500000000
+,2,2,2,1,"tx_blogexample_domain_model_blog","logo",1,0,1500000000,1500000000

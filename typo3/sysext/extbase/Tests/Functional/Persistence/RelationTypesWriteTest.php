@@ -478,9 +478,9 @@ final class RelationTypesWriteTest extends FunctionalTestCase
     /**
      * Blog 1 "Tech blog" has the file references 1 (to the file 1) and 2 (to the file 2) in its field `logo`. The form
      * sends only the reference 2 in the field and deletes reference 1 by a command, as the backend form does after the
-     * editor removed a file. DataHandler marks reference 1 deleted, sets `tstamp` of both references and of the blog to
-     * the current time, renumbers reference 2 to the `sorting_foreign` 1 and writes the number of references, 1, into
-     * the field `logo`.
+     * editor removed a file. DataHandler marks reference 1 deleted and sets `tstamp` of reference 1 and of the blog to
+     * the current time. It renumbers reference 2 to the `sorting_foreign` 1, which keeps its `tstamp`, and writes the
+     * number of references, 1, into the field `logo`.
      *
      * @see removingOneOfTwoFileReferencesByExtbase()
      */
@@ -536,8 +536,8 @@ final class RelationTypesWriteTest extends FunctionalTestCase
      * Blog 1 "Tech blog" has the file references 1 (to the file 1) and 2 (to the file 2) in its field `logo`. The
      * references are sent in the order 2, 1 through DataHandler, as the backend form sends them after the editor moved
      * a file: the field `logo` holds the uid list "2,1". DataHandler keeps both references and swaps their
-     * `sorting_foreign`: reference 2 gets 1, reference 1 gets 2. It sets `tstamp` of both references and of the blog to
-     * the current time.
+     * `sorting_foreign`: reference 2 gets 1, reference 1 gets 2. It sets `tstamp` of the moved reference 2 and of the
+     * blog to the current time. Reference 1 is only renumbered and keeps its `tstamp`.
      *
      * @see reorderingTwoFileReferencesByExtbase()
      */
@@ -561,8 +561,8 @@ final class RelationTypesWriteTest extends FunctionalTestCase
     /**
      * Extbase detaches both references from the property `logo` of blog 1 "Tech blog", attaches them again in the order
      * 2, 1 and persists the blog with `update()` and `persistAll()`. Extbase keeps both references and swaps their
-     * `sorting_foreign` like DataHandler: reference 2 gets 1, reference 1 gets 2. It sets `tstamp` of both references
-     * and of the blog to the current time.
+     * `sorting_foreign` like DataHandler: reference 2 gets 1, reference 1 gets 2. It sets `tstamp` of the moved
+     * reference 2 and of the blog to the current time. Reference 1 is only renumbered and keeps its `tstamp`.
      *
      * @see reorderingTwoFileReferencesByCore()
      */

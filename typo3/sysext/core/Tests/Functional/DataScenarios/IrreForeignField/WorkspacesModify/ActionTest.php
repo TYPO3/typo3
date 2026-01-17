@@ -528,10 +528,28 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
     }
 
     #[Test]
+    public function modifyParentWithUnchangedChildren(): void
+    {
+        parent::modifyParentWithUnchangedChildren();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyParentWithUnchangedChildren.csv');
+        $this->assertTimestampUpdates(self::TABLE_Hotel, [3 => false, 4 => false]);
+
+        $response = $this->executeFrontendSubRequest(
+            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
+        );
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
+        self::assertThat($responseSections, new StructureHasRecordConstraint()
+            ->setRecordIdentifier(self::TABLE_Content . ':' . self::VALUE_ContentIdFirst)->setRecordField(self::FIELD_ContentHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #1', 'Hotel #2'));
+    }
+
+    #[Test]
     public function modifyParentAndChangeHotelChildrenSorting(): void
     {
         parent::modifyParentAndChangeHotelChildrenSorting();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyParentNChangeHotelChildrenSorting.csv');
+        $this->assertTimestampUpdates(self::TABLE_Hotel, [3 => false, 4 => false]);
 
         $response = $this->executeFrontendSubRequest(
             new InternalRequest()->withPageId(self::VALUE_PageId),
@@ -548,6 +566,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
     {
         parent::modifyParentWithHotelChild();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyParentNHotelChild.csv');
+        $this->assertTimestampUpdates(self::TABLE_Hotel, [3 => false, 4 => false]);
 
         $response = $this->executeFrontendSubRequest(
             new InternalRequest()->withPageId(self::VALUE_PageId),
@@ -564,6 +583,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
     {
         parent::modifyParentAndAddHotelChild();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyParentNAddHotelChild.csv');
+        $this->assertTimestampUpdates(self::TABLE_Hotel, [5 => false]);
 
         $response = $this->executeFrontendSubRequest(
             new InternalRequest()->withPageId(self::VALUE_PageId),

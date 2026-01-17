@@ -218,6 +218,7 @@ final class ActionTest extends AbstractActionTestCase
     {
         parent::modifyContentWithFileReference();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyContentWFileReference.csv');
+        $this->assertTimestampUpdates(self::TABLE_FileReference, [self::VALUE_FileReferenceContentLastFileLast => false, self::VALUE_FileReferenceContentLastFileFirst => true]);
 
         $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();

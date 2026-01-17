@@ -77,6 +77,25 @@ abstract class AbstractDataHandlerActionTestCase extends FunctionalTestCase
     }
 
     /**
+     * @param array<int, bool> $expected uid => whether tstamp is expected to be set to the current time
+     */
+    protected function assertTimestampUpdates(string $table, array $expected): void
+    {
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable($table);
+        $queryBuilder->getRestrictions()->removeAll();
+        $rows = $queryBuilder->select('uid', 'tstamp')
+            ->from($table)
+            ->where($queryBuilder->expr()->in('uid', $queryBuilder->createNamedParameter(array_keys($expected), Connection::PARAM_INT_ARRAY)))
+            ->executeQuery()
+            ->fetchAllKeyValue();
+        $actual = [];
+        foreach (array_keys($expected) as $uid) {
+            $actual[$uid] = (int)($rows[$uid] ?? 0) === $GLOBALS['EXEC_TIME'];
+        }
+        self::assertSame($expected, $actual, 'tstamp of ' . $table . ' updated (uid => true)');
+    }
+
+    /**
      * Asserts correct number of warning and error log entries.
      */
     private function assertErrorLogEntries(): void

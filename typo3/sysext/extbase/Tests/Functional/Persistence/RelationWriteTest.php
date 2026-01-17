@@ -294,10 +294,62 @@ final class RelationWriteTest extends FunctionalTestCase
     }
 
     /**
+     * The posts 1, 2 and 3 of blog 1 "Tech blog" are sent in the order 2, 3, 1 through DataHandler. DataHandler rewrites
+     * the `sorting` of all three posts, but sets only `tstamp` of the moved post 1 and of the blog to the current time.
+     *
+     * @see movingTheFirstInlineChildToTheEndByExtbase()
+     */
+    #[Test]
+    public function movingTheFirstInlineChildToTheEndByCore(): void
+    {
+        // Given: blog 1 exists with the posts 1, 2 and 3
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/RelationWrite/Given/BlogWithThreePosts.csv');
+
+        // When: the posts are sent in the order 2, 3, 1
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['tx_blogexample_domain_model_blog' => [1 => ['posts' => '2,3,1']]], []);
+        $dataHandler->process_datamap();
+        $dataHandler->process_cmdmap();
+
+        // Then: DataHandler reports no error and only post 1 has a new tstamp
+        self::assertSame([], $dataHandler->errorLog);
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/RelationWrite/MovedFirstPostToTheEnd.csv');
+    }
+
+    /**
+     * Extbase detaches all posts from blog 1 "Tech blog", attaches them again in the order 2, 3, 1 and persists the blog
+     * with `update()` and `persistAll()`. Extbase sets `tstamp` of the moved post 1 and of the blog to the current time. The
+     * posts 2 and 3 keep their `tstamp` like with DataHandler.
+     *
+     * @see movingTheFirstInlineChildToTheEndByCore()
+     */
+    #[Test]
+    public function movingTheFirstInlineChildToTheEndByExtbase(): void
+    {
+        // Given: blog 1 exists with the posts 1, 2 and 3
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/RelationWrite/Given/BlogWithThreePosts.csv');
+        $blog = $this->get(BlogRepository::class)->findByUid(1);
+
+        // When: all posts are attached again in the order 2, 3, 1 and persisted
+        $posts = $blog->getPosts()->toArray();
+        foreach ($posts as $post) {
+            $blog->removePost($post);
+        }
+        foreach ([$posts[1], $posts[2], $posts[0]] as $post) {
+            $blog->addPost($post);
+        }
+        $this->get(BlogRepository::class)->update($blog);
+        $this->get(PersistenceManager::class)->persistAll();
+
+        // Then: only post 1 has a new tstamp
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/RelationWrite/MovedFirstPostToTheEnd.csv');
+    }
+
+    /**
      * The posts of blog 1 "Tech blog" are sent in the order 2, 1 through DataHandler, as the backend form sends them
      * after the editor moved a post: the field `posts` holds the uid list "2,1". DataHandler rewrites the `sorting` of
-     * the posts: post 2 gets the `sorting` 1, post 1 gets the `sorting` 2. It sets `tstamp` of both posts and of the
-     * blog to the current time.
+     * the posts: post 2 gets the `sorting` 1, post 1 gets the `sorting` 2. It sets `tstamp` of the moved post 2 and
+     * of the blog to the current time. Post 1 is only renumbered and keeps its `tstamp`.
      *
      * @see reorderingInlineChildrenByExtbase()
      */
@@ -321,7 +373,8 @@ final class RelationWriteTest extends FunctionalTestCase
     /**
      * Extbase detaches both posts from blog 1 "Tech blog", attaches them again in the order 2, 1 and persists the blog
      * with `update()` and `persistAll()`. Extbase rewrites the `sorting` of the posts like DataHandler, post 2 gets the
-     * `sorting` 1 and post 1 the `sorting` 2, and sets `tstamp` of both posts and of the blog to the current time.
+     * `sorting` 1 and post 1 the `sorting` 2, and sets `tstamp` of the moved post 2 and of the blog to the current
+     * time. Post 1 is only renumbered and keeps its `tstamp`.
      *
      * @see reorderingInlineChildrenByCore()
      */

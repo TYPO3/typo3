@@ -491,7 +491,7 @@ final class RemoveTest extends FunctionalTestCase
      * form sends the remaining list with the post 2 "Second post" as the only entry in the datamap and a delete command
      * for the post 1 in the cmdmap, and DataHandler processes both in one run. DataHandler marks the post 1 deleted
      * with the current `tstamp`; its field `bookmark` pointing to the bookmark keeps the uid. The counter `posts` of
-     * the bookmark drops to 1 and the `tstamp` of the post 2 is set to the current time.
+     * the bookmark drops to 1. The post 2 is not modified and keeps its `tstamp`.
      *
      * @see removingAChildFromTheParentByExtbase()
      */
