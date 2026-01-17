@@ -21,6 +21,7 @@ use TYPO3\CMS\Core\Database\Platform\PlatformInformation;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\DataHandling\MovedPositionResolver;
 use TYPO3\CMS\Core\DataHandling\PlainDataResolver;
 use TYPO3\CMS\Core\DataHandling\ReferenceIndexUpdater;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
@@ -979,7 +980,6 @@ class RelationHandler
             'foreign_match_fields' => [],
         ];
 
-        $c = 0;
         $foreign_table = $conf['foreign_table'];
         $foreign_field = $conf['foreign_field'];
         $symmetric_field = $conf['symmetric_field'] ?? '';
@@ -989,102 +989,119 @@ class RelationHandler
             return;
         }
         $schema = $this->tcaSchemaFactory->get($foreign_table);
-        // If there are table items and we have a proper $parentUid
-        if (MathUtility::canBeInterpretedAsInteger($parentUid) && !empty($this->tableArray)) {
-            // If updateToUid is not a positive integer, set it to '0', so it will be ignored
-            if (!(MathUtility::canBeInterpretedAsInteger($updateToUid) && $updateToUid > 0)) {
-                $updateToUid = 0;
+        // Nothing to do without items or a proper $parentUid
+        if (!MathUtility::canBeInterpretedAsInteger($parentUid) || empty($this->tableArray)) {
+            return;
+        }
+        // If updateToUid is not a positive integer, set it to '0', so it will be ignored
+        if (!(MathUtility::canBeInterpretedAsInteger($updateToUid) && $updateToUid > 0)) {
+            $updateToUid = 0;
+        }
+        // Specific manual sortby for data handled by this field, or manual sortby for all table records
+        $sortby = '';
+        if ($conf['foreign_sortby'] ?? false) {
+            $sortby = $conf['foreign_sortby'];
+        } elseif ($schema->hasCapability(TcaSchemaCapability::SortByField)) {
+            $sortby = $schema->getCapability(TcaSchemaCapability::SortByField)->getFieldName();
+        }
+        $tempSortBy = [];
+        foreach (QueryHelper::parseOrderBy($sortby) as $orderPair) {
+            [$fieldName, $order] = $orderPair;
+            $tempSortBy[] = $order !== null ? implode(' ', $orderPair) : $fieldName;
+        }
+        $sortby = implode(',', $tempSortBy);
+        $symmetricSortby = (string)($conf['symmetric_sortby'] ?? '');
+        $fields = array_filter(array_unique([
+            'uid',
+            $foreign_field,
+            $symmetric_field,
+            $foreign_table_field,
+            QueryHelper::parseOrderBy($sortby)[0][0] ?? '',
+            $symmetricSortby,
+            ...array_keys($foreign_match_fields),
+        ]));
+        $rows = $this->fetchForeignFieldRows($foreign_table, $fields, $symmetric_field || $schema->isWorkspaceAware());
+
+        $updates = [];
+        $retainedChildren = [];
+        foreach ($this->itemArray as $val) {
+            $uid = (int)$val['id'];
+            $row = $rows[$uid] ?? null;
+            if ($row === null) {
+                continue;
             }
-            $fields = ['uid', 'pid', $foreign_field];
-            // Consider the symmetric field if defined:
-            if ($symmetric_field) {
-                $fields[] = $symmetric_field;
+            $isOnSymmetricSide = $symmetric_field && $this->isOnSymmetricSide((string)$parentUid, $conf, $row);
+            $updateValues = $foreign_match_fields;
+            $effectiveSortby = '';
+            if (!$updateToUid) {
+                // Normal behaviour: point the child to the parent and care about sorting
+                $updateValues[$isOnSymmetricSide ? $symmetric_field : $foreign_field] = $parentUid;
+                if ($foreign_table_field && $this->currentTable) {
+                    $updateValues[$foreign_table_field] = $this->currentTable;
+                }
+                $effectiveSortby = $isOnSymmetricSide && $symmetricSortby ? $symmetricSortby : $sortby;
+                $sortingValue = count($updates) + 1;
+                if ($effectiveSortby) {
+                    $updateValues[$effectiveSortby] = $sortingValue;
+                }
+            } else {
+                $updateValues[$isOnSymmetricSide ? $symmetric_field : $foreign_field] = $updateToUid;
             }
-            // Consider workspaces if defined and currently used:
-            if ($schema->isWorkspaceAware()) {
-                $fields = [...$fields, 't3ver_wsid', 't3ver_state', 't3ver_oid'];
+            $updateValues = array_filter(
+                $updateValues,
+                static fn(mixed $value, int|string $field): bool => isset($row[$field]) ? (string)$row[$field] !== (string)$value : $value !== null,
+                ARRAY_FILTER_USE_BOTH
+            );
+            $relationChanged = array_diff_key($updateValues, [$effectiveSortby => true]) !== [];
+            if (!$relationChanged && $effectiveSortby) {
+                $retainedChildren[count($updates)] = (int)($row[QueryHelper::parseOrderBy($effectiveSortby)[0][0]] ?? 0);
             }
-            // Update all items
-            foreach ($this->itemArray as $val) {
-                $uid = $val['id'];
-                $table = $val['table'];
-                $row = [];
-                // Fetch the current (not overwritten) relation record if we should handle symmetric relations
-                if ($symmetric_field || $schema->isWorkspaceAware()) {
-                    $row = BackendUtility::getRecord($table, $uid, $fields, '', true);
-                    if (empty($row)) {
-                        continue;
-                    }
-                }
-                $isOnSymmetricSide = false;
-                if ($symmetric_field) {
-                    $isOnSymmetricSide = $this->isOnSymmetricSide((string)$parentUid, $conf, $row);
-                }
-                $updateValues = $foreign_match_fields;
-                // No update to the uid is requested, so this is the normal behaviour
-                // just update the fields and care about sorting
-                if (!$updateToUid) {
-                    // Always add the pointer to the parent uid
-                    if ($isOnSymmetricSide) {
-                        $updateValues[$symmetric_field] = $parentUid;
-                    } else {
-                        $updateValues[$foreign_field] = $parentUid;
-                    }
-                    // If it is configured in TCA also to store the parent table in the child record, just do it
-                    if ($foreign_table_field && $this->currentTable) {
-                        $updateValues[$foreign_table_field] = $this->currentTable;
-                    }
-                    // Get the correct sorting field
-                    // Specific manual sortby for data handled by this field
-                    $sortby = '';
-                    if ($conf['foreign_sortby'] ?? false) {
-                        $sortby = $conf['foreign_sortby'];
-                    } elseif ($schema->hasCapability(TcaSchemaCapability::SortByField)) {
-                        // manual sortby for all table records
-                        $sortby = $schema->getCapability(TcaSchemaCapability::SortByField)->getFieldName();
-                    }
-                    // Apply sorting on the symmetric side
-                    // (it depends on who created the relation, so what uid is in the symmetric_field):
-                    if ($isOnSymmetricSide && isset($conf['symmetric_sortby']) && $conf['symmetric_sortby']) {
-                        $sortby = $conf['symmetric_sortby'];
-                    } else {
-                        $tempSortBy = [];
-                        foreach (QueryHelper::parseOrderBy($sortby) as $orderPair) {
-                            [$fieldName, $order] = $orderPair;
-                            if ($order !== null) {
-                                $tempSortBy[] = implode(' ', $orderPair);
-                            } else {
-                                $tempSortBy[] = $fieldName;
-                            }
-                        }
-                        $sortby = implode(',', $tempSortBy);
-                    }
-                    if ($sortby) {
-                        $updateValues[$sortby] = ++$c;
-                    }
-                } else {
-                    if ($isOnSymmetricSide) {
-                        $updateValues[$symmetric_field] = $updateToUid;
-                    } else {
-                        $updateValues[$foreign_field] = $updateToUid;
-                    }
-                }
-                // Update accordant fields in the database:
-                if (!empty($updateValues)) {
-                    // Update tstamp if any foreign field value has changed
-                    if ($schema->hasCapability(TcaSchemaCapability::UpdatedAt)) {
-                        $updateValues[$schema->getCapability(TcaSchemaCapability::UpdatedAt)->getFieldName()] = $GLOBALS['EXEC_TIME'];
-                    }
-                    $this->getConnectionForTableName($table)
-                        ->update(
-                            $table,
-                            $updateValues,
-                            ['uid' => (int)$uid]
-                        );
-                    $this->referenceIndexUpdater?->registerForUpdate($table, (int)$uid, $this->getWorkspaceId());
-                }
+            $updates[] = [$uid, $updateValues, $relationChanged];
+        }
+        $movedChildren = MovedPositionResolver::resolve($retainedChildren);
+
+        $updatedAtField = $schema->hasCapability(TcaSchemaCapability::UpdatedAt)
+            ? $schema->getCapability(TcaSchemaCapability::UpdatedAt)->getFieldName()
+            : '';
+        foreach ($updates as $index => [$uid, $updateValues, $relationChanged]) {
+            if ($updateValues === []) {
+                continue;
+            }
+            // Renumbering a child that keeps its position among its siblings is no modification
+            if ($updatedAtField !== '' && ($relationChanged || isset($movedChildren[$index]))) {
+                $updateValues[$updatedAtField] = $GLOBALS['EXEC_TIME'];
+            }
+            $this->getConnectionForTableName($foreign_table)->update($foreign_table, $updateValues, ['uid' => $uid]);
+            $this->referenceIndexUpdater?->registerForUpdate($foreign_table, $uid, $this->getWorkspaceId());
+        }
+    }
+
+    /**
+     * Fetches the current values of all children in itemArray with one query per chunk.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function fetchForeignFieldRows(string $tableName, array $fields, bool $skipDeleted): array
+    {
+        $ids = array_map(intval(...), array_column($this->itemArray, 'id'));
+        $connection = $this->getConnectionForTableName($tableName);
+        $maxBindParameters = PlatformInformation::getMaxBindParameters($connection->getDatabasePlatform());
+        $rows = [];
+        foreach (array_chunk($ids, $maxBindParameters - 10) as $chunk) {
+            $queryBuilder = $connection->createQueryBuilder();
+            $queryBuilder->getRestrictions()->removeAll();
+            if ($skipDeleted) {
+                $queryBuilder->getRestrictions()->add(GeneralUtility::makeInstance(DeletedRestriction::class));
+            }
+            $result = $queryBuilder->select(...$fields)
+                ->from($tableName)
+                ->where($queryBuilder->expr()->in('uid', $queryBuilder->createNamedParameter($chunk, Connection::PARAM_INT_ARRAY)))
+                ->executeQuery();
+            while ($row = $result->fetchAssociative()) {
+                $rows[(int)$row['uid']] = $row;
             }
         }
+        return $rows;
     }
 
     /**

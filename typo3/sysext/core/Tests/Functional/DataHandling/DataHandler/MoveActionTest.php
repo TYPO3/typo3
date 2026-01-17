@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Core\Tests\Functional\DataHandling\DataHandler;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -94,5 +95,23 @@ final class MoveActionTest extends FunctionalTestCase
 
         self::assertEmpty($this->subject->errorLog);
         $this->assertCSVDataSet(__DIR__ . '/DataSet/MoveRecordWithLinkToCurrentPageResult.csv');
+    }
+
+    #[Test]
+    public function moveRecordKeepsTimestampOfRecordsWithShiftedSorting(): void
+    {
+        $this->subject->moveRecord('tt_content', 1, -10);
+        self::assertEmpty($this->subject->errorLog);
+
+        $rows = $this->get(ConnectionPool::class)->getConnectionForTable('tt_content')
+            ->select(['uid', 'sorting', 'tstamp'], 'tt_content', ['pid' => 3], [], ['sorting' => 'ASC'])
+            ->fetchAllAssociative();
+        self::assertSame([10, 1, 11, 12], array_map(intval(...), array_column($rows, 'uid')));
+        $rowsByUid = array_column($rows, null, 'uid');
+        self::assertGreaterThan(257, (int)$rowsByUid[11]['sorting']);
+        self::assertSame(1000, (int)$rowsByUid[10]['tstamp']);
+        self::assertSame(1000, (int)$rowsByUid[11]['tstamp']);
+        self::assertSame(1000, (int)$rowsByUid[12]['tstamp']);
+        self::assertSame($GLOBALS['EXEC_TIME'], (int)$rowsByUid[1]['tstamp']);
     }
 }

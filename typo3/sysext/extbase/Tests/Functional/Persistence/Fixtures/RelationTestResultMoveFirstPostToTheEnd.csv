@@ -1,0 +1,21 @@
+tx_blogexample_domain_model_blog
+,uid,pid,title,posts,tstamp
+,1,0,Blog1,10,1700000000
+tx_blogexample_domain_model_post
+,uid,pid,blog,title,sorting,tstamp
+,1,0,1,Post1,10,1700000000
+,2,0,1,Post2,1,0
+,3,0,1,Post3,2,0
+,4,0,1,Post4,3,0
+,5,0,1,Post5,4,0
+,6,0,1,Post6,5,0
+,7,0,1,Post7,6,0
+,8,0,1,Post8,7,0
+,9,0,1,Post9,8,0
+,10,0,1,Post10,9,0
+,11,0,2,post1,11,0
+,12,0,3,"post with tag",1,0
+,13,0,3,"post with tagged author",2,0
+,14,0,3,"post with tag and tagged author",2,0
+,20,0,3,"post20 hidden",11,0
+,30,0,3,"post30 deleted",11,0

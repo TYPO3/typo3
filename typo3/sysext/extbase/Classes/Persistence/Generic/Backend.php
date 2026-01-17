@@ -23,6 +23,7 @@ use TYPO3\CMS\Core\Configuration\Features;
 use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
+use TYPO3\CMS\Core\DataHandling\MovedPositionResolver;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
@@ -365,6 +366,7 @@ class Backend implements BackendInterface
             }
         }
 
+        $objectsKeepingTheirPosition = $this->getObjectsKeepingTheirPosition($objectStorage, $parentObject, $propertyName);
         $currentUids = [];
         $sortingPosition = 1;
         $updateSortingOfFollowing = false;
@@ -388,11 +390,11 @@ class Backend implements BackendInterface
                 // if a relation is dirty (speaking the same object is removed and added again at a different position), all objects after this needs to be updated the sorting
                 $updateSortingOfFollowing = true;
             } elseif ($objectStorage->isRelationDirty($object) || $cleanProperty->getPosition($object) !== $objectStorage->getPosition($object)) {
-                $this->updateRelationOfObjectToParentObject($object, $parentObject, $propertyName, $sortingPosition);
+                $this->updateRelationOfObjectToParentObject($object, $parentObject, $propertyName, $sortingPosition, !isset($objectsKeepingTheirPosition[$object]));
                 $updateSortingOfFollowing = true;
             } elseif ($updateSortingOfFollowing) {
                 if ($sortingPosition > $objectStorage->getPosition($object)) {
-                    $this->updateRelationOfObjectToParentObject($object, $parentObject, $propertyName, $sortingPosition);
+                    $this->updateRelationOfObjectToParentObject($object, $parentObject, $propertyName, $sortingPosition, !isset($objectsKeepingTheirPosition[$object]));
                 } else {
                     $sortingPosition = $objectStorage->getPosition($object);
                 }
@@ -405,6 +407,40 @@ class Backend implements BackendInterface
         } else {
             $row[$columnMap->columnName] = $dataMapper->countRelated($parentObject, $propertyName);
         }
+    }
+
+    /**
+     * Returns the children of a 1:n relation that already belonged to the parent object and were not moved
+     * among their siblings. Persisting their relation renumbers them at most, which is no modification.
+     *
+     * @return \SplObjectStorage<object, mixed>
+     */
+    private function getObjectsKeepingTheirPosition(ObjectStorage $objectStorage, DomainObjectInterface $parentObject, string $propertyName): \SplObjectStorage
+    {
+        $objectsKeepingTheirPosition = new \SplObjectStorage();
+        $columnMap = $this->dataMapFactory->buildDataMap(get_class($parentObject))->getColumnMap($propertyName);
+        $cleanProperty = $parentObject->_getCleanProperty($propertyName);
+        if ($columnMap->typeOfRelation !== Relation::HAS_MANY || !$cleanProperty instanceof ObjectStorage) {
+            return $objectsKeepingTheirPosition;
+        }
+        $formerPositions = [];
+        foreach ($cleanProperty->toArray() as $position => $object) {
+            $formerPositions[spl_object_id($object)] = $position;
+        }
+        $objects = array_filter(
+            $objectStorage->toArray(),
+            static fn(object $object): bool => isset($formerPositions[spl_object_id($object)])
+        );
+        $movedPositions = [];
+        if (!empty($columnMap->childSortByFieldName)) {
+            $movedPositions = MovedPositionResolver::resolve(
+                array_map(static fn(object $object): int => $formerPositions[spl_object_id($object)], $objects)
+            );
+        }
+        foreach (array_diff_key($objects, $movedPositions) as $object) {
+            $objectsKeepingTheirPosition[$object] = null;
+        }
+        return $objectsKeepingTheirPosition;
     }
 
     /**
@@ -483,12 +519,13 @@ class Backend implements BackendInterface
         DomainObjectInterface $object,
         DomainObjectInterface $parentObject,
         string $parentPropertyName,
-        int $sortingPosition = 0
+        int $sortingPosition = 0,
+        bool $updateModificationDate = true
     ): void {
         $parentDataMap = $this->dataMapFactory->buildDataMap(get_class($parentObject));
         $parentColumnMap = $parentDataMap->getColumnMap($parentPropertyName);
         if ($parentColumnMap->typeOfRelation === Relation::HAS_MANY) {
-            $this->attachObjectToParentObjectRelationHasMany($object, $parentObject, $parentPropertyName, $sortingPosition);
+            $this->attachObjectToParentObjectRelationHasMany($object, $parentObject, $parentPropertyName, $sortingPosition, $updateModificationDate);
         } elseif ($parentColumnMap->typeOfRelation === Relation::HAS_AND_BELONGS_TO_MANY) {
             $this->updateRelationInRelationTable($object, $parentObject, $parentPropertyName, $sortingPosition);
         }
@@ -503,7 +540,8 @@ class Backend implements BackendInterface
         DomainObjectInterface $object,
         DomainObjectInterface $parentObject,
         string $parentPropertyName,
-        int $sortingPosition = 0
+        int $sortingPosition = 0,
+        bool $updateModificationDate = true
     ): void {
         $parentDataMap = $this->dataMapFactory->buildDataMap(get_class($parentObject));
         $parentColumnMap = $parentDataMap->getColumnMap($parentPropertyName);
@@ -527,7 +565,7 @@ class Backend implements BackendInterface
             $row[$childSortByFieldName] = $sortingPosition;
         }
         if (!empty($row)) {
-            $this->updateObject($object, $row);
+            $this->updateObject($object, $row, $updateModificationDate);
         }
     }
 
@@ -772,10 +810,13 @@ class Backend implements BackendInterface
     /**
      * Updates a given object in the storage
      */
-    protected function updateObject(DomainObjectInterface $object, array $row): void
+    protected function updateObject(DomainObjectInterface $object, array $row, bool $updateModificationDate = true): void
     {
         $dataMap = $this->dataMapFactory->buildDataMap(get_class($object));
         $this->addCommonFieldsToRow($object, $row);
+        if (!$updateModificationDate && $dataMap->modificationDateColumnName !== null) {
+            unset($row[$dataMap->modificationDateColumnName]);
+        }
         $row['uid'] = $object->getUid();
         if ($dataMap->languageIdColumnName !== null) {
             $row[$dataMap->languageIdColumnName] = (int)$object->_getProperty(AbstractDomainObject::PROPERTY_LANGUAGE_UID);

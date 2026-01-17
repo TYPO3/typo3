@@ -161,6 +161,25 @@ final class RelationTest extends FunctionalTestCase
     }
 
     /**
+     * Moving the first post to the end of the sorted 1:M relation (Blog:Posts) renumbers all posts,
+     * but only the moved post gets a new tstamp.
+     */
+    #[Test]
+    public function moveFirstPostToTheEndKeepsTimestampOfRenumberedPosts(): void
+    {
+        $GLOBALS['EXEC_TIME'] = 1700000000;
+        $posts = $this->blog->getPosts()->toArray();
+        foreach ($posts as $post) {
+            $this->blog->removePost($post);
+        }
+        foreach ([...array_slice($posts, 1), $posts[0]] as $post) {
+            $this->blog->addPost($post);
+        }
+        $this->updateAndPersistBlog();
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/RelationTestResultMoveFirstPostToTheEnd.csv');
+    }
+
+    /**
      * Tests adding object at the end of sorted M:M relation (Post:Tag)
      */
     #[Test]

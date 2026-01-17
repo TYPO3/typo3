@@ -17,9 +17,13 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Tests\Functional\DataScenarios\IrreForeignField\Modify;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
+use TYPO3\CMS\Core\Database\RelationHandler;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Tests\Functional\DataScenarios\IrreForeignField\AbstractActionTestCase;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\Framework\Constraint\RequestSection\DoesNotHaveRecordConstraint;
 use TYPO3\TestingFramework\Core\Functional\Framework\Constraint\RequestSection\HasRecordConstraint;
 use TYPO3\TestingFramework\Core\Functional\Framework\Constraint\RequestSection\StructureDoesNotHaveRecordConstraint;
@@ -555,10 +559,66 @@ final class ActionTest extends AbstractActionTestCase
     }
 
     #[Test]
+    public function modifyParentWithUnchangedChildren(): void
+    {
+        parent::modifyParentWithUnchangedChildren();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyParentWithUnchangedChildren.csv');
+        $this->assertTimestampUpdates(self::TABLE_Hotel, [3 => false, 4 => false]);
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Content . ':' . self::VALUE_ContentIdFirst)->setRecordField(self::FIELD_ContentHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #1', 'Hotel #2'));
+    }
+
+    public static function modifyParentUpdatesTimestampOfMovedChildrenOnlyDataProvider(): array
+    {
+        return [
+            'unchanged order' => ['7,8,9', [7 => false, 8 => false, 9 => false]],
+            'first child moved to the end' => ['8,9,7', [7 => true, 8 => false, 9 => false]],
+            'last child moved to the top' => ['9,7,8', [7 => false, 8 => false, 9 => true]],
+            'neighbours swapped' => ['8,7,9', [7 => false, 8 => true, 9 => false]],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('modifyParentUpdatesTimestampOfMovedChildrenOnlyDataProvider')]
+    public function modifyParentUpdatesTimestampOfMovedChildrenOnly(string $prices, array $expected): void
+    {
+        $this->actionService->modifyRecord(self::TABLE_Offer, 5, [self::FIELD_OfferPrice => $prices]);
+
+        $this->assertTimestampUpdates(self::TABLE_Price, $expected);
+        $rows = $this->getConnectionPool()->getConnectionForTable(self::TABLE_Price)
+            ->select(['uid'], self::TABLE_Price, ['parentid' => 5], [], ['sorting' => 'ASC'])
+            ->fetchFirstColumn();
+        self::assertSame($prices, implode(',', $rows));
+    }
+
+    #[Test]
+    public function modifyParentWritesEmptyMatchFieldOfChildrenHoldingNull(): void
+    {
+        $GLOBALS['TCA'][self::TABLE_Offer]['columns'][self::FIELD_OfferPrice]['config']['foreign_match_fields'] = ['matchfield' => ''];
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        // Children of the other offers have to match, otherwise their reference index is not clean
+        $connection = $this->getConnectionPool()->getConnectionForTable(self::TABLE_Price);
+        foreach ([6, 7, 8] as $offerId) {
+            $connection->update(self::TABLE_Price, ['matchfield' => ''], ['parentid' => $offerId]);
+        }
+
+        $this->actionService->modifyRecord(self::TABLE_Offer, 5, [self::FIELD_OfferPrice => '7,8,9']);
+
+        $relationHandler = GeneralUtility::makeInstance(RelationHandler::class);
+        $relationHandler->initializeForField(self::TABLE_Offer, $GLOBALS['TCA'][self::TABLE_Offer]['columns'][self::FIELD_OfferPrice]['config'], 5);
+        self::assertSame([7, 8, 9], array_map(intval(...), $relationHandler->tableArray[self::TABLE_Price] ?? []));
+    }
+
+    #[Test]
     public function modifyParentAndChangeHotelChildrenSorting(): void
     {
         parent::modifyParentAndChangeHotelChildrenSorting();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyParentNChangeHotelChildrenSorting.csv');
+        $this->assertTimestampUpdates(self::TABLE_Hotel, [3 => false, 4 => true]);
 
         $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -572,6 +632,7 @@ final class ActionTest extends AbstractActionTestCase
     {
         parent::modifyParentWithHotelChild();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyParentNHotelChild.csv');
+        $this->assertTimestampUpdates(self::TABLE_Hotel, [3 => false, 4 => true]);
 
         $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -585,12 +646,27 @@ final class ActionTest extends AbstractActionTestCase
     {
         parent::modifyParentAndAddHotelChild();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyParentNAddHotelChild.csv');
+        $this->assertTimestampUpdates(self::TABLE_Hotel, [5 => false]);
 
         $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
         self::assertThat($responseSections, (new StructureHasRecordConstraint())
             ->setRecordIdentifier(self::TABLE_Content . ':' . self::VALUE_ContentIdLast)->setRecordField(self::FIELD_ContentHotel)
             ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #1', 'Hotel #2'));
+    }
+
+    #[Test]
+    public function modifyParentAndAddHotelChildAtTop(): void
+    {
+        parent::modifyParentAndAddHotelChildAtTop();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyParentNAddHotelChildAtTop.csv');
+        $this->assertTimestampUpdates(self::TABLE_Hotel, [5 => false, 6 => true]);
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Content . ':' . self::VALUE_ContentIdLast)->setRecordField(self::FIELD_ContentHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #2', 'Hotel #1'));
     }
 
     #[Test]

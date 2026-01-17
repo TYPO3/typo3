@@ -730,6 +730,11 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
         $this->actionService->modifyRecord(self::TABLE_Hotel, 4, ['title' => 'Testing #1']);
     }
 
+    public function modifyParentWithUnchangedChildren(): void
+    {
+        $this->actionService->modifyRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, [self::FIELD_ContentHotel => '3,4']);
+    }
+
     public function modifyParentAndChangeHotelChildrenSorting(): void
     {
         $this->actionService->modifyRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, [self::FIELD_ContentHotel => '4,3']);
@@ -752,6 +757,17 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
             self::VALUE_PageId,
             [
                 self::TABLE_Content => ['uid' => self::VALUE_ContentIdLast, self::FIELD_ContentHotel => '5,__nextUid'],
+                self::TABLE_Hotel => ['uid' => '__NEW', 'title' => 'Hotel #2'],
+            ]
+        );
+    }
+
+    public function modifyParentAndAddHotelChildAtTop(): void
+    {
+        $this->actionService->modifyRecords(
+            self::VALUE_PageId,
+            [
+                self::TABLE_Content => ['uid' => self::VALUE_ContentIdLast, self::FIELD_ContentHotel => '__nextUid,5'],
                 self::TABLE_Hotel => ['uid' => '__NEW', 'title' => 'Hotel #2'],
             ]
         );
