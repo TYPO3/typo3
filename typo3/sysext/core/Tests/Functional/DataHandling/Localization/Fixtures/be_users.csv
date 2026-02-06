@@ -1,0 +1,7 @@
+"be_groups",,,,,,,,,
+,"uid","pid","title","deleted","db_mountpoints","tables_select","tables_modify","explicit_allowdeny","allowed_languages"
+,9,0,"editors",0,1,"pages,tt_content,sys_file_metadata","pages,tt_content,sys_file_metadata","tt_content:CType:text","0,1"
+"be_users",,,,,,,,,
+,"uid","pid","username","usergroup","deleted","admin",,,
+,1,0,"admin",,0,1,,,
+,2,0,"editor","9",0,0,,,

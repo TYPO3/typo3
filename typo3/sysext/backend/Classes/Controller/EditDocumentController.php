@@ -63,6 +63,7 @@ use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\DataHandling\Localization\LocalizationAccessChecker;
 use TYPO3\CMS\Core\Domain\RecordFactory;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Imaging\IconFactory;
@@ -221,6 +222,7 @@ class EditDocumentController
         private readonly RecordIdentityRenderer $recordIdentityRenderer,
         private readonly RecordTypeLabelResolver $recordTypeLabelResolver,
         private readonly ColumnsOnlyResolver $columnsOnlyResolver,
+        private readonly LocalizationAccessChecker $localizationAccessChecker,
     ) {}
 
     /**
@@ -1732,6 +1734,12 @@ class EditDocumentController
 
                 $existingLanguageItems = [];
                 $newLanguageItems = [];
+                $defaultLanguageRecord = null;
+                $pageRecord = [];
+                if ($table !== 'pages' && isset($rowsByLang[LanguageMarker::DEFAULT_LANGUAGE]['uid'])) {
+                    $defaultLanguageRecord = BackendUtility::getRecordWSOL($table, (int)$rowsByLang[LanguageMarker::DEFAULT_LANGUAGE]['uid']);
+                    $pageRecord = ($defaultLanguageRecord['pid'] ?? 0) > 0 ? (BackendUtility::getRecord('pages', $defaultLanguageRecord['pid']) ?? []) : [];
+                }
 
                 foreach ($availableLanguages as $languageId => $language) {
                     $selectorOptionLabel = $language['title'];
@@ -1749,6 +1757,9 @@ class EditDocumentController
                             // Don't add option since no default row to localize from exists
                             // TODO: Actually tt_content is able to localize from another l10n_source then L=0.
                             //       This however is currently only possible via the translation wizard.
+                            $addOption = false;
+                        } elseif (!$this->isLocalizationAllowed($table, $defaultLanguageRecord, $pageRecord, $languageId)) {
+                            // Don't add option since the user may not localize the record into this language
                             $addOption = false;
                         }
                     } else {
@@ -1819,6 +1830,25 @@ class EditDocumentController
                 $view->getDocHeaderComponent()->setLanguageSelector($languageDropDownButton);
             }
         }
+    }
+
+    /**
+     * Checks whether the user may localize the record in the default language into the given language,
+     * so that only localizations are offered which DataHandler accepts.
+     *
+     * @param array|null $defaultLanguageRecord Not needed for pages, which are only checked for language access
+     * @param array $pageRecord The live record of the page the record is stored on, empty on the root level
+     */
+    private function isLocalizationAllowed(string $table, ?array $defaultLanguageRecord, array $pageRecord, int $targetLanguageId): bool
+    {
+        $backendUser = $this->getBackendUser();
+        if ($table === 'pages') {
+            return $backendUser->checkLanguageAccess($targetLanguageId);
+        }
+        if ($defaultLanguageRecord === null) {
+            return false;
+        }
+        return $this->localizationAccessChecker->isRecordLocalizable($table, $defaultLanguageRecord, $targetLanguageId, (int)$defaultLanguageRecord['pid'], $pageRecord, $backendUser);
     }
 
     /**

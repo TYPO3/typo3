@@ -37,6 +37,7 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\DataHandling\Localization\LocalizationAccessChecker;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Imaging\IconFactory;
@@ -66,6 +67,7 @@ readonly class LocalizationController
         protected TcaSchemaFactory $schemaFactory,
         protected TranslationConfigurationProvider $translationConfigurationProvider,
         protected BackendLayoutView $backendLayoutView,
+        protected LocalizationAccessChecker $localizationAccessChecker,
     ) {}
 
     /**
@@ -366,6 +368,8 @@ readonly class LocalizationController
         if (!BackendUtility::readPageAccess($pageUid, $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW))) {
             return new JsonResponse(null, 403);
         }
+        // DataHandler checks the live page, not its workspace version
+        $livePageRecord = BackendUtility::getRecord('pages', $pageUid) ?? [];
 
         $records = [];
         $result = $this->localizationRepository->getRecordsToCopyDatabaseResult(
@@ -383,7 +387,9 @@ readonly class LocalizationController
             }
             $colPos = $row['colPos'];
 
-            if (!$this->backendLayoutView->isCTypeAllowedInColPosByPage($row['CType'], $colPos, $pageUid)) {
+            if (!$this->backendLayoutView->isCTypeAllowedInColPosByPage($row['CType'], $colPos, $pageUid)
+                || !$this->localizationAccessChecker->isRecordLocalizable('tt_content', $row, $targetLanguage, $pageUid, $livePageRecord, $this->getBackendUser())
+            ) {
                 continue;
             }
 

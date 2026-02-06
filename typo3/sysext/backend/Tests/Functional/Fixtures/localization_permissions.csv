@@ -1,0 +1,19 @@
+"be_groups",,,,,,,,
+,"uid","pid","title","db_mountpoints","tables_select","tables_modify","explicit_allowdeny","allowed_languages"
+,20,0,"translators","20,1000","tt_content","tt_content","tt_content:CType:text",""
+,21,0,"translators without Dansk","20,1000","tt_content","tt_content","tt_content:CType:text,tt_content:CType:header","0,2"
+"be_users",,,,,,,,
+,"uid","pid","username","usergroup","admin","deleted","disable","options"
+,20,0,"translator",20,0,0,0,3
+,21,0,"translator-language-restricted",21,0,0,0,3
+"pages",,,,,,,,
+,"uid","pid","title","deleted","perms_everybody","editlock",,
+,20,0,"Translatable page",0,31,0,,
+,21,20,"Read-only page",0,1,0,,
+,22,20,"Locked page",0,31,1,,
+"tt_content",,,,,,,,
+,"uid","pid","header","CType","colPos","sorting","sys_language_uid","editlock"
+,200,20,"Text element","text",0,1,0,0
+,201,20,"Header element","header",0,2,0,0
+,202,21,"Text element on read-only page","text",0,1,0,0
+,203,22,"Text element on locked page","text",0,1,0,0

@@ -56,8 +56,10 @@ use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
+use TYPO3\CMS\Core\DataHandling\Localization\LocalizationAccessChecker;
 use TYPO3\CMS\Core\DataHandling\Localization\State;
 use TYPO3\CMS\Core\DataHandling\Localization\SynchronizedTranslationField;
+use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Domain\Persistence\RecordIdentityMap;
 use TYPO3\CMS\Core\Domain\Record;
 use TYPO3\CMS\Core\Domain\RecordFactory;
@@ -438,6 +440,14 @@ class DatabaseRecordList
      * A runtime first-level cache to avoid unneeded calls to BackendUtility::getRecord()
      */
     protected array $pagePermsCache = [];
+
+    /**
+     * Live records of the pages the listed records are stored on, by page uid
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    private array $livePageRecords = [];
+
     protected array $showLocalizeColumn = [];
 
     protected ServerRequestInterface $request;
@@ -458,6 +468,7 @@ class DatabaseRecordList
         protected readonly ComponentFactory $componentFactory,
         protected readonly LocalizationRepository $localizationRepository,
         protected readonly BackendLayoutView $backendLayoutView,
+        protected readonly LocalizationAccessChecker $localizationAccessChecker,
     ) {
         $this->calcPerms = new Permission();
     }
@@ -621,6 +632,12 @@ class DatabaseRecordList
         }
         if ($schema->supportsSubSchema()) {
             $selectFields[] = $schema->getSubSchemaTypeInformation()->getFieldName();
+        }
+        // checkRecordEditAccess() only evaluates "authMode" of fields present in the record
+        foreach ($schema->getFields() as $field) {
+            if ($field->isType(TableColumnType::SELECT) && ($field->getConfiguration()['authMode'] ?? false)) {
+                $selectFields[] = $field->getName();
+            }
         }
         if ($schema->getRawConfiguration()['typeicon_column'] ?? false) {
             $selectFields[] = $schema->getRawConfiguration()['typeicon_column'];
@@ -2268,6 +2285,18 @@ class DatabaseRecordList
     }
 
     /**
+     * Returns the live record of a page, as DataHandler checks permissions with it and not with
+     * the workspace version, which $pageRow is overlaid with.
+     */
+    private function getLivePageRecord(int $pageId): array
+    {
+        if ($pageId === 0) {
+            return [];
+        }
+        return $this->livePageRecords[$pageId] ??= BackendUtility::getRecord('pages', $pageId) ?? [];
+    }
+
+    /**
      * Creates the localization panel
      */
     public function makeLocalizationPanel(string $table, RecordInterface $record, array $translations): string
@@ -2295,12 +2324,18 @@ class DatabaseRecordList
         // Traverse page translations and add icon for each language that does NOT yet exist and is included in site configuration:
         $pageId = $table === 'pages' ? $record->getUid() : $record->getPid();
         $languageInformation = $this->translateTools->getSystemLanguages($pageId);
+        $backendUser = $this->getBackendUserAuthentication();
+        $livePageRecord = $table !== 'pages' && $possibleTranslations !== [] ? $this->getLivePageRecord($record->getPid()) : [];
 
         foreach ($possibleTranslations as $lUid_OnPage) {
             if ($this->isEditable($table)
                 && !$this->isRecordDeletePlaceholder($record)
                 && !isset($translations[$lUid_OnPage])
-                && $this->getBackendUserAuthentication()->checkLanguageAccess($lUid_OnPage)
+                && (
+                    $table === 'pages'
+                    ? $backendUser->checkLanguageAccess($lUid_OnPage)
+                    : $this->localizationAccessChecker->checkLocalizationAccess($table, $record, $lUid_OnPage, $record->getPid(), $livePageRecord, $backendUser)->isAllowed
+                )
             ) {
                 if ($table === 'tt_content') {
                     $colPos = $record->getRawRecord()?->get('colPos');
