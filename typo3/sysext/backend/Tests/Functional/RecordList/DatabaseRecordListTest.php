@@ -27,12 +27,15 @@ use TYPO3\CMS\Backend\RecordList\Event\AfterRecordListRowPreparedEvent;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Service\PageLanguageInformationService;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Domain\RawRecord;
 use TYPO3\CMS\Core\Domain\Record\ComputedProperties;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
+use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
@@ -741,6 +744,197 @@ final class DatabaseRecordListTest extends FunctionalTestCase
         $control = $recordList->makeControl($record);
 
         self::assertSame($expected, str_contains($control, 'data-datahandler-action="visibility"'));
+    }
+
+    public static function localizationPanelDataProvider(): array
+    {
+        return [
+            'admin may localize any record type' => [
+                'backendUserId' => 1,
+                'recordType' => 'header',
+                'pagePermissions' => 1,
+                'expected' => true,
+            ],
+            'editor may localize allowed record type' => [
+                'backendUserId' => 20,
+                'recordType' => 'text',
+                'pagePermissions' => 31,
+                'expected' => true,
+            ],
+            'editor may not localize record type not allowed for user' => [
+                'backendUserId' => 20,
+                'recordType' => 'header',
+                'pagePermissions' => 31,
+                'expected' => false,
+            ],
+            'editor may not localize without content edit permission on page' => [
+                'backendUserId' => 20,
+                'recordType' => 'text',
+                'pagePermissions' => 1,
+                'expected' => false,
+            ],
+            'editor may not localize record on page with editlock' => [
+                'backendUserId' => 20,
+                'recordType' => 'text',
+                'pagePermissions' => 31,
+                'expected' => false,
+                'editlock' => 0,
+                'allowedRecordTypes' => null,
+                'pageEditlock' => 1,
+            ],
+            'admin may localize record on page with editlock' => [
+                'backendUserId' => 1,
+                'recordType' => 'text',
+                'pagePermissions' => 31,
+                'expected' => true,
+                'editlock' => 0,
+                'allowedRecordTypes' => null,
+                'pageEditlock' => 1,
+            ],
+            'editor may localize record with editlock' => [
+                'backendUserId' => 20,
+                'recordType' => 'text',
+                'pagePermissions' => 31,
+                'expected' => true,
+                'editlock' => 1,
+            ],
+            'editor may not localize record not allowed on page type' => [
+                'backendUserId' => 20,
+                'recordType' => 'text',
+                'pagePermissions' => 31,
+                'expected' => false,
+                'editlock' => 0,
+                'allowedRecordTypes' => ['pages'],
+            ],
+            'admin may not localize record not allowed on page type' => [
+                'backendUserId' => 1,
+                'recordType' => 'text',
+                'pagePermissions' => 31,
+                'expected' => false,
+                'editlock' => 0,
+                'allowedRecordTypes' => ['pages'],
+            ],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('localizationPanelDataProvider')]
+    public function localizationPanelOnlyOffersRecordsTheUserMayLocalize(int $backendUserId, string $recordType, int $pagePermissions, bool $expected, int $editlock = 0, ?array $allowedRecordTypes = null, int $pageEditlock = 0): void
+    {
+        if ($allowedRecordTypes !== null) {
+            $GLOBALS['TCA']['pages']['types']['1']['allowedRecordTypes'] = $allowedRecordTypes;
+            $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        }
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/localization_permissions.csv');
+        $pagesConnection = $this->get(ConnectionPool::class)->getConnectionForTable('pages');
+        $pagesConnection->update('pages', ['perms_everybody' => 1], ['uid' => 1000]);
+        $pagesConnection->update('pages', ['perms_everybody' => $pagePermissions, 'doktype' => 1, 'editlock' => $pageEditlock], ['uid' => 1100]);
+        $this->get(CacheManager::class)->getCache('runtime')->flush();
+        $backendUser = $this->setUpBackendUser($backendUserId);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $request = new ServerRequest('http://localhost/')
+            ->withAttribute('route', new Route('/typo3/module/content/records', ['_identifier' => 'records']))
+            ->withAttribute('site', $this->get(SiteFinder::class)->getSiteByIdentifier('test'));
+        $pageContext = $this->get(PageContextFactory::class)->createWithLanguages($request, 1100, [0, 1], $backendUser);
+        $recordList = $this->get(DatabaseRecordList::class);
+        $recordList->setRequest($request->withAttribute('pageContext', $pageContext));
+        $recordList->start(1100, 'tt_content', 0);
+        $record = new RawRecord(4711, 1100, [
+            'uid' => 4711,
+            'pid' => 1100,
+            'CType' => $recordType,
+            'colPos' => 0,
+            'sys_language_uid' => 0,
+            'editlock' => $editlock,
+        ], new ComputedProperties(), 'tt_content.' . $recordType);
+
+        $panel = $recordList->makeLocalizationPanel('tt_content', $record, []);
+
+        self::assertSame($expected, str_contains($panel, '<typo3-backend-localization-button'));
+    }
+
+    public static function editlockOfPageInWorkspaceDataProvider(): array
+    {
+        return [
+            'live page is locked, workspace version is not' => [
+                'liveEditlock' => 1,
+                'versionEditlock' => 0,
+                'expected' => false,
+            ],
+            'workspace version is locked, live page is not' => [
+                'liveEditlock' => 0,
+                'versionEditlock' => 1,
+                'expected' => true,
+            ],
+        ];
+    }
+
+    /**
+     * DataHandler checks the "editlock" of the live page.
+     */
+    #[Test]
+    #[DataProvider('editlockOfPageInWorkspaceDataProvider')]
+    public function localizationPanelRespectsEditlockOfLivePageInWorkspace(int $liveEditlock, int $versionEditlock, bool $expected): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/localization_permissions.csv');
+        $pagesConnection = $this->get(ConnectionPool::class)->getConnectionForTable('pages');
+        $pagesConnection->update('pages', ['perms_everybody' => 1], ['uid' => 1000]);
+        $pagesConnection->update('pages', ['perms_everybody' => 31, 'editlock' => $liveEditlock], ['uid' => 1100]);
+        $pagesConnection->insert('pages', [
+            'uid' => 9000,
+            'pid' => 0,
+            'title' => 'Workspace version',
+            'perms_everybody' => 31,
+            'editlock' => $versionEditlock,
+            't3ver_oid' => 1100,
+            't3ver_wsid' => 1,
+        ]);
+
+        $list = $this->renderContentListAsTranslator(1);
+
+        self::assertStringContainsString('data-uid="4711"', $list);
+        self::assertSame($expected, str_contains($list, 'record-uid="4711"'));
+    }
+
+    #[Test]
+    public function localizationPanelRespectsAuthModeOfFieldsNotShownInTheList(): void
+    {
+        $GLOBALS['TCA']['tt_content']['columns']['frame_class']['config']['authMode'] = 'explicitAllow';
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/localization_permissions.csv');
+        $pagesConnection = $this->get(ConnectionPool::class)->getConnectionForTable('pages');
+        $pagesConnection->update('pages', ['perms_everybody' => 1], ['uid' => 1000]);
+        $pagesConnection->update('pages', ['perms_everybody' => 31], ['uid' => 1100]);
+
+        $list = $this->renderContentListAsTranslator(0);
+
+        self::assertStringContainsString('data-uid="4711"', $list);
+        self::assertStringNotContainsString('record-uid="4711"', $list);
+    }
+
+    private function renderContentListAsTranslator(int $workspaceId): string
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('tt_content')
+            ->insert('tt_content', ['uid' => 4711, 'pid' => 1100, 'CType' => 'text', 'header' => 'Not translated', 'frame_class' => 'default']);
+        $this->get(CacheManager::class)->getCache('runtime')->flush();
+        $backendUser = $this->setUpBackendUser(20);
+        $backendUser->workspace = $workspaceId;
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $request = new ServerRequest('http://localhost/')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
+            ->withAttribute('route', new Route('/typo3/module/content/records', ['_identifier' => 'records', 'packageName' => 'typo3/cms-backend']))
+            ->withAttribute('site', $this->get(SiteFinder::class)->getSiteByIdentifier('test'));
+        $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+        $pageContext = $this->get(PageContextFactory::class)->createWithLanguages($request, 1100, [0, 1], $backendUser);
+        $recordList = $this->get(DatabaseRecordList::class);
+        $recordList->setRequest($request->withAttribute('pageContext', $pageContext));
+        $recordList->pageRow = $pageContext->pageRecord ?? [];
+        $recordList->calcPerms = $pageContext->pagePermissions;
+        $recordList->start(1100, 'tt_content', 0);
+        return $recordList->generateList();
     }
 
     public static function visibilityToggleDataProvider(): array

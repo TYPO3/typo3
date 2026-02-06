@@ -44,9 +44,11 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\DataHandling\DataHandlerCheckModifyAccessListHookInterface;
 use TYPO3\CMS\Core\DataHandling\DefaultValuesResolver;
 use TYPO3\CMS\Core\DataHandling\Localization\DataMapProcessor;
+use TYPO3\CMS\Core\DataHandling\Localization\LocalizationAccessChecker;
 use TYPO3\CMS\Core\DataHandling\Localization\TranslationIdentity;
 use TYPO3\CMS\Core\DataHandling\PageDoktypeRegistry;
 use TYPO3\CMS\Core\DataHandling\PagePermissionAssembler;
+use TYPO3\CMS\Core\DataHandling\PagePermissionChecker;
 use TYPO3\CMS\Core\DataHandling\ReferenceIndexUpdater;
 use TYPO3\CMS\Core\EventDispatcher\NoopEventDispatcher;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
@@ -128,6 +130,8 @@ final class DataHandlerTest extends UnitTestCase
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
             new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
             new TranslationIdentity(self::createStub(ConnectionPool::class)),
+            new LocalizationAccessChecker($this->tcaSchemaFactory, new PageDoktypeRegistry($this->tcaSchemaFactory), new PagePermissionChecker($this->tcaSchemaFactory)),
+            new PagePermissionChecker($this->tcaSchemaFactory),
         ];
         $this->subject = $this->getAccessibleMock(DataHandler::class, null, $constructorArguments);
         $this->subject->start([], [], new BackendUserAuthentication(), self::createStub(ReferenceIndexUpdater::class));
@@ -322,6 +326,8 @@ final class DataHandlerTest extends UnitTestCase
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
             new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
             new TranslationIdentity(self::createStub(ConnectionPool::class)),
+            new LocalizationAccessChecker($this->tcaSchemaFactory, new PageDoktypeRegistry($this->tcaSchemaFactory), new PagePermissionChecker($this->tcaSchemaFactory)),
+            new PagePermissionChecker($this->tcaSchemaFactory),
         ];
         $subject = $this->getAccessibleMock(DataHandler::class, null, $constructorArguments, '');
         $inputValue = 'myPassword';
@@ -1353,6 +1359,8 @@ final class DataHandlerTest extends UnitTestCase
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
             new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
             new TranslationIdentity(self::createStub(ConnectionPool::class)),
+            new LocalizationAccessChecker($this->tcaSchemaFactory, new PageDoktypeRegistry($this->tcaSchemaFactory), new PagePermissionChecker($this->tcaSchemaFactory)),
+            new PagePermissionChecker($this->tcaSchemaFactory),
         );
         $backendUser = self::createStub(BackendUserAuthentication::class);
         $backendUser->method('getRole')->willReturn(PrincipalRole::USER);
@@ -1395,6 +1403,8 @@ final class DataHandlerTest extends UnitTestCase
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
             new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
             new TranslationIdentity(self::createStub(ConnectionPool::class)),
+            new LocalizationAccessChecker($this->tcaSchemaFactory, new PageDoktypeRegistry($this->tcaSchemaFactory), new PagePermissionChecker($this->tcaSchemaFactory)),
+            new PagePermissionChecker($this->tcaSchemaFactory),
         );
         $backendUser = self::createStub(BackendUserAuthentication::class);
         $backendUser->method('getRole')->willReturn(PrincipalRole::USER);
@@ -1834,6 +1844,8 @@ final class DataHandlerTest extends UnitTestCase
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
             new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
             new TranslationIdentity(self::createStub(ConnectionPool::class)),
+            new LocalizationAccessChecker($this->tcaSchemaFactory, new PageDoktypeRegistry($this->tcaSchemaFactory), new PagePermissionChecker($this->tcaSchemaFactory)),
+            new PagePermissionChecker($this->tcaSchemaFactory),
         );
         self::assertEquals($expected, $subject->clearPrefixFromValue('testTable', $input));
     }

@@ -27,7 +27,6 @@ use Symfony\Component\Uid\Uuid;
 use TYPO3\CMS\Backend\Domain\Repository\Localization\LocalizationRepository;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
-use TYPO3\CMS\Core\Authentication\Exception\InvalidPageRecordException;
 use TYPO3\CMS\Core\Cache\Flush\CacheFlushDemand;
 use TYPO3\CMS\Core\Cache\Flush\CacheFlusher;
 use TYPO3\CMS\Core\Cache\Flush\CacheFlushingContext;
@@ -52,6 +51,7 @@ use TYPO3\CMS\Core\Database\RelationHandler;
 use TYPO3\CMS\Core\DataHandling\Event\BeforeRemoveNonCopyableFieldsEvent;
 use TYPO3\CMS\Core\DataHandling\History\RecordHistoryStore;
 use TYPO3\CMS\Core\DataHandling\Localization\DataMapProcessor;
+use TYPO3\CMS\Core\DataHandling\Localization\LocalizationAccessChecker;
 use TYPO3\CMS\Core\DataHandling\Localization\State;
 use TYPO3\CMS\Core\DataHandling\Localization\TranslationIdentity;
 use TYPO3\CMS\Core\DataHandling\Model\CorrelationId;
@@ -458,6 +458,8 @@ class DataHandler
         private readonly RecordTypeResolver $recordTypeResolver,
         private readonly RecordFieldResolver $recordFieldResolver,
         private readonly TranslationIdentity $translationIdentity,
+        private readonly LocalizationAccessChecker $localizationAccessChecker,
+        private readonly PagePermissionChecker $pagePermissionChecker,
     ) {}
 
     /**
@@ -5115,11 +5117,9 @@ class DataHandler
             $this->log($table, $uid, SystemLogDatabaseAction::LOCALIZE, null, SystemLogErrorClassification::USER_ERROR, 'Attempt to localize record "{table}:{uid}" without permission to modify table "{table}"', null, ['table' => $table, 'uid' => $uid]);
             return null;
         }
-        if (!$this->hasPermissionToInsert($table, $tscPID, BackendUtility::getRecord('pages', $tscPID) ?? [])) {
-            $this->log($table, $uid, SystemLogDatabaseAction::LOCALIZE, null, SystemLogErrorClassification::USER_ERROR, 'Attempt to localize record "{table}:{uid}" on pages:{pid} where table "{table}" is not allowed', null, ['table' => $table, 'uid' => $uid, 'pid' => $tscPID]);
-            return null;
-        }
-        $accessResult = $this->BE_USER->checkRecordEditAccess($table, array_replace($row, $overrideValues, ['pid' => $destPid]), true);
+        $pageRecord = $tscPID !== 0 ? (BackendUtility::getRecord('pages', $tscPID) ?? []) : [];
+        $requiredPagePermission = $table === 'sys_file_reference' && array_key_exists('pages', $this->datamap) ? Permission::PAGE_EDIT : Permission::CONTENT_EDIT;
+        $accessResult = $this->localizationAccessChecker->checkLocalizationAccess($table, array_replace($row, $overrideValues, ['pid' => $destPid]), $language, $tscPID, $pageRecord, $this->BE_USER, $requiredPagePermission);
         if (!$accessResult->isAllowed) {
             $this->log($table, $uid, SystemLogDatabaseAction::LOCALIZE, null, SystemLogErrorClassification::USER_ERROR, 'Attempt to localize record "{table}:{uid}" without having permissions to do so [{reason}]', null, ['table' => $table, 'uid' => $uid, 'reason' => $accessResult->errorMessage]);
             return null;
@@ -7989,58 +7989,7 @@ class DataHandler
      */
     public function hasPageContextPermission(string $table, int $perms, array|VirtualRecord $page, bool $useDeleteClause = true): bool
     {
-        if (!$this->tcaSchemaFactory->has($table)) {
-            return false;
-        }
-        if (!$perms) {
-            throw new \RuntimeException('Invalid $perms bitset: "' . $perms . '"', 1270853920);
-        }
-        if ($this->BE_USER->isAdmin()) {
-            return true;
-        }
-        if ($page === VirtualRecord::RootPage) {
-            $tableSchema = $this->tcaSchemaFactory->get($table);
-            return $tableSchema->getCapability(TcaSchemaCapability::RestrictionRootLevel)->shallIgnoreRootLevelRestriction();
-        }
-        $pagesSchema = $this->tcaSchemaFactory->get('pages');
-        try {
-            if (!$pagesSchema->hasCapability(TcaSchemaCapability::IgnoreWebMountRestriction) && !$this->BE_USER->isInWebMount($page, '', $useDeleteClause)) {
-                return false;
-            }
-        } catch (InvalidPageRecordException) {
-            return false;
-        }
-        $beUserUid = $this->BE_USER->getUserId();
-        if (!$beUserUid) {
-            return false;
-        }
-        $permission = new Permission($perms);
-
-        $editLockFieldName = null;
-        $editLockCheck = false;
-        if ($pagesSchema->hasCapability(TcaSchemaCapability::EditLock)) {
-            $editLockFieldName = $pagesSchema->getCapability(TcaSchemaCapability::EditLock)->getFieldName();
-            if ($permission->editPagePermissionIsGranted() || $permission->deletePagePermissionIsGranted() || $permission->editContentPermissionIsGranted()) {
-                $editLockCheck = true;
-            }
-        }
-        $groupUids = [];
-        $groupCheck = false;
-        if (!empty($this->BE_USER->userGroupsUID)) {
-            $groupUids = $this->BE_USER->userGroupsUID;
-            $groupCheck = true;
-        }
-        if ((!$editLockCheck || (int)$page[$editLockFieldName] === 0)
-            && (
-                ((int)$page['perms_everybody'] & $perms) === $perms
-                || ((int)$page['perms_userid'] === $beUserUid && ((int)$page['perms_user'] & $perms) === $perms)
-                || ($groupCheck && in_array((int)$page['perms_groupid'], $groupUids, true) && ((int)$page['perms_group'] & $perms) === $perms)
-            )
-        ) {
-            // A PHP implementation of BackendUserAuthentication->getPagePermsClause() plus the "editlock" check.
-            return true;
-        }
-        return false;
+        return $this->pagePermissionChecker->hasPageContextPermission($table, $perms, $page, $this->BE_USER, $useDeleteClause);
     }
 
     /**

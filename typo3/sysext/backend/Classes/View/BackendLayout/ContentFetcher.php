@@ -33,6 +33,7 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\DataHandling\Localization\LocalizationAccessChecker;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
@@ -65,6 +66,7 @@ readonly class ContentFetcher
         private TcaSchemaFactory $tcaSchemaFactory,
         private FlashMessageService $flashMessageService,
         private BackendLayoutView $backendLayoutView,
+        private LocalizationAccessChecker $localizationAccessChecker,
     ) {}
 
     /**
@@ -185,9 +187,13 @@ readonly class ContentFetcher
                 $languageTranslationInfo['hasTranslations'] = false;
             }
 
+            // DataHandler checks the live page, not its workspace version
+            $livePageRecord = $untranslatedRecordUids !== [] ? (BackendUtility::getRecord('pages', $pageLayoutContext->getPageId()) ?? []) : [];
             foreach ($untranslatedRecordUids as $uid => $index) {
                 $contentElementInDefaultLanguage = $contentRecordsInDefaultLanguage[$index];
-                if (!$this->backendLayoutView->isCTypeAllowedInColPosByPage($contentElementInDefaultLanguage['CType'], $contentElementInDefaultLanguage['colPos'], $contentElementInDefaultLanguage['pid'])) {
+                if (!$this->backendLayoutView->isCTypeAllowedInColPosByPage($contentElementInDefaultLanguage['CType'], $contentElementInDefaultLanguage['colPos'], $contentElementInDefaultLanguage['pid'])
+                    || !$this->localizationAccessChecker->isRecordLocalizable('tt_content', $contentElementInDefaultLanguage, $language, (int)$contentElementInDefaultLanguage['pid'], $livePageRecord, $this->getBackendUser())
+                ) {
                     unset($untranslatedRecordUids[$uid]);
                 }
             }

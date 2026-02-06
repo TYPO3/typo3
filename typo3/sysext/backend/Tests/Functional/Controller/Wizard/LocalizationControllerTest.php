@@ -24,6 +24,7 @@ use TYPO3\CMS\Backend\Controller\Wizard\LocalizationController;
 use TYPO3\CMS\Backend\Localization\LocalizationMode;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\HiddenRestriction;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -343,6 +344,173 @@ final class LocalizationControllerTest extends FunctionalTestCase
         self::assertArrayHasKey('elementCount', $result['layout']);
         // Should have 3 elements from default language (records 1, 2, 3)
         self::assertEquals(3, $result['layout']['elementCount']);
+    }
+
+    public static function getContentOnlyReturnsRecordsTheUserMayLocalizeDataProvider(): array
+    {
+        return [
+            'admin gets all records' => [
+                'backendUserId' => 1,
+                'pageUid' => 20,
+                'targetLanguage' => 1,
+                'expectedElementCount' => 2,
+            ],
+            'record type not allowed for user is omitted' => [
+                'backendUserId' => 20,
+                'pageUid' => 20,
+                'targetLanguage' => 1,
+                'expectedElementCount' => 1,
+            ],
+            'records on page without content edit permission are omitted' => [
+                'backendUserId' => 20,
+                'pageUid' => 21,
+                'targetLanguage' => 1,
+                'expectedElementCount' => 0,
+            ],
+            'records on page with editlock are omitted' => [
+                'backendUserId' => 20,
+                'pageUid' => 22,
+                'targetLanguage' => 1,
+                'expectedElementCount' => 0,
+            ],
+            'admin gets records on page with editlock' => [
+                'backendUserId' => 1,
+                'pageUid' => 22,
+                'targetLanguage' => 1,
+                'expectedElementCount' => 1,
+            ],
+            'records are omitted for target language not allowed for user' => [
+                'backendUserId' => 21,
+                'pageUid' => 20,
+                'targetLanguage' => 1,
+                'expectedElementCount' => 0,
+            ],
+            'records are returned for target language allowed for user' => [
+                'backendUserId' => 21,
+                'pageUid' => 20,
+                'targetLanguage' => 2,
+                'expectedElementCount' => 2,
+            ],
+            'records with editlock are returned' => [
+                'backendUserId' => 20,
+                'pageUid' => 20,
+                'targetLanguage' => 1,
+                'expectedElementCount' => 1,
+                'editlock' => 1,
+            ],
+            'records not allowed on page type are omitted' => [
+                'backendUserId' => 20,
+                'pageUid' => 20,
+                'targetLanguage' => 1,
+                'expectedElementCount' => 0,
+                'editlock' => 0,
+                'allowedRecordTypes' => ['pages'],
+            ],
+            'records not allowed on page type are omitted for admin' => [
+                'backendUserId' => 1,
+                'pageUid' => 20,
+                'targetLanguage' => 1,
+                'expectedElementCount' => 0,
+                'editlock' => 0,
+                'allowedRecordTypes' => ['pages'],
+            ],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('getContentOnlyReturnsRecordsTheUserMayLocalizeDataProvider')]
+    public function getContentOnlyReturnsRecordsTheUserMayLocalize(int $backendUserId, int $pageUid, int $targetLanguage, int $expectedElementCount, int $editlock = 0, ?array $allowedRecordTypes = null): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/localization_permissions.csv');
+        if ($allowedRecordTypes !== null) {
+            $GLOBALS['TCA']['pages']['types']['1']['allowedRecordTypes'] = $allowedRecordTypes;
+            $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+            $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['doktype' => 1], ['uid' => $pageUid]);
+        }
+        $this->get(ConnectionPool::class)->getConnectionForTable('tt_content')->update('tt_content', ['editlock' => $editlock], ['pid' => $pageUid]);
+        $this->writeSiteConfiguration(
+            'localization-permissions',
+            $this->buildSiteConfiguration(20, '/localization-permissions/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', '/'),
+                $this->buildLanguageConfiguration('DA', '/da/'),
+                $this->buildLanguageConfiguration('DE', '/de/'),
+            ]
+        );
+        $backendUser = $this->setUpBackendUser($backendUserId);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $request = new ServerRequest()->withQueryParams([
+            'pageUid' => $pageUid,
+            'targetLanguage' => $targetLanguage,
+            'sourceLanguage' => self::LANGUAGE_PRESETS['EN']['id'],
+        ]);
+
+        $response = $this->get(LocalizationController::class)->getContent($request);
+
+        self::assertEquals(200, $response->getStatusCode());
+        $result = json_decode((string)$response->getBody(), true);
+        self::assertSame($expectedElementCount, $result['layout']['elementCount']);
+    }
+
+    public static function editlockOfPageInWorkspaceDataProvider(): array
+    {
+        return [
+            'live page is locked, workspace version is not' => [
+                'liveEditlock' => 1,
+                'versionEditlock' => 0,
+                'expected' => false,
+            ],
+            'workspace version is locked, live page is not' => [
+                'liveEditlock' => 0,
+                'versionEditlock' => 1,
+                'expected' => true,
+            ],
+        ];
+    }
+
+    /**
+     * DataHandler checks the "editlock" of the live page.
+     */
+    #[Test]
+    #[DataProvider('editlockOfPageInWorkspaceDataProvider')]
+    public function getContentRespectsEditlockOfLivePageInWorkspace(int $liveEditlock, int $versionEditlock, bool $expected): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/localization_permissions.csv');
+        $pagesConnection = $this->get(ConnectionPool::class)->getConnectionForTable('pages');
+        $pagesConnection->update('pages', ['editlock' => $liveEditlock], ['uid' => 20]);
+        $pagesConnection->insert('pages', [
+            'uid' => 40,
+            'pid' => 0,
+            'title' => 'Workspace version',
+            'perms_everybody' => 31,
+            'editlock' => $versionEditlock,
+            't3ver_oid' => 20,
+            't3ver_wsid' => 1,
+        ]);
+        $this->writeSiteConfiguration(
+            'localization-permissions',
+            $this->buildSiteConfiguration(20, '/localization-permissions/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', '/'),
+                $this->buildLanguageConfiguration('DA', '/da/'),
+            ]
+        );
+        $backendUser = $this->setUpBackendUser(20);
+        $backendUser->workspace = 1;
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $request = new ServerRequest()->withQueryParams([
+            'pageUid' => 20,
+            'targetLanguage' => self::LANGUAGE_PRESETS['DA']['id'],
+            'sourceLanguage' => self::LANGUAGE_PRESETS['EN']['id'],
+        ]);
+
+        $response = $this->get(LocalizationController::class)->getContent($request);
+
+        self::assertEquals(200, $response->getStatusCode());
+        $result = json_decode((string)$response->getBody(), true);
+        self::assertSame($expected ? 1 : 0, $result['layout']['elementCount']);
     }
 
     #[Test]
