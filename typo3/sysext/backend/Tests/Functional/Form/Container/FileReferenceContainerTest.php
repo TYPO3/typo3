@@ -269,4 +269,115 @@ final class FileReferenceContainerTest extends FunctionalTestCase
 
         return $subject->render()['html'];
     }
+
+    #[Test]
+    public function editMetadataLinkCreatesMetadataTranslationOnDemand(): void
+    {
+        $this->setUpAdmin();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/FileReferenceContainer/FileWithDefaultLanguageMetadata.csv');
+
+        $html = $this->renderFileReferenceInLanguage(1);
+
+        self::assertStringContainsString('edit%5Bsys_file_metadata%5D%5B2%5D=edit', $html);
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/FileReferenceContainer/MetadataTranslationCreatedOnDemand.csv');
+    }
+
+    #[Test]
+    public function editMetadataLinkPointsToExistingMetadataTranslation(): void
+    {
+        $this->setUpAdmin();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/FileReferenceContainer/FileWithDefaultLanguageMetadata.csv');
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/FileReferenceContainer/FileWithTranslatedMetadata.csv');
+
+        $html = $this->renderFileReferenceInLanguage(1);
+
+        self::assertStringContainsString('edit%5Bsys_file_metadata%5D%5B2%5D=edit', $html);
+        self::assertSame(2, $this->countMetadataRecords());
+    }
+
+    #[Test]
+    public function editMetadataLinkPointsToDefaultLanguageMetadataRecord(): void
+    {
+        $this->setUpAdmin();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/FileReferenceContainer/FileWithDefaultLanguageMetadata.csv');
+
+        $html = $this->renderFileReferenceInLanguage(0);
+
+        self::assertStringContainsString('edit%5Bsys_file_metadata%5D%5B1%5D=edit', $html);
+        self::assertSame(1, $this->countMetadataRecords());
+    }
+
+    #[Test]
+    public function editMetadataLinkIsNotRenderedWithoutDefaultLanguageMetadataRecord(): void
+    {
+        $this->setUpAdmin();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/FileReferenceContainer/FileWithoutMetadata.csv');
+
+        $html = $this->renderFileReferenceInLanguage(1);
+
+        self::assertStringNotContainsString('edit%5Bsys_file_metadata%5D', $html);
+        self::assertSame(0, $this->countMetadataRecords());
+    }
+
+    private function renderFileReferenceInLanguage(int $languageId): string
+    {
+        $subject = $this->get(FileReferenceContainer::class);
+        $subject->setData([
+            'request' => new ServerRequest()
+                ->withAttribute('route', new Route('', []))
+                ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE),
+            'command' => 'edit',
+            'tableName' => 'sys_file_reference',
+            'vanillaUid' => 1,
+            'fieldName' => '',
+            'recordTitle' => '',
+            'returnUrl' => '',
+            'columnsToProcess' => [],
+            'databaseRow' => [
+                'uid' => 1,
+                'pid' => 1,
+                'sys_language_uid' => [$languageId],
+                'uid_local' => [
+                    [
+                        'table' => 'sys_file',
+                        'uid' => 1,
+                        'row' => ['uid' => 1, 'name' => 'foo.txt'],
+                    ],
+                ],
+            ],
+            'processedTca' => $GLOBALS['TCA']['sys_file_reference'],
+            'tcaSchemata' => $this->get(TcaSchemaFactory::class)->all(),
+            'parentPageRow' => ['uid' => 1],
+            'inlineData' => [],
+            'inlineFirstPid' => 1,
+            'inlineStructure' => [
+                'stable' => [
+                    [
+                        'table' => 'tt_content',
+                        'uid' => 1,
+                        'field' => 'image',
+                        'config' => [],
+                    ],
+                ],
+            ],
+            'inlineParentConfig' => [
+                'inline' => ['first' => 1, 'last' => 1],
+                'appearance' => [
+                    'enabledControls' => ['info' => true, 'sort' => true, 'edit' => true, 'delete' => true, 'hide' => true],
+                ],
+            ],
+            'inlineTopMostParentTableName' => 'tt_content',
+            'inlineTopMostParentUid' => 1,
+            'isInlineChildExpanded' => false,
+            'isInlineDefaultLanguageRecordInLocalizedParentContext' => false,
+        ]);
+        return $subject->render()['html'];
+    }
+
+    private function countMetadataRecords(): int
+    {
+        return (int)$this->getConnectionPool()
+            ->getConnectionForTable('sys_file_metadata')
+            ->count('uid', 'sys_file_metadata', []);
+    }
 }

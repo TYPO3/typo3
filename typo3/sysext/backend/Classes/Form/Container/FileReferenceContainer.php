@@ -31,6 +31,7 @@ use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\CropVariantCollection;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Resource\File;
+use TYPO3\CMS\Core\Resource\Index\MetaDataRepository;
 use TYPO3\CMS\Core\Resource\ProcessedFile;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
@@ -65,6 +66,7 @@ class FileReferenceContainer extends AbstractContainer
         private readonly ResourceFactory $resourceFactory,
         private readonly ConnectionPool $connectionPool,
         private readonly UriBuilder $uriBuilder,
+        private readonly MetaDataRepository $metaDataRepository,
     ) {}
 
     public function render(): array
@@ -367,23 +369,13 @@ class FileReferenceContainer extends AbstractContainer
                 $languageId = (int)(is_array($databaseRow[$languageField] ?? null)
                     ? ($databaseRow[$languageField][0] ?? LanguageMarker::DEFAULT_LANGUAGE)
                     : ($databaseRow[$languageField] ?? LanguageMarker::DEFAULT_LANGUAGE));
-                $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_file_metadata');
-                $metadataRecord = $queryBuilder
-                    ->select('uid')
-                    ->from('sys_file_metadata')
-                    ->where(
-                        $queryBuilder->expr()->eq(
-                            'file',
-                            $queryBuilder->createNamedParameter((int)$databaseRow['uid_local'][0]['uid'], Connection::PARAM_INT)
-                        ),
-                        $queryBuilder->expr()->eq(
-                            $languageField,
-                            $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)
-                        )
-                    )
-                    ->setMaxResults(1)
-                    ->executeQuery()
-                    ->fetchAssociative();
+                $translationOriginPointerField = $sysFileMetadataTableTca->getRawConfiguration()['transOrigPointerField'] ?? 'l10n_parent';
+                $metadataRecord = $this->getOrCreateFileMetadataRecord(
+                    (int)$databaseRow['uid_local'][0]['uid'],
+                    $languageId,
+                    $languageField,
+                    $translationOriginPointerField
+                );
                 if (!empty($metadataRecord)) {
                     $url = (string)$this->uriBuilder->buildUriFromRoute('record_edit', [
                         'edit[sys_file_metadata][' . (int)$metadataRecord['uid'] . ']' => 'edit',
@@ -482,6 +474,55 @@ class FileReferenceContainer extends AbstractContainer
             $out .= '<div class="btn-group btn-group-sm" role="group">' . $remainingControls . '</div>';
         }
         return $out;
+    }
+
+    /**
+     * Returns the sys_file_metadata record for the given file and language.
+     * If no localized record exists yet and the language is not the default
+     * language, a translation is created on demand from the default-language
+     * record. Returns false when no suitable record can be found or created.
+     *
+     * @return array<string, mixed>|false
+     */
+    private function getOrCreateFileMetadataRecord(
+        int $fileUid,
+        int $languageId,
+        string $languageField,
+        string $translationOriginPointerField
+    ): array|false {
+        $metadataRecord = $this->findFileMetadataRecord($fileUid, $languageId, $languageField);
+        if ($metadataRecord !== false) {
+            return $metadataRecord;
+        }
+        if ($languageId === LanguageMarker::DEFAULT_LANGUAGE) {
+            return false;
+        }
+        $defaultMetadataRecord = $this->findFileMetadataRecord($fileUid, LanguageMarker::DEFAULT_LANGUAGE, $languageField);
+        if ($defaultMetadataRecord === false) {
+            return false;
+        }
+        return $this->metaDataRepository->createMetaDataRecord($fileUid, [
+            $languageField => $languageId,
+            $translationOriginPointerField => (int)$defaultMetadataRecord['uid'],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>|false
+     */
+    private function findFileMetadataRecord(int $fileUid, int $languageId, string $languageField): array|false
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_file_metadata');
+        return $queryBuilder
+            ->select('uid')
+            ->from('sys_file_metadata')
+            ->where(
+                $queryBuilder->expr()->eq('file', $queryBuilder->createNamedParameter($fileUid, Connection::PARAM_INT)),
+                $queryBuilder->expr()->eq($languageField, $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT))
+            )
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchAssociative();
     }
 
     protected function getRecordTitle(): string

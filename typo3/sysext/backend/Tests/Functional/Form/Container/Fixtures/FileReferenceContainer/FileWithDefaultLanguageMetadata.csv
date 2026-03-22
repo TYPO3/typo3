@@ -1,0 +1,6 @@
+"sys_file",,,,,,,,,
+,"uid","pid","storage","identifier","folder_hash","name","identifier_hash","extension","mime_type"
+,1,0,1,"/foo.txt","d839c094d3294deb5b61cf7e0fe4f1cddaa96579","foo.txt","84e70e8b11db88cea944e4d7be107092ab148b72","txt","text/plain"
+"sys_file_metadata",,,,,,,,,
+,"uid","pid","file","sys_language_uid","l10n_parent","title",,,
+,1,0,1,0,0,"Title for foo",,,
