@@ -126,4 +126,19 @@ final class MetaDataRepositoryTest extends FunctionalTestCase
         $this->get(MetaDataRepository::class)->copyTranslations(1, 3);
         $this->assertCSVDataSet(__DIR__ . '/Fixtures/CopyTranslationsKeepsExistingTranslations.csv');
     }
+
+    #[Test]
+    public function createMetaDataRecordCreatesLocalizedRecord(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/FileWithMetaData.csv');
+        $subject = $this->get(MetaDataRepository::class);
+        $result = $subject->createMetaDataRecord(1, [
+            'sys_language_uid' => 1,
+            'l10n_parent' => 1,
+        ]);
+        self::assertSame(1, (int)$result['file']);
+        self::assertSame(1, (int)$result['sys_language_uid']);
+        self::assertSame(1, (int)$result['l10n_parent']);
+        self::assertGreaterThan(0, (int)$result['uid']);
+    }
 }
