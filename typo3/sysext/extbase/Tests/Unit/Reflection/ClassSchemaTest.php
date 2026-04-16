@@ -44,25 +44,25 @@ final class ClassSchemaTest extends UnitTestCase
     #[Test]
     public function classSchemaGetProperties(): void
     {
-        self::assertSame(
+        self::assertEqualsCanonicalizing(
             [
-                'publicProperty',
-                'protectedProperty',
-                'privateProperty',
-                'publicPropertyWithDefaultValue',
-                'stringTypedProperty',
                 'nullableStringTypedProperty',
-                'propertyWithTransientAttribute',
+                'privateProperty',
                 'propertyWithCascadeAttribute',
-                'propertyWithObjectStorageAnnotation',
-                'propertyWithObjectStorageAnnotationWithoutFQCN',
                 'propertyWithLazyLoadingProxy',
                 'propertyWithLazyObjectStorageAnnotationWithoutFQCN',
-                AbstractDomainObject::PROPERTY_UID,
-                AbstractDomainObject::PROPERTY_LOCALIZED_UID,
+                'propertyWithObjectStorageAnnotation',
+                'propertyWithObjectStorageAnnotationWithoutFQCN',
+                'propertyWithTransientAttribute',
+                'protectedProperty',
+                'publicProperty',
+                'publicPropertyWithDefaultValue',
+                'stringTypedProperty',
                 AbstractDomainObject::PROPERTY_LANGUAGE_UID,
-                AbstractDomainObject::PROPERTY_VERSIONED_UID,
+                AbstractDomainObject::PROPERTY_LOCALIZED_UID,
                 AbstractDomainObject::PROPERTY_PID,
+                AbstractDomainObject::PROPERTY_UID,
+                AbstractDomainObject::PROPERTY_VERSIONED_UID,
             ],
             array_keys(new ClassSchema(DummyClassWithAllTypesOfProperties::class)->getProperties())
         );
@@ -79,14 +79,14 @@ final class ClassSchemaTest extends UnitTestCase
     #[Test]
     public function classSchemaGetMethods(): void
     {
-        self::assertSame(
+        self::assertEqualsCanonicalizing(
             [
-                'publicMethod',
-                'protectedMethod',
-                'privateMethod',
-                'methodWithMandatoryParam',
                 'methodWithDefaultValueParam',
+                'methodWithMandatoryParam',
                 'methodWithTypeHintedParam',
+                'privateMethod',
+                'protectedMethod',
+                'publicMethod',
             ],
             array_keys(new ClassSchema(DummyClassWithAllTypesOfMethods::class)->getMethods())
         );

@@ -34,11 +34,6 @@ abstract class AbstractDomainObject implements DomainObjectInterface
     public const string PROPERTY_VERSIONED_UID = '_versionedUid';
 
     /**
-     * @var int<1, max>|null The uid of the record. The uid is only unique in the context of the database table.
-     */
-    protected ?int $uid = null;
-
-    /**
      * @var int<0, max>|null The uid of the localized record. Holds the uid of the record in default language (the translationOrigin).
      *
      * @internal
@@ -61,49 +56,6 @@ abstract class AbstractDomainObject implements DomainObjectInterface
      * @todo make private in 13.0 and expose value via getter
      */
     protected ?int $_versionedUid = null;
-
-    /**
-     * @var int<0, max>|null The id of the page the record is "stored".
-     */
-    protected ?int $pid = null;
-
-    /**
-     * @return int<1, max>|null
-     */
-    public function getUid(): ?int
-    {
-        if ($this->uid !== null) {
-            return (int)$this->uid;
-        }
-        return null;
-    }
-
-    /**
-     * @param int<0, max> $pid
-     */
-    public function setPid(int $pid): void
-    {
-        $this->pid = $pid;
-    }
-
-    /**
-     * @return int<0, max>|null
-     */
-    public function getPid(): ?int
-    {
-        if ($this->pid === null) {
-            return null;
-        }
-        return (int)$this->pid;
-    }
-
-    /**
-     * @return non-empty-string
-     */
-    public function __toString(): string
-    {
-        return static::class . ':' . $this->uid;
-    }
 
     /**
      * A lazy entity is explicitly initialized before its state is collected: The engine's
