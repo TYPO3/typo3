@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Backend\Form\Container;
 
 use Psr\EventDispatcher\EventDispatcherInterface;
+use TYPO3\CMS\Backend\Form\Behavior\OnFieldChangeTrait;
 use TYPO3\CMS\Backend\Form\Event\CustomFileControlsEvent;
 use TYPO3\CMS\Backend\Form\Event\CustomFileSelectorsEvent;
 use TYPO3\CMS\Backend\Form\InlineStackProcessor;
@@ -50,6 +51,8 @@ use TYPO3\CMS\Core\Utility\StringUtility;
  */
 class FilesControlContainer extends AbstractContainer
 {
+    use OnFieldChangeTrait;
+
     private const string FILE_REFERENCE_TABLE = 'sys_file_reference';
 
     /**
@@ -243,6 +246,7 @@ class FilesControlContainer extends AbstractContainer
                 'data-sortable' => (bool)($config['appearance']['useSortable'] ?? false) ? 'true' : 'false',
                 'data-min' => (int)($config['minitems'] ?? 0),
                 'data-max' => (int)($config['maxitems'] ?? 0),
+                ...$this->getOnChildrenChangeAttrs($parameterArray['fieldChangeFunc'] ?? []),
             ], true),
             'fieldInformation' => $fieldInformationResult['html'],
             'fieldWizard' => $fieldWizardResult['html'],

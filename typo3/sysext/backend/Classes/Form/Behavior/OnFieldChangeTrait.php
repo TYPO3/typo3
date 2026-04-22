@@ -57,6 +57,27 @@ trait OnFieldChangeTrait
     }
 
     /**
+     * Attributes for containers of child records (inline, file), processed when children are added or removed.
+     * The container maintains the value of its field itself, so `UpdateValueOnFieldChange` items are skipped.
+     *
+     * @param list<OnFieldChangeInterface> $items `fieldChangeFunc` items
+     * @return array<string, string> HTML attrs, not encoded - consumers MUST encode with `htmlspecialchars`
+     */
+    protected function getOnChildrenChangeAttrs(array $items): array
+    {
+        $items = array_filter(
+            $items,
+            static fn(OnFieldChangeInterface $item): bool => !$item instanceof UpdateValueOnFieldChange
+        );
+        if ($items === []) {
+            return [];
+        }
+        return [
+            'data-formengine-on-field-change' => GeneralUtility::jsonEncodeForHtmlAttribute($this->getOnFieldChangeItems($items), false),
+        ];
+    }
+
+    /**
      * Forwards URL query params for `LinkBrowserController`
      * @param list<OnFieldChangeInterface> $items `fieldChangeFunc` items
      * @return array{fieldChangeFunc: array<int, array>, fieldChangeFuncHash: string} relevant URL query params for `LinkBrowserController`

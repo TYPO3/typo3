@@ -274,6 +274,53 @@ describe('@typo3/backend/drag-uploader', (): void => {
     expect(container.querySelectorAll('.upload-queue-item').length).to.equal(0);
   });
 
+  it('announces the start of an upload to the elements around the uploader', async (): Promise<void> => {
+    let uploadStartedCount = 0;
+    container.addEventListener('typo3:drag-uploader:upload-started', (): void => {
+      uploadStartedCount++;
+    });
+
+    await upload(['first.txt', 'second.txt']);
+
+    expect(uploadStartedCount).to.equal(1);
+    expect(uploadFinishedCount).to.equal(0);
+  });
+
+  it('announces the end of an upload to the elements around the uploader', async (): Promise<void> => {
+    let uploadFinishedAroundUploaderCount = 0;
+    container.addEventListener('typo3:drag-uploader:upload-finished', (): void => {
+      uploadFinishedAroundUploaderCount++;
+    });
+
+    await upload(['file.txt']);
+    await respond(0, 200, successResponse('file.txt'));
+
+    expect(uploadFinishedAroundUploaderCount).to.equal(1);
+    expect(uploadFinishedCount).to.equal(1);
+  });
+
+  it('finishes the upload when the existence check of a file fails', async (): Promise<void> => {
+    fetchStub.callsFake(async (): Promise<Response> => {
+      throw new TypeError('Failed to fetch');
+    });
+
+    await createUploader().processFiles([new File(['x'], 'file.txt')]);
+    await waitUntil((): boolean => uploadFinishedCount === 1);
+
+    expect(uploadRequests().length).to.equal(0);
+  });
+
+  it('does not announce an upload when no file can be uploaded', async (): Promise<void> => {
+    let uploadStartedCount = 0;
+    container.addEventListener('typo3:drag-uploader:upload-started', (): void => {
+      uploadStartedCount++;
+    });
+
+    await createUploader().processFiles([createFolder('folder')]);
+
+    expect(uploadStartedCount).to.equal(0);
+  });
+
   it('uploads an empty file', async (): Promise<void> => {
     await createUploader().processFiles([new File([], 'empty.txt')]);
     await waitUntil((): boolean => uploadRequests().length === 1);

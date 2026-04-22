@@ -93,7 +93,7 @@ async function pasteImage(backend, fileName: string): Promise<void> {
 }
 
 function fileField(backend, fieldName: string) {
-  return backend.contentFrame.locator(`fieldset:has(> legend:has-text("${fieldName} "))`);
+  return backend.contentFrame.locator(`fieldset:has(> legend:text-matches("^${fieldName}( |$)"))`);
 }
 
 test('pasting a file uploads it to the file field interacted with last', async ({ backend }) => {
@@ -240,4 +240,86 @@ test('FAL relations can be sorted with Alt+ArrowUp/Down and moved to the ends wi
   await expect(focusTarget(fileNames[0])).toBeFocused();
   await expect(field.locator('typo3-formengine-container-inline > [role="status"]')).toHaveText(`Moved to position ${orderBefore.length} of ${orderBefore.length}`);
   expect((await hiddenField.inputValue()).split(',')).toEqual(await domOrder());
+});
+
+function refreshRequiredModal(page) {
+  return page.locator('typo3-backend-modal', { hasText: 'Refresh required' });
+}
+
+test('selecting several files for a field with onChange=reload asks once to refresh', async ({ backend, page }) => {
+  await backend.contentFrame.getByRole('tab', { name: 'Restrictions and controls', exact: true }).click();
+  const field = fileField(backend, 'file_10');
+  const fileCount = await field.locator('.panel-title').count();
+
+  const fileBrowser = await backend.modal.open(field.getByRole('button', { name: 'Create new relation' }));
+  await fileBrowser.locator('.nodes-container .nodes-list [role="treeitem"][title="styleguide"]').click();
+  await expect(fileBrowser.getByText('fileadmin: /styleguide/')).toBeVisible();
+  for (const index of [0, 1]) {
+    const tile = fileBrowser.locator('.resource-tile:has(input.t3js-multi-record-selection-check)').nth(index);
+    await tile.hover();
+    await tile.locator('input.t3js-multi-record-selection-check').check();
+  }
+  await fileBrowser.locator('[data-multi-record-selection-action="import"]').click();
+
+  await expect(field.locator('.panel-title')).toHaveCount(fileCount + 2);
+  await expect(refreshRequiredModal(page)).toHaveCount(1);
+  // The file browser has been closed, it must not have been the confirmation of a previous file instead
+  await expect(page.locator('typo3-backend-modal')).toHaveCount(1);
+
+  const formEngineReloaded = await backend.formEngine.formEngineLoaded();
+  await refreshRequiredModal(page).locator('button[name="ok"]').click();
+  await formEngineReloaded();
+
+  await expect(fileField(backend, 'file_10').locator('.panel-title')).toHaveCount(fileCount + 2);
+});
+
+test('uploading several files to a field with onChange=reload asks once to refresh, after the upload', async ({ backend, page }) => {
+  await backend.contentFrame.getByRole('tab', { name: 'Restrictions and controls', exact: true }).click();
+  const field = fileField(backend, 'file_10');
+  const fileCount = await field.locator('.panel-title').count();
+
+  const fileChooserPromise = page.waitForEvent('filechooser');
+  await field.getByRole('button', { name: 'Select & upload files' }).click();
+  const fileChooser = await fileChooserPromise;
+  await fileChooser.setFiles(['first', 'second'].map((name: string) => ({
+    name: name + Date.now() + '.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(pngBase64, 'base64'),
+  })));
+
+  await expect(field.locator('.panel-title')).toHaveCount(fileCount + 2, { timeout: 12000 });
+  await expect(refreshRequiredModal(page)).toHaveCount(1);
+
+  const formEngineReloaded = await backend.formEngine.formEngineLoaded();
+  await refreshRequiredModal(page).locator('button[name="ok"]').click();
+  await formEngineReloaded();
+
+  await expect(fileField(backend, 'file_10').locator('.panel-title')).toHaveCount(fileCount + 2);
+});
+
+test('reordering files of a field with onChange=reload does not ask to refresh, removing one does', async ({ backend, page }) => {
+  await backend.contentFrame.getByRole('tab', { name: 'Restrictions and controls', exact: true }).click();
+  const field = fileField(backend, 'file_10');
+  await expect(field.locator('.panel-title').nth(1)).toBeVisible();
+
+  await field.locator('[data-action="sort"][data-direction="up"]').last().click();
+  // Outlast the delay with which the container coalesces changes to its children
+  await page.waitForTimeout(500);
+  await expect(refreshRequiredModal(page)).toHaveCount(0);
+
+  // The files added by the previous tests are removed: saved, they stay expanded for every later spec
+  const fileCount = await field.locator('.panel-title').count();
+  for (const removedFileCount of [1, 2, 3, 4]) {
+    // The sticky module header covers the button when it is scrolled into view
+    await fileField(backend, 'file_10').locator('.t3js-editform-delete-inline-record').last().dispatchEvent('click');
+    await backend.modal.click({ name: 'yes' });
+
+    await expect(refreshRequiredModal(page)).toHaveCount(1);
+
+    const formEngineReloaded = await backend.formEngine.formEngineLoaded();
+    await refreshRequiredModal(page).locator('button[name="ok"]').click();
+    await formEngineReloaded();
+
+    await expect(fileField(backend, 'file_10').locator('.panel-title')).toHaveCount(fileCount - removedFileCount);
+  }
 });

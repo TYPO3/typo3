@@ -15,6 +15,7 @@
 
 namespace TYPO3\CMS\Backend\Form\Container;
 
+use TYPO3\CMS\Backend\Form\Behavior\OnFieldChangeTrait;
 use TYPO3\CMS\Backend\Form\InlineStackProcessor;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Imaging\IconFactory;
@@ -39,6 +40,8 @@ use TYPO3\CMS\Core\Utility\MathUtility;
  */
 class InlineControlContainer extends AbstractContainer
 {
+    use OnFieldChangeTrait;
+
     /**
      * Inline data array used in JS, returned as JSON object to frontend
      *
@@ -274,6 +277,7 @@ class InlineControlContainer extends AbstractContainer
             'data-sortable' => (bool)($config['appearance']['useSortable'] ?? false) ? 'true' : 'false',
             'data-min' => (int)($config['minitems'] ?? 0),
             'data-max' => (int)($config['maxitems'] ?? 0),
+            ...$this->getOnChildrenChangeAttrs($parameterArray['fieldChangeFunc'] ?? []),
         ];
         $html .= '<typo3-formengine-container-inline ' . GeneralUtility::implodeAttributes($formGroupAttributes, true) . '>';
 
