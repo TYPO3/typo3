@@ -104,6 +104,21 @@ return [
             ],
         ],
 
+        'file_10' => [
+            'label' => 'file_10 onChange=reload',
+            'description' => 'onChange=reload: adding or removing a file asks to save and refresh the form, reordering does not.',
+            'onChange' => 'reload',
+            'config' => [
+                'type' => 'file',
+                'allowed' => 'common-image-types',
+                'appearance' => [
+                    'enabledControls' => [
+                        'sort' => true,
+                    ],
+                ],
+            ],
+        ],
+
         'file_flex_1' => [
             'label' => 'flex_1',
             'config' => [
@@ -181,6 +196,8 @@ return [
                     file_1, file_2,
                 --div--;media,
                     file_3, file_4, file_5, file_6,
+                --div--;Restrictions and controls,
+                    file_10,
                 --div--;in flex,
                     file_flex_1,
             ',

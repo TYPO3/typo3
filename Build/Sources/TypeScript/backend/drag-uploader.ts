@@ -48,6 +48,7 @@ enum Mode {
   BROWSE = 'browse',
 }
 
+const uploadStartedEventName = 'typo3:drag-uploader:upload-started';
 const uploadFinishedEventName = 'typo3:drag-uploader:upload-finished';
 
 /**
@@ -391,6 +392,7 @@ export default class DragUploader {
 
     this.queueLength = validFiles.length;
     this.hasSucceededUpload = false;
+    this.element.dispatchEvent(new CustomEvent(uploadStartedEventName, { bubbles: true }));
 
     if (this.fileList.parentElement!.hasAttribute('hidden')) {
       // Show the filelist (table)
@@ -427,6 +429,12 @@ export default class DragUploader {
         } else {
           new FileQueueItem(this, file, Action.SKIP, this.fileList.dataset.mode === Mode.BROWSE ? Mode.BROWSE : Mode.MANAGE);
         }
+      }).catch((): void => {
+        // The file is not uploaded, the upload must finish nevertheless
+        if (this.overallProgressBar) {
+          this.overallProgressBar.inc(this.percentagePerFile);
+        }
+        this.decrementQueueLength();
       });
       ajaxCalls.push(request);
     });
@@ -475,7 +483,8 @@ export default class DragUploader {
         this.hasSucceededUpload = true;
       }
       if (this.queueLength === 0) {
-        document.dispatchEvent(new CustomEvent(uploadFinishedEventName));
+        // Dispatched on the uploader, so the elements around it can tell which upload has finished
+        (this.element.isConnected ? this.element : document).dispatchEvent(new CustomEvent(uploadFinishedEventName, { bubbles: true }));
 
         const timeout: number = messages && messages.length ? 5000 : 0;
         if (timeout) {

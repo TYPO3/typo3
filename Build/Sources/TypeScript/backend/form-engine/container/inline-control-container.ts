@@ -17,7 +17,7 @@ import { AjaxDispatcher } from './../inline-relation/ajax-dispatcher';
 import DocumentService from '@typo3/core/document-service';
 import { ProgressBarElement } from '@typo3/backend/element/progress-bar-element';
 import Sortable from 'sortablejs';
-import FormEngine from '@typo3/backend/form-engine';
+import FormEngine, { type OnFieldChangeItem } from '@typo3/backend/form-engine';
 import FormEngineValidation from '@typo3/backend/form-engine-validation';
 import Icons from '../../icons';
 import InfoWindow from '../../info-window';
@@ -104,6 +104,11 @@ class InlineControlContainer extends HTMLElement {
   private requestQueue: RequestQueue = {};
   private progressQueue: ProgressQueue = {};
   private readonly noTitleString: string = (coreCoreLabels.get('labels.no_title'));
+  private onFieldChangeItems: OnFieldChangeItem[] = [];
+  private fieldChangeRequested: boolean = false;
+  private fieldChangeTimeout: number | null = null;
+  private pendingImports: number = 0;
+  private uploadInProgress: boolean = false;
 
   public get objectGroup(): string {
     return this.dataset.objectGroup ?? '';
@@ -216,7 +221,42 @@ class InlineControlContainer extends HTMLElement {
   public connectedCallback(): void {
     this.ajaxDispatcher = new AjaxDispatcher(this.objectGroup);
     this.recordsContainer = this.querySelector<HTMLDivElement>(selector`[id="${this.id}_records"]`);
+    if (this.dataset.formengineOnFieldChange) {
+      this.onFieldChangeItems = JSON.parse(this.dataset.formengineOnFieldChange) as OnFieldChangeItem[];
+    }
     this.registerEvents();
+  }
+
+  public disconnectedCallback(): void {
+    window.clearTimeout(this.fieldChangeTimeout ?? undefined);
+    this.fieldChangeTimeout = null;
+  }
+
+  /**
+   * Adding or removing several records in one go (multi-selection, multi-upload, synchronizing
+   * localizations) must process the field change once, after all of them have been added or removed.
+   */
+  private requestFieldChange(): void {
+    if (this.onFieldChangeItems.length === 0) {
+      return;
+    }
+    this.fieldChangeRequested = true;
+    this.scheduleFieldChange();
+  }
+
+  private scheduleFieldChange(): void {
+    if (!this.fieldChangeRequested) {
+      return;
+    }
+    window.clearTimeout(this.fieldChangeTimeout ?? undefined);
+    this.fieldChangeTimeout = window.setTimeout((): void => {
+      this.fieldChangeTimeout = null;
+      if (this.pendingImports > 0 || this.uploadInProgress) {
+        return;
+      }
+      this.fieldChangeRequested = false;
+      FormEngine.processOnFieldChange(this.onFieldChangeItems);
+    }, 250);
   }
 
   private getRecordContainer(objectId: string): HTMLDivElement {
@@ -272,6 +312,16 @@ class InlineControlContainer extends HTMLElement {
     this.registerUniqueSelectFieldChanged();
 
     new RegularEvent('message', this.handlePostMessage).bindTo(window);
+
+    new RegularEvent('typo3:drag-uploader:upload-started', (): void => {
+      this.uploadInProgress = true;
+    }).bindTo(this);
+    new RegularEvent('typo3:drag-uploader:upload-finished', (): void => {
+      if (this.uploadInProgress) {
+        this.uploadInProgress = false;
+        this.scheduleFieldChange();
+      }
+    }).bindTo(this);
 
     if (this.sortable) {
       const recordListContainer = this.recordsContainer;
@@ -478,19 +528,29 @@ class InlineControlContainer extends HTMLElement {
    * @param {string} afterUid
    */
   private async importRecord(params: Array<any>, afterUid?: string): Promise<void> {
-    return this.ajaxDispatcher!.send<InlineResponseInterface>(
-      this.ajaxDispatcher!.newRequest(this.ajaxDispatcher!.getEndpoint(this.endpoints.create)),
-      params,
-    ).then(async (response): Promise<void> => {
+    this.pendingImports++;
+    try {
+      const response = await this.ajaxDispatcher!.send<InlineResponseInterface>(
+        this.ajaxDispatcher!.newRequest(this.ajaxDispatcher!.getEndpoint(this.endpoints.create)),
+        params,
+      );
       if (this.isBelowMax()) {
+        const childChildUid = response.compilerInput!.childChildUid ?? null;
         this.createRecord(
           response.compilerInput!.uid,
           response.data,
           typeof afterUid !== 'undefined' ? afterUid : null,
-          typeof response.compilerInput!.childChildUid !== 'undefined' ? response.compilerInput!.childChildUid : null,
+          childChildUid,
         );
+        // A blank child is only complete once it has been edited. Saving it right away would persist an empty record.
+        if (childChildUid) {
+          this.requestFieldChange();
+        }
       }
-    });
+    } finally {
+      this.pendingImports--;
+      this.scheduleFieldChange();
+    }
   }
 
   private registerEnableDisableButton(): void {
@@ -600,6 +660,9 @@ class InlineControlContainer extends HTMLElement {
           }
 
           this.memorizeAddRecord(item.uid, null, item.selectedValue);
+        }
+        if (response.compilerInput!.delete!.length > 0 || Object.keys(response.compilerInput!.localize ?? {}).length > 0) {
+          this.requestFieldChange();
         }
       });
     }).delegateTo(this, Selectors.synchronizeLocalizeRecordButtonSelector);
@@ -874,6 +937,9 @@ class InlineControlContainer extends HTMLElement {
     this.revertUnique(objectUid!);
     this.memorizeRemoveRecord(objectUid!);
     recordContainer.classList.add('form-irre-object--deleted');
+    if (!this.isNewRecord(objectId)) {
+      this.requestFieldChange();
+    }
 
     if (this.isBelowMax()) {
       this.toggleContainerControls(true);

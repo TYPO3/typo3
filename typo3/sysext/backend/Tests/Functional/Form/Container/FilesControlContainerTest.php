@@ -19,6 +19,8 @@ namespace TYPO3\CMS\Backend\Tests\Functional\Form\Container;
 
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DependencyInjection\Container;
+use TYPO3\CMS\Backend\Form\Behavior\ReloadOnFieldChange;
+use TYPO3\CMS\Backend\Form\Behavior\UpdateValueOnFieldChange;
 use TYPO3\CMS\Backend\Form\Container\FilesControlContainer;
 use TYPO3\CMS\Backend\Form\Event\CustomFileControlsEvent;
 use TYPO3\CMS\Backend\Form\Event\CustomFileSelectorsEvent;
@@ -162,5 +164,58 @@ final class FilesControlContainerTest extends FunctionalTestCase
 
         self::assertContains('myCustomJavasScriptModule', $result['javaScriptModules']);
         self::assertEquals(3, count($customFileSelectorsEvent->getSelectors()));
+    }
+
+    #[Test]
+    public function renderEmitsReloadOnFieldChangeOnContainer(): void
+    {
+        $result = $this->renderWithFieldChangeFunc([
+            'TBE_EDITOR_fieldChanged' => new UpdateValueOnFieldChange('tx_table', '123', 'assets', 'data[tx_table][123][assets]'),
+            'record_type_changed' => new ReloadOnFieldChange(true),
+        ]);
+
+        self::assertStringContainsString('data-formengine-on-field-change="', $result);
+        self::assertStringContainsString('typo3-backend-form-reload', $result);
+        self::assertStringNotContainsString('typo3-backend-form-update-value', $result);
+    }
+
+    #[Test]
+    public function renderOmitsFieldChangeAttributeOnContainerWithoutReload(): void
+    {
+        $result = $this->renderWithFieldChangeFunc([
+            'TBE_EDITOR_fieldChanged' => new UpdateValueOnFieldChange('tx_table', '123', 'assets', 'data[tx_table][123][assets]'),
+        ]);
+
+        self::assertStringNotContainsString('data-formengine-on-field-change', $result);
+    }
+
+    private function renderWithFieldChangeFunc(array $fieldChangeFunc): string
+    {
+        $subject = $this->get(FilesControlContainer::class);
+        $subject->setData([
+            'inlineData' => [],
+            'inlineStructure' => [],
+            'inlineFirstPid' => 123,
+            'fieldName' => 'assets',
+            'tableName' => 'tx_table',
+            'renderType' => 'file',
+            'databaseRow' => ['uid' => 123],
+            'tabAndInlineStack' => '',
+            'request' => (new ServerRequest())
+                ->withAttribute('route', new Route('', []))
+                ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE),
+            'parameterArray' => [
+                'itemFormElName' => '',
+                'fieldChangeFunc' => $fieldChangeFunc,
+                'fieldConf' => [
+                    'label' => 'foobar',
+                    'config' => ['minitems' => 0, 'maxitems' => 10],
+                    'children' => [],
+                ],
+            ],
+            'returnUrl' => '',
+            'tcaSchemata' => new SchemaCollection([]),
+        ]);
+        return $subject->render()['html'];
     }
 }
