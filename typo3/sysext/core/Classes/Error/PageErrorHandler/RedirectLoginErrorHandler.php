@@ -25,8 +25,8 @@ use TYPO3\CMS\Core\Controller\ErrorPageController;
 use TYPO3\CMS\Core\Http\HtmlResponse;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
-use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\Page\PageAccessFailureReasons;
 
 /**
@@ -36,6 +36,7 @@ use TYPO3\CMS\Frontend\Page\PageAccessFailureReasons;
 class RedirectLoginErrorHandler implements PageErrorHandlerInterface
 {
     protected int $loginRedirectPid = 0;
+    protected string $loginRedirectTarget = '';
     protected int $statusCode = 0;
     protected string $loginRedirectParameter = '';
     protected Context $context;
@@ -47,7 +48,8 @@ class RedirectLoginErrorHandler implements PageErrorHandlerInterface
         $this->context = GeneralUtility::makeInstance(Context::class);
         $this->linkService = GeneralUtility::makeInstance(LinkService::class);
 
-        $urlParams = $this->linkService->resolve($configuration['loginRedirectTarget'] ?? '');
+        $this->loginRedirectTarget = $configuration['loginRedirectTarget'] ?? '';
+        $urlParams = $this->linkService->resolve($this->loginRedirectTarget);
         $this->loginRedirectPid = (int)($urlParams['pageuid'] ?? 0);
         $this->loginRedirectParameter = $configuration['loginRedirectParameter'] ?? 'return_url';
     }
@@ -86,17 +88,25 @@ class RedirectLoginErrorHandler implements PageErrorHandlerInterface
             );
         }
 
-        /** @var Site $site */
-        $site = $request->getAttribute('site');
-        $language = $request->getAttribute('language');
-
-        $loginUrl = $site->getRouter()->generateUri(
-            $this->loginRedirectPid,
-            [
-                '_language' => $language,
+        $contentObjectRenderer = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+        $contentObjectRenderer->setRequest($request);
+        $linkConfiguration = [
+            'parameter' => $this->loginRedirectTarget,
+            'queryParameters' => [
                 $this->loginRedirectParameter => (string)$request->getUri(),
-            ]
-        );
+            ],
+        ];
+
+        // Typolink links the login page in the current language, or in a language of
+        // the site of the login page that the current language falls back to.
+        $loginUrl = $contentObjectRenderer->createUrl($linkConfiguration);
+        if ($loginUrl === '') {
+            // The login page is not available in that language
+            $loginUrl = $contentObjectRenderer->createUrl($linkConfiguration + ['language' => 0]);
+        }
+        if ($loginUrl === '') {
+            throw new \RuntimeException('Unable to create login URL for LoginRedirect errorhandler', 1777887153);
+        }
 
         return new RedirectResponse($loginUrl);
     }
