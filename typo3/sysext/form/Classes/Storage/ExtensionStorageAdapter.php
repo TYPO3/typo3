@@ -68,12 +68,12 @@ class ExtensionStorageAdapter extends AbstractFileStorageAdapter implements Stor
 
     public function getLabel(): string
     {
-        return 'formManager.storage.extension.label';
+        return 'form.database:formManager.storage.extension.label';
     }
 
     public function getDescription(): string
     {
-        return 'formManager.storage.extension.description';
+        return 'form.database:formManager.storage.extension.description';
     }
 
     public function getIconIdentifier(): string

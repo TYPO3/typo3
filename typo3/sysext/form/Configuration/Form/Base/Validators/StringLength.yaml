@@ -10,7 +10,7 @@ prototypes:
           #maximum:
         formEditor:
           iconIdentifier: form-validator
-          label: formEditor.elements.TextMixin.editor.validators.StringLength.label
+          label: form.database:formEditor.elements.TextMixin.editor.validators.StringLength.label
           predefinedDefaults:
             options:
               minimum: ''

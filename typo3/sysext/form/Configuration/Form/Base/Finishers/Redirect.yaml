@@ -5,7 +5,7 @@ prototypes:
         implementationClassName: TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher
         formEditor:
           iconIdentifier: form-finisher
-          label: formEditor.elements.Form.finisher.Redirect.editor.header.label
+          label: form.database:formEditor.elements.Form.finisher.Redirect.editor.header.label
           predefinedDefaults:
             options:
               pageUid: ''
@@ -13,10 +13,10 @@ prototypes:
               fragment: ''
               errorMessage: ''
         FormEngine:
-          label: tt_content.finishersDefinition.Redirect.label
+          label: form.database:tt_content.finishersDefinition.Redirect.label
           elements:
             pageUid:
-              label: tt_content.finishersDefinition.Redirect.pageUid.label
+              label: form.database:tt_content.finishersDefinition.Redirect.pageUid.label
               config:
                 type: group
                 allowed: pages
@@ -27,10 +27,10 @@ prototypes:
                   recordsOverview:
                     disabled: 1
             additionalParameters:
-              label: tt_content.finishersDefinition.Redirect.additionalParameters.label
+              label: form.database:tt_content.finishersDefinition.Redirect.additionalParameters.label
               config:
                 type: input
             fragment:
-              label: tt_content.finishersDefinition.Redirect.fragment.label
+              label: form.database:tt_content.finishersDefinition.Redirect.fragment.label
               config:
                 type: input

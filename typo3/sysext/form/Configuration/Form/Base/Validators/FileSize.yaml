@@ -10,7 +10,7 @@ prototypes:
           #maximum:
         formEditor:
           iconIdentifier: form-validator
-          label: formEditor.elements.FileUploadMixin.validators.FileSize.editor.header.label
+          label: form.database:formEditor.elements.FileUploadMixin.validators.FileSize.editor.header.label
           predefinedDefaults:
             options:
               minimum: 0B

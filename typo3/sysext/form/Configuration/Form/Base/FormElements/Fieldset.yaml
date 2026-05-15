@@ -10,46 +10,46 @@ prototypes:
             200:
               identifier: label
               templateName: Inspector-TextEditor
-              label: formEditor.elements.Fieldset.editor.label.label
+              label: form.database:formEditor.elements.Fieldset.editor.label.label
               propertyPath: label
             240:
               identifier: enabled
               templateName: Inspector-CheckboxEditor
-              label: formEditor.elements.FormElement.editor.enabled.label
+              label: form.database:formEditor.elements.FormElement.editor.enabled.label
               propertyPath: renderingOptions.enabled
             700:
               identifier: gridColumnViewPortConfiguration
               templateName: Inspector-GridColumnViewPortConfigurationEditor
-              label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.label
+              label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.label
               configurationOptions:
                 viewPorts:
                   10:
                     viewPortIdentifier: xs
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xs.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xs.label
                   20:
                     viewPortIdentifier: sm
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.sm.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.sm.label
                   30:
                     viewPortIdentifier: md
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.md.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.md.label
                   40:
                     viewPortIdentifier: lg
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.lg.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.lg.label
                   50:
                     viewPortIdentifier: xl
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xl.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xl.label
                   60:
                     viewPortIdentifier: xxl
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xxl.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xxl.label
                 numbersOfColumnsToUse:
-                  label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.label
+                  label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.label
                   propertyPath: 'properties.gridColumnClassAutoConfiguration.viewPorts.{@viewPortIdentifier}.numbersOfColumnsToUse'
-                  description: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.description
+                  description: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.description
             9999:
               identifier: removeButton
               templateName: Inspector-RemoveElementEditor
-          label: formEditor.elements.Fieldset.label
-          description: formEditor.elements.Fieldset.description
+          label: form.database:formEditor.elements.Fieldset.label
+          description: form.database:formEditor.elements.Fieldset.description
           group: container
           groupSorting: 100
           _isCompositeFormElement: true

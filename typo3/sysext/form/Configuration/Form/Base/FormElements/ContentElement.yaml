@@ -10,13 +10,13 @@ prototypes:
             240:
               identifier: enabled
               templateName: Inspector-CheckboxEditor
-              label: formEditor.elements.FormElement.editor.enabled.label
+              label: form.database:formEditor.elements.FormElement.editor.enabled.label
               propertyPath: renderingOptions.enabled
             300:
               identifier: contentElement
               templateName: Inspector-Typo3WinBrowserEditor
-              label: formEditor.elements.ContentElement.editor.contentElement.label
-              buttonLabel: formEditor.elements.ContentElement.editor.contentElement.buttonLabel
+              label: form.database:formEditor.elements.ContentElement.editor.contentElement.label
+              buttonLabel: form.database:formEditor.elements.ContentElement.editor.contentElement.buttonLabel
               browsableType: tt_content
               iconIdentifier: mimetypes-x-content-text
               propertyPath: properties.contentElementUid
@@ -27,40 +27,40 @@ prototypes:
             700:
               identifier: gridColumnViewPortConfiguration
               templateName: Inspector-GridColumnViewPortConfigurationEditor
-              label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.label
+              label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.label
               configurationOptions:
                 viewPorts:
                   10:
                     viewPortIdentifier: xs
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xs.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xs.label
                   20:
                     viewPortIdentifier: sm
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.sm.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.sm.label
                   30:
                     viewPortIdentifier: md
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.md.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.md.label
                   40:
                     viewPortIdentifier: lg
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.lg.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.lg.label
                   50:
                     viewPortIdentifier: xl
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xl.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xl.label
                   60:
                     viewPortIdentifier: xxl
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xxl.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xxl.label
                 numbersOfColumnsToUse:
-                  label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.label
+                  label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.label
                   propertyPath: 'properties.gridColumnClassAutoConfiguration.viewPorts.{@viewPortIdentifier}.numbersOfColumnsToUse'
-                  description: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.description
+                  description: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.description
             9999:
               identifier: removeButton
               templateName: Inspector-RemoveElementEditor
           predefinedDefaults:
-            label: formEditor.elements.ContentElement.label
+            label: form.database:formEditor.elements.ContentElement.label
             properties:
               contentElementUid: ''
-          label: formEditor.elements.ContentElement.label
-          description: formEditor.elements.ContentElement.description
+          label: form.database:formEditor.elements.ContentElement.label
+          description: form.database:formEditor.elements.ContentElement.description
           group: custom
           groupSorting: 700
           iconIdentifier: form-content-element

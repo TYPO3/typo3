@@ -9,7 +9,7 @@ prototypes:
             10: 'EXT:form/Resources/Private/Frontend/Templates/Finishers/Email/'
         formEditor:
           iconIdentifier: form-finisher
-          label: formEditor.elements.Form.finisher.EmailToSender.editor.header.label
+          label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.header.label
           predefinedDefaults:
             options:
               subject: ''
@@ -27,22 +27,22 @@ prototypes:
                 language: ''
               errorMessage: ''
         FormEngine:
-          label: tt_content.finishersDefinition.EmailToSender.label
+          label: form.database:tt_content.finishersDefinition.EmailToSender.label
           elements:
             message:
-              label: tt_content.finishersDefinition.EmailToSender.message.label
-              description: formEditor.elements.Form.finisher.EmailToSender.editor.message.description
+              label: form.database:tt_content.finishersDefinition.EmailToSender.message.label
+              description: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.message.description
               config:
                 type: text
                 enableRichtext: true
                 richtextConfiguration: form-content
             subject:
-              label: tt_content.finishersDefinition.EmailToSender.subject.label
+              label: form.database:tt_content.finishersDefinition.EmailToSender.subject.label
               config:
                 type: input
                 required: true
             recipients:
-              title: tt_content.finishersDefinition.EmailToSender.recipients.label
+              title: form.database:tt_content.finishersDefinition.EmailToSender.recipients.label
               type: array
               section: true
               sectionItemKey: email
@@ -50,30 +50,30 @@ prototypes:
               el:
                 _arrayContainer:
                   type: array
-                  title: tt_content.finishersDefinition.EmailToSender.recipients.item.label
+                  title: form.database:tt_content.finishersDefinition.EmailToSender.recipients.item.label
                   el:
                     email:
-                      label: tt_content.finishersDefinition.EmailToSender.recipients.email.label
+                      label: form.database:tt_content.finishersDefinition.EmailToSender.recipients.email.label
                       config:
                         type: input
                         eval: TYPO3\CMS\Form\Evaluation\EmailOrFormElementIdentifier
                         required: true
                     name:
-                      label: tt_content.finishersDefinition.EmailToSender.recipients.name.label
+                      label: form.database:tt_content.finishersDefinition.EmailToSender.recipients.name.label
                       config:
                         type: input
             senderAddress:
-              label: tt_content.finishersDefinition.EmailToSender.senderAddress.label
+              label: form.database:tt_content.finishersDefinition.EmailToSender.senderAddress.label
               config:
                 type: input
                 eval: TYPO3\CMS\Form\Evaluation\EmailOrFormElementIdentifier
                 required: true
             senderName:
-              label: tt_content.finishersDefinition.EmailToSender.senderName.label
+              label: form.database:tt_content.finishersDefinition.EmailToSender.senderName.label
               config:
                 type: input
             replyToRecipients:
-              title: tt_content.finishersDefinition.EmailToSender.replyToRecipients.label
+              title: form.database:tt_content.finishersDefinition.EmailToSender.replyToRecipients.label
               type: array
               section: true
               sectionItemKey: email
@@ -81,20 +81,20 @@ prototypes:
               el:
                 _arrayContainer:
                   type: array
-                  title: tt_content.finishersDefinition.EmailToSender.replyToRecipients.item.label
+                  title: form.database:tt_content.finishersDefinition.EmailToSender.replyToRecipients.item.label
                   el:
                     email:
-                      label: tt_content.finishersDefinition.EmailToSender.recipients.email.label
+                      label: form.database:tt_content.finishersDefinition.EmailToSender.recipients.email.label
                       config:
                         type: input
                         eval: TYPO3\CMS\Form\Evaluation\EmailOrFormElementIdentifier
                         required: true
                     name:
-                      label: tt_content.finishersDefinition.EmailToSender.recipients.name.label
+                      label: form.database:tt_content.finishersDefinition.EmailToSender.recipients.name.label
                       config:
                         type: input
             carbonCopyRecipients:
-              title: tt_content.finishersDefinition.EmailToSender.carbonCopyRecipients.label
+              title: form.database:tt_content.finishersDefinition.EmailToSender.carbonCopyRecipients.label
               type: array
               section: true
               sectionItemKey: email
@@ -102,20 +102,20 @@ prototypes:
               el:
                 _arrayContainer:
                   type: array
-                  title: tt_content.finishersDefinition.EmailToSender.carbonCopyRecipients.item.label
+                  title: form.database:tt_content.finishersDefinition.EmailToSender.carbonCopyRecipients.item.label
                   el:
                     email:
-                      label: tt_content.finishersDefinition.EmailToSender.recipients.email.label
+                      label: form.database:tt_content.finishersDefinition.EmailToSender.recipients.email.label
                       config:
                         type: input
                         eval: TYPO3\CMS\Form\Evaluation\EmailOrFormElementIdentifier
                         required: true
                     name:
-                      label: tt_content.finishersDefinition.EmailToSender.recipients.name.label
+                      label: form.database:tt_content.finishersDefinition.EmailToSender.recipients.name.label
                       config:
                         type: input
             blindCarbonCopyRecipients:
-              title: tt_content.finishersDefinition.EmailToSender.blindCarbonCopyRecipients.label
+              title: form.database:tt_content.finishersDefinition.EmailToSender.blindCarbonCopyRecipients.label
               type: array
               section: true
               sectionItemKey: email
@@ -123,26 +123,26 @@ prototypes:
               el:
                 _arrayContainer:
                   type: array
-                  title: tt_content.finishersDefinition.EmailToSender.blindCarbonCopyRecipients.item.label
+                  title: form.database:tt_content.finishersDefinition.EmailToSender.blindCarbonCopyRecipients.item.label
                   el:
                     email:
-                      label: tt_content.finishersDefinition.EmailToSender.recipients.email.label
+                      label: form.database:tt_content.finishersDefinition.EmailToSender.recipients.email.label
                       config:
                         type: input
                         eval: TYPO3\CMS\Form\Evaluation\EmailOrFormElementIdentifier
                         required: true
                     name:
-                      label: tt_content.finishersDefinition.EmailToSender.recipients.name.label
+                      label: form.database:tt_content.finishersDefinition.EmailToSender.recipients.name.label
                       config:
                         type: input
             addHtmlPart:
-              label: tt_content.finishersDefinition.EmailToSender.addHtmlPart.label
+              label: form.database:tt_content.finishersDefinition.EmailToSender.addHtmlPart.label
               config:
                 type: check
                 default: 1
             translation:
               language:
-                label: tt_content.finishersDefinition.EmailToSender.language.label
+                label: form.database:tt_content.finishersDefinition.EmailToSender.language.label
                 config:
                   type: select
                   renderType: selectSingle
@@ -151,12 +151,12 @@ prototypes:
                   size: 1
                   items:
                     5:
-                      label: tt_content.finishersDefinition.EmailToSender.language.0
+                      label: form.database:tt_content.finishersDefinition.EmailToSender.language.0
                       value: ''
                     10:
-                      label: tt_content.finishersDefinition.EmailToSender.language.1
+                      label: form.database:tt_content.finishersDefinition.EmailToSender.language.1
                       value: default
             title:
-              label: tt_content.finishersDefinition.EmailToSender.title.label
+              label: form.database:tt_content.finishersDefinition.EmailToSender.title.label
               config:
                 type: input

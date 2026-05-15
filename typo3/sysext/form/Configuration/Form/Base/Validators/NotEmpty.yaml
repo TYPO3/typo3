@@ -5,4 +5,4 @@ prototypes:
         implementationClassName: TYPO3\CMS\Extbase\Validation\Validator\NotEmptyValidator
         formEditor:
           iconIdentifier: form-validator
-          label: formEditor.elements.FormElement.editor.requiredValidator.label
+          label: form.database:formEditor.elements.FormElement.editor.requiredValidator.label

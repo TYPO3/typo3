@@ -19,17 +19,17 @@ prototypes:
             10: 'EXT:form/Resources/Private/Frontend/Partials/Finishers/Confirmation/'
         formEditor:
           iconIdentifier: form-finisher
-          label: formEditor.elements.Form.finisher.Confirmation.editor.header.label
+          label: form.database:formEditor.elements.Form.finisher.Confirmation.editor.header.label
           predefinedDefaults:
             options:
               message: ''
               contentElementUid: ''
               errorMessage: ''
         FormEngine:
-          label: tt_content.finishersDefinition.Confirmation.label
+          label: form.database:tt_content.finishersDefinition.Confirmation.label
           elements:
             contentElementUid:
-              label: tt_content.finishersDefinition.Confirmation.contentElementUid.label
+              label: form.database:tt_content.finishersDefinition.Confirmation.contentElementUid.label
               config:
                 type: group
                 allowed: tt_content
@@ -39,7 +39,7 @@ prototypes:
                   recordsOverview:
                     disabled: 1
             message:
-              label: tt_content.finishersDefinition.Confirmation.message.label
+              label: form.database:tt_content.finishersDefinition.Confirmation.message.label
               config:
                 type: text
                 enableRichtext: true

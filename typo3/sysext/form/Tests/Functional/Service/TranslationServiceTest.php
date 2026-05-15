@@ -18,10 +18,13 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Form\Tests\Functional\Service;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Yaml\Yaml;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Localization\Locales;
+use TYPO3\CMS\Core\Localization\TranslationDomainMapper;
+use TYPO3\CMS\Core\Localization\TranslationDomainResolver;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Form\Domain\Model\FormDefinition;
 use TYPO3\CMS\Form\Domain\Model\FormElements\GenericFormElement;
@@ -35,9 +38,9 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 final class TranslationServiceTest extends FunctionalTestCase
 {
     protected bool $initializeDatabase = false;
-    protected array $coreExtensionsToLoad = ['form'];
 
     private TranslationService $subject;
+    protected array $coreExtensionsToLoad = ['form'];
     protected array $testExtensionsToLoad = ['typo3/sysext/form/Tests/Functional/Fixtures/Extensions/form_labels'];
     protected array $pathsToProvideInTestInstance = [
         'typo3/sysext/form/Tests/Functional/Service/Fixtures/FormTranslations/' => 'fileadmin/form_translations/',
@@ -50,6 +53,8 @@ final class TranslationServiceTest extends FunctionalTestCase
             $this->get(LanguageServiceFactory::class),
             new Locales(),
             new FormTranslationKeychainBuilder(),
+            $this->get(TranslationDomainResolver::class),
+            $this->get(TranslationDomainMapper::class),
         );
     }
 
@@ -229,29 +234,23 @@ final class TranslationServiceTest extends FunctionalTestCase
     #[Test]
     public function translateSingleValueTranslatesSingleValue(): void
     {
-        $xlfPath = 'LLL:EXT:form_labels/Resources/Private/Language/locallang_form.xlf';
-
         self::assertSame(
             'FORM EN',
-            $this->subject->translateSingleValue('element.Page.renderingOptions.nextButtonLabel', [$xlfPath]),
+            $this->subject->translateSingleValue('form_labels.form:element.Page.renderingOptions.nextButtonLabel'),
         );
     }
 
     #[Test]
     public function translateValuesRecursiveTranslateRecursive(): void
     {
-        $xlfPaths = [
-            10 => 'EXT:form_labels/Resources/Private/Language/locallang_form.xlf',
-            100 => 'EXT:form_labels/Resources/Private/Language/locallang_form_overrides.xlf',
-        ];
         $input = [
             'Stan' => [
                 'Steve' => 'Roger',
             ],
             [
                 'Francine' => [
-                    'Klaus' => 'element.Page.renderingOptions.nextButtonLabel',
-                    'Lisa' => 'form-runtime-identifier.element.form-element-identifier.properties.label',
+                    'Klaus' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                    'Lisa' => 'form_labels.form:form-runtime-identifier.element.form-element-identifier.properties.label',
                 ],
             ],
         ];
@@ -261,12 +260,12 @@ final class TranslationServiceTest extends FunctionalTestCase
             ],
             [
                 'Francine' => [
-                    'Klaus' => 'FORM EN OVERRIDE',
+                    'Klaus' => 'FORM EN',
                     'Lisa' => 'form-runtime-identifier form-element-identifier LABEL EN',
                 ],
             ],
         ];
-        self::assertEquals($expected, $this->subject->translateValuesRecursive($input, $xlfPaths));
+        self::assertEquals($expected, $this->subject->translateValuesRecursive($input));
     }
 
     public static function translateFormElementValueFluidAdditionalAttributesDataProvider(): array
@@ -322,31 +321,29 @@ final class TranslationServiceTest extends FunctionalTestCase
     #[Test]
     public function translateFormEngineFinisherOptionsTranslatesSuitableFormEngineConfigAndExcludesOtherConfigFromTranslation(): void
     {
-        $xlfPath = 'LLL:EXT:form_labels/Resources/Private/Language/locallang_form.xlf';
-
         $input = [
             'subject' => [
-                'label' => 'element.Page.renderingOptions.nextButtonLabel',
-                'description' => 'element.Page.renderingOptions.nextButtonLabel',
+                'label' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                'description' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                 'config' => [
-                    'type' => 'element.Page.renderingOptions.nextButtonLabel',
-                    'placeholder' => 'element.Page.renderingOptions.nextButtonLabel',
-                    'default' => 'element.Page.renderingOptions.nextButtonLabel',
+                    'type' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                    'placeholder' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                    'default' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                 ],
             ],
             'recipients' => [
-                'title' => 'element.Page.renderingOptions.nextButtonLabel',
-                'type' => 'element.Page.renderingOptions.nextButtonLabel',
+                'title' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                'type' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                 'section' => true,
                 'el' => [
                     '_arrayContainer' => [
-                        'type' => 'element.Page.renderingOptions.nextButtonLabel',
-                        'title' => 'element.Page.renderingOptions.nextButtonLabel',
+                        'type' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                        'title' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                         'el' => [
                             'email' => [
-                                'label' => 'element.Page.renderingOptions.nextButtonLabel',
+                                'label' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                                 'config' => [
-                                    'type' => 'element.Page.renderingOptions.nextButtonLabel',
+                                    'type' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                                 ],
                             ],
                         ],
@@ -355,22 +352,22 @@ final class TranslationServiceTest extends FunctionalTestCase
             ],
             'translation' => [
                 'language' => [
-                    'label' => 'element.Page.renderingOptions.nextButtonLabel',
+                    'label' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                     'config' => [
-                        'type' => 'element.Page.renderingOptions.nextButtonLabel',
+                        'type' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                         'items' => [
                             5 => [
-                                'label' => 'element.Page.renderingOptions.nextButtonLabel',
-                                'value' => 'element.Page.renderingOptions.nextButtonLabel',
-                                'group' => 'element.Page.renderingOptions.nextButtonLabel',
+                                'label' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                                'value' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                                'group' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                             ],
                             10 => [
-                                'element.Page.renderingOptions.nextButtonLabel',
-                                'element.Page.renderingOptions.nextButtonLabel',
+                                'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                                'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                             ],
                         ],
                         'itemGroups' => [
-                            'group1' => 'element.Page.renderingOptions.nextButtonLabel',
+                            'group1' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                         ],
                     ],
                 ],
@@ -382,24 +379,24 @@ final class TranslationServiceTest extends FunctionalTestCase
                 'label' => 'FORM EN',
                 'description' => 'FORM EN',
                 'config' => [
-                    'type' => 'element.Page.renderingOptions.nextButtonLabel',
+                    'type' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                     'placeholder' => 'FORM EN',
-                    'default' => 'element.Page.renderingOptions.nextButtonLabel',
+                    'default' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                 ],
             ],
             'recipients' => [
                 'title' => 'FORM EN',
-                'type' => 'element.Page.renderingOptions.nextButtonLabel',
+                'type' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                 'section' => true,
                 'el' => [
                     '_arrayContainer' => [
-                        'type' => 'element.Page.renderingOptions.nextButtonLabel',
+                        'type' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                         'title' => 'FORM EN',
                         'el' => [
                             'email' => [
                                 'label' => 'FORM EN',
                                 'config' => [
-                                    'type' => 'element.Page.renderingOptions.nextButtonLabel',
+                                    'type' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                                 ],
                             ],
                         ],
@@ -410,16 +407,16 @@ final class TranslationServiceTest extends FunctionalTestCase
                 'language' => [
                     'label' => 'FORM EN',
                     'config' => [
-                        'type' => 'element.Page.renderingOptions.nextButtonLabel',
+                        'type' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                         'items' => [
                             5 => [
                                 'label' => 'FORM EN',
-                                'value' => 'element.Page.renderingOptions.nextButtonLabel',
-                                'group' => 'element.Page.renderingOptions.nextButtonLabel',
+                                'value' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                                'group' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                             ],
                             10 => [
                                 'FORM EN',
-                                'element.Page.renderingOptions.nextButtonLabel',
+                                'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                             ],
                         ],
                         'itemGroups' => [
@@ -432,24 +429,22 @@ final class TranslationServiceTest extends FunctionalTestCase
 
         self::assertSame(
             $expected,
-            $this->subject->translateFormEngineFinisherOptions($input, [$xlfPath]),
+            $this->subject->translateFormEngineFinisherOptions($input),
         );
     }
 
     #[Test]
     public function translateFormEditorDefinitionsTranslatesSelectOptionLabelsButKeepsSelectOptionValues(): void
     {
-        $xlfPath = 'LLL:EXT:form_labels/Resources/Private/Language/locallang_form.xlf';
-
         $input = [
-            'label' => 'element.Page.renderingOptions.nextButtonLabel',
+            'label' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
             'editors' => [
                 100 => [
                     'propertyPath' => 'options.foo',
                     'selectOptions' => [
                         10 => [
-                            'value' => 'element.Page.renderingOptions.nextButtonLabel',
-                            'label' => 'element.Page.renderingOptions.nextButtonLabel',
+                            'value' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                            'label' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                         ],
                     ],
                 ],
@@ -463,7 +458,7 @@ final class TranslationServiceTest extends FunctionalTestCase
                     'propertyPath' => 'options.foo',
                     'selectOptions' => [
                         10 => [
-                            'value' => 'element.Page.renderingOptions.nextButtonLabel',
+                            'value' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
                             'label' => 'FORM EN',
                         ],
                     ],
@@ -473,7 +468,7 @@ final class TranslationServiceTest extends FunctionalTestCase
 
         self::assertSame(
             $expected,
-            $this->subject->translateFormEditorDefinitions($input, [$xlfPath]),
+            $this->subject->translateFormEditorDefinitions($input),
         );
     }
 
@@ -486,7 +481,6 @@ final class TranslationServiceTest extends FunctionalTestCase
 
         $definitions = $this->subject->translateFormEditorDefinitions(
             $formConfiguration['prototypes']['standard']['formElementsDefinition']['Form']['formEditor'],
-            [10 => 'EXT:form/Resources/Private/Language/Database.xlf'],
         );
         $languageSelectOptions = [];
         foreach ($definitions['propertyCollections']['finishers'] as $finisher) {
@@ -1574,5 +1568,150 @@ final class TranslationServiceTest extends FunctionalTestCase
 
         self::assertEquals('0', $this->subject->translateFinisherOption($formRuntimeStub, 'Foo', 'test1', 'value', []));
         self::assertEquals('value', $this->subject->translateFinisherOption($formRuntimeStub, 'Foo', 'test2', 'value', []));
+    }
+
+    #[Test]
+    public function translateValuesRecursiveDoesNotTranslateInvalidDomainFormat(): void
+    {
+        $input = [
+            'value' => 'a.b:c',
+        ];
+        $expected = [
+            'value' => 'a.b:c',
+        ];
+        self::assertEquals($expected, $this->subject->translateValuesRecursive($input));
+    }
+
+    #[Test]
+    public function translateValuesRecursiveLeavesValuesWithUnknownDomainUntouched(): void
+    {
+        $input = [
+            'host' => 'example.com:8080',
+            'label' => 'no_such_extension.messages:some.key',
+        ];
+        self::assertEquals($input, $this->subject->translateValuesRecursive($input));
+    }
+
+    #[Test]
+    public function translateToAllBackendLanguagesTranslatesDomainReference(): void
+    {
+        $result = $this->subject->translateToAllBackendLanguages('form_labels.form:element.Page.renderingOptions.nextButtonLabel');
+        self::assertSame('FORM EN', $result['en']);
+    }
+
+    #[Test]
+    #[IgnoreDeprecations]
+    public function translateToAllBackendLanguagesTranslatesNakedKeyWithDeprecatedTranslationFiles(): void
+    {
+        $this->expectUserDeprecationMessageMatches('/"translationFiles" .* is deprecated/');
+        $result = $this->subject->translateToAllBackendLanguages(
+            'formEditor.formElementGroups.input.label',
+            null,
+            [20 => 'EXT:form_labels/Resources/Private/Language/locallang_form.xlf']
+        );
+        self::assertSame('Basic elements', $result['en']);
+    }
+
+    #[Test]
+    #[IgnoreDeprecations]
+    public function translateValuesRecursiveFallsBackToFormDatabaseLabelsForNakedKeysWithoutTranslationFiles(): void
+    {
+        $this->expectUserDeprecationMessageMatches('/naked translation key "formEditor\.formElementGroups\.input\.label" .* is deprecated/');
+        $input = [
+            'label' => 'formEditor.formElementGroups.input.label',
+            'value' => 'default',
+        ];
+        $expected = [
+            'label' => 'Basic elements',
+            'value' => 'default',
+        ];
+        self::assertEquals($expected, $this->subject->translateValuesRecursive($input));
+    }
+
+    #[Test]
+    public function translateValuesRecursiveLeavesValuesUntouchedThatAreNoLabelOfFormDatabaseLabels(): void
+    {
+        $input = [
+            'value' => 'default',
+            'templateName' => 'Inspector-TextEditor',
+            'empty' => '',
+        ];
+        self::assertEquals($input, $this->subject->translateValuesRecursive($input));
+    }
+
+    #[Test]
+    #[IgnoreDeprecations]
+    public function translateToAllBackendLanguagesFallsBackToFormDatabaseLabelsForNakedKeyWithoutTranslationFiles(): void
+    {
+        $this->expectUserDeprecationMessageMatches('/naked translation key "formEditor\.formElementGroups\.input\.label" .* is deprecated/');
+        $result = $this->subject->translateToAllBackendLanguages('formEditor.formElementGroups.input.label');
+        self::assertSame('Basic elements', $result['en']);
+    }
+
+    #[Test]
+    public function translateValuesRecursiveTranslatesExtensionPathReferences(): void
+    {
+        $input = [
+            'label' => 'EXT:form_labels/Resources/Private/Language/locallang_form.xlf:element.Page.renderingOptions.nextButtonLabel',
+            'templatePath' => 'EXT:form/Resources/Private/Backend/Templates/FormEditor/Yaml/NewForms/BlankForm.yaml',
+        ];
+        $expected = [
+            'label' => 'FORM EN',
+            'templatePath' => 'EXT:form/Resources/Private/Backend/Templates/FormEditor/Yaml/NewForms/BlankForm.yaml',
+        ];
+        self::assertEquals($expected, $this->subject->translateValuesRecursive($input));
+    }
+
+    #[Test]
+    #[IgnoreDeprecations]
+    public function translateValuesRecursiveTranslatesNakedKeysWithDeprecatedTranslationFiles(): void
+    {
+        $this->expectUserDeprecationMessageMatches('/"translationFiles" .* is deprecated/');
+        $xlfPaths = [
+            10 => 'EXT:form_labels/Resources/Private/Language/locallang_form.xlf',
+            100 => 'EXT:form_labels/Resources/Private/Language/locallang_form_overrides.xlf',
+        ];
+        $input = [
+            'Stan' => [
+                'Steve' => 'Roger',
+            ],
+            [
+                'Francine' => [
+                    'Klaus' => 'element.Page.renderingOptions.nextButtonLabel',
+                    'Lisa' => 'form-runtime-identifier.element.form-element-identifier.properties.label',
+                    'Roger' => 'form_labels.form:element.Page.renderingOptions.nextButtonLabel',
+                ],
+            ],
+        ];
+        $expected = [
+            'Stan' => [
+                'Steve' => 'Roger',
+            ],
+            [
+                'Francine' => [
+                    'Klaus' => 'FORM EN OVERRIDE',
+                    'Lisa' => 'form-runtime-identifier form-element-identifier LABEL EN',
+                    'Roger' => 'FORM EN',
+                ],
+            ],
+        ];
+        self::assertEquals($expected, $this->subject->translateValuesRecursive($input, $xlfPaths));
+    }
+
+    #[Test]
+    #[IgnoreDeprecations]
+    public function translateValuesRecursiveFallsBackToFormDatabaseLabelsWithDeprecatedTranslationFiles(): void
+    {
+        $this->expectUserDeprecationMessageMatches('/"translationFiles" .* is deprecated/');
+        $input = [
+            'label' => 'formEditor.formElementGroups.input.label',
+        ];
+        $expected = [
+            'label' => 'Basic elements',
+        ];
+        self::assertEquals($expected, $this->subject->translateValuesRecursive(
+            $input,
+            [20 => 'EXT:form_labels/Resources/Private/Language/locallang_form.xlf']
+        ));
     }
 }

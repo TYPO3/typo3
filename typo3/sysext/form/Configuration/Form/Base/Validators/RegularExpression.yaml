@@ -8,7 +8,7 @@ prototypes:
           #regularExpression:
         formEditor:
           iconIdentifier: form-validator
-          label: formEditor.elements.TextMixin.editor.validators.RegularExpression.label
+          label: form.database:formEditor.elements.TextMixin.editor.validators.RegularExpression.label
           predefinedDefaults:
             options:
               regularExpression: ''

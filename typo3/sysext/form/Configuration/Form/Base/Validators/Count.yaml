@@ -10,7 +10,7 @@ prototypes:
           #maximum:
         formEditor:
           iconIdentifier: form-validator
-          label: formEditor.elements.MultiSelectionMixin.validators.Count.editor.header.label
+          label: form.database:formEditor.elements.MultiSelectionMixin.validators.Count.editor.header.label
           predefinedDefaults:
             options:
               minimum: ''

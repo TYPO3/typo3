@@ -18,6 +18,12 @@ Properties
 translationFiles
 ----------------
 
+..  deprecated:: 15.0
+    Use translation references like
+    ``my_extension.messages:key`` or
+    ``LLL:EXT:my_extension/Resources/Private/Language/locallang.xlf:key``
+    as option values instead. The option will stop working in TYPO3 v16.
+
 :aspect:`Option path`
     prototypes.<prototypeIdentifier>.formEngine.translationFiles
 
@@ -28,16 +34,10 @@ translationFiles
     Backend (plugin)
 
 :aspect:`Mandatory`
-    Yes
+    No
 
 :aspect:`Default value (for prototype 'standard')`
-    ..  code-block:: yaml
-        :linenos:
-        :emphasize-lines: 2
-
-        formEngine:
-          translationFiles:
-            10: 'EXT:form/Resources/Private/Language/Database.xlf'
+    undefined
 
 :aspect:`Good to know`
     -   :ref:`"Translate form plugin settings"<concepts-formplugin-translation-formengine>`

@@ -10,105 +10,105 @@ prototypes:
             200:
               identifier: label
               templateName: Inspector-TextEditor
-              label: formEditor.elements.FormElement.editor.label.label
+              label: form.database:formEditor.elements.FormElement.editor.label.label
               propertyPath: label
             230:
               identifier: elementDescription
               templateName: Inspector-TextEditor
-              label: formEditor.elements.FormElement.editor.elementDescription.label
+              label: form.database:formEditor.elements.FormElement.editor.elementDescription.label
               propertyPath: properties.elementDescription
             240:
               identifier: enabled
               templateName: Inspector-CheckboxEditor
-              label: formEditor.elements.FormElement.editor.enabled.label
+              label: form.database:formEditor.elements.FormElement.editor.enabled.label
               propertyPath: renderingOptions.enabled
             245:
               identifier: defaultValue
               templateName: Inspector-CountrySingleSelectEditor
-              label: formEditor.elements.CountrySelect.editor.defaultValue.label
+              label: form.database:formEditor.elements.CountrySelect.editor.defaultValue.label
               propertyPath: defaultValue
-              description: formEditor.elements.CountrySelect.editor.defaultValue.description
+              description: form.database:formEditor.elements.CountrySelect.editor.defaultValue.description
             250:
               identifier: inactiveOption
               templateName: Inspector-TextEditor
-              label: formEditor.elements.SelectionMixin.editor.inactiveOption.label
+              label: form.database:formEditor.elements.SelectionMixin.editor.inactiveOption.label
               propertyPath: properties.prependOptionLabel
-              description: formEditor.elements.SelectionMixin.editor.inactiveOption.description
+              description: form.database:formEditor.elements.SelectionMixin.editor.inactiveOption.description
               doNotSetIfPropertyValueIsEmpty: true
             300:
               identifier: prioritizedCountries
               templateName: Inspector-CountrySelectEditor
-              label: formEditor.elements.CountrySelect.editor.prioritizedCountries.label
+              label: form.database:formEditor.elements.CountrySelect.editor.prioritizedCountries.label
               propertyPath: properties.prioritizedCountries
             310:
               identifier: onlyCountries
               templateName: Inspector-CountrySelectEditor
-              label: formEditor.elements.CountrySelect.editor.onlyCountries.label
+              label: form.database:formEditor.elements.CountrySelect.editor.onlyCountries.label
               propertyPath: properties.onlyCountries
             320:
               identifier: excludeCountries
               templateName: Inspector-CountrySelectEditor
-              label: formEditor.elements.CountrySelect.editor.excludeCountries.label
+              label: form.database:formEditor.elements.CountrySelect.editor.excludeCountries.label
               propertyPath: properties.excludeCountries
             600:
               identifier: autocomplete
               templateName: Inspector-SingleSelectEditor
-              label: formEditor.elements.FormElement.editor.autocomplete.label
+              label: form.database:formEditor.elements.FormElement.editor.autocomplete.label
               propertyPath: properties.fluidAdditionalAttributes.autocomplete
               doNotSetIfPropertyValueIsEmpty: true
               selectOptions:
                 10:
                   value: ''
-                  label: formEditor.elements.FormElement.editor.autocomplete.option.none
+                  label: form.database:formEditor.elements.FormElement.editor.autocomplete.option.none
                 15:
                   value: 'off'
-                  label: formEditor.elements.FormElement.editor.autocomplete.option.off
+                  label: form.database:formEditor.elements.FormElement.editor.autocomplete.option.off
                 20:
                   value: 'country'
-                  label: formEditor.elements.FormElement.editor.autocomplete.option.country
+                  label: form.database:formEditor.elements.FormElement.editor.autocomplete.option.country
                 30:
                   value: 'country-name'
-                  label: formEditor.elements.FormElement.editor.autocomplete.option.country-name
+                  label: form.database:formEditor.elements.FormElement.editor.autocomplete.option.country-name
             700:
               identifier: gridColumnViewPortConfiguration
               templateName: Inspector-GridColumnViewPortConfigurationEditor
-              label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.label
+              label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.label
               configurationOptions:
                 viewPorts:
                   10:
                     viewPortIdentifier: xs
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xs.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xs.label
                   20:
                     viewPortIdentifier: sm
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.sm.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.sm.label
                   30:
                     viewPortIdentifier: md
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.md.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.md.label
                   40:
                     viewPortIdentifier: lg
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.lg.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.lg.label
                   50:
                     viewPortIdentifier: xl
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xl.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xl.label
                   60:
                     viewPortIdentifier: xxl
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xxl.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xxl.label
                 numbersOfColumnsToUse:
-                  label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.label
+                  label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.label
                   propertyPath: 'properties.gridColumnClassAutoConfiguration.viewPorts.{@viewPortIdentifier}.numbersOfColumnsToUse'
-                  description: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.description
+                  description: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.description
             800:
               identifier: requiredValidator
               templateName: Inspector-RequiredValidatorEditor
-              label: formEditor.elements.FormElement.editor.requiredValidator.label
+              label: form.database:formEditor.elements.FormElement.editor.requiredValidator.label
               validatorIdentifier: NotEmpty
               propertyPath: properties.fluidAdditionalAttributes.required
               propertyValue: required
               configurationOptions:
                 validationErrorMessage:
-                  label: formEditor.elements.FormElement.editor.requiredValidator.validationErrorMessage.label
+                  label: form.database:formEditor.elements.FormElement.editor.requiredValidator.validationErrorMessage.label
                   propertyPath: properties.validationErrorMessages
-                  description: formEditor.elements.FormElement.editor.requiredValidator.validationErrorMessage.description
+                  description: form.database:formEditor.elements.FormElement.editor.requiredValidator.validationErrorMessage.description
                   errorCodes:
                     10: 1221560910
                     20: 1221560718
@@ -121,8 +121,8 @@ prototypes:
             defaultValue: ''
             properties:
               options: {  }
-          label: formEditor.elements.CountrySelect.label
-          description: formEditor.elements.CountrySelect.description
+          label: form.database:formEditor.elements.CountrySelect.label
+          description: form.database:formEditor.elements.CountrySelect.description
           group: select
           groupSorting: 200
           iconIdentifier: form-multi-select

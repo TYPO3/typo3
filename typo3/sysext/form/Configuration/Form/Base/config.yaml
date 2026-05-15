@@ -69,8 +69,6 @@ persistenceManager:
 prototypes:
   standard:
     formEditor:
-      translationFiles:
-        10: 'EXT:form/Resources/Private/Language/Database.xlf'
       dynamicJavaScriptModules:
         app: '@typo3/form/backend/form-editor.js'
         mediator: '@typo3/form/backend/form-editor/mediator.js'
@@ -112,45 +110,41 @@ prototypes:
 
       formElementPropertyValidatorsDefinition:
         NotEmpty:
-          errorMessage: formEditor.formElementPropertyValidatorsDefinition.NotEmpty.label
+          errorMessage: form.database:formEditor.formElementPropertyValidatorsDefinition.NotEmpty.label
         Integer:
-          errorMessage: formEditor.formElementPropertyValidatorsDefinition.Integer.label
+          errorMessage: form.database:formEditor.formElementPropertyValidatorsDefinition.Integer.label
         NaiveEmail:
-          errorMessage: formEditor.formElementPropertyValidatorsDefinition.NaiveEmail.label
+          errorMessage: form.database:formEditor.formElementPropertyValidatorsDefinition.NaiveEmail.label
         NaiveEmailOrEmpty:
-          errorMessage: formEditor.formElementPropertyValidatorsDefinition.NaiveEmail.label
+          errorMessage: form.database:formEditor.formElementPropertyValidatorsDefinition.NaiveEmail.label
         FormElementIdentifierWithinCurlyBracesInclusive:
-          errorMessage: formEditor.formElementPropertyValidatorsDefinition.FormElementIdentifierWithinCurlyBraces.label
+          errorMessage: form.database:formEditor.formElementPropertyValidatorsDefinition.FormElementIdentifierWithinCurlyBraces.label
         FormElementIdentifierWithinCurlyBracesExclusive:
-          errorMessage: formEditor.formElementPropertyValidatorsDefinition.FormElementIdentifierWithinCurlyBraces.label
+          errorMessage: form.database:formEditor.formElementPropertyValidatorsDefinition.FormElementIdentifierWithinCurlyBraces.label
         FileSize:
-          errorMessage: formEditor.formElementPropertyValidatorsDefinition.FileSize.label
+          errorMessage: form.database:formEditor.formElementPropertyValidatorsDefinition.FileSize.label
         RFC3339FullDate:
-          errorMessage: formEditor.formElementPropertyValidatorsDefinition.RFC3339FullDate.label
+          errorMessage: form.database:formEditor.formElementPropertyValidatorsDefinition.RFC3339FullDate.label
         RegularExpressionPattern:
-          errorMessage: formEditor.formElementPropertyValidatorsDefinition.RegularExpressionPattern.label
+          errorMessage: form.database:formEditor.formElementPropertyValidatorsDefinition.RegularExpressionPattern.label
         ItemCount:
-          errorMessage: formEditor.formElementPropertyValidatorsDefinition.ItemCount.label
+          errorMessage: form.database:formEditor.formElementPropertyValidatorsDefinition.ItemCount.label
         IntegerList:
-          errorMessage: formEditor.formElementPropertyValidatorsDefinition.IntegerList.label
+          errorMessage: form.database:formEditor.formElementPropertyValidatorsDefinition.IntegerList.label
 
       formElementGroups:
         input:
-          label: formEditor.formElementGroups.input.label
+          label: form.database:formEditor.formElementGroups.input.label
         html5:
-          label: formEditor.formElementGroups.html5.label
+          label: form.database:formEditor.formElementGroups.html5.label
         select:
-          label: formEditor.formElementGroups.select.label
+          label: form.database:formEditor.formElementGroups.select.label
         custom:
-          label: formEditor.formElementGroups.custom.label
+          label: form.database:formEditor.formElementGroups.custom.label
         container:
-          label: formEditor.formElementGroups.container.label
+          label: form.database:formEditor.formElementGroups.container.label
         page:
-          label: formEditor.formElementGroups.page.label
-
-    formEngine:
-      translationFiles:
-        10: 'EXT:form/Resources/Private/Language/Database.xlf'
+          label: form.database:formEditor.formElementGroups.page.label
 
 formManager:
   dynamicJavaScriptModules:
@@ -158,24 +152,22 @@ formManager:
     viewModel: '@typo3/form/backend/form-manager/view-model.js'
   stylesheets:
     100: 'EXT:form/Resources/Public/Css/form.css'
-  translationFiles:
-    10: 'EXT:form/Resources/Private/Language/Database.xlf'
   selectablePrototypesConfiguration:
     100:
       identifier: standard
-      label: formManager.selectablePrototypesConfiguration.standard.label
+      label: form.database:formManager.selectablePrototypesConfiguration.standard.label
       newFormTemplates:
         100:
           templatePath: 'EXT:form/Resources/Private/Backend/Templates/FormEditor/Yaml/NewForms/BlankForm.yaml'
-          label: formManager.selectablePrototypesConfiguration.standard.newFormTemplates.blankForm.label
-          description: formManager.selectablePrototypesConfiguration.standard.newFormTemplates.blankForm.description
+          label: form.database:formManager.selectablePrototypesConfiguration.standard.newFormTemplates.blankForm.label
+          description: form.database:formManager.selectablePrototypesConfiguration.standard.newFormTemplates.blankForm.description
           iconIdentifier: 'apps-pagetree-page-default'
         200:
           templatePath: 'EXT:form/Resources/Private/Backend/Templates/FormEditor/Yaml/NewForms/SimpleContactForm.yaml'
-          label: formManager.selectablePrototypesConfiguration.standard.newFormTemplates.simpleContactForm.label
-          description: formManager.selectablePrototypesConfiguration.standard.newFormTemplates.simpleContactForm.description
+          label: form.database:formManager.selectablePrototypesConfiguration.standard.newFormTemplates.simpleContactForm.label
+          description: form.database:formManager.selectablePrototypesConfiguration.standard.newFormTemplates.simpleContactForm.description
           iconIdentifier: 'form-page'
   controller:
     deleteAction:
-      errorTitle: formManagerController.deleteAction.error.title
-      errorMessage: formManagerController.deleteAction.error.body
+      errorTitle: form.database:formManagerController.deleteAction.error.title
+      errorMessage: form.database:formManagerController.deleteAction.error.body

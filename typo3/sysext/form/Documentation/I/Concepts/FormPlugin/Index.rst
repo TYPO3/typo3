@@ -106,35 +106,21 @@ finisher options under the following configuration key can be translated:
           <finisherIdentifier>
             formEngine:
 
-``Form plugin`` translation files are loaded as follows:
-
-..  code-block:: yaml
-
-    prototypes:
-      standard:
-        formEngine:
-          translationFiles:
-            # custom translation file
-            20: 'EXT:my_site_package/Resources/Private/Language/Database.xlf'
-
-The values of :yaml:`label`, :yaml:`description`,
-:yaml:`config.placeholder`, :yaml:`title`, :yaml:`items.*.0` and
-:yaml:`config.itemGroups.*` are searched
-for in the defined translation files. If a translation is found, the translated
-value will be used. All other values, for example the values of select items,
-are used as configured.
-
-Imagine that the following option value is defined:
+Option values that are translation references are translated. Use the
+translation domain of a label file or a full ``LLL:EXT:`` reference:
 
 ..  code-block:: yaml
 
     ...
-    label: 'tt_content.finishersDefinition.EmailToReceiver.label'
+    label: 'form.database:tt_content.finishersDefinition.EmailToReceiver.label'
     ...
 
-The translation key
-``tt_content.finishersDefinition.EmailToReceiver.label`` is first searched for in the file
-``20: 'EXT:my_site_package/Resources/Private/Language/Database.xlf'`` and
-then in the file 10: 'EXT:form/Resources/Private/Language/Database.xlf'
-(loaded by EXT:form by default). If nothing is found, the option value will be
+The translation domain ``form.database`` refers to
+``EXT:form/Resources/Private/Language/Database.xlf``. Other option values are
 displayed unmodified.
+
+..  deprecated:: 15.0
+    Configuring translation files in
+    :ref:`prototypes.prototypeIdentifier.formengine.translationfiles` and
+    using option values without a translation domain ("naked" translation
+    keys) is deprecated and will stop working in TYPO3 v16.

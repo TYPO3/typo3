@@ -167,35 +167,30 @@ translated:
           <validatorIdentifier>
             formEditor:
 
-The ``form editor`` translation files are loaded as follows:
-
-..  code-block:: yaml
-
-    prototypes:
-      standard:
-        formEditor:
-          translationFiles:
-            # custom translation file
-            20: 'EXT:my_site_package/Resources/Private/Language/Database.xlf'
-
-Option values are searched for in the defined
-translation files. If a translation is found, the translated option value
-will be used.
-
-As an example, if the following option is defined:
+Option values that are translation references are translated. Use the
+translation domain of a label file or a full ``LLL:EXT:`` reference:
 
 ..  code-block:: yaml
 
     ...
-    label: 'formEditor.elements.Form.editor.finishers.label'
+    label: 'form.database:formEditor.elements.Form.editor.finishers.label'
+    ...
+    label: 'my_site_package.database:formEditor.elements.MyElement.label'
     ...
 
-The translation key ``formEditor.elements.Form.editor.finishers.label``
-is first searched for in the file
-``20: 'EXT:my_site_package/Resources/Private/Language/Database.xlf'``
-and then in the file ``10: 'EXT:form/Resources/Private/Language/Database.xlf'``
-(loaded by default by EXT:form). If nothing is found, the option value will be
-displayed unmodified.
+The translation domain ``form.database`` refers to
+``EXT:form/Resources/Private/Language/Database.xlf`` and
+``my_site_package.database`` to
+``EXT:my_site_package/Resources/Private/Language/Database.xlf``. Other option
+values are displayed unmodified.
+
+..  deprecated:: 15.0
+    Configuring translation files in
+    :ref:`prototypes.prototypeIdentifier.formeditor.translationfiles` and
+    using option values without a translation domain ("naked" translation
+    keys) is deprecated and will stop working in TYPO3 v16. Until then, naked
+    keys are still looked up in the configured translation files and in
+    ``EXT:form/Resources/Private/Language/Database.xlf``.
 
 
 ..  _concepts-formeditor-customization-formeditor:

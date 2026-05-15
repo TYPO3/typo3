@@ -606,6 +606,12 @@
       <trans-unit id="formEditor.elements.SelectionMixin.editor.options.label">
         <source>Choices</source>
       </trans-unit>
+      <trans-unit id="formEditor.elements.SelectionMixin.editor.options.removeLastAvailableRowFlashMessageTitle">
+        <source>Error</source>
+      </trans-unit>
+      <trans-unit id="formEditor.elements.SelectionMixin.editor.options.removeLastAvailableRowFlashMessageMessage">
+        <source>There must be at least one choice.</source>
+      </trans-unit>
       <trans-unit id="formEditor.elements.MultiSelectionMixin.editor.validators.label">
         <source>Validators</source>
       </trans-unit>

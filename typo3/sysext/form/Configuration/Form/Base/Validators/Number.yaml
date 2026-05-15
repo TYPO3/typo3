@@ -5,4 +5,4 @@ prototypes:
         implementationClassName: TYPO3\CMS\Extbase\Validation\Validator\NumberValidator
         formEditor:
           iconIdentifier: form-validator
-          label: formEditor.elements.TextMixin.editor.validators.Number.label
+          label: form.database:formEditor.elements.TextMixin.editor.validators.Number.label

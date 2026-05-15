@@ -10,77 +10,77 @@ prototypes:
             200:
               identifier: label
               templateName: Inspector-TextEditor
-              label: formEditor.elements.FormElement.editor.label.label
+              label: form.database:formEditor.elements.FormElement.editor.label.label
               propertyPath: label
             230:
               identifier: elementDescription
               templateName: Inspector-TextEditor
-              label: formEditor.elements.FormElement.editor.elementDescription.label
+              label: form.database:formEditor.elements.FormElement.editor.elementDescription.label
               propertyPath: properties.elementDescription
             400:
               identifier: placeholder
               templateName: Inspector-TextEditor
-              label: formEditor.elements.TextMixin.editor.placeholder.label
+              label: form.database:formEditor.elements.TextMixin.editor.placeholder.label
               propertyPath: properties.fluidAdditionalAttributes.placeholder
               doNotSetIfPropertyValueIsEmpty: true
             500:
               identifier: defaultValue
               templateName: Inspector-TextEditor
-              label: formEditor.elements.TextMixin.editor.defaultValue.label
+              label: form.database:formEditor.elements.TextMixin.editor.defaultValue.label
               propertyPath: defaultValue
             600:
               identifier: autocomplete
               templateName: Inspector-SingleSelectEditor
-              label: formEditor.elements.FormElement.editor.autocomplete.label
+              label: form.database:formEditor.elements.FormElement.editor.autocomplete.label
               propertyPath: properties.fluidAdditionalAttributes.autocomplete
               doNotSetIfPropertyValueIsEmpty: true
               selectOptions:
                 10:
                   value: ''
-                  label: formEditor.elements.FormElement.editor.autocomplete.option.none
+                  label: form.database:formEditor.elements.FormElement.editor.autocomplete.option.none
                 15:
                   value: 'off'
-                  label: formEditor.elements.FormElement.editor.autocomplete.option.off
+                  label: form.database:formEditor.elements.FormElement.editor.autocomplete.option.off
             700:
               identifier: gridColumnViewPortConfiguration
               templateName: Inspector-GridColumnViewPortConfigurationEditor
-              label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.label
+              label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.label
               configurationOptions:
                 viewPorts:
                   10:
                     viewPortIdentifier: xs
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xs.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xs.label
                   20:
                     viewPortIdentifier: sm
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.sm.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.sm.label
                   30:
                     viewPortIdentifier: md
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.md.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.md.label
                   40:
                     viewPortIdentifier: lg
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.lg.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.lg.label
                   50:
                     viewPortIdentifier: xl
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xl.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xl.label
                   60:
                     viewPortIdentifier: xxl
-                    label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xxl.label
+                    label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.xxl.label
                 numbersOfColumnsToUse:
-                  label: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.label
+                  label: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.label
                   propertyPath: 'properties.gridColumnClassAutoConfiguration.viewPorts.{@viewPortIdentifier}.numbersOfColumnsToUse'
-                  description: formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.description
+                  description: form.database:formEditor.elements.FormElement.editor.gridColumnViewPortConfiguration.numbersOfColumnsToUse.description
             800:
               identifier: requiredValidator
               templateName: Inspector-RequiredValidatorEditor
-              label: formEditor.elements.FormElement.editor.requiredValidator.label
+              label: form.database:formEditor.elements.FormElement.editor.requiredValidator.label
               validatorIdentifier: NotEmpty
               propertyPath: properties.fluidAdditionalAttributes.required
               propertyValue: required
               configurationOptions:
                 validationErrorMessage:
-                  label: formEditor.elements.FormElement.editor.requiredValidator.validationErrorMessage.label
+                  label: form.database:formEditor.elements.FormElement.editor.requiredValidator.validationErrorMessage.label
                   propertyPath: properties.validationErrorMessages
-                  description: formEditor.elements.FormElement.editor.requiredValidator.validationErrorMessage.description
+                  description: form.database:formEditor.elements.FormElement.editor.requiredValidator.validationErrorMessage.description
                   errorCodes:
                     10: 1221560910
                     20: 1221560718
@@ -89,29 +89,29 @@ prototypes:
             900:
               identifier: validators
               templateName: Inspector-ValidatorsEditor
-              label: formEditor.elements.TextMixin.editor.validators.label
+              label: form.database:formEditor.elements.TextMixin.editor.validators.label
               selectOptions:
                 10:
                   value: ''
-                  label: formEditor.elements.TextMixin.editor.validators.EmptyValue.label
+                  label: form.database:formEditor.elements.TextMixin.editor.validators.EmptyValue.label
                 20:
                   value: Alphanumeric
-                  label: formEditor.elements.TextMixin.editor.validators.Alphanumeric.label
+                  label: form.database:formEditor.elements.TextMixin.editor.validators.Alphanumeric.label
                 40:
                   value: StringLength
-                  label: formEditor.elements.TextMixin.editor.validators.StringLength.label
+                  label: form.database:formEditor.elements.TextMixin.editor.validators.StringLength.label
                 50:
                   value: EmailAddress
-                  label: formEditor.elements.TextMixin.editor.validators.EmailAddress.label
+                  label: form.database:formEditor.elements.TextMixin.editor.validators.EmailAddress.label
                 60:
                   value: Integer
-                  label: formEditor.elements.TextMixin.editor.validators.Integer.label
+                  label: form.database:formEditor.elements.TextMixin.editor.validators.Integer.label
                 70:
                   value: Float
-                  label: formEditor.elements.TextMixin.editor.validators.Float.label
+                  label: form.database:formEditor.elements.TextMixin.editor.validators.Float.label
                 80:
                   value: NumberRange
-                  label: formEditor.elements.TextMixin.editor.validators.NumberRange.label
+                  label: form.database:formEditor.elements.TextMixin.editor.validators.NumberRange.label
             9999:
               identifier: removeButton
               templateName: Inspector-RemoveElementEditor
@@ -125,12 +125,12 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.TextMixin.validators.Alphanumeric.editor.header.label
+                    label: form.database:formEditor.elements.TextMixin.validators.Alphanumeric.editor.header.label
                   200:
                     identifier: validationErrorMessage
                     templateName: Inspector-ValidationErrorMessageEditor
-                    label: formEditor.elements.TextMixin.validators.Alphanumeric.editor.validationErrorMessage.label
-                    description: formEditor.elements.TextMixin.validators.Alphanumeric.editor.validationErrorMessage.description
+                    label: form.database:formEditor.elements.TextMixin.validators.Alphanumeric.editor.validationErrorMessage.label
+                    description: form.database:formEditor.elements.TextMixin.validators.Alphanumeric.editor.validationErrorMessage.description
                     errorCodes:
                       10: 1221551320
                     propertyPath: properties.validationErrorMessages
@@ -143,12 +143,12 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.TextMixin.validators.Text.editor.header.label
+                    label: form.database:formEditor.elements.TextMixin.validators.Text.editor.header.label
                   200:
                     identifier: validationErrorMessage
                     templateName: Inspector-ValidationErrorMessageEditor
-                    label: formEditor.elements.TextMixin.validators.Text.editor.validationErrorMessage.label
-                    description: formEditor.elements.TextMixin.validators.Text.editor.validationErrorMessage.description
+                    label: form.database:formEditor.elements.TextMixin.validators.Text.editor.validationErrorMessage.label
+                    description: form.database:formEditor.elements.TextMixin.validators.Text.editor.validationErrorMessage.description
                     errorCodes:
                       10: 1221565786
                     propertyPath: properties.validationErrorMessages
@@ -161,11 +161,11 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.TextMixin.validators.StringLength.editor.header.label
+                    label: form.database:formEditor.elements.TextMixin.validators.StringLength.editor.header.label
                   200:
                     identifier: minimum
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.MinimumMaximumEditorsMixin.editor.minimum.label
+                    label: form.database:formEditor.elements.MinimumMaximumEditorsMixin.editor.minimum.label
                     propertyPath: options.minimum
                     propertyValidators:
                       10: Integer
@@ -174,7 +174,7 @@ prototypes:
                   300:
                     identifier: maximum
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.MinimumMaximumEditorsMixin.editor.maximum.label
+                    label: form.database:formEditor.elements.MinimumMaximumEditorsMixin.editor.maximum.label
                     propertyPath: options.maximum
                     propertyValidators:
                       10: Integer
@@ -183,8 +183,8 @@ prototypes:
                   400:
                     identifier: validationErrorMessage
                     templateName: Inspector-ValidationErrorMessageEditor
-                    label: formEditor.elements.TextMixin.validators.StringLength.editor.validationErrorMessage.label
-                    description: formEditor.elements.TextMixin.validators.StringLength.editor.validationErrorMessage.description
+                    label: form.database:formEditor.elements.TextMixin.validators.StringLength.editor.validationErrorMessage.label
+                    description: form.database:formEditor.elements.TextMixin.validators.StringLength.editor.validationErrorMessage.description
                     errorCodes:
                       10: 1238110957
                       20: 1269883975
@@ -201,12 +201,12 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.TextMixin.validators.EmailAddress.editor.header.label
+                    label: form.database:formEditor.elements.TextMixin.validators.EmailAddress.editor.header.label
                   200:
                     identifier: validationErrorMessage
                     templateName: Inspector-ValidationErrorMessageEditor
-                    label: formEditor.elements.TextMixin.validators.EmailAddress.editor.validationErrorMessage.label
-                    description: formEditor.elements.TextMixin.validators.EmailAddress.editor.validationErrorMessage.description
+                    label: form.database:formEditor.elements.TextMixin.validators.EmailAddress.editor.validationErrorMessage.label
+                    description: form.database:formEditor.elements.TextMixin.validators.EmailAddress.editor.validationErrorMessage.description
                     errorCodes:
                       10: 1221559976
                     propertyPath: properties.validationErrorMessages
@@ -219,12 +219,12 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.TextMixin.validators.Integer.editor.header.label
+                    label: form.database:formEditor.elements.TextMixin.validators.Integer.editor.header.label
                   200:
                     identifier: validationErrorMessage
                     templateName: Inspector-ValidationErrorMessageEditor
-                    label: formEditor.elements.TextMixin.validators.Integer.editor.validationErrorMessage.label
-                    description: formEditor.elements.TextMixin.validators.Integer.editor.validationErrorMessage.description
+                    label: form.database:formEditor.elements.TextMixin.validators.Integer.editor.validationErrorMessage.label
+                    description: form.database:formEditor.elements.TextMixin.validators.Integer.editor.validationErrorMessage.description
                     errorCodes:
                       10: 1221560494
                     propertyPath: properties.validationErrorMessages
@@ -237,12 +237,12 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.TextMixin.validators.Float.editor.header.label
+                    label: form.database:formEditor.elements.TextMixin.validators.Float.editor.header.label
                   200:
                     identifier: validationErrorMessage
                     templateName: Inspector-ValidationErrorMessageEditor
-                    label: formEditor.elements.TextMixin.validators.Float.editor.validationErrorMessage.label
-                    description: formEditor.elements.TextMixin.validators.Float.editor.validationErrorMessage.description
+                    label: form.database:formEditor.elements.TextMixin.validators.Float.editor.validationErrorMessage.label
+                    description: form.database:formEditor.elements.TextMixin.validators.Float.editor.validationErrorMessage.description
                     errorCodes:
                       10: 1221560288
                     propertyPath: properties.validationErrorMessages
@@ -255,11 +255,11 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.TextMixin.validators.NumberRange.editor.header.label
+                    label: form.database:formEditor.elements.TextMixin.validators.NumberRange.editor.header.label
                   200:
                     identifier: minimum
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.MinimumMaximumEditorsMixin.editor.minimum.label
+                    label: form.database:formEditor.elements.MinimumMaximumEditorsMixin.editor.minimum.label
                     propertyPath: options.minimum
                     propertyValidators:
                       10: Integer
@@ -268,7 +268,7 @@ prototypes:
                   300:
                     identifier: maximum
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.MinimumMaximumEditorsMixin.editor.maximum.label
+                    label: form.database:formEditor.elements.MinimumMaximumEditorsMixin.editor.maximum.label
                     propertyPath: options.maximum
                     propertyValidators:
                       10: Integer
@@ -277,8 +277,8 @@ prototypes:
                   400:
                     identifier: validationErrorMessage
                     templateName: Inspector-ValidationErrorMessageEditor
-                    label: formEditor.elements.TextMixin.validators.NumberRange.editor.validationErrorMessage.label
-                    description: formEditor.elements.TextMixin.validators.NumberRange.editor.validationErrorMessage.description
+                    label: form.database:formEditor.elements.TextMixin.validators.NumberRange.editor.validationErrorMessage.label
+                    description: form.database:formEditor.elements.TextMixin.validators.NumberRange.editor.validationErrorMessage.description
                     errorCodes:
                       10: 1221563685
                       20: 1221561046
@@ -292,12 +292,12 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.TextMixin.validators.RegularExpression.editor.header.label
+                    label: form.database:formEditor.elements.TextMixin.validators.RegularExpression.editor.header.label
                   200:
                     identifier: regex
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.TextMixin.validators.RegularExpression.editor.regex.label
-                    description: formEditor.elements.TextMixin.validators.RegularExpression.editor.regex.description
+                    label: form.database:formEditor.elements.TextMixin.validators.RegularExpression.editor.regex.label
+                    description: form.database:formEditor.elements.TextMixin.validators.RegularExpression.editor.regex.description
                     propertyPath: options.regularExpression
                     propertyValidators:
                       10: NotEmpty
@@ -305,8 +305,8 @@ prototypes:
                   300:
                     identifier: validationErrorMessage
                     templateName: Inspector-ValidationErrorMessageEditor
-                    label: formEditor.elements.TextMixin.validators.RegularExpression.editor.validationErrorMessage.label
-                    description: formEditor.elements.TextMixin.validators.RegularExpression.editor.validationErrorMessage.description
+                    label: form.database:formEditor.elements.TextMixin.validators.RegularExpression.editor.validationErrorMessage.label
+                    description: form.database:formEditor.elements.TextMixin.validators.RegularExpression.editor.validationErrorMessage.description
                     errorCodes:
                       10: 1221565130
                     propertyPath: properties.validationErrorMessages

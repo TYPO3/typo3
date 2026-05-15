@@ -5,7 +5,7 @@ prototypes:
         implementationClassName: TYPO3\CMS\Form\Domain\Finishers\ClosureFinisher
         formEditor:
           iconIdentifier: form-finisher
-          label: formEditor.elements.Form.finisher.Closure.editor.header.label
+          label: form.database:formEditor.elements.Form.finisher.Closure.editor.header.label
           predefinedDefaults:
             options:
               closure: ''

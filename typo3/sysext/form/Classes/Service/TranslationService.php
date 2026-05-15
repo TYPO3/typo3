@@ -23,6 +23,8 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Localization\Locale;
 use TYPO3\CMS\Core\Localization\Locales;
+use TYPO3\CMS\Core\Localization\TranslationDomainMapper;
+use TYPO3\CMS\Core\Localization\TranslationDomainResolver;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
@@ -43,17 +45,27 @@ use TYPO3\CMS\Form\Domain\Translation\FormTranslationKeychainBuilder;
 #[Autoconfigure(public: true)]
 class TranslationService
 {
+    private const FORM_DATABASE_LABELS = 'EXT:form/Resources/Private/Language/Database.xlf';
+
     public function __construct(
         protected readonly LanguageServiceFactory $languageServiceFactory,
         protected readonly Locales $locales,
         protected readonly FormTranslationKeychainBuilder $keychainBuilder,
+        protected readonly TranslationDomainResolver $translationDomainResolver,
+        protected readonly TranslationDomainMapper $translationDomainMapper,
     ) {}
 
     /**
      * Returns the localized label of the LOCAL_LANG key, $key.
      *
-     * @param mixed $key The key from the LOCAL_LANG array for which to return the value.
+     * Accepts full translation references:
+     * - LLL:EXT:form/Resources/Private/Language/locallang.xlf:myKey
+     * - EXT:form/Resources/Private/Language/locallang.xlf:myKey
+     * - form.database:myKey (domain-based)
+     *
+     * @param mixed $key The translation key or full reference.
      * @param array|null $arguments the arguments of the extension, being passed over to vsprintf
+     * @param string|null $locallangPathAndFilename Optional file/domain prefix prepended to $key.
      * @param mixed $defaultValue
      * @return mixed The value from LOCAL_LANG or $defaultValue if no translation was found.
      * @internal
@@ -65,73 +77,88 @@ class TranslationService
         Locale|string|null $locale = null,
         $defaultValue = ''
     ) {
-        $key = (string)$key;
+        $reference = (string)$key;
 
         if ($locallangPathAndFilename) {
-            $key = $locallangPathAndFilename . ':' . $key;
+            $reference = $locallangPathAndFilename . ':' . $reference;
         }
 
         $request = $this->getRequest();
         $languageService = $this->createLanguageService($locale, $request);
 
         if ($request) {
-            $fileRef = $this->extractFileReferenceFromKey($key);
+            $fileRef = $this->extractFileReferenceFromKey($reference);
             if ($fileRef !== '') {
                 $this->applyTypoScriptOverrides($languageService, $fileRef, $request);
             }
         }
 
-        $value = $languageService->label($key, $arguments ?? []);
+        $value = $languageService->label($reference, $arguments ?? []);
         return $value ?? $defaultValue;
     }
 
     /**
      * Translate a single value.
      *
-     * @param mixed $value The value to be translated
-     * @param array<int, string> $translationFiles List of translation files
-     * @return mixed The translated value
+     * String values that are translation references are translated:
+     * - LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:key
+     * - EXT:my_ext/Resources/Private/Language/locallang.xlf:key
+     * - domain:key (domain-based syntax, e.g. form.database:someKey)
+     *
+     * Other values are looked up as naked keys in the deprecated $translationFiles and in
+     * EXT:form/Resources/Private/Language/Database.xlf. A naked key found in Database.xlf
+     * triggers a deprecation. Values found nowhere (file paths, CSS classes, identifiers)
+     * are left untouched.
+     *
+     * @param array<int, string> $translationFiles Deprecated since v15, will be removed in v16
      * @internal
      */
     public function translateSingleValue(mixed $value, array $translationFiles = []): mixed
     {
-        $translationFiles = $this->sortArrayWithIntegerKeysDescending($translationFiles);
-
-        if ($translationFiles === []) {
-            return $this->translate($value, null, null, null, $value);
-        }
-
-        foreach ($translationFiles as $translationFile) {
-            $translatedValue = $this->translate($value, null, $translationFile);
-
-            if (!empty($translatedValue)) {
-                return $translatedValue;
-            }
-        }
-
-        return $value;
+        return $this->translateSingleValueWithFiles($value, $this->prepareLegacyTranslationFiles($translationFiles));
     }
 
     /**
-     * Recursively translate values of given array.
+     * @param list<string> $translationFiles
+     */
+    private function translateSingleValueWithFiles(mixed $value, array $translationFiles): mixed
+    {
+        if (!is_string($value)) {
+            return $value;
+        }
+        if ($this->isTranslationReference($value)) {
+            return $this->translate($value, null, null, null, $value);
+        }
+        return $this->translateNakedKey($value, $translationFiles) ?? $value;
+    }
+
+    /**
+     * Recursively translate values.
      *
-     * @param array $array The array with values to be recursively translated
-     * @param array $translationFiles List of translation files
-     * @return array The modified array
+     * Values are translated as described in translateSingleValue().
+     *
+     * @param array<int, string> $translationFiles Deprecated since v15, will be removed in v16
+     * @return array the modified array
      * @internal
      */
     public function translateValuesRecursive(array $array, array $translationFiles = []): array
     {
-        $result = $array;
+        return $this->translateValuesRecursiveWithFiles($array, $this->prepareLegacyTranslationFiles($translationFiles));
+    }
 
+    /**
+     * @param list<string> $translationFiles
+     */
+    private function translateValuesRecursiveWithFiles(array $array, array $translationFiles): array
+    {
+        $result = $array;
         foreach ($result as $key => $value) {
             if (is_array($value)) {
-                $result[$key] = $this->translateValuesRecursive($value, $translationFiles);
+                $result[$key] = $this->translateValuesRecursiveWithFiles($value, $translationFiles);
             } else {
-                $result[$key] = $this->translateSingleValue($value, $translationFiles);
+                $result[$key] = $this->translateSingleValueWithFiles($value, $translationFiles);
             }
         }
-
         return $result;
     }
 
@@ -143,21 +170,29 @@ class TranslationService
      * form definitions, only their labels are meant to be translated.
      *
      * @param array $formEditorDefinitions The form editor definitions to be translated
-     * @param array<int, string> $translationFiles List of translation files
+     * @param array<int, string> $translationFiles Deprecated since v15, will be removed in v16
      * @return array The translated form editor definitions
      * @internal
      */
     public function translateFormEditorDefinitions(array $formEditorDefinitions, array $translationFiles = []): array
     {
+        return $this->translateFormEditorDefinitionsWithFiles($formEditorDefinitions, $this->prepareLegacyTranslationFiles($translationFiles));
+    }
+
+    /**
+     * @param list<string> $translationFiles
+     */
+    private function translateFormEditorDefinitionsWithFiles(array $formEditorDefinitions, array $translationFiles): array
+    {
         $result = $formEditorDefinitions;
 
         foreach ($result as $key => $value) {
             if (!is_array($value)) {
-                $result[$key] = $this->translateSingleValue($value, $translationFiles);
+                $result[$key] = $this->translateSingleValueWithFiles($value, $translationFiles);
                 continue;
             }
             if ($key !== 'selectOptions') {
-                $result[$key] = $this->translateFormEditorDefinitions($value, $translationFiles);
+                $result[$key] = $this->translateFormEditorDefinitionsWithFiles($value, $translationFiles);
                 continue;
             }
             foreach ($value as $optionKey => $option) {
@@ -165,7 +200,7 @@ class TranslationService
                     continue;
                 }
                 $optionValue = $option['value'] ?? null;
-                $option = $this->translateFormEditorDefinitions($option, $translationFiles);
+                $option = $this->translateFormEditorDefinitionsWithFiles($option, $translationFiles);
                 if ($optionValue !== null) {
                     $option['value'] = $optionValue;
                 }
@@ -195,12 +230,13 @@ class TranslationService
      * - Labels of item groups (config.itemGroups, used for select elements)
      *
      * @param array<string, array<string, mixed>> $elements Elements and their appropriate FormEngine config to be translated
-     * @param array<int, string> $translationFiles List of translation files
+     * @param array<int, string> $translationFiles Deprecated since v15, will be removed in v16
      * @return array<string, array<string, mixed>> Translated elements
      * @internal
      */
     public function translateFormEngineFinisherOptions(array $elements, array $translationFiles = []): array
     {
+        $translationFiles = $this->prepareLegacyTranslationFiles($translationFiles);
         $translatableConfigPaths = [
             // Element label, including labels of associative items
             '/\.label$/',
@@ -220,7 +256,7 @@ class TranslationService
         foreach ($flattenedConfig as $path => $value) {
             foreach ($translatableConfigPaths as $pattern) {
                 if (preg_match($pattern, $path) === 1) {
-                    $translatedValue = $this->translateSingleValue($value, $translationFiles);
+                    $translatedValue = $this->translateSingleValueWithFiles($value, $translationFiles);
                     $result = ArrayUtility::setValueByPath($result, $path, $translatedValue, '.');
                     break;
                 }
@@ -231,6 +267,99 @@ class TranslationService
     }
 
     /**
+     * @param list<string> $translationFiles
+     */
+    private function translateWithLegacyTranslationFiles(
+        string $key,
+        array $translationFiles,
+        ?array $arguments = null,
+        Locale|string|null $locale = null
+    ): ?string {
+        foreach ($translationFiles as $translationFile) {
+            $translatedValue = $this->translate($key, $arguments, $translationFile, $locale);
+            if (!empty($translatedValue)) {
+                return (string)$translatedValue;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @param list<string> $translationFiles
+     */
+    private function translateNakedKey(
+        string $key,
+        array $translationFiles,
+        ?array $arguments = null,
+        Locale|string|null $locale = null
+    ): ?string {
+        if ($key === '') {
+            return null;
+        }
+        $translatedValue = $this->translateWithLegacyTranslationFiles($key, $translationFiles, $arguments, $locale);
+        if ($translatedValue !== null) {
+            return $translatedValue;
+        }
+        // Naked keys of the former core configuration consist of dot-separated segments,
+        // other values like "default" are kept even if Database.xlf has a label of that name
+        if (preg_match('/^[\w-]+(\.[\w-]+)+$/', $key) !== 1) {
+            return null;
+        }
+        $translatedValue = $this->translateWithLegacyTranslationFiles($key, [self::FORM_DATABASE_LABELS], $arguments, $locale);
+        if ($translatedValue !== null) {
+            trigger_error(
+                'Using the naked translation key "' . $key . '" in the backend form configuration is deprecated'
+                . ' since TYPO3 v15 and will stop working in TYPO3 v16. Use the translation reference'
+                . ' "form.database:' . $key . '" instead.',
+                E_USER_DEPRECATED
+            );
+        }
+        return $translatedValue;
+    }
+
+    /**
+     * @param array<int, string> $translationFiles
+     * @return list<string>
+     */
+    private function prepareLegacyTranslationFiles(array $translationFiles): array
+    {
+        if ($translationFiles === []) {
+            return [];
+        }
+        trigger_error(
+            'Configuring "translationFiles" for the form editor, the form manager or the form engine is deprecated'
+            . ' since TYPO3 v15 and will stop working in TYPO3 v16. Use translation references like'
+            . ' "LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:key" or "my_ext.messages:key" in the form'
+            . ' configuration instead. Configured translation files: ' . implode(', ', $translationFiles),
+            E_USER_DEPRECATED
+        );
+        return array_values($this->sortArrayWithIntegerKeysDescending($translationFiles));
+    }
+
+    /**
+     * Determines whether a string value is a translation reference:
+     * - LLL:EXT:extension/path/file.xlf:key
+     * - EXT:extension/path/file.xlf:key
+     * - domain.name:translationKey, where the domain resolves to a label file
+     */
+    private function isTranslationReference(string $value): bool
+    {
+        if (str_starts_with($value, 'LLL:')) {
+            return true;
+        }
+        if (PathUtility::isExtensionPath($value)) {
+            return preg_match('/^EXT:[^:]+\.xlf:./', $value) === 1;
+        }
+        if (!str_contains($value, ':')) {
+            return false;
+        }
+        [$domain] = explode(':', $value, 2);
+        return $this->translationDomainResolver->isValidDomainName($domain)
+            && $this->translationDomainMapper->mapDomainToFileName($domain) !== $domain;
+    }
+
+    /**
+     * @param array<int, string> $translationFiles Deprecated since v15, will be removed in v16
      * @return array the modified array
      * @internal
      */
@@ -240,17 +369,13 @@ class TranslationService
         array $translationFiles = []
     ): array {
         $result = [];
-        $translationFiles = $this->sortArrayWithIntegerKeysDescending($translationFiles);
+        $isTranslationReference = $this->isTranslationReference($key);
+        $translationFiles = $isTranslationReference ? [] : $this->prepareLegacyTranslationFiles($translationFiles);
 
         foreach ($this->locales->getActiveLanguages() as $language) {
-            $result[$language] = $key;
-            foreach ($translationFiles as $translationFile) {
-                $translatedValue = $this->translate($key, $arguments, $translationFile, $language, $key);
-                if ($translatedValue !== $key) {
-                    $result[$language] = $translatedValue;
-                    break;
-                }
-            }
+            $result[$language] = $isTranslationReference
+                ? $this->translate($key, $arguments, null, $language, $key)
+                : ($this->translateNakedKey($key, $translationFiles, $arguments, $language) ?? $key);
         }
 
         return $result;

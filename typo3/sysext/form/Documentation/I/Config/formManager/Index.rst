@@ -107,6 +107,12 @@ stylesheets
 translationFiles
 ----------------
 
+..  deprecated:: 15.0
+    Use translation references like
+    ``my_extension.messages:key`` or
+    ``LLL:EXT:my_extension/Resources/Private/Language/locallang.xlf:key``
+    as option values instead. The option will stop working in TYPO3 v16.
+
 :aspect:`Option path`
     formManager.translationFiles
 
@@ -117,14 +123,10 @@ translationFiles
     Backend (form manager)
 
 :aspect:`Mandatory`
-    Yes
+    No
 
 :aspect:`Default value`
-    ..  code-block:: yaml
-        :linenos:
-
-        translationFiles:
-          10: 'EXT:form/Resources/Private/Language/Database.xlf'
+    undefined
 
 :aspect:`Good to know`
     :ref:`Translate "Start template" options<concepts-formmanager-translation-starttemplate>`

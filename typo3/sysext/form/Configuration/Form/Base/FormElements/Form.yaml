@@ -5,7 +5,7 @@ prototypes:
         formEditor:
           predefinedDefaults:
             renderingOptions:
-              submitButtonLabel: formEditor.elements.Form.editor.submitButtonLabel.value
+              submitButtonLabel: form.database:formEditor.elements.Form.editor.submitButtonLabel.value
           editors:
             100:
               identifier: header
@@ -13,57 +13,57 @@ prototypes:
             200:
               identifier: label
               templateName: Inspector-TextEditor
-              label: formEditor.elements.BaseFormElementMixin.editor.label.label
+              label: form.database:formEditor.elements.BaseFormElementMixin.editor.label.label
               propertyPath: label
             300:
               identifier: submitButtonLabel
               templateName: Inspector-TextEditor
-              label: formEditor.elements.Form.editor.submitButtonLabel.label
+              label: form.database:formEditor.elements.Form.editor.submitButtonLabel.label
               propertyPath: renderingOptions.submitButtonLabel
             900:
               identifier: finishers
               templateName: Inspector-FinishersEditor
-              label: formEditor.elements.Form.editor.finishers.label
+              label: form.database:formEditor.elements.Form.editor.finishers.label
               selectOptions:
                 10:
                   value: ''
-                  label: formEditor.elements.Form.editor.finishers.EmptyValue.label
+                  label: form.database:formEditor.elements.Form.editor.finishers.EmptyValue.label
                 20:
                   value: EmailToSender
-                  label: formEditor.elements.Form.editor.finishers.EmailToSender.label
+                  label: form.database:formEditor.elements.Form.editor.finishers.EmailToSender.label
                 30:
                   value: EmailToReceiver
-                  label: formEditor.elements.Form.editor.finishers.EmailToReceiver.label
+                  label: form.database:formEditor.elements.Form.editor.finishers.EmailToReceiver.label
                 40:
                   value: Redirect
-                  label: formEditor.elements.Form.editor.finishers.Redirect.label
+                  label: form.database:formEditor.elements.Form.editor.finishers.Redirect.label
                 50:
                   value: DeleteUploads
-                  label: formEditor.elements.Form.editor.finishers.DeleteUploads.label
+                  label: form.database:formEditor.elements.Form.editor.finishers.DeleteUploads.label
                 60:
                   value: Confirmation
-                  label: formEditor.elements.Form.editor.finishers.Confirmation.label
+                  label: form.database:formEditor.elements.Form.editor.finishers.Confirmation.label
           _isCompositeFormElement: false
           _isTopLevelFormElement: true
-          saveSuccessFlashMessageTitle: formEditor.elements.Form.saveSuccessFlashMessageTitle
-          saveSuccessFlashMessageMessage: formEditor.elements.Form.saveSuccessFlashMessageMessage
-          saveErrorFlashMessageTitle: formEditor.elements.Form.saveErrorFlashMessageTitle
-          saveErrorFlashMessageMessage: formEditor.elements.Form.saveErrorFlashMessageMessage
-          modalValidationErrorsDialogTitle: formEditor.modals.validationErrors.dialogTitle
-          modalValidationErrorsConfirmButton: formEditor.modals.validationErrors.confirmButton
-          modalInsertElementsDialogTitle: formEditor.modals.insertElements.dialogTitle
-          modalInsertPagesDialogTitle: formEditor.modals.newPages.dialogTitle
-          modalCloseDialogMessage: formEditor.modals.close.dialogMessage
-          modalCloseDialogTitle: formEditor.modals.close.dialogTitle
-          modalCloseConfirmButton: formEditor.modals.close.confirmButton
-          modalCloseCancelButton: formEditor.modals.close.cancelButton
-          modalRemoveElementDialogTitle: formEditor.modals.removeElement.dialogTitle
-          modalRemoveElementDialogMessage: formEditor.modals.removeElement.dialogMessage
-          modalRemoveElementConfirmButton: formEditor.modals.removeElement.confirmButton
-          modalRemoveElementCancelButton: formEditor.modals.removeElement.cancelButton
-          modalRemoveElementLastAvailablePageFlashMessageTitle: formEditor.modals.removeElement.lastAvailablePageFlashMessageTitle
-          modalRemoveElementLastAvailablePageFlashMessageMessage: formEditor.modals.removeElement.lastAvailablePageFlashMessageMessage
-          paginationTitle: formEditor.pagination.title
+          saveSuccessFlashMessageTitle: form.database:formEditor.elements.Form.saveSuccessFlashMessageTitle
+          saveSuccessFlashMessageMessage: form.database:formEditor.elements.Form.saveSuccessFlashMessageMessage
+          saveErrorFlashMessageTitle: form.database:formEditor.elements.Form.saveErrorFlashMessageTitle
+          saveErrorFlashMessageMessage: form.database:formEditor.elements.Form.saveErrorFlashMessageMessage
+          modalValidationErrorsDialogTitle: form.database:formEditor.modals.validationErrors.dialogTitle
+          modalValidationErrorsConfirmButton: form.database:formEditor.modals.validationErrors.confirmButton
+          modalInsertElementsDialogTitle: form.database:formEditor.modals.insertElements.dialogTitle
+          modalInsertPagesDialogTitle: form.database:formEditor.modals.newPages.dialogTitle
+          modalCloseDialogMessage: form.database:formEditor.modals.close.dialogMessage
+          modalCloseDialogTitle: form.database:formEditor.modals.close.dialogTitle
+          modalCloseConfirmButton: form.database:formEditor.modals.close.confirmButton
+          modalCloseCancelButton: form.database:formEditor.modals.close.cancelButton
+          modalRemoveElementDialogTitle: form.database:formEditor.modals.removeElement.dialogTitle
+          modalRemoveElementDialogMessage: form.database:formEditor.modals.removeElement.dialogMessage
+          modalRemoveElementConfirmButton: form.database:formEditor.modals.removeElement.confirmButton
+          modalRemoveElementCancelButton: form.database:formEditor.modals.removeElement.cancelButton
+          modalRemoveElementLastAvailablePageFlashMessageTitle: form.database:formEditor.modals.removeElement.lastAvailablePageFlashMessageTitle
+          modalRemoveElementLastAvailablePageFlashMessageMessage: form.database:formEditor.modals.removeElement.lastAvailablePageFlashMessageMessage
+          paginationTitle: form.database:formEditor.pagination.title
           iconIdentifier: content-form
           propertyCollections:
             finishers:
@@ -72,11 +72,11 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.header.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.header.label
                   200:
                     identifier: subject
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.subject.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.subject.label
                     propertyPath: options.subject
                     enableFormelementSelectionButton: true
                     propertyValidators:
@@ -85,19 +85,19 @@ prototypes:
                   250:
                     identifier: message
                     templateName: Inspector-TextareaEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.message.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.message.label
                     propertyPath: options.message
-                    description: formEditor.elements.Form.finisher.EmailToSender.editor.message.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.message.description
                     enableRichtext: true
                     richtextConfiguration: form-content
                   350:
                     identifier: recipients
                     templateName: Inspector-PropertyGridEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.label
                     propertyPath: options.recipients
                     propertyValidators:
                       10: NotEmpty
-                    description: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.description
                     isSortable: true
                     enableAddRow: true
                     enableDeleteRow: true
@@ -105,36 +105,36 @@ prototypes:
                     gridColumns:
                       -
                         name: value
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
                         enableFormelementSelectionButton: true
                       -
                         name: label
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
                         enableFormelementSelectionButton: true
                   500:
                     identifier: senderAddress
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.senderAddress.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.senderAddress.label
                     propertyPath: options.senderAddress
                     enableFormelementSelectionButton: true
                     propertyValidatorsMode: OR
                     propertyValidators:
                       10: NaiveEmail
                       20: FormElementIdentifierWithinCurlyBracesExclusive
-                    description: formEditor.elements.Form.finisher.EmailToSender.editor.senderAddress.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.senderAddress.description
                   600:
                     identifier: senderName
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.senderName.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.senderName.label
                     propertyPath: options.senderName
                     enableFormelementSelectionButton: true
                     propertyValidators:
                       10: FormElementIdentifierWithinCurlyBracesInclusive
-                    description: formEditor.elements.Form.finisher.EmailToSender.editor.senderName.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.senderName.description
                   750:
                     identifier: replyToRecipients
                     templateName: Inspector-PropertyGridEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.replyToRecipients.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.replyToRecipients.label
                     propertyPath: options.replyToRecipients
                     isSortable: true
                     enableAddRow: true
@@ -143,16 +143,16 @@ prototypes:
                     gridColumns:
                       -
                         name: value
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
                         enableFormelementSelectionButton: true
                       -
                         name: label
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
                         enableFormelementSelectionButton: true
                   850:
                     identifier: carbonCopyRecipients
                     templateName: Inspector-PropertyGridEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.carbonCopyRecipients.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.carbonCopyRecipients.label
                     propertyPath: options.carbonCopyRecipients
                     isSortable: true
                     enableAddRow: true
@@ -161,16 +161,16 @@ prototypes:
                     gridColumns:
                       -
                         name: value
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
                         enableFormelementSelectionButton: true
                       -
                         name: label
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
                         enableFormelementSelectionButton: true
                   950:
                     identifier: blindCarbonCopyRecipients
                     templateName: Inspector-PropertyGridEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.blindCarbonCopyRecipients.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.blindCarbonCopyRecipients.label
                     propertyPath: options.blindCarbonCopyRecipients
                     isSortable: true
                     enableAddRow: true
@@ -179,41 +179,41 @@ prototypes:
                     gridColumns:
                       -
                         name: value
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
                         enableFormelementSelectionButton: true
                       -
                         name: label
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
                         enableFormelementSelectionButton: true
                   1050:
                     identifier: addHtmlPart
                     templateName: Inspector-CheckboxEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.addHtmlPart.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.addHtmlPart.label
                     propertyPath: options.addHtmlPart
-                    description: formEditor.elements.Form.finisher.EmailToSender.editor.addHtmlPart.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.addHtmlPart.description
                   1100:
                     identifier: attachUploads
                     templateName: Inspector-CheckboxEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.attachUploads.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.attachUploads.label
                     propertyPath: options.attachUploads
                   1200:
                     identifier: language
                     templateName: Inspector-SingleSelectEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.language.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.language.label
                     propertyPath: options.translation.language
                     selectOptions:
                       5:
                         value: ''
-                        label: formEditor.elements.Form.finisher.EmailToSender.editor.language.0
+                        label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.language.0
                       10:
                         value: default
-                        label: formEditor.elements.Form.finisher.EmailToSender.editor.language.1
+                        label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.language.1
                   1400:
                     identifier: title
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.Form.finisher.EmailToSender.editor.title.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.title.label
                     propertyPath: options.title
-                    description: formEditor.elements.Form.finisher.EmailToSender.editor.title.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.title.description
                     enableFormelementSelectionButton: true
                     propertyValidators:
                       10: FormElementIdentifierWithinCurlyBracesInclusive
@@ -226,11 +226,11 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.header.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.header.label
                   200:
                     identifier: subject
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.subject.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.subject.label
                     propertyPath: options.subject
                     enableFormelementSelectionButton: true
                     propertyValidators:
@@ -239,19 +239,19 @@ prototypes:
                   250:
                     identifier: message
                     templateName: Inspector-TextareaEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.message.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.message.label
                     propertyPath: options.message
-                    description: formEditor.elements.Form.finisher.EmailToReceiver.editor.message.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.message.description
                     enableRichtext: true
                     richtextConfiguration: form-content
                   350:
                     identifier: recipients
                     templateName: Inspector-PropertyGridEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.recipients.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.recipients.label
                     propertyPath: options.recipients
                     propertyValidators:
                       10: NotEmpty
-                    description: formEditor.elements.Form.finisher.EmailToReceiver.editor.recipients.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.recipients.description
                     isSortable: true
                     enableAddRow: true
                     enableDeleteRow: true
@@ -259,36 +259,36 @@ prototypes:
                     gridColumns:
                       -
                         name: value
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
                         enableFormelementSelectionButton: true
                       -
                         name: label
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
                         enableFormelementSelectionButton: true
                   500:
                     identifier: senderAddress
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.senderAddress.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.senderAddress.label
                     propertyPath: options.senderAddress
                     enableFormelementSelectionButton: true
                     propertyValidatorsMode: OR
                     propertyValidators:
                       10: NaiveEmail
                       20: FormElementIdentifierWithinCurlyBracesExclusive
-                    description: formEditor.elements.Form.finisher.EmailToReceiver.editor.senderAddress.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.senderAddress.description
                   600:
                     identifier: senderName
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.senderName.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.senderName.label
                     propertyPath: options.senderName
                     enableFormelementSelectionButton: true
                     propertyValidators:
                       10: FormElementIdentifierWithinCurlyBracesInclusive
-                    description: formEditor.elements.Form.finisher.EmailToReceiver.editor.senderName.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.senderName.description
                   750:
                     identifier: replyToRecipients
                     templateName: Inspector-PropertyGridEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.replyToRecipients.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.replyToRecipients.label
                     propertyPath: options.replyToRecipients
                     isSortable: true
                     enableAddRow: true
@@ -297,16 +297,16 @@ prototypes:
                     gridColumns:
                       -
                         name: value
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
                         enableFormelementSelectionButton: true
                       -
                         name: label
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
                         enableFormelementSelectionButton: true
                   850:
                     identifier: carbonCopyRecipients
                     templateName: Inspector-PropertyGridEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.carbonCopyRecipients.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.carbonCopyRecipients.label
                     propertyPath: options.carbonCopyRecipients
                     isSortable: true
                     enableAddRow: true
@@ -315,16 +315,16 @@ prototypes:
                     gridColumns:
                       -
                         name: value
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
                         enableFormelementSelectionButton: true
                       -
                         name: label
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
                         enableFormelementSelectionButton: true
                   950:
                     identifier: blindCarbonCopyRecipients
                     templateName: Inspector-PropertyGridEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.blindCarbonCopyRecipients.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.blindCarbonCopyRecipients.label
                     propertyPath: options.blindCarbonCopyRecipients
                     isSortable: true
                     enableAddRow: true
@@ -333,41 +333,41 @@ prototypes:
                     gridColumns:
                       -
                         name: value
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.value.title
                         enableFormelementSelectionButton: true
                       -
                         name: label
-                        title: formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
+                        title: form.database:formEditor.elements.Form.finisher.EmailToSender.editor.recipients.gridColumns.label.title
                         enableFormelementSelectionButton: true
                   1050:
                     identifier: addHtmlPart
                     templateName: Inspector-CheckboxEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.addHtmlPart.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.addHtmlPart.label
                     propertyPath: options.addHtmlPart
-                    description: formEditor.elements.Form.finisher.EmailToReceiver.editor.addHtmlPart.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.addHtmlPart.description
                   1100:
                     identifier: attachUploads
                     templateName: Inspector-CheckboxEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.attachUploads.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.attachUploads.label
                     propertyPath: options.attachUploads
                   1200:
                     identifier: language
                     templateName: Inspector-SingleSelectEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.language.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.language.label
                     propertyPath: options.translation.language
                     selectOptions:
                       5:
                         value: ''
-                        label: formEditor.elements.Form.finisher.EmailToReceiver.editor.language.0
+                        label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.language.0
                       10:
                         value: default
-                        label: formEditor.elements.Form.finisher.EmailToReceiver.editor.language.1
+                        label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.language.1
                   1400:
                     identifier: title
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.Form.finisher.EmailToReceiver.editor.title.label
+                    label: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.title.label
                     propertyPath: options.title
-                    description: formEditor.elements.Form.finisher.EmailToReceiver.editor.title.description
+                    description: form.database:formEditor.elements.Form.finisher.EmailToReceiver.editor.title.description
                     enableFormelementSelectionButton: true
                     propertyValidators:
                       10: FormElementIdentifierWithinCurlyBracesInclusive
@@ -381,12 +381,12 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.Form.finisher.Redirect.editor.header.label
+                    label: form.database:formEditor.elements.Form.finisher.Redirect.editor.header.label
                   200:
                     identifier: pageUid
                     templateName: Inspector-Typo3WinBrowserEditor
-                    label: formEditor.elements.Form.finisher.Redirect.editor.pageUid.label
-                    buttonLabel: formEditor.elements.Form.finisher.Redirect.editor.pageUid.buttonLabel
+                    label: form.database:formEditor.elements.Form.finisher.Redirect.editor.pageUid.label
+                    buttonLabel: form.database:formEditor.elements.Form.finisher.Redirect.editor.pageUid.buttonLabel
                     browsableType: pages
                     iconIdentifier: apps-pagetree-page-default
                     propertyPath: options.pageUid
@@ -397,17 +397,17 @@ prototypes:
                   300:
                     identifier: additionalParameters
                     templateName: Inspector-TextEditor
-                    label: formEditor.elements.Form.finisher.Redirect.editor.additionalParameters.label
+                    label: form.database:formEditor.elements.Form.finisher.Redirect.editor.additionalParameters.label
                     propertyPath: options.additionalParameters
                   400:
                     identifier: fragment
                     templateName: Inspector-Typo3WinBrowserEditor
-                    label: formEditor.elements.Form.finisher.Redirect.editor.fragment.label
-                    buttonLabel: formEditor.elements.Form.finisher.Redirect.editor.fragment.buttonLabel
+                    label: form.database:formEditor.elements.Form.finisher.Redirect.editor.fragment.label
+                    buttonLabel: form.database:formEditor.elements.Form.finisher.Redirect.editor.fragment.buttonLabel
                     browsableType: tt_content
                     iconIdentifier: mimetypes-x-content-text
                     propertyPath: options.fragment
-                    description: formEditor.elements.Form.finisher.Redirect.editor.fragment.description
+                    description: form.database:formEditor.elements.Form.finisher.Redirect.editor.fragment.description
                   9999:
                     identifier: removeButton
                     templateName: Inspector-RemoveElementEditor
@@ -417,7 +417,7 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.Form.finisher.DeleteUploads.editor.header.label
+                    label: form.database:formEditor.elements.Form.finisher.DeleteUploads.editor.header.label
                   9999:
                     identifier: removeButton
                     templateName: Inspector-RemoveElementEditor
@@ -427,12 +427,12 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.Form.finisher.Confirmation.editor.header.label
+                    label: form.database:formEditor.elements.Form.finisher.Confirmation.editor.header.label
                   200:
                     identifier: contentElement
                     templateName: Inspector-Typo3WinBrowserEditor
-                    label: formEditor.elements.Form.finisher.Confirmation.editor.contentElement.label
-                    buttonLabel: formEditor.elements.Form.finisher.Confirmation.editor.contentElement.buttonLabel
+                    label: form.database:formEditor.elements.Form.finisher.Confirmation.editor.contentElement.label
+                    buttonLabel: form.database:formEditor.elements.Form.finisher.Confirmation.editor.contentElement.buttonLabel
                     browsableType: tt_content
                     iconIdentifier: mimetypes-x-content-text
                     propertyPath: options.contentElementUid
@@ -443,9 +443,9 @@ prototypes:
                   300:
                     identifier: message
                     templateName: Inspector-TextareaEditor
-                    label: formEditor.elements.Form.finisher.Confirmation.editor.message.label
+                    label: form.database:formEditor.elements.Form.finisher.Confirmation.editor.message.label
                     propertyPath: options.message
-                    description: formEditor.elements.Form.finisher.Confirmation.editor.message.description
+                    description: form.database:formEditor.elements.Form.finisher.Confirmation.editor.message.description
                     enableRichtext: true
                     richtextConfiguration: form-content
                   9999:
@@ -457,7 +457,7 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.Form.finisher.Closure.editor.header.label
+                    label: form.database:formEditor.elements.Form.finisher.Closure.editor.header.label
                   9999:
                     identifier: removeButton
                     templateName: Inspector-RemoveElementEditor
@@ -467,7 +467,7 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.Form.finisher.FlashMessage.editor.header.label
+                    label: form.database:formEditor.elements.Form.finisher.FlashMessage.editor.header.label
                   9999:
                     identifier: removeButton
                     templateName: Inspector-RemoveElementEditor
@@ -477,7 +477,7 @@ prototypes:
                   100:
                     identifier: header
                     templateName: Inspector-CollectionElementHeaderEditor
-                    label: formEditor.elements.Form.finisher.SaveToDatabase.editor.header.label
+                    label: form.database:formEditor.elements.Form.finisher.SaveToDatabase.editor.header.label
                   9999:
                     identifier: removeButton
                     templateName: Inspector-RemoveElementEditor

@@ -10,7 +10,7 @@ prototypes:
           #maximum:
         formEditor:
           iconIdentifier: form-validator
-          label: formEditor.elements.TextMixin.editor.validators.NumberRange.label
+          label: form.database:formEditor.elements.TextMixin.editor.validators.NumberRange.label
           predefinedDefaults:
             options:
               minimum: ''

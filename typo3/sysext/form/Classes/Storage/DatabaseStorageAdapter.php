@@ -63,12 +63,12 @@ final readonly class DatabaseStorageAdapter implements StorageAdapterInterface
 
     public function getLabel(): string
     {
-        return 'formManager.storage.database.label';
+        return 'form.database:formManager.storage.database.label';
     }
 
     public function getDescription(): string
     {
-        return 'formManager.storage.database.description';
+        return 'form.database:formManager.storage.database.description';
     }
 
     public function getIconIdentifier(): string

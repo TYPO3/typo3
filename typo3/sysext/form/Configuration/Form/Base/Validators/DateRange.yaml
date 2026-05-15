@@ -11,7 +11,7 @@ prototypes:
           #maximum:
         formEditor:
           iconIdentifier: form-validator
-          label: formEditor.elements.FormElement.validators.DateRange.editor.header.label
+          label: form.database:formEditor.elements.FormElement.validators.DateRange.editor.header.label
           predefinedDefaults:
             options:
               minimum: ''

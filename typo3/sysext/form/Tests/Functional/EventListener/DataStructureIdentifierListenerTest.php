@@ -466,11 +466,7 @@ final class DataStructureIdentifierListenerTest extends FunctionalTestCase
         $configurationServiceStub = self::createStub(ConfigurationService::class);
         $configurationServiceStub->method('getPrototypeConfiguration')->willReturn([
             'finishersDefinition' => $finisherConfiguration['prototypes']['standard']['finishersDefinition'],
-            'formEngine' => [
-                'translationFiles' => [
-                    10 => 'EXT:form/Resources/Private/Language/Database.xlf',
-                ],
-            ],
+            'formEngine' => [],
         ]);
         $subject = new DataStructureIdentifierListener(
             $formPersistenceManagerStub,

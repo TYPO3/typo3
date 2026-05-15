@@ -5,4 +5,4 @@ prototypes:
         implementationClassName: TYPO3\CMS\Form\Domain\Finishers\DeleteUploadsFinisher
         formEditor:
           iconIdentifier: form-finisher
-          label: formEditor.elements.Form.finisher.DeleteUploads.editor.header.label
+          label: form.database:formEditor.elements.Form.finisher.DeleteUploads.editor.header.label
