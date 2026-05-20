@@ -190,8 +190,17 @@ For up to date information, please check the source code.
          Bar
             https://www.chartjs.org/docs/latest/charts/bar.html#data-structure
 
-         Doughnut
+         Doughnut and pie
             https://www.chartjs.org/docs/latest/charts/doughnut.html#data-structure
+
+         Bubble
+            https://www.chartjs.org/docs/latest/charts/bubble.html#data-structure
+
+         Polar area
+            https://www.chartjs.org/docs/latest/charts/polar.html#data-structure
+
+         Radar
+            https://www.chartjs.org/docs/latest/charts/radar.html#data-structure
 
 .. php:class:: ListDataProviderInterface
 

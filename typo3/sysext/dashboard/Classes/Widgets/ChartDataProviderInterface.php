@@ -29,6 +29,9 @@ interface ChartDataProviderInterface
      *
      * @link https://www.chartjs.org/docs/latest/charts/bar.html#data-structure
      * @link https://www.chartjs.org/docs/latest/charts/doughnut.html#data-structure
+     * @link https://www.chartjs.org/docs/latest/charts/bubble.html#data-structure
+     * @link https://www.chartjs.org/docs/latest/charts/polar.html#data-structure
+     * @link https://www.chartjs.org/docs/latest/charts/radar.html#data-structure
      */
     public function getChartData(): array;
 }

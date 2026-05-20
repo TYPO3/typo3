@@ -27,13 +27,19 @@ use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Settings\Settings;
 use TYPO3\CMS\Dashboard\Widgets\BarChartWidget;
+use TYPO3\CMS\Dashboard\Widgets\BubbleChartWidget;
 use TYPO3\CMS\Dashboard\Widgets\ChartDataProviderInterface;
 use TYPO3\CMS\Dashboard\Widgets\CtaWidget;
 use TYPO3\CMS\Dashboard\Widgets\DoughnutChartWidget;
+use TYPO3\CMS\Dashboard\Widgets\EventDataInterface;
+use TYPO3\CMS\Dashboard\Widgets\HorizontalBarChartWidget;
 use TYPO3\CMS\Dashboard\Widgets\ListDataProviderInterface;
 use TYPO3\CMS\Dashboard\Widgets\ListWidget;
 use TYPO3\CMS\Dashboard\Widgets\NumberWithIconDataProviderInterface;
 use TYPO3\CMS\Dashboard\Widgets\NumberWithIconWidget;
+use TYPO3\CMS\Dashboard\Widgets\PieChartWidget;
+use TYPO3\CMS\Dashboard\Widgets\PolarAreaChartWidget;
+use TYPO3\CMS\Dashboard\Widgets\RadarChartWidget;
 use TYPO3\CMS\Dashboard\Widgets\T3GeneralInformationWidget;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfiguration;
 use TYPO3\CMS\Dashboard\Widgets\WidgetContext;
@@ -97,6 +103,26 @@ final class CoreWidgetsTest extends FunctionalTestCase
             static fn(BackendViewFactory $viewFactory) => new DoughnutChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
             'widget-chart',
         ];
+        yield 'bubble chart' => [
+            static fn(BackendViewFactory $viewFactory) => new BubbleChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'widget-chart',
+        ];
+        yield 'horizontal bar chart' => [
+            static fn(BackendViewFactory $viewFactory) => new HorizontalBarChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'widget-chart',
+        ];
+        yield 'pie chart' => [
+            static fn(BackendViewFactory $viewFactory) => new PieChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'widget-chart',
+        ];
+        yield 'polar area chart' => [
+            static fn(BackendViewFactory $viewFactory) => new PolarAreaChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'widget-chart',
+        ];
+        yield 'radar chart' => [
+            static fn(BackendViewFactory $viewFactory) => new RadarChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'widget-chart',
+        ];
     }
 
     #[Test]
@@ -110,6 +136,78 @@ final class CoreWidgetsTest extends FunctionalTestCase
         self::assertStringContainsString($expectedContent, $result->content);
         self::assertFalse($result->refreshable);
         self::assertSame([], $subject->getSettingsDefinitions());
+    }
+
+    public static function chartWidgetsProvideChartTypeAndDataDataProvider(): \Generator
+    {
+        yield 'bar chart' => [
+            static fn(BackendViewFactory $viewFactory) => new BarChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'bar',
+        ];
+        yield 'doughnut chart' => [
+            static fn(BackendViewFactory $viewFactory) => new DoughnutChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'doughnut',
+        ];
+        yield 'bubble chart' => [
+            static fn(BackendViewFactory $viewFactory) => new BubbleChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'bubble',
+        ];
+        yield 'horizontal bar chart' => [
+            static fn(BackendViewFactory $viewFactory) => new HorizontalBarChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'bar',
+        ];
+        yield 'pie chart' => [
+            static fn(BackendViewFactory $viewFactory) => new PieChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'pie',
+        ];
+        yield 'polar area chart' => [
+            static fn(BackendViewFactory $viewFactory) => new PolarAreaChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'polarArea',
+        ];
+        yield 'radar chart' => [
+            static fn(BackendViewFactory $viewFactory) => new RadarChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+            'radar',
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('chartWidgetsProvideChartTypeAndDataDataProvider')]
+    public function chartWidgetsProvideChartTypeAndData(\Closure $widgetFactory, string $expectedType): void
+    {
+        $subject = $widgetFactory($this->get(BackendViewFactory::class));
+
+        self::assertInstanceOf(EventDataInterface::class, $subject);
+        $graphConfig = $subject->getEventData()['graphConfig'];
+        self::assertSame($expectedType, $graphConfig['type']);
+        self::assertSame(self::createChartDataProvider()->getChartData(), $graphConfig['data']);
+    }
+
+    #[Test]
+    public function horizontalBarChartUsesVerticalIndexAxis(): void
+    {
+        $subject = new HorizontalBarChartWidget(self::createConfiguration(), self::createChartDataProvider(), $this->get(BackendViewFactory::class));
+
+        self::assertSame('y', $subject->getEventData()['graphConfig']['options']['indexAxis']);
+    }
+
+    public static function radialChartsDisableTickLabelBackdropDataProvider(): \Generator
+    {
+        yield 'polar area chart' => [
+            static fn(BackendViewFactory $viewFactory) => new PolarAreaChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+        ];
+        yield 'radar chart' => [
+            static fn(BackendViewFactory $viewFactory) => new RadarChartWidget(self::createConfiguration(), self::createChartDataProvider(), $viewFactory),
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('radialChartsDisableTickLabelBackdropDataProvider')]
+    public function radialChartsDisableTickLabelBackdrop(\Closure $widgetFactory): void
+    {
+        $subject = $widgetFactory($this->get(BackendViewFactory::class));
+
+        self::assertInstanceOf(EventDataInterface::class, $subject);
+        self::assertFalse($subject->getEventData()['graphConfig']['options']['scales']['r']['ticks']['showLabelBackdrop']);
     }
 
     #[Test]
@@ -141,7 +239,7 @@ final class CoreWidgetsTest extends FunctionalTestCase
         return new class implements ChartDataProviderInterface {
             public function getChartData(): array
             {
-                return ['labels' => [], 'datasets' => []];
+                return ['labels' => ['A', 'B'], 'datasets' => [['data' => [1, 2]]]];
             }
         };
     }
