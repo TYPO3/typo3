@@ -212,7 +212,9 @@ readonly class SchemaMigrator
     }
 
     /**
-     * Parse CREATE TABLE statements into Doctrine Table objects.
+     * Parse CREATE TABLE statements into Doctrine Table objects. The returned tables
+     * reflect the full expected schema: all ext_tables.sql definitions enriched by
+     * DefaultTcaSchema, thus including columns that are declared in TCA only.
      *
      * @param string[] $statements The SQL CREATE TABLE statements
      * @return array<non-empty-string, Table>
@@ -221,7 +223,7 @@ readonly class SchemaMigrator
      * @throws \RuntimeException
      * @throws StatementException
      */
-    protected function parseCreateTableStatements(array $statements): array
+    public function parseCreateTableStatements(array $statements): array
     {
         $tables = $this->prepareTablesFromStatements($statements);
         $tables = $this->ensureTableDefinitionForAllTCAManagedTables($tables);

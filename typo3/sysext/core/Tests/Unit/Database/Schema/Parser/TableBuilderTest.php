@@ -251,4 +251,28 @@ final class TableBuilderTest extends UnitTestCase
         self::assertNull($subject->getDefault());
         self::assertFalse($subject->getNotnull());
     }
+
+    #[Test]
+    public function columnCharacterSetAndCollateSetBothPlatformOptions(): void
+    {
+        $subject = $this->table->getColumn('charset_collate');
+        self::assertSame('ascii', $subject->getPlatformOptions()['charset'] ?? null);
+        self::assertSame('ascii_bin', $subject->getPlatformOptions()['collation'] ?? null);
+    }
+
+    #[Test]
+    public function columnCollateWithoutCharacterSetSetsCollationPlatformOption(): void
+    {
+        $subject = $this->table->getColumn('collate_only');
+        self::assertSame('utf8mb4_bin', $subject->getPlatformOptions()['collation'] ?? null);
+        self::assertArrayNotHasKey('charset', $subject->getPlatformOptions());
+    }
+
+    #[Test]
+    public function columnCharacterSetWithoutCollateSetsOnlyCharsetPlatformOption(): void
+    {
+        $subject = $this->table->getColumn('charset_only');
+        self::assertSame('ascii', $subject->getPlatformOptions()['charset'] ?? null);
+        self::assertArrayNotHasKey('collation', $subject->getPlatformOptions());
+    }
 }

@@ -23,6 +23,8 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
+use TYPO3\CMS\Core\Database\Schema\SchemaMigrator;
+use TYPO3\CMS\Core\Database\Schema\SqlReader;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Reports\Report\Status\ConfigurationStatus;
@@ -52,6 +54,8 @@ final class ConfigurationStatusTest extends UnitTestCase
             self::createStub(UriBuilder::class),
             self::createStub(Registry::class),
             $connectionPool,
+            self::createStub(SqlReader::class),
+            self::createStub(SchemaMigrator::class),
         );
 
         $method = new \ReflectionMethod($subject, 'getReferenceIndexStatus');

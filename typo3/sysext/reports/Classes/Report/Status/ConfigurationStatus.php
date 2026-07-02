@@ -22,6 +22,8 @@ use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Cache\Backend\MemcachedBackend;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Schema\SchemaMigrator;
+use TYPO3\CMS\Core\Database\Schema\SqlReader;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
@@ -39,6 +41,8 @@ readonly class ConfigurationStatus implements StatusProviderInterface
         private UriBuilder $uriBuilder,
         private Registry $registry,
         private ConnectionPool $connectionPool,
+        private SqlReader $sqlReader,
+        private SchemaMigrator $schemaMigrator,
     ) {}
 
     /**
@@ -296,8 +300,9 @@ readonly class ConfigurationStatus implements StatusProviderInterface
             }
 
             if (isset($collationConstraint)) {
+                $declaredCollations = null;
                 $queryBuilder = $connection->createQueryBuilder();
-                $wrongCollationTablesFound = $queryBuilder->select('table_collation')
+                $wrongCollationTablesFound = $queryBuilder->select('table_name', 'table_collation')
                     ->from('information_schema.tables')
                     ->where(
                         $queryBuilder->expr()->and(
@@ -305,10 +310,23 @@ readonly class ConfigurationStatus implements StatusProviderInterface
                             $collationConstraint
                         )
                     )
-                    ->setMaxResults(1)
-                    ->executeQuery();
+                    ->executeQuery()
+                    ->fetchAllAssociative();
+                if ($wrongCollationTablesFound !== []) {
+                    $declaredCollations = $this->getDeclaredCollations();
+                    $wrongCollationTablesFound = array_filter(
+                        $wrongCollationTablesFound,
+                        static function (array $row) use ($declaredCollations): bool {
+                            $row = array_change_key_case($row);
+                            return !$declaredCollations->isTableCollationDeclared(
+                                (string)$row['table_name'],
+                                (string)$row['table_collation']
+                            );
+                        }
+                    );
+                }
 
-                if ($wrongCollationTablesFound->rowCount() > 0) {
+                if ($wrongCollationTablesFound !== []) {
                     $message = sprintf($this->getLanguageService()->sL('LLL:EXT:reports/Resources/Private/Language/locallang_reports.xlf:status_MysqlDatabaseCharacterSet_MixedCollations'), $charset);
                     $severity = ContextualFeedbackSeverity::ERROR;
                     $statusValue = $this->getLanguageService()->sL('LLL:EXT:reports/Resources/Private/Language/locallang_reports.xlf:status_checkFailed');
@@ -320,7 +338,7 @@ readonly class ConfigurationStatus implements StatusProviderInterface
                     }
 
                     $queryBuilder = $connection->createQueryBuilder();
-                    $wrongCollationColumnsFound = $queryBuilder->select('collation_name')
+                    $wrongCollationColumnsFound = $queryBuilder->select('table_name', 'column_name', 'collation_name')
                         ->from('information_schema.columns')
                         ->where(
                             $queryBuilder->expr()->and(
@@ -328,10 +346,24 @@ readonly class ConfigurationStatus implements StatusProviderInterface
                                 $collationConstraint
                             )
                         )
-                        ->setMaxResults(1)
-                        ->executeQuery();
+                        ->executeQuery()
+                        ->fetchAllAssociative();
+                    if ($wrongCollationColumnsFound !== []) {
+                        $declaredCollations ??= $this->getDeclaredCollations();
+                        $wrongCollationColumnsFound = array_filter(
+                            $wrongCollationColumnsFound,
+                            static function (array $row) use ($declaredCollations): bool {
+                                $row = array_change_key_case($row);
+                                return !$declaredCollations->isColumnCollationDeclared(
+                                    (string)$row['table_name'],
+                                    (string)$row['column_name'],
+                                    (string)$row['collation_name']
+                                );
+                            }
+                        );
+                    }
 
-                    if ($wrongCollationColumnsFound->rowCount() > 0) {
+                    if ($wrongCollationColumnsFound !== []) {
                         $message = sprintf($this->getLanguageService()->sL('LLL:EXT:reports/Resources/Private/Language/locallang_reports.xlf:status_MysqlDatabaseCharacterSet_MixedCollations'), $charset);
                         $severity = ContextualFeedbackSeverity::ERROR;
                         $statusValue = $this->getLanguageService()->sL('LLL:EXT:reports/Resources/Private/Language/locallang_reports.xlf:status_checkFailed');
@@ -348,6 +380,26 @@ readonly class ConfigurationStatus implements StatusProviderInterface
             $message,
             $severity
         );
+    }
+
+    /**
+     * The expected schema is the one the schema migrator and the database analyzer
+     * work with: all ext_tables.sql files, enriched by DefaultTcaSchema. The enrichment
+     * matters here, since columns declared in TCA only - for instance "type => json"
+     * fields like tx_scheduler_task.parameters - are part of no ext_tables.sql.
+     */
+    protected function getDeclaredCollations(): DeclaredCollations
+    {
+        try {
+            $tables = $this->schemaMigrator->parseCreateTableStatements(
+                $this->sqlReader->getCreateTableStatementArray($this->sqlReader->getTablesDefinitionString())
+            );
+        } catch (\Exception) {
+            // An invalid schema is reported by the database analyzer, the check
+            // continues without declarations then.
+            $tables = [];
+        }
+        return DeclaredCollations::fromTables($tables);
     }
 
     protected function getLanguageService(): LanguageService
