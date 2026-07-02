@@ -195,7 +195,7 @@ class TableBuilder
         if ($dataTypeSupportsCharsetAndCollation && ($options['charset'] ?? null)) {
             $column->setPlatformOption('charset', $options['charset']);
         }
-        if ($dataTypeSupportsCharsetAndCollation && ($options['charset'] ?? null)) {
+        if ($dataTypeSupportsCharsetAndCollation && ($options['collation'] ?? null)) {
             $column->setPlatformOption('collation', $options['collation']);
         }
 
