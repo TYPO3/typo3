@@ -128,6 +128,9 @@ class Export extends ImportExport
         foreach ($this->record as $ref) {
             $rParts = explode(':', $ref);
             $table = $rParts[0];
+            if (!$this->getBackendUser()->check('tables_select', $table)) {
+                continue;
+            }
             $record = BackendUtility::getRecord($rParts[0], (int)$rParts[1]);
             if (is_array($record)) {
                 $this->exportAddRecord($table, $record);
@@ -488,6 +491,11 @@ class Export extends ImportExport
      */
     public function exportAddRecord(string $table, array $row, int $relationLevel = 0): void
     {
+        if (!$this->getBackendUser()->check('tables_select', $table)) {
+            $this->addError('Missing permissions to export records from table ' . $table . '.');
+            return;
+        }
+
         BackendUtility::workspaceOL($table, $row);
         $recordUid = (int)$row['uid'];
 
