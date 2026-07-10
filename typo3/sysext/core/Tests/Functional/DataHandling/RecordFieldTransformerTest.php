@@ -25,6 +25,7 @@ use TYPO3\CMS\Core\Collection\LazyRecordCollection;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Core\Context\WorkspaceAspect;
+use TYPO3\CMS\Core\Coordinate\Coordinate;
 use TYPO3\CMS\Core\Country\Country;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\RecordFieldTransformer;
@@ -1110,6 +1111,111 @@ final class RecordFieldTransformerTest extends FunctionalTestCase
 
         $resolvedRecord = $this->get(RecordFactory::class)->createResolvedRecordFromDatabaseRow('tt_content', $dummyRecord->toArray());
         self::assertSame('Italy', $resolvedRecord->get('typo3tests_contentelementb_country_nullable')->getName());
+    }
+
+    #[Test]
+    public function canConvertCoordinate(): void
+    {
+        $dummyRecord = $this->createTestRecordObject([
+            'typo3tests_contentelementb_coordinate' => '{"lat":47.0707,"lng":15.4395}',
+            'typo3tests_contentelementb_coordinate_nullable' => '{"lat":47.0707,"lng":15.4395}',
+        ]);
+
+        $fieldInformation = $this->get(TcaSchemaFactory::class)->get('tt_content')->getField('typo3tests_contentelementb_coordinate');
+        $subject = $this->get(RecordFieldTransformer::class);
+        /** @var Coordinate $result */
+        $result = $subject->transformField(
+            $fieldInformation,
+            $dummyRecord,
+            $this->get(Context::class),
+            GeneralUtility::makeInstance(RecordIdentityMap::class)
+        );
+        self::assertInstanceOf(Coordinate::class, $result);
+        self::assertSame(47.0707, $result->latitude);
+        self::assertSame(15.4395, $result->longitude);
+
+        $resolvedRecord = $this->get(RecordFactory::class)->createResolvedRecordFromDatabaseRow('tt_content', $dummyRecord->toArray());
+        self::assertSame(47.0707, $resolvedRecord->get('typo3tests_contentelementb_coordinate')->latitude);
+    }
+
+    #[Test]
+    public function handlesNullFieldValueForCoordinate(): void
+    {
+        $dummyRecord = $this->createTestRecordObject([
+            'typo3tests_contentelementb_coordinate' => null,
+            'typo3tests_contentelementb_coordinate_nullable' => null,
+        ]);
+
+        $fieldInformation = $this->get(TcaSchemaFactory::class)->get('tt_content')->getField('typo3tests_contentelementb_coordinate_nullable');
+        $subject = $this->get(RecordFieldTransformer::class);
+        $result = $subject->transformField(
+            $fieldInformation,
+            $dummyRecord,
+            $this->get(Context::class),
+            GeneralUtility::makeInstance(RecordIdentityMap::class)
+        );
+        self::assertNull($result);
+    }
+
+    #[Test]
+    public function handlesInvalidStoredValueForCoordinate(): void
+    {
+        $dummyRecord = $this->createTestRecordObject([
+            'typo3tests_contentelementb_coordinate' => '{"lat":200,"lng":0}',
+            'typo3tests_contentelementb_coordinate_nullable' => null,
+        ]);
+
+        $fieldInformation = $this->get(TcaSchemaFactory::class)->get('tt_content')->getField('typo3tests_contentelementb_coordinate');
+        $subject = $this->get(RecordFieldTransformer::class);
+        $result = $subject->transformField(
+            $fieldInformation,
+            $dummyRecord,
+            $this->get(Context::class),
+            GeneralUtility::makeInstance(RecordIdentityMap::class)
+        );
+        self::assertNull($result);
+    }
+
+    #[Test]
+    public function canConvertCoordinateInFlexForm(): void
+    {
+        $dummyRecord = $this->createTestRecordObject([
+            'typo3tests_contentelementb_flexfield' => '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<T3FlexForms>
+    <data>
+        <sheet index="sDEF">
+            <language index="lDEF">
+                <field index="location">
+                    <value index="vDEF">{"lat":47.0707,"lng":15.4395}</value>
+                </field>
+                <field index="emptyLocation">
+                    <value index="vDEF"></value>
+                </field>
+            </language>
+        </sheet>
+    </data>
+</T3FlexForms>',
+        ]);
+        $GLOBALS['TCA']['tt_content']['types']['typo3tests_contentelementb']['columnsOverrides']['typo3tests_contentelementb_flexfield']['config']['ds'] = '<T3DataStructure>
+    <sheets>
+        <sDEF>
+            <ROOT>
+                <type>array</type>
+                <el>
+                    <location><label>Location</label><config><type>coordinate</type></config></location>
+                    <emptyLocation><label>Empty location</label><config><type>coordinate</type></config></emptyLocation>
+                </el>
+            </ROOT>
+        </sDEF>
+    </sheets>
+</T3DataStructure>';
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        $resolvedRecord = $this->get(RecordFactory::class)->createResolvedRecordFromDatabaseRow('tt_content', $dummyRecord->toArray());
+
+        $flexFormValues = $resolvedRecord->get('typo3tests_contentelementb_flexfield');
+        self::assertEquals(new Coordinate(47.0707, 15.4395), $flexFormValues->get('location'));
+        self::assertNull($flexFormValues->get('emptyLocation'));
     }
 
     #[Test]

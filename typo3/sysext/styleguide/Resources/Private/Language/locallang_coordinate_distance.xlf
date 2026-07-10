@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" datatype="plaintext" original="EXT:styleguide/Resources/Private/Language/locallang_coordinate_distance.xlf" date="2026-10-20T12:00:00Z" product-name="styleguide">
+    <header/>
+    <body>
+      <trans-unit id="plugin.flexForm.title">
+        <source>Styleguide: Coordinate distance (FlexForm)</source>
+      </trans-unit>
+      <trans-unit id="plugin.flexForm.description">
+        <source>Demo of the TCA type "coordinate" in a FlexForm: shows the distance between your living place and your work place.</source>
+      </trans-unit>
+      <trans-unit id="plugin.tca.title">
+        <source>Styleguide: Coordinate distance (TCA)</source>
+      </trans-unit>
+      <trans-unit id="plugin.tca.description">
+        <source>Demo of the TCA type "coordinate" in tt_content columns: shows the distance between your living place and your work place.</source>
+      </trans-unit>
+      <trans-unit id="sheet.places">
+        <source>Places</source>
+      </trans-unit>
+      <trans-unit id="livingPlace">
+        <source>Your living place</source>
+      </trans-unit>
+      <trans-unit id="livingPlace.description">
+        <source>Defaults to Copenhagen. TYPO3 has Danish roots, after all.</source>
+      </trans-unit>
+      <trans-unit id="workPlace">
+        <source>Your work place</source>
+      </trans-unit>
+      <trans-unit id="workPlace.description">
+        <source>Defaults to Düsseldorf, home of the TYPO3 GmbH.</source>
+      </trans-unit>
+      <trans-unit id="frontend.source.flexForm">
+        <source>The places are read from the FlexForm settings of this plugin.</source>
+      </trans-unit>
+      <trans-unit id="frontend.source.tca">
+        <source>The places are read from the type=coordinate columns of this content element.</source>
+      </trans-unit>
+      <trans-unit id="frontend.coordinate">
+        <source>Latitude, longitude</source>
+      </trans-unit>
+      <trans-unit id="frontend.position">
+        <source>Geographic position</source>
+      </trans-unit>
+      <trans-unit id="frontend.json">
+        <source>JSON representation</source>
+      </trans-unit>
+      <trans-unit id="frontend.notSet">
+        <source>No valid coordinate set.</source>
+      </trans-unit>
+      <trans-unit id="frontend.distance">
+        <source>The distance between both places is %1$s km (%2$s miles) as the crow flies.</source>
+      </trans-unit>
+      <trans-unit id="frontend.distance.unavailable">
+        <source>Set both places to calculate their distance.</source>
+      </trans-unit>
+      <trans-unit id="frontend.commute.short">
+        <source>Short commute. Leave the car at home and take the bike!</source>
+      </trans-unit>
+      <trans-unit id="frontend.commute.long">
+        <source>That is quite a commute. Maybe ask for remote work, or move closer to the next TYPO3 Developer Days?</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

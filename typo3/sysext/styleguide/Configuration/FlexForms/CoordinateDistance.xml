@@ -1,0 +1,28 @@
+<T3DataStructure>
+    <sheets>
+        <sDEF>
+            <ROOT>
+                <sheetTitle>styleguide.coordinate_distance:sheet.places</sheetTitle>
+                <type>array</type>
+                <el>
+                    <settings.livingPlace>
+                        <label>styleguide.coordinate_distance:livingPlace</label>
+                        <description>styleguide.coordinate_distance:livingPlace.description</description>
+                        <config>
+                            <type>coordinate</type>
+                            <default>{"lat":55.6761,"lng":12.5683}</default>
+                        </config>
+                    </settings.livingPlace>
+                    <settings.workPlace>
+                        <label>styleguide.coordinate_distance:workPlace</label>
+                        <description>styleguide.coordinate_distance:workPlace.description</description>
+                        <config>
+                            <type>coordinate</type>
+                            <default>{"lat":51.2277,"lng":6.7735}</default>
+                        </config>
+                    </settings.workPlace>
+                </el>
+            </ROOT>
+        </sDEF>
+    </sheets>
+</T3DataStructure>

@@ -175,11 +175,36 @@ final class RecordValueRendererTest extends FunctionalTestCase
             'value' => '0',
             'expected' => '0',
         ];
+        yield 'coordinate' => [
+            'config' => ['type' => 'coordinate'],
+            'value' => '{"lat":48.2082,"lng":16.3738}',
+            'expected' => '48.2082, 16.3738',
+        ];
+        yield 'coordinate decoded by FormEngine' => [
+            'config' => ['type' => 'coordinate'],
+            'value' => ['lat' => 48.2082, 'lng' => -16.3738],
+            'expected' => '48.2082, -16.3738',
+        ];
+        yield 'coordinate with scale' => [
+            'config' => ['type' => 'coordinate', 'scale' => 2],
+            'value' => ['lat' => 48.2082, 'lng' => 16.3738],
+            'expected' => '48.21, 16.37',
+        ];
+        yield 'coordinate without value' => [
+            'config' => ['type' => 'coordinate'],
+            'value' => null,
+            'expected' => '',
+        ];
+        yield 'coordinate out of range' => [
+            'config' => ['type' => 'coordinate'],
+            'value' => ['lat' => 200, 'lng' => 0],
+            'expected' => '',
+        ];
     }
 
     #[DataProvider('getProcessedTitleForRecordFormatsLabelFieldValueDataProvider')]
     #[Test]
-    public function getProcessedTitleForRecordFormatsLabelFieldValue(array $config, string $value, string $expected): void
+    public function getProcessedTitleForRecordFormatsLabelFieldValue(array $config, mixed $value, string $expected): void
     {
         $schema = $this->buildSchema(['label' => 'field'], ['field' => ['config' => $config]]);
         $record = new RawRecord(1, 0, ['field' => $value], new ComputedProperties(), 'tx_virtual');

@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Database\Platform;
 
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform as DoctrinePostgreSQLPlatform;
+use Doctrine\DBAL\Types\Types;
 use TYPO3\CMS\Core\Database\Platform\Traits\GetColumnDeclarationSQLCommentTypeAwareTrait;
 
 /**
@@ -25,11 +26,19 @@ use TYPO3\CMS\Core\Database\Platform\Traits\GetColumnDeclarationSQLCommentTypeAw
  * class(es) and directly override the methods instead of consuming events. Therefore, we need to
  * extend the platform classes to provide some changes for TYPO3 database schema operations.
  *
- * Note: Albeit empty, we keep it now. Future refactoring may add stuff here, for example columnEquals() modifications.
- *
  * @internal not part of Public Core API.
  */
 class PostgreSQLPlatform extends DoctrinePostgreSQLPlatform
 {
     use GetColumnDeclarationSQLCommentTypeAwareTrait;
+
+    /**
+     * doctrine/dbal maps the column type "jsonb" to the Doctrine type "json". A column declared as
+     * "jsonb" would be introspected as "json" and reported as changed by the schema comparison.
+     */
+    protected function initializeDoctrineTypeMappings(): void
+    {
+        parent::initializeDoctrineTypeMappings();
+        $this->doctrineTypeMapping['jsonb'] = Types::JSONB;
+    }
 }

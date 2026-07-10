@@ -728,6 +728,50 @@ final class BackendUtilityTest extends FunctionalTestCase
         );
     }
 
+    public static function getProcessedValueForCoordinateDataProvider(): array
+    {
+        return [
+            'json string' => ['{"lat":48.2082,"lng":16.3738}', '48.2082, 16.3738'],
+            'decoded array' => [['lat' => 48.2082, 'lng' => -16.3738], '48.2082, -16.3738'],
+            'null' => [null, ''],
+            'empty string' => ['', ''],
+            'small value without exponent' => ['{"lat":-0.00005,"lng":15}', '-0.00005, 15'],
+            'invalid value' => ['{"lat":200,"lng":0}', ''],
+        ];
+    }
+
+    #[DataProvider('getProcessedValueForCoordinateDataProvider')]
+    #[Test]
+    public function getProcessedValueForCoordinate(mixed $value, string $expected): void
+    {
+        $GLOBALS['TCA']['tt_content']['columns']['location'] = [
+            'config' => [
+                'type' => 'coordinate',
+            ],
+        ];
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        self::assertSame($expected, BackendUtility::getProcessedValue('tt_content', 'location', $value));
+    }
+
+    #[Test]
+    public function getRecordTitleForCoordinateLabel(): void
+    {
+        $GLOBALS['TCA']['tt_content']['ctrl']['label'] = 'location';
+        $GLOBALS['TCA']['tt_content']['ctrl']['label_alt'] = '';
+        $GLOBALS['TCA']['tt_content']['columns']['location'] = [
+            'config' => [
+                'type' => 'coordinate',
+            ],
+        ];
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        self::assertSame(
+            '48.2082, 16.3738',
+            BackendUtility::getRecordTitle('tt_content', ['uid' => 1, 'location' => '{"lat":48.2082,"lng":16.3738}'])
+        );
+    }
+
     #[Test]
     public function getProcessedValueForGroupWithOneAllowedTable(): void
     {

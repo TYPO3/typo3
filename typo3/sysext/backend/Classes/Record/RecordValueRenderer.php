@@ -82,7 +82,7 @@ final readonly class RecordValueRenderer
         }
 
         $labelFieldName = $labelCapability->getPrimaryFieldName() ?? '';
-        $title = $this->getProcessedValue($schema, $recordSchema, $labelFieldName, $this->normalizeValue($row[$labelFieldName] ?? ''), $record, $row, $resolvingRecords, $relatedRecords);
+        $title = $this->getProcessedValue($schema, $recordSchema, $labelFieldName, $this->normalizeValue($row[$labelFieldName] ?? '', $this->getFieldConfiguration($schema, $recordSchema, $labelFieldName)), $record, $row, $resolvingRecords, $relatedRecords);
         if ($labelCapability->getAdditionalFieldNames() === []
             || (!$labelCapability->alwaysRenderAdditionalFields() && $title !== '')
         ) {
@@ -121,18 +121,19 @@ final readonly class RecordValueRenderer
      */
     private function resolveFieldValue(TcaSchema $schema, TcaSchema $recordSchema, string $fieldName, RecordInterface $record, array $row, array $resolvingRecords, array $relatedRecords): string
     {
-        $value = $this->normalizeValue($row[$fieldName] ?? '');
+        $value = $this->normalizeValue($row[$fieldName] ?? '', $this->getFieldConfiguration($schema, $recordSchema, $fieldName));
         if ($value === '') {
             return '';
         }
         return $this->getProcessedValue($schema, $recordSchema, $fieldName, $value, $record, $row, $resolvingRecords, $relatedRecords);
     }
 
-    private function normalizeValue(mixed $value): string|\DateTimeInterface
+    private function normalizeValue(mixed $value, array $fieldConfiguration): string|\DateTimeInterface
     {
         // A row processed by FormEngine might contain arrays, e.g. for select fields
         if (is_array($value)) {
-            return '';
+            // FormEngine decodes the JSON payload of coordinates when fetching the row
+            return ($fieldConfiguration['type'] ?? '') === 'coordinate' ? (string)json_encode($value) : '';
         }
         if ($value instanceof \DateTimeInterface) {
             return $value;
@@ -148,12 +149,6 @@ final readonly class RecordValueRenderer
      */
     private function getProcessedValue(TcaSchema $schema, TcaSchema $recordSchema, string $fieldName, string|\DateTimeInterface $value, RecordInterface $record, array $row, array $resolvingRecords, array $relatedRecords): string
     {
-        $fieldConfiguration = [];
-        if ($recordSchema->hasField($fieldName)) {
-            $fieldConfiguration = $recordSchema->getField($fieldName)->getConfiguration();
-        } elseif ($schema->hasField($fieldName)) {
-            $fieldConfiguration = $schema->getField($fieldName)->getConfiguration();
-        }
         // Stripping tags, e.g. of text fields, might leave whitespace only
         return trim((string)(BackendUtility::getProcessedValueForRecordTitle(
             $schema->getName(),
@@ -163,10 +158,21 @@ final readonly class RecordValueRenderer
             $record->getUid(),
             $record->getPid(),
             $row,
-            $fieldConfiguration,
+            $this->getFieldConfiguration($schema, $recordSchema, $fieldName),
             $resolvingRecords,
             $relatedRecords
         ) ?? ''));
+    }
+
+    private function getFieldConfiguration(TcaSchema $schema, TcaSchema $recordSchema, string $fieldName): array
+    {
+        if ($recordSchema->hasField($fieldName)) {
+            return $recordSchema->getField($fieldName)->getConfiguration();
+        }
+        if ($schema->hasField($fieldName)) {
+            return $schema->getField($fieldName)->getConfiguration();
+        }
+        return [];
     }
 
     private function getRow(RecordInterface $record): array

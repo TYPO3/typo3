@@ -558,6 +558,12 @@
       <trans-unit id="labels.nullCheckbox">
         <source>Set value</source>
       </trans-unit>
+      <trans-unit id="coordinate.latitude">
+        <source>Latitude</source>
+      </trans-unit>
+      <trans-unit id="coordinate.longitude">
+        <source>Longitude</source>
+      </trans-unit>
       <trans-unit id="labels.changeInOrig">
         <source>Changed in original translation</source>
       </trans-unit>

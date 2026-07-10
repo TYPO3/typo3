@@ -954,6 +954,7 @@ final class ColumnMapFactoryTest extends FunctionalTestCase
             ['json', TableColumnType::JSON],
             ['uuid', TableColumnType::UUID],
             ['country', TableColumnType::COUNTRY],
+            ['coordinate', TableColumnType::COORDINATE],
         ];
     }
 

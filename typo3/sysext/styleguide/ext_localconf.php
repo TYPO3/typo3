@@ -11,6 +11,18 @@ $GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['nodeRegistry'][1536238257] = [
     'class' => \TYPO3\CMS\Styleguide\Form\Element\User1Element::class,
 ];
 
+// Frontend demo plugins of TCA type "coordinate"
+\TYPO3\CMS\Extbase\Utility\ExtensionUtility::configurePlugin(
+    'Styleguide',
+    'CoordinateDistanceFlexForm',
+    [\TYPO3\CMS\Styleguide\Controller\CoordinateDistanceController::class => ['flexForm']],
+);
+\TYPO3\CMS\Extbase\Utility\ExtensionUtility::configurePlugin(
+    'Styleguide',
+    'CoordinateDistanceTca',
+    [\TYPO3\CMS\Styleguide\Controller\CoordinateDistanceController::class => ['tca']],
+);
+
 $GLOBALS['TYPO3_CONF_VARS']['RTE']['Presets']['RTE-Styleguide'] = 'EXT:styleguide/Configuration/RTE/RTE-Styleguide.yaml';
 
 // Register password generator policies referenced by the passwordGenerator

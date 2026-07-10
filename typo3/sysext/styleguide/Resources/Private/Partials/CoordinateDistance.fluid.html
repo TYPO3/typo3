@@ -1,0 +1,39 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<div class="styleguide-coordinate-distance">
+    <p><f:translate key="styleguide.coordinate_distance:frontend.source.{source}" /></p>
+
+    <f:for each="{places}" as="place" key="identifier">
+        <h3><f:translate key="styleguide.coordinate_distance:{identifier}" /></h3>
+        <f:if condition="{place}">
+            <f:then>
+                <dl>
+                    <dt><f:translate key="styleguide.coordinate_distance:frontend.coordinate" /></dt>
+                    <dd>{place.coordinate.latitude}, {place.coordinate.longitude}</dd>
+                    <dt><f:translate key="styleguide.coordinate_distance:frontend.position" /></dt>
+                    <dd>{place.position}</dd>
+                    <dt><f:translate key="styleguide.coordinate_distance:frontend.json" /></dt>
+                    <dd><code>{place.json}</code></dd>
+                </dl>
+            </f:then>
+            <f:else>
+                <p><f:translate key="styleguide.coordinate_distance:frontend.notSet" /></p>
+            </f:else>
+        </f:if>
+    </f:for>
+
+    <f:if condition="{distance}">
+        <f:then>
+            <p class="styleguide-coordinate-distance-result">
+                <f:translate
+                    key="styleguide.coordinate_distance:frontend.distance"
+                    arguments="{0: '{distance.kilometers -> f:format.number(decimals: 1)}', 1: '{distance.miles -> f:format.number(decimals: 1)}'}"
+                />
+            </p>
+            <p><f:translate key="styleguide.coordinate_distance:frontend.commute.{distance.commute}" /></p>
+        </f:then>
+        <f:else>
+            <p><f:translate key="styleguide.coordinate_distance:frontend.distance.unavailable" /></p>
+        </f:else>
+    </f:if>
+</div>
+</html>

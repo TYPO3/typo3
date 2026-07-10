@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Coordinate\Coordinate;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Country\CountryProvider;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
@@ -48,6 +49,7 @@ use TYPO3\CMS\Core\Localization\DateFormatter;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
+use TYPO3\CMS\Core\Schema\Field\CoordinateFieldType;
 use TYPO3\CMS\Core\Schema\Field\JsonFieldType;
 use TYPO3\CMS\Core\Schema\Field\NoneFieldType;
 use TYPO3\CMS\Core\Schema\Field\PassthroughFieldType;
@@ -1457,6 +1459,10 @@ class BackendUtility
                     $l = $value;
                 }
                 break;
+            case 'coordinate':
+                $coordinate = Coordinate::tryFrom($value);
+                $l = $coordinate?->format((int)($theColConf['scale'] ?? Coordinate::DEFAULT_SCALE)) ?? '';
+                break;
             case 'json':
                 // For database type "JSON" the value in decoded state is most likely an array. This is not compatible with
                 // the "human-readable" processing and returning promise of this method. Thus, we ensure to handle value for
@@ -2575,7 +2581,7 @@ class BackendUtility
 
     /**
      * Gets the raw database row values and calls the php converter of doctrine to get the PHP value.
-     * Currently only handles type=json and takes care of decoding the value.
+     * Currently only handles type=json and type=coordinate and takes care of decoding the value.
      *
      * @internal
      */
@@ -2587,8 +2593,10 @@ class BackendUtility
         }
         $platform = self::getConnectionForTable($table)->getDatabasePlatform();
         foreach ($row as $field => $value) {
-            // @todo Only handle specific TCA type=json
-            if ($schema->hasField($field) && $schema->getField($field) instanceof JsonFieldType) {
+            // @todo Only handle specific TCA types stored in a JSON column
+            if ($schema->hasField($field)
+                && ($schema->getField($field) instanceof JsonFieldType || $schema->getField($field) instanceof CoordinateFieldType)
+            ) {
                 $row[$field] = Type::getType('json')->convertToPHPValue($value, $platform);
             }
         }

@@ -2262,6 +2262,14 @@ backend_layout {
                 'type' => 'language',
             ],
         ],
+
+        'coordinate_1' => [
+            'label' => 'coordinate_1',
+            'description' => 'latitude/longitude pair stored as JSON',
+            'config' => [
+                'type' => 'coordinate',
+            ],
+        ],
     ],
 
     'types' => [
@@ -2308,6 +2316,8 @@ backend_layout {
                     radio_1, radio_2, radio_3, radio_4, radio_5, radio_6, radio_processors,
                 --div--;language,
                     language_1,
+                --div--;coordinate,
+                    coordinate_1,
                 --div--;none,
                     none_1, none_2, none_3, none_4, none_5,
                 --div--;passthrough,

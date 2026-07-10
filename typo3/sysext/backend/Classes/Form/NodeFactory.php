@@ -100,6 +100,7 @@ class NodeFactory
         'slug' => Element\InputSlugElement::class,
         'language' => Element\SelectSingleElement::class,
         'country' => Element\SelectCountryElement::class,
+        'coordinate' => Element\CoordinateElement::class,
         'category' => Element\CategoryElement::class,
         'passthrough' => Element\PassThroughElement::class,
         'belayoutwizard' => Element\BackendLayoutWizardElement::class,

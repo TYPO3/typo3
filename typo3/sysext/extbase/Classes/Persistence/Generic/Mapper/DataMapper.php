@@ -22,6 +22,7 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\LanguageAspect;
+use TYPO3\CMS\Core\Coordinate\Coordinate;
 use TYPO3\CMS\Core\Country\Country;
 use TYPO3\CMS\Core\Country\CountryProvider;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
@@ -344,6 +345,10 @@ class DataMapper
             // @todo Check if this can be abstracted in a better way (for future TCA types)
             // @todo does alpha2 need to be configurable? All storage currently seems to depend on alpha2 in TCA FormEngine
             return $this->countryProvider->getByAlpha2IsoCode($propertyValue);
+        }
+
+        if ($targetClassName === Coordinate::class) {
+            return Coordinate::tryFrom($propertyValue);
         }
 
         if (TypeHandlingUtility::isCoreType($targetClassName)) {
@@ -1016,6 +1021,10 @@ class DataMapper
         if ($input instanceof Country) {
             // @todo Check if this can be abstracted in a better way (for future TCA types)
             return $input->getAlpha2IsoCode();
+        }
+
+        if ($input instanceof Coordinate) {
+            return json_encode($input, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
         }
 
         if ($input instanceof DomainObjectInterface) {

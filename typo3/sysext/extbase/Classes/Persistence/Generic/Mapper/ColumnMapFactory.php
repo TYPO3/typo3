@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Extbase\Persistence\Generic\Mapper;
 
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
+use TYPO3\CMS\Core\Schema\Field\CoordinateFieldType;
 use TYPO3\CMS\Core\Schema\Field\CountryFieldType;
 use TYPO3\CMS\Core\Schema\Field\DateTimeFieldType;
 use TYPO3\CMS\Core\Schema\Field\FieldTypeInterface;
@@ -185,6 +186,15 @@ readonly class ColumnMapFactory
                 columnName: $columnName,
                 type: $tableColumnType,
                 typeOfRelation: $relation,
+                isPersistable: $isPersistable,
+            );
+        }
+
+        if ($field instanceof CoordinateFieldType) {
+            return new ColumnMap(
+                columnName: $columnName,
+                type: $tableColumnType,
+                typeOfRelation: Relation::HAS_ONE,
                 isPersistable: $isPersistable,
             );
         }

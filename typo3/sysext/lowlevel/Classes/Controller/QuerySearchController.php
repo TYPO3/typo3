@@ -775,6 +775,7 @@ class QuerySearchController
                     case 'json':
                     case 'uuid':
                     case 'country':
+                    case 'coordinate':
                     default:
                         $fields['type'] = 'text';
                 }
@@ -1795,7 +1796,7 @@ class QuerySearchController
                         $this->fields[$fieldName]['type'] = 'relation';
                         break;
                     default:
-                        // includes other field types like: user, flex, passthrough, none, text, email, link, password, color, json, uuid, country
+                        // includes other field types like: user, flex, passthrough, none, text, email, link, password, color, json, uuid, country, coordinate
                         $this->fields[$fieldName]['type'] = 'text';
                 }
             }

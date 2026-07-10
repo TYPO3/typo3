@@ -35,6 +35,7 @@ use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Configuration\FlexForm\Exception\InvalidIdentifierException;
 use TYPO3\CMS\Core\Configuration\FlexForm\FlexFormTools;
 use TYPO3\CMS\Core\Configuration\Richtext;
+use TYPO3\CMS\Core\Coordinate\Coordinate;
 use TYPO3\CMS\Core\Country\CountryFilter;
 use TYPO3\CMS\Core\Country\CountryProvider;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
@@ -1344,6 +1345,7 @@ class DataHandler
             'category' => $this->checkValueForCategory($res, (string)$value, $tcaFieldConf, (string)$table, $id, (string)$status, (string)$field),
             'check' => $this->checkValueForCheck($res, $value, $tcaFieldConf, $table, $id, $realPid, $field, $currentRecordValues),
             'color' => $this->checkValueForColor((string)$value, $tcaFieldConf),
+            'coordinate' => $this->checkValueForCoordinate($value, $tcaFieldConf, $curValue, $field === ''),
             'country' => $this->checkValueForCountry((string)$value, $tcaFieldConf),
             'datetime' => $this->checkValueForDatetime($value, $tcaFieldConf),
             'email' => $this->checkValueForEmail((string)$value, $tcaFieldConf, $table, $id, (int)$realPid, $checkField, $currentRecordValues),
@@ -2331,6 +2333,31 @@ class DataHandler
         return [
             'value' => $value,
         ];
+    }
+
+    /**
+     * Evaluate "coordinate" type values. The value is rounded to the configured
+     * scale. An empty value removes the coordinate, unless the field is required.
+     * Invalid or out-of-range input keeps the stored one.
+     *
+     * For a database column the value is returned as an array, as the JSON column
+     * encodes it on write. A FlexForm value is returned as JSON string.
+     */
+    protected function checkValueForCoordinate(mixed $value, array $tcaFieldConf, mixed $currentValue, bool $isFlexFormValue): array
+    {
+        if ($value === null || $value === [] || (is_string($value) && trim($value) === '')) {
+            if (!$this->validateValueForRequired($tcaFieldConf, '')) {
+                return $isFlexFormValue ? ['value' => (string)$currentValue] : [];
+            }
+            return ['value' => $isFlexFormValue ? '' : null];
+        }
+        $scale = (int)($tcaFieldConf['scale'] ?? Coordinate::DEFAULT_SCALE);
+        $coordinate = Coordinate::tryFrom($value)?->round($scale);
+        if ($isFlexFormValue) {
+            // FlexForm processing keeps the submitted value if none is returned
+            return ['value' => $coordinate === null ? (string)$currentValue : json_encode($coordinate, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION)];
+        }
+        return $coordinate === null ? [] : ['value' => $coordinate->toArray()];
     }
 
     /**

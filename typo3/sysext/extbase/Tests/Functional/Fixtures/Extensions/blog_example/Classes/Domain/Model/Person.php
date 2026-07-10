@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3Tests\BlogExample\Domain\Model;
 
+use TYPO3\CMS\Core\Coordinate\Coordinate;
 use TYPO3\CMS\Core\Country\Country;
 use TYPO3\CMS\Extbase\Attribute\ORM\Cascade;
 use TYPO3\CMS\Extbase\Domain\Model\FileReference;
@@ -35,6 +36,8 @@ class Person extends AbstractEntity
     protected string $email = '';
 
     protected ?Country $country = null;
+
+    protected ?Coordinate $coordinate = null;
 
     protected Enum\Salutation $salutation = Enum\Salutation::NONE;
 
@@ -236,5 +239,15 @@ class Person extends AbstractEntity
     public function setPinnedTag(?Tag $pinnedTag): void
     {
         $this->pinnedTag = $pinnedTag;
+    }
+
+    public function getCoordinate(): ?Coordinate
+    {
+        return $this->coordinate;
+    }
+
+    public function setCoordinate(?Coordinate $coordinate): void
+    {
+        $this->coordinate = $coordinate;
     }
 }

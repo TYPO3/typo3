@@ -27,6 +27,7 @@ use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\Field\CategoryFieldType;
 use TYPO3\CMS\Core\Schema\Field\CheckboxFieldType;
 use TYPO3\CMS\Core\Schema\Field\ColorFieldType;
+use TYPO3\CMS\Core\Schema\Field\CoordinateFieldType;
 use TYPO3\CMS\Core\Schema\Field\CountryFieldType;
 use TYPO3\CMS\Core\Schema\Field\DateTimeFieldType;
 use TYPO3\CMS\Core\Schema\Field\EmailFieldType;
@@ -1102,6 +1103,15 @@ readonly class DefaultTcaSchema
                             Types::STRING,
                             [
                                 'length' => 16, // Even though ISO2 is stored by default, custom additional items may need some (limited) storage
+                                'notnull' => false,
+                            ]
+                        );
+                        break;
+                    case $fieldType instanceof CoordinateFieldType:
+                        $tables[$tableName]->addColumn(
+                            $this->quote($fieldName),
+                            Types::JSONB,
+                            [
                                 'notnull' => false,
                             ]
                         );

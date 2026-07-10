@@ -48,4 +48,5 @@ enum TableColumnType: string
     case JSON = 'json';
     case UUID = 'uuid';
     case COUNTRY = 'country';
+    case COORDINATE = 'coordinate';
 }

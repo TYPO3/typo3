@@ -17,7 +17,11 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Tests\Functional\Database\Schema;
 
+use Doctrine\DBAL\Schema\Table;
+use Doctrine\DBAL\Types\Type;
+use Doctrine\DBAL\Types\Types;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /**
  * A schema update has to converge: applying what the comparison reports must leave nothing behind
@@ -57,5 +61,35 @@ final class SchemaConvergenceTest extends AbstractSchemaBasedTestCase
         // Nothing may be left over. This is what makes a second run a no-op instead of the start of
         // an endless back and forth between two rebuilds.
         $this->verifyCleanDatabaseState($sqlCode);
+    }
+
+    /**
+     * doctrine/dbal maps a PostgreSQL "jsonb" column to the Doctrine type "json". The comparison
+     * declares a column by its type, so it took the column for "json" and offered to change it to
+     * "jsonb" again after every update.
+     */
+    #[Test]
+    public function jsonbColumnIsIntrospectedWithTheTypeItWasCreatedWith(): void
+    {
+        $schemaManager = $this->getSchemaManager();
+        $table = new Table('a_test_table');
+        $table->addColumn('uid', Types::INTEGER, ['notnull' => true]);
+        $table->addColumn('test_field', Types::JSONB, ['notnull' => false]);
+        $table->setPrimaryKey(['uid']);
+        $schemaManager->createTable($table);
+
+        $platform = $this->get(ConnectionPool::class)->getConnectionByName('Default')->getDatabasePlatform();
+        // The schema comparison introspects all tables at once, which resolves the types differently than
+        // introspecting a single table
+        $introspectedTables = array_filter(
+            $schemaManager->introspectTables(),
+            static fn(Table $table): bool => $table->getName() === 'a_test_table'
+        );
+        $introspectedType = array_values($introspectedTables)[0]->getColumn('test_field')->getType();
+
+        self::assertSame(
+            Type::getType(Types::JSONB)->getSQLDeclaration([], $platform),
+            $introspectedType->getSQLDeclaration([], $platform)
+        );
     }
 }

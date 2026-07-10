@@ -129,6 +129,13 @@ services:
         target: TYPO3\CMS\Core\Country\Country
         sources: string
 
+  TYPO3\CMS\Extbase\Property\TypeConverter\CoordinateConverter:
+    tags:
+      - name: extbase.type_converter
+        priority: 10
+        target: TYPO3\CMS\Core\Coordinate\Coordinate
+        sources: string
+
   # Experimental FAL<->extbase converter
   TYPO3\CMS\Extbase\Property\TypeConverter\FileConverter:
     tags:

@@ -21,6 +21,7 @@ use Doctrine\DBAL\Types\Type;
 use TYPO3\CMS\Core\Collection\LazyRecordCollection;
 use TYPO3\CMS\Core\Configuration\FlexForm\FlexFormTools;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Coordinate\Coordinate;
 use TYPO3\CMS\Core\Country\CountryProvider;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Domain\DateTimeFactory;
@@ -190,6 +191,9 @@ readonly class RecordFieldTransformer
                 return null;
             }
             return $this->countryProvider->getByIsoCode((string)$fieldValue) ?? '';
+        }
+        if ($fieldInformation->isType(TableColumnType::COORDINATE)) {
+            return Coordinate::tryFrom($fieldValue);
         }
         if ($fieldInformation instanceof NumberFieldType && is_string($fieldValue)) {
             return $fieldInformation->getScale() === 0 ? (int)$fieldValue : (float)$fieldValue;

@@ -151,3 +151,6 @@ services:
 
         # General type=country generator
         - '@TYPO3\CMS\Styleguide\TcaDataGenerator\FieldGenerator\TypeCountry'
+
+        # General type=coordinate generator
+        - '@TYPO3\CMS\Styleguide\TcaDataGenerator\FieldGenerator\TypeCoordinate'

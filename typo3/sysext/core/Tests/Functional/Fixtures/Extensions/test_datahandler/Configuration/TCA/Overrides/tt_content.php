@@ -224,6 +224,23 @@ defined('TYPO3') or die();
                 'enableRichtext' => true,
             ],
         ],
+        'tx_testdatahandler_coordinate' => [
+            'exclude' => true,
+            'label' => 'DataHandler Test Coordinate',
+            'config' => [
+                'type' => 'coordinate',
+            ],
+        ],
+        'tx_testdatahandler_coordinate_flex' => [
+            'exclude' => true,
+            'label' => 'DataHandler Test Coordinate FlexForm',
+            'config' => [
+                'type' => 'flex',
+                'ds' => '<T3DataStructure><sheets><sDEF><ROOT><type>array</type><el>'
+                    . '<location><label>Location</label><config><type>coordinate</type></config></location>'
+                    . '</el></ROOT></sDEF></sheets></T3DataStructure>',
+            ],
+        ],
     ],
 );
 
@@ -237,5 +254,6 @@ defined('TYPO3') or die();
     . 'tx_testdatahandler_email,tx_testdatahandler_email_lower,tx_testdatahandler_email_lower_unique,'
     . 'tx_testdatahandler_number_decimal,tx_testdatahandler_number_decimal_scale,'
     . 'tx_testdatahandler_number_decimal_scale_max,'
-    . 'tx_testdatahandler_input_minvalue,tx_testdatahandler_input_minvalue_zero, tx_testdatahandler_text_minvalue,tx_testdatahandler_richttext_minvalue '
+    . 'tx_testdatahandler_input_minvalue,tx_testdatahandler_input_minvalue_zero, tx_testdatahandler_text_minvalue,tx_testdatahandler_richttext_minvalue,'
+    . 'tx_testdatahandler_coordinate, tx_testdatahandler_coordinate_flex '
 );

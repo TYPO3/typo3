@@ -50,6 +50,12 @@ return [
                 'default' => 'AT',
             ],
         ],
+        'coordinate' => [
+            'label' => 'coordinate',
+            'config' => [
+                'type' => 'coordinate',
+            ],
+        ],
         'email' => [
             'label' => 'LLL:EXT:blog_example/Resources/Private/Language/locallang_db.xlf:tx_blogexample_domain_model_person.email',
             'config' => [
@@ -119,7 +125,7 @@ return [
         ],
     ],
     'types' => [
-        '1' => ['showitem' => 'sys_language_uid, firstname, lastname, country, email, salutation, avatar, tags, tags_special'],
+        '1' => ['showitem' => 'sys_language_uid, firstname, lastname, country, coordinate, email, salutation, avatar, tags, tags_special'],
     ],
     'palettes' => [
         '1' => ['showitem' => ''],

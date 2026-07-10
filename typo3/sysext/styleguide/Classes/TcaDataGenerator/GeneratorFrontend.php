@@ -450,6 +450,32 @@ final class GeneratorFrontend extends AbstractGenerator
                     'header' => 'Indexed Search',
                 ],
             ],
+            'styleguide_coordinatedistanceflexform' => [
+                [
+                    'header' => 'Commute from Copenhagen to Düsseldorf (FlexForm)',
+                    'pi_flexform' => [
+                        'data' => [
+                            'sDEF' => [
+                                'lDEF' => [
+                                    'settings.livingPlace' => [
+                                        'vDEF' => '{"lat":55.6761,"lng":12.5683}',
+                                    ],
+                                    'settings.workPlace' => [
+                                        'vDEF' => '{"lat":51.2277,"lng":6.7735}',
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            'styleguide_coordinatedistancetca' => [
+                [
+                    'header' => 'Commute from Copenhagen to Düsseldorf (TCA)',
+                    'tx_styleguide_living_place' => '{"lat":55.6761,"lng":12.5683}',
+                    'tx_styleguide_work_place' => '{"lat":51.2277,"lng":6.7735}',
+                ],
+            ],
             'shortcut' => [
                 [
                     'header' => 'Shortcut',
