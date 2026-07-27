@@ -48,20 +48,20 @@ final class FallbackPackageResolverTest extends UnitTestCase
     }
 
     #[Test]
-    public function inOfflineModeTheRemoteIsNotAsked(): void
+    public function inOfflineModeOnlyTheFallbackIsAsked(): void
     {
         $identifier = new PackageIdentifier('news', '1.0.0', 'ter');
         $remote = $this->createMock(PackageResolverInterface::class);
         $remote->expects($this->never())->method('getByPackageIdentifier');
         $remote->expects($this->never())->method('findHighestAvailableVersion');
         $local = $this->createMock(PackageResolverInterface::class);
-        $local->method('getByPackageIdentifier')->willReturn($this->extension('from_import'));
-        $local->method('findHighestAvailableVersion')->willReturn($this->extension('from_import'));
+        $local->method('getByPackageIdentifier')->willReturn($this->extension('from_fallback'));
+        $local->method('findHighestAvailableVersion')->willReturn($this->extension('from_fallback'));
 
         $subject = new FallbackPackageResolver($remote, $local, new NullLogger(), $this->configuration(true));
 
-        self::assertSame('from_import', $subject->getByPackageIdentifier($identifier)->extensionKey);
-        self::assertSame('from_import', $subject->findHighestAvailableVersion('news')->extensionKey);
+        self::assertSame('from_fallback', $subject->getByPackageIdentifier($identifier)->extensionKey);
+        self::assertSame('from_fallback', $subject->findHighestAvailableVersion('news')->extensionKey);
     }
 
     #[Test]
@@ -79,45 +79,45 @@ final class FallbackPackageResolverTest extends UnitTestCase
     }
 
     #[Test]
-    public function theImportedListAnswersWhenTheRemoteCannot(): void
+    public function theFallbackAnswersWhenTheRemoteCannot(): void
     {
         $remote = $this->createMock(PackageResolverInterface::class);
         $remote->method('findHighestAvailableVersion')->willThrowException(new ApiRequestFailedException('offline', 1789035174));
         $local = $this->createMock(PackageResolverInterface::class);
-        $local->expects($this->once())->method('findHighestAvailableVersion')->with('news')->willReturn($this->extension('from_import'));
+        $local->expects($this->once())->method('findHighestAvailableVersion')->with('news')->willReturn($this->extension('from_fallback'));
 
         $subject = new FallbackPackageResolver($remote, $local, new NullLogger(), $this->configuration(false));
 
-        self::assertSame('from_import', $subject->findHighestAvailableVersion('news')->extensionKey);
+        self::assertSame('from_fallback', $subject->findHighestAvailableVersion('news')->extensionKey);
     }
 
     /**
      * A release whose requirements cannot be converted would be checked against
-     * a wrong range, so the imported list answers instead.
+     * a wrong range, so the fallback answers instead.
      */
     #[Test]
-    public function theImportedListAnswersWhenTheRemoteSendsAnUnsupportedConstraint(): void
+    public function theFallbackAnswersWhenTheRemoteSendsAnUnsupportedConstraint(): void
     {
         $identifier = new PackageIdentifier('news', '1.0.0', 'ter');
         $remote = $this->createMock(PackageResolverInterface::class);
         $remote->method('getByPackageIdentifier')->willThrowException(new UnsupportedVersionConstraintException('^13.4', 1794248547));
         $remote->method('findOneByExtensionKeyAndVersion')->willThrowException(new UnsupportedVersionConstraintException('^13.4', 1794248547));
         $local = $this->createMock(PackageResolverInterface::class);
-        $local->method('getByPackageIdentifier')->willReturn($this->extension('from_import'));
-        $local->method('findOneByExtensionKeyAndVersion')->willReturn($this->extension('from_import'));
+        $local->method('getByPackageIdentifier')->willReturn($this->extension('from_fallback'));
+        $local->method('findOneByExtensionKeyAndVersion')->willReturn($this->extension('from_fallback'));
 
         $subject = new FallbackPackageResolver($remote, $local, new NullLogger(), $this->configuration(false));
 
-        self::assertSame('from_import', $subject->getByPackageIdentifier($identifier)->extensionKey);
-        self::assertSame('from_import', $subject->findOneByExtensionKeyAndVersion('news', '1.0.0')->extensionKey);
+        self::assertSame('from_fallback', $subject->getByPackageIdentifier($identifier)->extensionKey);
+        self::assertSame('from_fallback', $subject->findOneByExtensionKeyAndVersion('news', '1.0.0')->extensionKey);
     }
 
     /**
-     * Unlike a listing, a package the remote does not know may still sit in the
-     * imported list - a release older than the remote's document reaches back, say.
+     * Unlike a listing, a package the remote does not know may still be known to the
+     * fallback - a release older than the remote's document reaches back, say.
      */
     #[Test]
-    public function theImportedListAnswersWhenTheRemoteDoesNotKnowThePackage(): void
+    public function theFallbackAnswersWhenTheRemoteDoesNotKnowThePackage(): void
     {
         $identifier = new PackageIdentifier('news', '1.0.0', 'ter');
         $remote = $this->createMock(PackageResolverInterface::class);
@@ -125,28 +125,28 @@ final class FallbackPackageResolverTest extends UnitTestCase
         $remote->method('findOneByExtensionKeyAndVersion')->willReturn(null);
         $remote->method('findByVersionRangeAndExtensionKeyOrderedByVersion')->willReturn([]);
         $local = $this->createMock(PackageResolverInterface::class);
-        $local->method('getByPackageIdentifier')->willReturn($this->extension('from_import'));
-        $local->method('findOneByExtensionKeyAndVersion')->willReturn($this->extension('from_import'));
-        $local->method('findByVersionRangeAndExtensionKeyOrderedByVersion')->willReturn([$this->extension('from_import')]);
+        $local->method('getByPackageIdentifier')->willReturn($this->extension('from_fallback'));
+        $local->method('findOneByExtensionKeyAndVersion')->willReturn($this->extension('from_fallback'));
+        $local->method('findByVersionRangeAndExtensionKeyOrderedByVersion')->willReturn([$this->extension('from_fallback')]);
 
         $subject = new FallbackPackageResolver($remote, $local, new NullLogger(), $this->configuration(false));
 
-        self::assertSame('from_import', $subject->getByPackageIdentifier($identifier)->extensionKey);
-        self::assertSame('from_import', $subject->findOneByExtensionKeyAndVersion('news', '1.0.0')->extensionKey);
-        self::assertSame('from_import', $subject->findByVersionRangeAndExtensionKeyOrderedByVersion('news', 1, 2, false)[0]->extensionKey);
+        self::assertSame('from_fallback', $subject->getByPackageIdentifier($identifier)->extensionKey);
+        self::assertSame('from_fallback', $subject->findOneByExtensionKeyAndVersion('news', '1.0.0')->extensionKey);
+        self::assertSame('from_fallback', $subject->findByVersionRangeAndExtensionKeyOrderedByVersion('news', 1, 2, false)[0]->extensionKey);
     }
 
     #[Test]
-    public function aPackageUnknownToBothIsReportedByTheImportedList(): void
+    public function aPackageUnknownToBothIsReportedByTheFallback(): void
     {
         $identifier = new PackageIdentifier('nope', '1.0.0', 'ter');
         $remote = $this->createMock(PackageResolverInterface::class);
         $remote->method('getByPackageIdentifier')->willThrowException(new ExtensionNotFoundException('unknown remotely', 1792929601));
         $local = $this->createMock(PackageResolverInterface::class);
-        $local->method('getByPackageIdentifier')->willThrowException(new ExtensionNotFoundException('unknown locally', 1784926081));
+        $local->method('getByPackageIdentifier')->willThrowException(new ExtensionNotFoundException('unknown to the fallback', 1784926081));
 
         $this->expectException(ExtensionNotFoundException::class);
-        $this->expectExceptionMessage('unknown locally');
+        $this->expectExceptionMessage('unknown to the fallback');
 
         new FallbackPackageResolver($remote, $local, new NullLogger(), $this->configuration(false))->getByPackageIdentifier($identifier);
     }

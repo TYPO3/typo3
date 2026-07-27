@@ -1,6 +1,5 @@
 <html
     xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
-    xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers"
     data-namespace-typo3-fluid="true"
 >
 
@@ -33,16 +32,11 @@
                 </div>
             </f:form>
         </div>
-        <div class="form-group">
-            <f:render partial="List/UpdateFromTer" />
-        </div>
     </div>
     <div id="terTableWrapper">
         <f:render partial="List/TerTable" arguments="{tableId: tableId, extensions:paginator.paginatedItems, availableAndInstalled:availableAndInstalled}" />
 
         <f:render partial="List/TerPagination" arguments="{_all}" />
-
-        <div class="splash-receivedata"><core:icon identifier="spinner-circle" /> <f:translate key="extensionList.updateFromTer.label"/></div>
     </div>
 
 </f:section>

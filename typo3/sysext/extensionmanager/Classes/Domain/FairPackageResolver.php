@@ -61,7 +61,7 @@ readonly class FairPackageResolver implements PackageResolverInterface
 
     /**
      * A release without a sha256 checksum is not resolved: downloading would
-     * skip verifying the archive, while the imported list carries a checksum.
+     * skip verifying the archive, while the TER REST API carries a checksum.
      *
      * @throws UnsupportedVersionConstraintException
      */

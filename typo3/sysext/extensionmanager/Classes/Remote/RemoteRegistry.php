@@ -32,7 +32,7 @@ class RemoteRegistry
      */
     protected array $remotes = [];
 
-    protected ExtensionDownloaderRemoteInterface|ListableRemoteInterface|null $defaultRemote = null;
+    protected ?ExtensionDownloaderRemoteInterface $defaultRemote = null;
 
     public function registerRemote(ExtensionDownloaderRemoteInterface $remote, array $configuration): void
     {
@@ -42,14 +42,10 @@ class RemoteRegistry
             $configuration,
             [
                 'service' => $remote,
-                'listable' => $remote instanceof ListableRemoteInterface,
             ]
         );
 
-        if ($this->remotes[$identifier]['default']
-            && $this->remotes[$identifier]['enabled']
-            && $this->remotes[$identifier]['listable']
-        ) {
+        if ($this->remotes[$identifier]['default'] && $this->remotes[$identifier]['enabled']) {
             // This overrides a previously set default remote
             $this->defaultRemote = $remote;
         }
@@ -76,24 +72,12 @@ class RemoteRegistry
         return isset($this->defaultRemote);
     }
 
-    public function getDefaultRemote(): ExtensionDownloaderRemoteInterface|ListableRemoteInterface
+    public function getDefaultRemote(): ExtensionDownloaderRemoteInterface
     {
         if ($this->defaultRemote !== null) {
             return $this->defaultRemote;
         }
         throw new RemoteNotRegisteredException('No default remote registered in this system', 1602226715);
-    }
-
-    /**
-     * @return ListableRemoteInterface[]
-     */
-    public function getListableRemotes(): iterable
-    {
-        foreach ($this->remotes as $remote) {
-            if ($remote['listable'] && $remote['enabled']) {
-                yield $remote['service'];
-            }
-        }
     }
 
     /**

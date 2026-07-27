@@ -18,7 +18,6 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Extensionmanager\Tests\Functional\Utility;
 
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Extensionmanager\Domain\Model\DownloadQueue;
 use TYPO3\CMS\Extensionmanager\Tests\Functional\Fixtures\TerApiFake;
@@ -41,13 +40,12 @@ final class ListUtilityTest extends FunctionalTestCase
     {
         $this->configurationToUseInTestInstance = TerApiFake::cacheConfiguration();
         parent::setUp();
-        TerApiFake::register([]);
     }
 
     #[Test]
     public function getAvailableAndInstalledExtensionsReturnsExpectedResultForComplexExtensionDependencyChainConstellation(): void
     {
-        // Populate `tx_extensionmanager_domain_model_extension` TER extension information for
+        // Let TER answer with extension information for the
         // test fixture extensions **not** really available in TER. This is **mandatory** to
         // provide the complex constellation, which listed the extensions with a shared base
         // extension required in conflicting major versions. That previously aborted the whole
@@ -86,12 +84,65 @@ final class ListUtilityTest extends FunctionalTestCase
         self::assertSame([], $downloadQueue->getExtensionInstallStorage());
     }
 
-    private function addTerInformation(array $data): void
+    #[Test]
+    public function getAvailableAndInstalledExtensionsListsExtensionsWithoutTerInformationWhenTerCanNotBeAsked(): void
     {
-        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tx_extensionmanager_domain_model_extension');
+        TerApiFake::register([], true);
+
+        $result = $this->get(ListUtility::class)->getAvailableAndInstalledExtensionsWithAdditionalInformation();
+
+        self::assertArrayHasKey('deepl_base', $result);
+        self::assertArrayNotHasKey('terObject', $result['deepl_base']);
+        self::assertArrayNotHasKey('updateAvailable', $result['deepl_base']);
+    }
+
+    #[Test]
+    public function getAvailableAndInstalledExtensionsListsExtensionsWithoutTerInformationWhenTerSendsAnUnsupportedConstraint(): void
+    {
+        TerApiFake::register(['deepl_base' => [['number' => '2.0.0', 'dependencies' => ['typo3' => '^13.4']]]]);
+
+        $result = $this->get(ListUtility::class)->getAvailableAndInstalledExtensionsWithAdditionalInformation();
+
+        self::assertArrayHasKey('deepl_base', $result);
+        self::assertArrayNotHasKey('terObject', $result['deepl_base']);
+    }
+
+    /**
+     * TER does not offer system extensions, so asking about them would only
+     * cost a request each. A request about one of them fails here, which
+     * would leave every extension without information from TER.
+     */
+    #[Test]
+    public function getAvailableAndInstalledExtensionsDoesNotAskTerAboutSystemExtensions(): void
+    {
+        $this->addTerInformation(
+            $this->deeplBasedComplexMultiExtensionDependencyChainConstellation(),
+            ['core', 'backend', 'frontend', 'extbase', 'fluid', 'install', 'extensionmanager']
+        );
+
+        $result = $this->get(ListUtility::class)->getAvailableAndInstalledExtensionsWithAdditionalInformation();
+
+        self::assertArrayHasKey('terObject', $result['deepl_base']);
+        self::assertArrayNotHasKey('terObject', $result['core']);
+    }
+
+    /**
+     * Serves the rows as TER answers them through its REST API.
+     */
+    private function addTerInformation(array $data, array $failingExtensions = []): void
+    {
+        $extensions = [];
         foreach ($data as $entry) {
-            $connection->insert('tx_extensionmanager_domain_model_extension', $entry);
+            $constraints = unserialize($entry['serialized_dependencies'], ['allowed_classes' => false]);
+            $extensions[$entry['extension_key']][] = [
+                'number' => $entry['version'],
+                'title' => $entry['title'],
+                'description' => $entry['description'],
+                'review_state' => $entry['review_state'],
+                'dependencies' => $constraints['depends'] ?? [],
+            ];
         }
+        TerApiFake::register($extensions, false, $failingExtensions);
     }
 
     private function deeplBasedComplexMultiExtensionDependencyChainConstellation(): array

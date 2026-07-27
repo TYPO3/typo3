@@ -117,7 +117,7 @@ final class TerExtensionRemoteTest extends UnitTestCase
         $typo3Version = new Typo3Version();
 
         $subject = $this->getAccessibleMock(TerExtensionRemote::class, null, ['ter']);
-        $subject->_call('downloadFile', 'extensions.xml.gz');
+        $subject->_call('downloadFile', 'n/e/news_1.0.0.zip');
 
         self::assertSame('TYPO3/' . $typo3Version->getVersion(), $options['headers']['User-Agent'] ?? null);
     }

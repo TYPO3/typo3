@@ -77,6 +77,7 @@ final class ExtensionManagementServiceTest extends UnitTestCase
         $extension = new Extension();
         $extension->extensionKey = 'foobar';
         $extension->version = '1.0.0';
+        // a package resolved from a remote needs to be downloaded
         $extension->resolvedFromRemote = true;
         $extension->remote = 'ter';
 

@@ -25,8 +25,7 @@ use TYPO3\CMS\Extensionmanager\Remote\TerApiClient;
 use TYPO3\CMS\Extensionmanager\Remote\TerExtensionMapper;
 
 /**
- * The TER catalogue, read live through the REST API instead of the weekly
- * extensions.xml.gz dump imported into the database.
+ * The TER catalogue, read live through the REST API.
  *
  * The extensions handed out keep the "ter" remote identifier, so downloading
  * one still goes through the registered remote for it.

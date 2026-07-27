@@ -25,8 +25,6 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Extensionmanager\Domain\Model\Extension;
-use TYPO3\CMS\Extensionmanager\Remote\RemoteRegistry;
-use TYPO3\CMS\Extensionmanager\Remote\TerExtensionRemote;
 use TYPO3\CMS\Extensionmanager\Report\ExtensionStatus;
 use TYPO3\CMS\Extensionmanager\Service\UnrecognizedExtensionFolderFinder;
 use TYPO3\CMS\Extensionmanager\Utility\ListUtility;
@@ -37,111 +35,13 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 final class ExtensionStatusTest extends UnitTestCase
 {
     #[Test]
-    public function getStatusReturnArrayContainsSixEntries(): void
+    public function getStatusReturnArrayContainsFiveEntries(): void
     {
         $report = $this->getMockBuilder(ExtensionStatus::class)
-            ->onlyMethods(['getSecurityStatusOfExtensions', 'getMainRepositoryStatus', 'getUnrecognizedExtensionFoldersStatus'])
+            ->onlyMethods(['getSecurityStatusOfExtensions', 'getUnrecognizedExtensionFoldersStatus'])
             ->disableOriginalConstructor()
             ->getMock();
-        self::assertCount(6, $report->getStatus());
-    }
-
-    #[Test]
-    public function getStatusReturnArrayContainsInstancesOfReportsStatusStatus(): void
-    {
-        $statusObject = $this->getMockBuilder(Status::class)
-            ->setConstructorArgs(['title', 'value'])
-            ->getMock();
-        $report = $this->getMockBuilder(ExtensionStatus::class)
-            ->onlyMethods(['getSecurityStatusOfExtensions', 'getMainRepositoryStatus', 'getUnrecognizedExtensionFoldersStatus'])
-            ->disableOriginalConstructor()
-            ->getMock();
-        $report->method('getMainRepositoryStatus')->willReturn($statusObject);
-
-        foreach ($report->getStatus() as $status) {
-            if ($status) {
-                self::assertInstanceOf(Status::class, $status);
-            }
-        }
-    }
-
-    #[Test]
-    public function getStatusCallsMainRepositoryForMainRepositoryStatusResult(): void
-    {
-        $languageServiceFactoryMock = $this->createMock(LanguageServiceFactory::class);
-        $languageServiceFactoryMock->expects($this->atMost(PHP_INT_MAX))->method('createFromUserPreferences')->with(self::anything())
-            ->willReturn(self::createStub(LanguageService::class));
-
-        $listUtilityMock = $this->setUpRegistryStatusTests();
-        $remoteRegistryMock = $this->setUpRemoteRegistryMock();
-        $remoteRegistryMock->method('getDefaultRemote')->willReturn($this->getDefaultTerExtensionRemote());
-        $remoteRegistryMock->expects($this->atLeastOnce())->method('hasDefaultRemote');
-
-        $subject = new ExtensionStatus(
-            $remoteRegistryMock,
-            $listUtilityMock,
-            $languageServiceFactoryMock,
-            self::createStub(UnrecognizedExtensionFolderFinder::class),
-        );
-        $subject->getStatus();
-    }
-
-    #[Test]
-    public function getStatusReturnsErrorStatusIfRepositoryIsNotFound(): void
-    {
-        $languageServiceFactoryMock = $this->createMock(LanguageServiceFactory::class);
-        $languageServiceFactoryMock->expects($this->atMost(PHP_INT_MAX))->method('createFromUserPreferences')->with(self::anything())
-            ->willReturn(self::createStub(LanguageService::class));
-
-        $listUtilityMock = $this->setUpRegistryStatusTests(0, true);
-        $remoteRegistryMock = $this->setUpRemoteRegistryMock(false);
-        $remoteRegistryMock->method('getDefaultRemote')->willReturn($this->getDefaultTerExtensionRemote());
-        $subject = new ExtensionStatus(
-            $remoteRegistryMock,
-            $listUtilityMock,
-            $languageServiceFactoryMock,
-            self::createStub(UnrecognizedExtensionFolderFinder::class),
-        );
-        $status = $subject->getStatus();
-        $statusObject = $status['mainRepositoryStatus'];
-        self::assertInstanceOf(Status::class, $statusObject);
-        self::assertEquals(ContextualFeedbackSeverity::ERROR, $statusObject->getSeverity());
-    }
-
-    #[Test]
-    public function getStatusReturnsNoticeIfRepositoryUpdateIsLongerThanSevenDaysAgo(): void
-    {
-        $languageServiceFactoryMock = $this->createMock(LanguageServiceFactory::class);
-        $languageServiceFactoryMock->expects($this->atMost(PHP_INT_MAX))->method('createFromUserPreferences')->with(self::anything())
-            ->willReturn(self::createStub(LanguageService::class));
-
-        $remote = new class extends TerExtensionRemote {
-            public function __construct() {}
-
-            public function getLastUpdate(): \DateTimeInterface
-            {
-                return new \DateTimeImmutable('-14days');
-            }
-
-            protected function isDownloadedExtensionListUpToDate(): bool
-            {
-                return true;
-            }
-        };
-
-        $listUtilityMock = $this->setUpRegistryStatusTests();
-        $remoteRegistryMock = $this->setUpRemoteRegistryMock();
-        $remoteRegistryMock->method('getDefaultRemote')->willReturn($remote);
-        $subject = new ExtensionStatus(
-            $remoteRegistryMock,
-            $listUtilityMock,
-            $languageServiceFactoryMock,
-            self::createStub(UnrecognizedExtensionFolderFinder::class),
-        );
-        $status = $subject->getStatus();
-        $statusObject = $status['mainRepositoryStatus'];
-        self::assertInstanceOf(Status::class, $statusObject);
-        self::assertEquals(ContextualFeedbackSeverity::NOTICE, $statusObject->getSeverity());
+        self::assertCount(5, $report->getStatus());
     }
 
     #[Test]
@@ -152,16 +52,13 @@ final class ExtensionStatusTest extends UnitTestCase
             ->willReturn(self::createStub(LanguageService::class));
 
         $listUtilityMock = $this->setUpRegistryStatusTests();
-        $remoteRegistryMock = $this->setUpRemoteRegistryMock();
-        $remoteRegistryMock->method('getDefaultRemote')->willReturn($this->getDefaultTerExtensionRemote());
         $subject = new ExtensionStatus(
-            $remoteRegistryMock,
             $listUtilityMock,
             $languageServiceFactoryMock,
             self::createStub(UnrecognizedExtensionFolderFinder::class),
         );
         $status = $subject->getStatus();
-        $statusObject = $status['mainRepositoryStatus'];
+        $statusObject = $status['extensionsSecurityStatusInstalled'];
         self::assertInstanceOf(Status::class, $statusObject);
         self::assertEquals(ContextualFeedbackSeverity::OK, $statusObject->getSeverity());
     }
@@ -174,10 +71,7 @@ final class ExtensionStatusTest extends UnitTestCase
         $languageServiceFactoryMock->expects($this->atMost(PHP_INT_MAX))->method('createFromUserPreferences')->with(self::anything())->willReturn($languageServiceStub);
 
         $listUtilityMock = $this->setUpRegistryStatusTests(-1);
-        $remoteRegistryMock = $this->setUpRemoteRegistryMock();
-        $remoteRegistryMock->method('getDefaultRemote')->willReturn($this->getDefaultTerExtensionRemote());
         $subject = new ExtensionStatus(
-            $remoteRegistryMock,
             $listUtilityMock,
             $languageServiceFactoryMock,
             self::createStub(UnrecognizedExtensionFolderFinder::class),
@@ -196,10 +90,7 @@ final class ExtensionStatusTest extends UnitTestCase
         $languageServiceFactoryMock->expects($this->atMost(PHP_INT_MAX))->method('createFromUserPreferences')->with(self::anything())->willReturn($languageServiceStub);
 
         $listUtilityMock = $this->setUpRegistryStatusTests(0, false);
-        $remoteRegistryMock = $this->setUpRemoteRegistryMock();
-        $remoteRegistryMock->method('getDefaultRemote')->willReturn($this->getDefaultTerExtensionRemote());
         $subject = new ExtensionStatus(
-            $remoteRegistryMock,
             $listUtilityMock,
             $languageServiceFactoryMock,
             self::createStub(UnrecognizedExtensionFolderFinder::class),
@@ -219,10 +110,7 @@ final class ExtensionStatusTest extends UnitTestCase
         $languageServiceFactoryMock->expects($this->atMost(PHP_INT_MAX))->method('createFromUserPreferences')->with(self::anything())->willReturn($languageServiceStub);
 
         $listUtilityMock = $this->setUpRegistryStatusTests(-1, false);
-        $remoteRegistryMock = $this->setUpRemoteRegistryMock();
-        $remoteRegistryMock->method('getDefaultRemote')->willReturn($this->getDefaultTerExtensionRemote());
         $subject = new ExtensionStatus(
-            $remoteRegistryMock,
             $listUtilityMock,
             $languageServiceFactoryMock,
             self::createStub(UnrecognizedExtensionFolderFinder::class),
@@ -241,10 +129,7 @@ final class ExtensionStatusTest extends UnitTestCase
         $languageServiceFactoryMock->expects($this->atMost(PHP_INT_MAX))->method('createFromUserPreferences')->with(self::anything())->willReturn($languageServiceStub);
 
         $listUtilityMock = $this->setUpRegistryStatusTests(-2, true);
-        $remoteRegistryMock = $this->setUpRemoteRegistryMock();
-        $remoteRegistryMock->method('getDefaultRemote')->willReturn($this->getDefaultTerExtensionRemote());
         $subject = new ExtensionStatus(
-            $remoteRegistryMock,
             $listUtilityMock,
             $languageServiceFactoryMock,
             self::createStub(UnrecognizedExtensionFolderFinder::class),
@@ -263,10 +148,7 @@ final class ExtensionStatusTest extends UnitTestCase
         $languageServiceFactoryMock->expects($this->atMost(PHP_INT_MAX))->method('createFromUserPreferences')->with(self::anything())->willReturn($languageServiceStub);
 
         $listUtilityMock = $this->setUpRegistryStatusTests(-2, false);
-        $remoteRegistryMock = $this->setUpRemoteRegistryMock();
-        $remoteRegistryMock->method('getDefaultRemote')->willReturn($this->getDefaultTerExtensionRemote());
         $subject = new ExtensionStatus(
-            $remoteRegistryMock,
             $listUtilityMock,
             $languageServiceFactoryMock,
             self::createStub(UnrecognizedExtensionFolderFinder::class),
@@ -298,34 +180,5 @@ final class ExtensionStatusTest extends UnitTestCase
                 ],
             ]);
         return $mockListUtility;
-    }
-
-    private function setUpRemoteRegistryMock(bool $setupRepositoryStatusOk = true): RemoteRegistry&MockObject
-    {
-        $remoteRegistryMock = $this->createMock(RemoteRegistry::class);
-        if ($setupRepositoryStatusOk) {
-            $remoteRegistryMock->expects($this->atMost(PHP_INT_MAX))->method('hasRemote')->with(self::anything())->willReturn(true);
-            $remoteRegistryMock->method('hasDefaultRemote')->willReturn(true);
-        } else {
-            $remoteRegistryMock->method('hasDefaultRemote')->willReturn(false);
-        }
-        return $remoteRegistryMock;
-    }
-
-    private function getDefaultTerExtensionRemote(): TerExtensionRemote
-    {
-        return new class extends TerExtensionRemote {
-            public function __construct() {}
-
-            public function getLastUpdate(): \DateTimeInterface
-            {
-                return new \DateTimeImmutable('-4days');
-            }
-
-            protected function isDownloadedExtensionListUpToDate(): bool
-            {
-                return true;
-            }
-        };
     }
 }

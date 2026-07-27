@@ -34,9 +34,9 @@ use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 use TYPO3\CMS\Extensionmanager\Domain\ExtensionCatalogueInterface;
 use TYPO3\CMS\Extensionmanager\Enum\UnrecognizedExtensionFolderReason;
-use TYPO3\CMS\Extensionmanager\Exception\ExtensionManagerException;
 use TYPO3\CMS\Extensionmanager\Pagination\ExtensionListPaginator;
-use TYPO3\CMS\Extensionmanager\Remote\RemoteRegistry;
+use TYPO3\CMS\Extensionmanager\Remote\ApiRequestFailedException;
+use TYPO3\CMS\Extensionmanager\Remote\UnsupportedVersionConstraintException;
 use TYPO3\CMS\Extensionmanager\Service\UnrecognizedExtensionFolderFinder;
 use TYPO3\CMS\Extensionmanager\Utility\ListUtility;
 
@@ -53,7 +53,6 @@ class ListController extends AbstractController
         protected readonly ExtensionCatalogueInterface $extensionCatalogue,
         protected readonly ListUtility $listUtility,
         protected readonly IconFactory $iconFactory,
-        protected readonly RemoteRegistry $remoteRegistry,
         protected readonly ExtensionConfiguration $extensionConfiguration,
         protected readonly PackageManager $packageManager,
         protected readonly UnrecognizedExtensionFolderFinder $unrecognizedExtensionFolderFinder,
@@ -116,20 +115,24 @@ class ListController extends AbstractController
     {
         $this->addComposerModeNotification();
         $search = trim($search);
-        if (!empty($search)) {
-            $paginator = new ExtensionListPaginator(
-                fn(int $offset, int $limit): array => $this->extensionCatalogue->findByTitleOrAuthorNameOrExtensionKey($search, $offset, $limit),
-                $this->extensionCatalogue->countByTitleOrAuthorNameOrExtensionKey($search),
-                $currentPage
-            );
-            $tableId = 'terSearchTable';
-        } else {
-            $paginator = new ExtensionListPaginator(
-                fn(int $offset, int $limit): array => $this->extensionCatalogue->findAll($offset, $limit),
-                $this->extensionCatalogue->countAll(),
-                $currentPage
-            );
-            $tableId = 'terTable';
+        $tableId = $search !== '' ? 'terSearchTable' : 'terTable';
+        try {
+            if ($search !== '') {
+                $paginator = new ExtensionListPaginator(
+                    fn(int $offset, int $limit): array => $this->extensionCatalogue->findByTitleOrAuthorNameOrExtensionKey($search, $offset, $limit),
+                    $this->extensionCatalogue->countByTitleOrAuthorNameOrExtensionKey($search),
+                    $currentPage
+                );
+            } else {
+                $paginator = new ExtensionListPaginator(
+                    fn(int $offset, int $limit): array => $this->extensionCatalogue->findAll($offset, $limit),
+                    $this->extensionCatalogue->countAll(),
+                    $currentPage
+                );
+            }
+        } catch (ApiRequestFailedException|UnsupportedVersionConstraintException $e) {
+            $this->addRemoteUnavailableMessage($e);
+            $paginator = new ExtensionListPaginator(static fn(): array => [], 0);
         }
         $pagination = new SimplePagination($paginator);
         $availableAndInstalledExtensions = $this->listUtility->getAvailableAndInstalledExtensions($this->listUtility->getAvailableExtensions());
@@ -159,14 +162,12 @@ class ListController extends AbstractController
         $view->setLayout(ModuleLayout::NORMAL);
         if ($importExportInstalled) {
             try {
-                foreach ($this->remoteRegistry->getListableRemotes() as $remote) {
-                    $remote->getAvailablePackages();
-                }
-            } catch (ExtensionManagerException $e) {
-                $this->addFlashMessage($e->getMessage(), (string)$e->getCode(), ContextualFeedbackSeverity::ERROR);
+                $officialDistributions = $this->extensionCatalogue->findAllOfficialDistributions($showUnsuitableDistributions);
+                $communityDistributions = $this->extensionCatalogue->findAllCommunityDistributions($showUnsuitableDistributions);
+            } catch (ApiRequestFailedException|UnsupportedVersionConstraintException $e) {
+                $this->addRemoteUnavailableMessage($e);
+                $officialDistributions = $communityDistributions = [];
             }
-            $officialDistributions = $this->extensionCatalogue->findAllOfficialDistributions($showUnsuitableDistributions);
-            $communityDistributions = $this->extensionCatalogue->findAllCommunityDistributions($showUnsuitableDistributions);
             $view->assign('officialDistributions', $officialDistributions);
             $view->assign('communityDistributions', $communityDistributions);
         }
@@ -192,8 +193,14 @@ class ListController extends AbstractController
      */
     protected function showAllVersionsAction(string $extensionKey): ResponseInterface
     {
-        $currentVersion = $this->extensionCatalogue->findOneByCurrentVersionByExtensionKey($extensionKey);
-        $extensions = $this->extensionCatalogue->findByExtensionKeyOrderedByVersion($extensionKey);
+        try {
+            $currentVersion = $this->extensionCatalogue->findOneByCurrentVersionByExtensionKey($extensionKey);
+            $extensions = $this->extensionCatalogue->findByExtensionKeyOrderedByVersion($extensionKey);
+        } catch (ApiRequestFailedException|UnsupportedVersionConstraintException $e) {
+            $this->addRemoteUnavailableMessage($e);
+            $currentVersion = null;
+            $extensions = [];
+        }
         $view = $this->initializeModuleTemplate($this->request);
         $view = $this->registerDocHeaderButtons($view);
         $view->assignMultiple([
@@ -232,6 +239,15 @@ class ListController extends AbstractController
             ->setIcon($icon);
         $view->addButtonToButtonBar($button);
         return $view;
+    }
+
+    protected function addRemoteUnavailableMessage(ApiRequestFailedException|UnsupportedVersionConstraintException $exception): void
+    {
+        $this->addFlashMessage(
+            $exception->getMessage(),
+            $this->translate('extensionList.remoteUnavailable.title'),
+            ContextualFeedbackSeverity::ERROR
+        );
     }
 
     /**

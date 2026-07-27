@@ -100,7 +100,7 @@ final class TerApiClientTest extends UnitTestCase
     /**
      * "title" only searches title and description; "search" also matches the
      * extension key, author, owner and composer name, and ranks an exact key
-     * match first - which is what the imported list's search did.
+     * match first - which is what the former database search did.
      */
     #[Test]
     public function aSearchTermIsSentAsTheSearchFilter(): void
@@ -170,7 +170,7 @@ final class TerApiClientTest extends UnitTestCase
     }
 
     /**
-     * The fallback to the imported list hinges on these three: a remote that
+     * Reporting that TER could not be asked hinges on these three: a remote that
      * cannot answer has to say so, or an outage looks like an empty catalogue.
      */
     #[Test]
@@ -200,8 +200,8 @@ final class TerApiClientTest extends UnitTestCase
     }
 
     /**
-     * "No such extension" is an answer, so it must not send the caller to the
-     * imported list - the remote genuinely does not have it.
+     * "No such extension" is an answer, so it must not be reported as a failure -
+     * the remote genuinely does not have it.
      */
     #[Test]
     public function anUnknownExtensionIsAnAnswerAndNotAFailure(): void
@@ -256,7 +256,7 @@ final class TerApiClientTest extends UnitTestCase
     /**
      * Guzzle throws on any 4xx by default, which would turn "no such extension"
      * into a failure. And the global HTTP timeout is unlimited by default, which
-     * would let a slow remote hold the module hostage instead of falling back.
+     * would let a slow remote hold the module hostage.
      */
     #[Test]
     public function requestsHandleErrorStatusesThemselvesAndHaveATimeout(): void

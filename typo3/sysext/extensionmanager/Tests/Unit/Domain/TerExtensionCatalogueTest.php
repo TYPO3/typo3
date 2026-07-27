@@ -172,7 +172,7 @@ final class TerExtensionCatalogueTest extends UnitTestCase
     }
 
     /**
-     * The imported list never offers a version TER flagged as insecure, and
+     * The former database search never offered a version TER flagged as insecure, and
      * reading TER live must not start to.
      */
     #[Test]

@@ -3684,10 +3684,6 @@ td.permission-column-group .input-group select{min-width:100px}
 .beuser-online-table tbody tr:hover td,.beuser-online-table tbody:hover td[rowspan]{--bs-table-bg-type:var(--bs-table-hover-bg);--bs-table-color-type:var(--bs-table-hover-color)}
 .beuser-online-table .beuser-online-table_row td:first-child{-webkit-padding-start:.5rem;padding-inline-start:.5rem}
 .beuser-online-table td.col-datetime span{margin-left:.5rem}
-.extensionmanager-is-loading{opacity:0!important}
-.extensionmanager-is-hidden{display:none!important}
-.extensionmanager-is-shown{display:block!important}
-.extension-list-last-updated{font-weight:700;-webkit-padding-end:.4em;cursor:help;padding-inline-end:.4em}
 .extension-list th:first-child,.extension-list th:nth-child(2){width:4%}
 .extension-list th:nth-child(3),.extension-list th:nth-child(4){width:30%}
 .extension-list th:nth-child(5),.extension-list th:nth-child(6),.extension-list th:nth-child(7){width:7%}
@@ -3697,8 +3693,7 @@ td.permission-column-group .input-group select{min-width:100px}
 .extension-list-terTable th:nth-child(4),.extension-list-terTable th:nth-child(5),.extension-list-terTable th:nth-child(7){width:7%}
 .extension-list-terTable th:nth-child(8){width:11%}
 .extension-icon{height:32px;width:32px;-webkit-margin-end:1em;border-radius:4px;margin-inline-end:1em}
-#terTableWrapper{margin-top:1em;position:relative}
-#terTableWrapper .splash-receivedata{display:none;left:0;position:absolute;right:0;text-align:center;top:50px}
+#terTableWrapper{margin-top:1em}
 .distribution-official-badge{bottom:0;inset-inline-end:.75em;position:absolute;transform:translateY(25%)}
 .distribution-official-badge img{display:block;width:50px}
 @media (min-width:768px){

@@ -108,12 +108,6 @@ final readonly class ClearTableService
                 'description' => 'Workspace preview links',
             ];
         }
-        if ($this->packageManager->isPackageActive('extensionmanager')) {
-            $tableList[] = [
-                'name' => 'tx_extensionmanager_domain_model_extension',
-                'description' => 'List of TER extensions',
-            ];
-        }
         return $tableList;
     }
 }

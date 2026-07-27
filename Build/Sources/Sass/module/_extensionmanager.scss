@@ -2,25 +2,6 @@
 // Extensionmanager
 //
 
-.extensionmanager-is-loading {
-    opacity: 0 !important;
-}
-
-.extensionmanager-is-hidden {
-    display: none !important;
-}
-
-.extensionmanager-is-shown {
-    display: block !important;
-}
-
-// Extension List
-.extension-list-last-updated {
-    font-weight: bold;
-    padding-inline-end: .4em;
-    cursor: help;
-}
-
 .extension-list {
     th {
         &:nth-child(1),
@@ -76,19 +57,8 @@
     border-radius: 4px;
 }
 
-// Loader
 #terTableWrapper {
-    position: relative;
     margin-top: 1em;
-
-    .splash-receivedata {
-        display: none;
-        position: absolute;
-        top: 50px;
-        left: 0;
-        right: 0;
-        text-align: center;
-    }
 }
 
 // Distributions List

@@ -305,15 +305,9 @@ class DependencyUtility
     {
         if (!$this->isExtensionDownloadableFromRemote($extensionKey)) {
             if (!$this->skipDependencyCheck) {
-                if ($this->extensionRepository->countAll() > 0) {
-                    throw new MissingExtensionDependencyException(
-                        'The extension ' . $extensionKey . ' is not available from TER.',
-                        1399161266
-                    );
-                }
                 throw new MissingExtensionDependencyException(
-                    'The extension ' . $extensionKey . ' could not be checked. Please update your Extension-List from TYPO3 Extension Repository (TER).',
-                    1430580308
+                    'The extension ' . $extensionKey . ' is not available from TER.',
+                    1399161266
                 );
             }
             return;

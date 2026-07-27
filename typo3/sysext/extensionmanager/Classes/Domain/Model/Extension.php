@@ -27,7 +27,6 @@ use TYPO3\CMS\Extensionmanager\Enum\ExtensionState;
  */
 class Extension
 {
-    public int $uid = 0;
     public string $extensionKey = '';
     public string $version = '';
     public int $integerVersion = 0;
@@ -46,7 +45,6 @@ class Extension
     public string $artifactSha256 = '';
     public int $reviewState = 0;
     public int $alldownloadcounter = 0;
-    public string $serializedDependencies = '';
 
     /**
      * @var \SplObjectStorage<Dependency>
@@ -63,39 +61,6 @@ class Extension
      */
     public bool $resolvedFromRemote = false;
 
-    public static function createObjectFromRow(array $row): self
-    {
-        $extension = new self();
-        $extension->uid = (int)($row['uid']);
-        $extension->extensionKey = $row['extension_key'] ?? '';
-        $extension->remote = $row['remote'] ?? '';
-        $extension->version = $row['version'] ?? '';
-        $extension->alldownloadcounter = (int)($row['alldownloadcounter'] ?? 0);
-        $extension->title = $row['title'] ?? '';
-        $extension->composerName = $row['composer_name'] ?? '';
-        $extension->description = $row['description'] ?? '';
-        $extension->state = (int)($row['state'] ?? 0);
-        $extension->category = (int)($row['category'] ?? 0);
-        $extension->lastUpdated = (int)($row['last_updated'] ?? 0);
-        $extension->updateComment = $row['update_comment'] ?? '';
-        $extension->serializedDependencies = $row['serialized_dependencies'] ?? '';
-        $extension->authorName = $row['author_name'] ?? '';
-        $extension->authorEmail = $row['author_email'] ?? '';
-        $extension->ownerusername = $row['ownerusername'] ?? '';
-        $extension->currentVersion = (bool)($row['current_version'] ?? false);
-        $extension->md5hash = $row['md5hash'] ?? '';
-        $extension->artifactSha256 = $row['artifact_sha256'] ?? '';
-        $extension->reviewState = (int)($row['review_state'] ?? 0);
-        $extension->integerVersion = (int)($row['integer_version'] ?? 0);
-        $extension->documentationLink = $row['documentation_link'] ?? '';
-        $extension->distributionImage = $row['distribution_image'] ?? '';
-        $extension->distributionWelcomeImage = $row['distribution_welcome_image'] ?? '';
-        $extension->dependencies = null;
-        $extension->resolvedFromRemote = true;
-
-        return $extension;
-    }
-
     public function getStateString(): string
     {
         $state = ExtensionState::from($this->state);
@@ -104,7 +69,7 @@ class Extension
 
     /**
      * The remote identity (package key + version + remote) used to address this
-     * package for download / installation instead of the local database uid.
+     * package for download / installation.
      */
     public function getPackageIdentifier(): PackageIdentifier
     {
@@ -136,10 +101,7 @@ class Extension
      */
     public function getDependencies(): \SplObjectStorage
     {
-        if (!is_object($this->dependencies)) {
-            $this->setDependencies($this->convertDependenciesToObjects($this->serializedDependencies));
-        }
-        return $this->dependencies;
+        return $this->dependencies ??= new \SplObjectStorage();
     }
 
     public function getTypo3Dependency(): ?Dependency

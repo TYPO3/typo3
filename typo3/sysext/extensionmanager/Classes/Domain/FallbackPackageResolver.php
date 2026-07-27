@@ -26,22 +26,23 @@ use TYPO3\CMS\Extensionmanager\Remote\ApiRequestFailedException;
 use TYPO3\CMS\Extensionmanager\Remote\UnsupportedVersionConstraintException;
 
 /**
- * Asks a resolver that reads a remote live, and falls back to one that reads
- * the imported list whenever the remote cannot answer, does not know the
- * package, or sends a version constraint that cannot be converted.
+ * Asks one resolver, and falls back to a second one whenever the first cannot
+ * answer, does not know the package, or sends a version constraint that
+ * cannot be converted.
  *
- * Unlike browsing, resolving falls back on an empty answer as well: a remote
+ * Unlike browsing, resolving falls back on an empty answer as well: a FAIR
  * document lists a limited number of releases, and a version missing there
- * may well sit in the imported list. Nothing gets mixed - each question is
- * answered by one source. In offline mode the remote is not asked at all.
+ * may well be known to the TER REST API. Nothing gets mixed - each question is
+ * answered by one source. In offline mode only the fallback is asked, which
+ * does not ask a remote either then.
  *
  * @internal This class is a specific ExtensionManager implementation and is not part of the Public TYPO3 API.
  */
 readonly class FallbackPackageResolver implements PackageResolverInterface
 {
     public function __construct(
-        private PackageResolverInterface $remoteResolver,
-        private PackageResolverInterface $localResolver,
+        private PackageResolverInterface $resolver,
+        private PackageResolverInterface $fallbackResolver,
         private LoggerInterface $logger,
         private ExtensionConfiguration $extensionConfiguration,
     ) {}
@@ -49,24 +50,24 @@ readonly class FallbackPackageResolver implements PackageResolverInterface
     public function getByPackageIdentifier(PackageIdentifier $packageIdentifier): Extension
     {
         if ($this->isOfflineMode()) {
-            return $this->localResolver->getByPackageIdentifier($packageIdentifier);
+            return $this->fallbackResolver->getByPackageIdentifier($packageIdentifier);
         }
         try {
-            return $this->remoteResolver->getByPackageIdentifier($packageIdentifier);
+            return $this->resolver->getByPackageIdentifier($packageIdentifier);
         } catch (ExtensionNotFoundException) {
-            // The remote does not list it, the imported list may
+            // The first resolver does not list it, the fallback may
         } catch (ApiRequestFailedException|UnsupportedVersionConstraintException $e) {
             $this->logFailure('getByPackageIdentifier', $e);
         }
-        return $this->localResolver->getByPackageIdentifier($packageIdentifier);
+        return $this->fallbackResolver->getByPackageIdentifier($packageIdentifier);
     }
 
     public function findOneByExtensionKeyAndVersion(string $extensionKey, string $version): ?Extension
     {
         return $this->ask(
             'findOneByExtensionKeyAndVersion',
-            fn(): ?Extension => $this->remoteResolver->findOneByExtensionKeyAndVersion($extensionKey, $version),
-            fn(): ?Extension => $this->localResolver->findOneByExtensionKeyAndVersion($extensionKey, $version)
+            fn(): ?Extension => $this->resolver->findOneByExtensionKeyAndVersion($extensionKey, $version),
+            fn(): ?Extension => $this->fallbackResolver->findOneByExtensionKeyAndVersion($extensionKey, $version)
         );
     }
 
@@ -74,8 +75,8 @@ readonly class FallbackPackageResolver implements PackageResolverInterface
     {
         return $this->ask(
             'findHighestAvailableVersion',
-            fn(): ?Extension => $this->remoteResolver->findHighestAvailableVersion($extensionKey),
-            fn(): ?Extension => $this->localResolver->findHighestAvailableVersion($extensionKey)
+            fn(): ?Extension => $this->resolver->findHighestAvailableVersion($extensionKey),
+            fn(): ?Extension => $this->fallbackResolver->findHighestAvailableVersion($extensionKey)
         );
     }
 
@@ -83,29 +84,29 @@ readonly class FallbackPackageResolver implements PackageResolverInterface
     {
         return $this->ask(
             'findByVersionRangeAndExtensionKeyOrderedByVersion',
-            fn(): array => $this->remoteResolver->findByVersionRangeAndExtensionKeyOrderedByVersion($extensionKey, $lowestVersion, $highestVersion, $includeCurrentVersion),
-            fn(): array => $this->localResolver->findByVersionRangeAndExtensionKeyOrderedByVersion($extensionKey, $lowestVersion, $highestVersion, $includeCurrentVersion)
+            fn(): array => $this->resolver->findByVersionRangeAndExtensionKeyOrderedByVersion($extensionKey, $lowestVersion, $highestVersion, $includeCurrentVersion),
+            fn(): array => $this->fallbackResolver->findByVersionRangeAndExtensionKeyOrderedByVersion($extensionKey, $lowestVersion, $highestVersion, $includeCurrentVersion)
         );
     }
 
     /**
      * @template T of Extension|null|array
-     * @param \Closure(): T $remote
-     * @param \Closure(): T $local
+     * @param \Closure(): T $primary
+     * @param \Closure(): T $fallback
      * @return T
      */
-    private function ask(string $question, \Closure $remote, \Closure $local): mixed
+    private function ask(string $question, \Closure $primary, \Closure $fallback): mixed
     {
         if ($this->isOfflineMode()) {
-            return $local();
+            return $fallback();
         }
         try {
-            $answer = $remote();
+            $answer = $primary();
         } catch (ApiRequestFailedException|UnsupportedVersionConstraintException $e) {
             $this->logFailure($question, $e);
-            return $local();
+            return $fallback();
         }
-        return $answer === null || $answer === [] ? $local() : $answer;
+        return $answer === null || $answer === [] ? $fallback() : $answer;
     }
 
     private function isOfflineMode(): bool
@@ -116,7 +117,7 @@ readonly class FallbackPackageResolver implements PackageResolverInterface
     private function logFailure(string $question, ApiRequestFailedException|UnsupportedVersionConstraintException $e): void
     {
         $this->logger->notice(
-            'Answering "{question}" from the imported extension list, the remote could not be asked: {reason}',
+            'Answering "{question}" by the fallback resolver, the first one could not answer: {reason}',
             ['question' => $question, 'reason' => $e->getMessage(), 'exception' => $e]
         );
     }

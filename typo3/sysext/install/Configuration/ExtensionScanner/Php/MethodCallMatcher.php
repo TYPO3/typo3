@@ -7311,6 +7311,13 @@ return [
             'Deprecation-111739-ArrayRepresentationOfSoftReferences.rst',
         ],
     ],
+    'TYPO3\CMS\Extensionmanager\Remote\RemoteRegistry->getListableRemotes' => [
+        'numberOfMandatoryArguments' => 0,
+        'maximumNumberOfArguments' => 0,
+        'restFiles' => [
+            'Breaking-110301-ExtensionManagerAsksTerInsteadOfAnImportedExtensionList.rst',
+        ],
+    ],
     /** Note (leave this at the bottom):
      *  The FQCN object definitions here are not actually checked, only
      *  the method name itself. That means, never list generic method names

@@ -18,6 +18,8 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Extensionmanager\Utility;
 
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Package\Event\PackagesMayHaveChangedEvent;
 use TYPO3\CMS\Core\Package\MetaData;
@@ -30,6 +32,8 @@ use TYPO3\CMS\Extensionmanager\Domain\Model\DownloadQueue;
 use TYPO3\CMS\Extensionmanager\Domain\Model\Extension;
 use TYPO3\CMS\Extensionmanager\Domain\Repository\ExtensionRepository;
 use TYPO3\CMS\Extensionmanager\Enum\ExtensionType;
+use TYPO3\CMS\Extensionmanager\Remote\ApiRequestFailedException;
+use TYPO3\CMS\Extensionmanager\Remote\UnsupportedVersionConstraintException;
 
 /**
  * Utility for dealing with extension list related functions
@@ -40,8 +44,10 @@ use TYPO3\CMS\Extensionmanager\Enum\ExtensionType;
  * - The name 'listUtility' is not good, the methods could be moved to some 'extensionInformationUtility', or a repository?
  * @internal This class is a specific ExtensionManager implementation and is not part of the Public TYPO3 API.
  */
-class ListUtility
+class ListUtility implements LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
     /**
      * @var ExtensionRepository
      */
@@ -214,29 +220,38 @@ class ListUtility
 
     /**
      * Adds the information from TER to the extension information.
+     *
      * System extensions are not offered by TER, so it is not asked about them.
+     * When TER can not be asked, the extensions are returned as they are.
      */
     public function enrichExtensionsWithTerInformation(array $extensions): array
     {
-        foreach ($extensions as $extensionKey => $properties) {
-            if (($properties['type'] ?? '') === ExtensionType::System->value) {
-                continue;
-            }
-            $terObject = $this->getExtensionTerData($extensionKey, $properties['version'] ?? '');
-            if ($terObject === null) {
-                continue;
-            }
-            $extensions[$extensionKey]['terObject'] = $terObject;
-            $extensions[$extensionKey]['remote'] = $terObject->remote;
-            $extensions[$extensionKey]['updateAvailable'] = false;
-            $extensions[$extensionKey]['updateToVersion'] = null;
+        try {
+            foreach ($extensions as $extensionKey => $properties) {
+                if (($properties['type'] ?? '') === ExtensionType::System->value) {
+                    continue;
+                }
+                $terObject = $this->getExtensionTerData((string)$extensionKey, $properties['version'] ?? '');
+                if ($terObject === null) {
+                    continue;
+                }
+                $extensions[$extensionKey]['terObject'] = $terObject;
+                $extensions[$extensionKey]['remote'] = $terObject->remote;
+                $extensions[$extensionKey]['updateAvailable'] = false;
+                $extensions[$extensionKey]['updateToVersion'] = null;
 
-            $extensionToUpdate = $this->getUpdateableVersion($terObject);
-            if ($extensionToUpdate === null) {
-                continue;
+                $extensionToUpdate = $this->getUpdateableVersion($terObject);
+                if ($extensionToUpdate === null) {
+                    continue;
+                }
+                $extensions[$extensionKey]['updateAvailable'] = true;
+                $extensions[$extensionKey]['updateToVersion'] = $extensionToUpdate;
             }
-            $extensions[$extensionKey]['updateAvailable'] = true;
-            $extensions[$extensionKey]['updateToVersion'] = $extensionToUpdate;
+        } catch (ApiRequestFailedException|UnsupportedVersionConstraintException $e) {
+            $this->logger?->notice(
+                'Extensions are listed without all information from TER, it could not be asked: {reason}',
+                ['reason' => $e->getMessage(), 'exception' => $e]
+            );
         }
         return $extensions;
     }

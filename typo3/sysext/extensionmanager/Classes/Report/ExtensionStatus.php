@@ -23,7 +23,6 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Extensionmanager\Domain\Model\Extension;
-use TYPO3\CMS\Extensionmanager\Remote\RemoteRegistry;
 use TYPO3\CMS\Extensionmanager\Service\UnrecognizedExtensionFolderFinder;
 use TYPO3\CMS\Extensionmanager\Utility\ListUtility;
 use TYPO3\CMS\Reports\Status;
@@ -41,7 +40,6 @@ class ExtensionStatus implements StatusProviderInterface
     protected LanguageService $languageService;
 
     public function __construct(
-        protected readonly RemoteRegistry $remoteRegistry,
         protected readonly ListUtility $listUtility,
         protected readonly LanguageServiceFactory $languageServiceFactory,
         protected readonly UnrecognizedExtensionFolderFinder $unrecognizedExtensionFolderFinder,
@@ -59,7 +57,6 @@ class ExtensionStatus implements StatusProviderInterface
         $status = [];
 
         if (!Environment::isComposerMode()) {
-            $status['mainRepositoryStatus'] = $this->getMainRepositoryStatus();
             $status['unrecognizedExtensionFolders'] = $this->getUnrecognizedExtensionFoldersStatus();
         }
 
@@ -78,36 +75,8 @@ class ExtensionStatus implements StatusProviderInterface
     }
 
     /**
-     * Check main repository status: existence, has extensions, last update younger than 7 days
-     *
-     * @return Status
+     * Reports folders in the extensions path which are not loaded as extensions
      */
-    protected function getMainRepositoryStatus()
-    {
-        if (!$this->remoteRegistry->hasDefaultRemote()) {
-            $value = $this->languageService->sL('LLL:EXT:extensionmanager/Resources/Private/Language/locallang.xlf:report.status.mainRepository.notFound.value');
-            $message = $this->languageService->sL('LLL:EXT:extensionmanager/Resources/Private/Language/locallang.xlf:report.status.mainRepository.notFound.message');
-            $severity = ContextualFeedbackSeverity::ERROR;
-        } elseif ($this->remoteRegistry->getDefaultRemote()->needsUpdate()) {
-            $value = $this->languageService->sL('LLL:EXT:extensionmanager/Resources/Private/Language/locallang.xlf:report.status.mainRepository.notUpToDate.value');
-            $message = $this->languageService->sL('LLL:EXT:extensionmanager/Resources/Private/Language/locallang.xlf:report.status.mainRepository.notUpToDate.message');
-            $severity = ContextualFeedbackSeverity::NOTICE;
-        } else {
-            $value = $this->languageService->sL('LLL:EXT:extensionmanager/Resources/Private/Language/locallang.xlf:report.status.mainRepository.upToDate.value');
-            $message = '';
-            $severity = ContextualFeedbackSeverity::OK;
-        }
-
-        $status = new Status(
-            $this->languageService->sL('LLL:EXT:extensionmanager/Resources/Private/Language/locallang.xlf:report.status.mainRepository.title'),
-            $value,
-            $message,
-            $severity
-        );
-
-        return $status;
-    }
-
     protected function getUnrecognizedExtensionFoldersStatus(): Status
     {
         $title = $this->languageService->sL('extensionmanager.messages:report.status.unrecognizedExtensionFolders.title');

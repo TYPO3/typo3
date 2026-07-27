@@ -5,7 +5,6 @@ use TYPO3\CMS\Extensionmanager\Controller\ActionController;
 use TYPO3\CMS\Extensionmanager\Controller\DistributionController;
 use TYPO3\CMS\Extensionmanager\Controller\DownloadController;
 use TYPO3\CMS\Extensionmanager\Controller\ListController;
-use TYPO3\CMS\Extensionmanager\Controller\UpdateFromTerController;
 use TYPO3\CMS\Extensionmanager\Controller\UploadExtensionFileController;
 
 /**
@@ -30,9 +29,6 @@ return [
             ],
             DownloadController::class => [
                 'checkDependencies', 'checkDistributionDependencies', 'installFromTer', 'installExtensionWithoutSystemDependencyCheck', 'installDistribution', 'installDistributionWithoutDependencyCheck', 'updateExtension', 'updateCommentForUpdatableVersions',
-            ],
-            UpdateFromTerController::class => [
-                'updateExtensionListFromTer',
             ],
             UploadExtensionFileController::class => [
                 'form', 'extract',

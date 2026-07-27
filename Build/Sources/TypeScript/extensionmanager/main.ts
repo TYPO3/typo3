@@ -18,7 +18,6 @@ import { default as Modal, type ModalElement } from '@typo3/backend/modal';
 import Severity from '@typo3/backend/severity';
 import SecurityUtility from '@typo3/core/security-utility';
 import ExtensionManagerRepository from './repository';
-import ExtensionManagerUpdate from './update';
 import ExtensionManagerUploadForm from './upload-form';
 import './extension-toggle-button';
 import type { AjaxResponse } from '@typo3/core/ajax/ajax-response';
@@ -46,11 +45,9 @@ interface UpdateInformation {
  * main logic holding everything together, consists of multiple parts
  * ExtensionManager => Various functions for displaying the extension list / sorting
  * Repository => Various AJAX functions for TER downloads
- * ExtensionManager.Update => Various AJAX functions to display updates
  * ExtensionManager.uploadForm => helper to show the upload form
  */
 class ExtensionManager {
-  public Update!: ExtensionManagerUpdate;
   public UploadForm!: ExtensionManagerUploadForm;
   public Repository!: ExtensionManagerRepository;
   private readonly searchFilterSessionKey: string = 'tx-extensionmanager-local-filter';
@@ -58,7 +55,6 @@ class ExtensionManager {
 
   constructor() {
     DocumentService.ready().then((): void => {
-      this.Update = new ExtensionManagerUpdate();
       this.UploadForm = new ExtensionManagerUploadForm();
       this.Repository = new ExtensionManagerRepository();
 
@@ -168,7 +164,6 @@ class ExtensionManager {
       }
 
       this.Repository.initDom();
-      this.Update.initializeEvents();
       this.UploadForm.initializeEvents();
     });
   }

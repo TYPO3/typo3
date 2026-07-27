@@ -2921,4 +2921,29 @@ return [
             'Breaking-111136-ExtbaseEntityDirtyTrackingMethodsRemoved.rst',
         ],
     ],
+    'TYPO3\CMS\Extensionmanager\Remote\ListableRemoteInterface' => [
+        'restFiles' => [
+            'Breaking-110301-ExtensionManagerAsksTerInsteadOfAnImportedExtensionList.rst',
+        ],
+    ],
+    'TYPO3\CMS\Extensionmanager\Domain\Repository\BulkExtensionRepositoryWriter' => [
+        'restFiles' => [
+            'Breaking-110301-ExtensionManagerAsksTerInsteadOfAnImportedExtensionList.rst',
+        ],
+    ],
+    'TYPO3\CMS\Extensionmanager\Parser\ExtensionXmlParser' => [
+        'restFiles' => [
+            'Breaking-110301-ExtensionManagerAsksTerInsteadOfAnImportedExtensionList.rst',
+        ],
+    ],
+    'TYPO3\CMS\Extensionmanager\Controller\UpdateFromTerController' => [
+        'restFiles' => [
+            'Breaking-110301-ExtensionManagerAsksTerInsteadOfAnImportedExtensionList.rst',
+        ],
+    ],
+    'TYPO3\CMS\Extensionmanager\Task\UpdateExtensionListTask' => [
+        'restFiles' => [
+            'Breaking-110301-ExtensionManagerAsksTerInsteadOfAnImportedExtensionList.rst',
+        ],
+    ],
 ];

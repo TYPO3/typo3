@@ -29,9 +29,10 @@ use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
  *
  * Extensions are given as key => list of versions, each version in the shape
  * of the "version" schema of the API. Every other request is answered with a
- * 404, and with $unavailable set, every request fails with a 503.
- * $composerNames maps an extension key to its composer name, which the
- * search filter matches, as it does the extension key.
+ * 404. Requests about the extensions in $failingExtensions fail with a 503,
+ * and with $unavailable set, every request does. $composerNames maps an
+ * extension key to its composer name, which the search filter matches, as
+ * it does the extension key.
  */
 final class TerApiFake
 {
@@ -39,12 +40,13 @@ final class TerApiFake
 
     /**
      * @param array<string, list<array<string, mixed>>> $extensions
+     * @param list<string> $failingExtensions
      * @param array<string, string> $composerNames
      */
-    public static function register(array $extensions, bool $unavailable = false, array $composerNames = []): void
+    public static function register(array $extensions, bool $unavailable = false, array $failingExtensions = [], array $composerNames = []): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']['ter_api_fake'] = static fn(): \Closure => static function (RequestInterface $request) use ($extensions, $unavailable, $composerNames) {
-            return Create::promiseFor(self::answer($request, $extensions, $unavailable, $composerNames));
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler']['ter_api_fake'] = static fn(): \Closure => static function (RequestInterface $request) use ($extensions, $unavailable, $failingExtensions, $composerNames) {
+            return Create::promiseFor(self::answer($request, $extensions, $unavailable, $failingExtensions, $composerNames));
         };
     }
 
@@ -70,9 +72,10 @@ final class TerApiFake
 
     /**
      * @param array<string, list<array<string, mixed>>> $extensions
+     * @param list<string> $failingExtensions
      * @param array<string, string> $composerNames
      */
-    private static function answer(RequestInterface $request, array $extensions, bool $unavailable, array $composerNames): Response
+    private static function answer(RequestInterface $request, array $extensions, bool $unavailable, array $failingExtensions, array $composerNames): Response
     {
         if ($unavailable) {
             return new Response(503);
@@ -92,6 +95,9 @@ final class TerApiFake
         }
         if (!preg_match('#^' . self::BASE_PATH . '/([^/]+)(/versions)?$#', $path, $matches)) {
             return new Response(404);
+        }
+        if (in_array(rawurldecode($matches[1]), $failingExtensions, true)) {
+            return new Response(503);
         }
         $versions = $extensions[rawurldecode($matches[1])] ?? null;
         if ($versions === null) {

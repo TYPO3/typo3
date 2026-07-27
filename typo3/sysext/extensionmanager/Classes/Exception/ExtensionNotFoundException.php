@@ -18,9 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Extensionmanager\Exception;
 
 /**
- * Thrown when a record of the local mirror of a remote extension list is
- * requested, but not available (anymore). This usually happens when the
- * extension list has been updated in the meantime, since updating replaces
- * all records of a remote and thus assigns new identifiers.
+ * Thrown when a remote is asked for a package it does not offer (anymore),
+ * for example a version that was removed in the meantime.
  */
 class ExtensionNotFoundException extends ExtensionManagerException {}

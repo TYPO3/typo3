@@ -25,7 +25,6 @@ use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
-use TYPO3\CMS\Core\Utility\VersionNumberUtility;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Extbase\Mvc\Request;
 use TYPO3\CMS\Extensionmanager\Controller\DownloadController;
@@ -64,12 +63,14 @@ final class DownloadControllerTest extends FunctionalTestCase
     #[Test]
     public function checkDependenciesActionRendersVersionOfDependencyToBeDownloadedFromRemote(): void
     {
-        $this->createRemoteExtensionRecord(
-            'ext_with_dependency',
-            '2.0.0',
-            ['depends' => ['ext_dependency' => '1.0.0-1.99.99']]
-        );
-        $this->createRemoteExtensionRecord('ext_dependency', '1.0.0');
+        TerApiFake::register([
+            'ext_with_dependency' => [
+                ['number' => '2.0.0', 'dependencies' => ['ext_dependency' => '>=1.0.0 <=1.99.99']],
+            ],
+            'ext_dependency' => [
+                ['number' => '1.0.0'],
+            ],
+        ]);
 
         $request = $this->createCheckDependenciesRequest(
             ['packageKey' => 'ext_with_dependency', 'version' => '2.0.0', 'remote' => 'ter']
@@ -81,7 +82,7 @@ final class DownloadControllerTest extends FunctionalTestCase
         self::assertFalse($result['hasErrors']);
         self::assertStringContainsString('ext_dependency (new version 1.0.0)', $result['message']);
         self::assertSame('1.0.0', $result['dependencies']['download']['ext_dependency']['version']);
-        // The follow-up action is addressed by the full package identity, not by a record uid.
+        // The follow-up action is addressed by the full package identity.
         parse_str((string)parse_url($result['url'], PHP_URL_QUERY), $queryParameters);
         self::assertSame(
             ['packageKey' => 'ext_with_dependency', 'version' => '2.0.0', 'remote' => 'ter'],
@@ -105,7 +106,7 @@ final class DownloadControllerTest extends FunctionalTestCase
     #[DataProvider('incompleteIdentifierProvider')]
     public function checkDependenciesActionRejectsIncompleteIdentifier(array $identifier): void
     {
-        $this->createRemoteExtensionRecord('ext_dependency', '1.0.0');
+        TerApiFake::register(['ext_dependency' => [['number' => '1.0.0']]]);
 
         $request = $this->createCheckDependenciesRequest($identifier);
         $response = $this->get(DownloadController::class)->processRequest(new Request($request));
@@ -114,14 +115,14 @@ final class DownloadControllerTest extends FunctionalTestCase
     }
 
     /**
-     * The catalogue is read from TER while the package to download is resolved
-     * against the imported list, so a version shown in the list may have no
-     * record - as it may after an extension list update, which drops and
-     * recreates all records of a remote. The answer has to tell the user.
+     * A version shown in the list may be gone from TER by the time it is
+     * installed. The answer has to tell the user.
      */
     #[Test]
-    public function checkDependenciesActionReportsAPackageMissingFromTheImportedList(): void
+    public function checkDependenciesActionReportsAPackageUnknownToTer(): void
     {
+        TerApiFake::register([]);
+
         $request = $this->createCheckDependenciesRequest(
             ['packageKey' => 'ext_dependency', 'version' => '1.0.0', 'remote' => 'ter']
         );
@@ -133,17 +134,36 @@ final class DownloadControllerTest extends FunctionalTestCase
         self::assertFalse($result['hasDependencies']);
         self::assertNotSame('', $result['title']);
         self::assertStringContainsString('"ext_dependency" in version "1.0.0"', $result['message']);
-        self::assertStringContainsString('update it again', $result['message']);
+    }
+
+    #[Test]
+    public function checkDependenciesActionReportsAnUnreachableTer(): void
+    {
+        TerApiFake::register([], true);
+
+        $request = $this->createCheckDependenciesRequest(
+            ['packageKey' => 'ext_dependency', 'version' => '1.0.0', 'remote' => 'ter']
+        );
+        $response = $this->get(DownloadController::class)->processRequest(new Request($request));
+
+        self::assertSame(200, $response->getStatusCode());
+        $result = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertTrue($result['hasErrors']);
+        self::assertStringContainsString('answered with status 503', $result['message']);
     }
 
     #[Test]
     public function checkDependenciesActionAnswersAFailedDependencyCheckWithATitledError(): void
     {
-        // "requires" is not a dependency type, so building the dependencies throws
-        $this->createRemoteExtensionRecord(
-            'ext_with_dependency',
-            '2.0.0',
-            ['requires' => ['ext_dependency' => '1.0.0-1.99.99']]
+        // TER answers for the package, but fails when asked about its dependency
+        TerApiFake::register(
+            [
+                'ext_with_dependency' => [
+                    ['number' => '2.0.0', 'dependencies' => ['ext_dependency' => '>=1.0.0 <=1.99.99']],
+                ],
+            ],
+            false,
+            ['ext_dependency']
         );
 
         $request = $this->createCheckDependenciesRequest(
@@ -153,13 +173,15 @@ final class DownloadControllerTest extends FunctionalTestCase
 
         $result = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
         self::assertTrue($result['hasErrors']);
-        self::assertStringContainsString('requires was not a valid dependency type', $result['message']);
+        self::assertStringContainsString('answered with status 503', $result['message']);
         self::assertSame('Dependencies could not be resolved', $result['title']);
     }
 
     #[Test]
-    public function checkDistributionDependenciesActionReportsAPackageMissingFromTheImportedList(): void
+    public function checkDistributionDependenciesActionReportsAPackageUnknownToTer(): void
     {
+        TerApiFake::register([]);
+
         $request = $this->createDownloadRequest(
             'checkDistributionDependencies',
             ['packageKey' => 'ext_distribution', 'version' => '1.0.0', 'remote' => 'ter'],
@@ -175,8 +197,10 @@ final class DownloadControllerTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function installDistributionActionReportsAPackageMissingFromTheImportedList(): void
+    public function installDistributionActionReportsAPackageUnknownToTer(): void
     {
+        TerApiFake::register([]);
+
         $request = $this->createDownloadRequest(
             'installDistribution',
             ['packageKey' => 'ext_distribution', 'version' => '1.0.0', 'remote' => 'ter'],
@@ -188,28 +212,6 @@ final class DownloadControllerTest extends FunctionalTestCase
         $result = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
         self::assertFalse($result['success']);
         self::assertStringContainsString('"ext_distribution" in version "1.0.0"', $result['error']);
-    }
-
-    /**
-     * Creates a record in the local mirror of the remote (TER) extension list.
-     */
-    private function createRemoteExtensionRecord(string $extensionKey, string $version, array $constraints = []): void
-    {
-        $this->getConnectionPool()
-            ->getConnectionForTable('tx_extensionmanager_domain_model_extension')
-            ->insert(
-                'tx_extensionmanager_domain_model_extension',
-                [
-                    'extension_key' => $extensionKey,
-                    'remote' => 'ter',
-                    'version' => $version,
-                    'integer_version' => VersionNumberUtility::convertVersionNumberToInteger($version),
-                    'title' => $extensionKey,
-                    'serialized_dependencies' => $constraints === [] ? '' : serialize($constraints),
-                    'current_version' => 1,
-                    'review_state' => 0,
-                ]
-            );
     }
 
     /**

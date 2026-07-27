@@ -101,8 +101,8 @@ abstract class AbstractJsonApiClient
 
     /**
      * Error statuses are inspected here rather than thrown by the HTTP client,
-     * since a 404 is an answer. The timeouts are deliberately short: the imported
-     * list answers when TER is slow, which beats leaving the module hanging.
+     * since a 404 is an answer. The timeouts are deliberately short: reporting
+     * that TER could not be asked beats leaving the module hanging.
      *
      * @return array<string, mixed>
      */

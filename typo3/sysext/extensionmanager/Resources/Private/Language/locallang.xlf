@@ -270,6 +270,9 @@
       <trans-unit id="extensionList.dependenciesResolveDownloadError.title">
         <source>Download Error</source>
       </trans-unit>
+      <trans-unit id="extensionList.remoteUnavailable.title">
+        <source>The TYPO3 Extension Repository (TER) could not be reached</source>
+      </trans-unit>
       <trans-unit id="extensionList.dependenciesResolveInstallError.title">
         <source>Activation Error</source>
       </trans-unit>
@@ -302,9 +305,6 @@
       </trans-unit>
       <trans-unit id="extensionList.installedFlashMessage.message">
         <source>%s was installed</source>
-      </trans-unit>
-      <trans-unit id="extensionList.updateFromTerFlashMessage.title">
-        <source>Update Extension List</source>
       </trans-unit>
       <trans-unit id="extensionList.downloadViewHelper.submit">
         <source>Import and Install</source>
@@ -387,33 +387,6 @@
       <trans-unit id="distribution.installImpexp">
         <source>Install impexp</source>
       </trans-unit>
-      <trans-unit id="extensionList.updateFromTer.label">
-        <source>Retrieving extension list from TYPO3 Extension Repository (TER)...</source>
-      </trans-unit>
-      <trans-unit id="extensionList.updateFromTer.buttonLabel">
-        <source>Update now</source>
-      </trans-unit>
-      <trans-unit id="extensionList.updateFromTer.lastUpdate.label">
-        <source>Last update</source>
-      </trans-unit>
-      <trans-unit id="extensionList.updateFromTer.lastUpdate.timeSinceLastUpdateLabel">
-        <source>Time since last update</source>
-      </trans-unit>
-      <trans-unit id="extensionList.updateFromTer.lastUpdate.noInfo">
-        <source>unknown</source>
-      </trans-unit>
-      <trans-unit id="extensionList.updateFromTer.lastUpdate.fullTimeFormat">
-        <source>Y-m-d H:i:s</source>
-      </trans-unit>
-      <trans-unit id="extensionList.updateFromTer.lastUpdate.timeOfLastUpdate">
-        <source>Time of last update: </source>
-      </trans-unit>
-      <trans-unit id="extensionList.updateFromTer.lastUpdate.noTimeOfLastUpdate">
-        <source>No last update time known.</source>
-      </trans-unit>
-      <trans-unit id="extensionList.updateFromTer.never">
-        <source>Never</source>
-      </trans-unit>
       <trans-unit id="extensionList.uninstall.dependencyError">
         <source>Cannot deactivate extension '%s' - The extension(s) '%s' depend on it.</source>
       </trans-unit>
@@ -447,12 +420,6 @@
       <trans-unit id="distribution.dependency.version">
         <source>Version</source>
       </trans-unit>
-      <trans-unit id="task.updateExtensionListTask.name">
-        <source>Update extension list</source>
-      </trans-unit>
-      <trans-unit id="task.updateExtensionListTask.description">
-        <source>Makes regular updates to TER extension list. Recommended interval is once a day.</source>
-      </trans-unit>
       <trans-unit id="unrecognizedExtensionFolder.title">
         <source>Folders not recognized as extensions</source>
       </trans-unit>
@@ -485,24 +452,6 @@
       </trans-unit>
       <trans-unit id="report.status.unrecognizedExtensionFolders.found.value">
         <source>%s folder(s) not recognized as extension</source>
-      </trans-unit>
-      <trans-unit id="report.status.mainRepository.title">
-        <source>Update status of typo3.org main repository extension list</source>
-      </trans-unit>
-      <trans-unit id="report.status.mainRepository.notFound.value">
-        <source>Error</source>
-      </trans-unit>
-      <trans-unit id="report.status.mainRepository.notFound.message">
-        <source>The typo3.org extension repository was not found. Please import the main typo3.org extension repository in the install tool wizard.</source>
-      </trans-unit>
-      <trans-unit id="report.status.mainRepository.notUpToDate.value">
-        <source>Extension list is not up to date</source>
-      </trans-unit>
-      <trans-unit id="report.status.mainRepository.notUpToDate.message">
-        <source>The Main Repository extension list is older than 7 days. Please update it in the Extension manager or Scheduler.</source>
-      </trans-unit>
-      <trans-unit id="report.status.mainRepository.upToDate.value">
-        <source>OK</source>
       </trans-unit>
       <trans-unit id="report.status.loadedExtensions.title">
         <source>Security status of loaded extensions</source>

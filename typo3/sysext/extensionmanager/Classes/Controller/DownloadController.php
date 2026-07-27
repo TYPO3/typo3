@@ -30,7 +30,6 @@ use TYPO3\CMS\Extensionmanager\Domain\Model\Extension;
 use TYPO3\CMS\Extensionmanager\Domain\Model\PackageIdentifier;
 use TYPO3\CMS\Extensionmanager\Domain\PackageResolverInterface;
 use TYPO3\CMS\Extensionmanager\Exception\ExtensionManagerException;
-use TYPO3\CMS\Extensionmanager\Exception\ExtensionNotFoundException;
 use TYPO3\CMS\Extensionmanager\Service\ExtensionManagementService;
 
 /**
@@ -70,8 +69,8 @@ class DownloadController extends AbstractController
     {
         try {
             $extension = $this->packageResolver->getByPackageIdentifier($identifier);
-        } catch (ExtensionNotFoundException $e) {
-            // The list may show a version the imported list has no record for
+        } catch (ExtensionManagerException $e) {
+            // TER may not know the version anymore, or may not be reachable
             $this->view->assign('value', [
                 'dependencies' => null,
                 'url' => '',
@@ -254,7 +253,7 @@ class DownloadController extends AbstractController
         $this->assertAllowedHttpMethod($this->request, 'POST');
         try {
             $extension = $this->packageResolver->getByPackageIdentifier($identifier);
-        } catch (ExtensionNotFoundException $e) {
+        } catch (ExtensionManagerException $e) {
             return $this->jsonResponse(json_encode([
                 'success' => false,
                 'error' => $e->getMessage(),
