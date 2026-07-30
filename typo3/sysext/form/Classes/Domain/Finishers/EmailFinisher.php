@@ -21,6 +21,7 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mime\Address;
 use TYPO3\CMS\Core\Mail\FluidEmail;
+use TYPO3\CMS\Core\Mail\MailerFactory;
 use TYPO3\CMS\Core\Mail\MailerInterface;
 use TYPO3\CMS\Core\Mail\TemplatedEmailFactory;
 use TYPO3\CMS\Core\Resource\FileInterface;
@@ -72,11 +73,16 @@ class EmailFinisher extends AbstractFinisher
         'attachUploads' => true,
     ];
 
+    protected readonly MailerFactory $mailerFactory;
+
     public function __construct(
         protected readonly EventDispatcherInterface $eventDispatcher,
         protected readonly TemplatedEmailFactory $templatedEmailFactory,
         protected readonly MailerInterface $mailer,
-    ) {}
+        ?MailerFactory $mailerFactory = null,
+    ) {
+        $this->mailerFactory = $mailerFactory ?? GeneralUtility::makeInstance(MailerFactory::class);
+    }
 
     /**
      * Executes this finisher
@@ -192,7 +198,7 @@ class EmailFinisher extends AbstractFinisher
         }
 
         try {
-            $this->mailer->send($mail);
+            $this->getMailer()->send($mail);
         } catch (TransportExceptionInterface $e) {
             throw new FinisherException(
                 'Failed to send the email: ' . $e->getMessage(),
@@ -200,6 +206,16 @@ class EmailFinisher extends AbstractFinisher
                 $e
             );
         }
+    }
+
+    /**
+     * Returns the mailer of the mail profile of the current site, or the injected mailer
+     * if the site does not reference a profile.
+     */
+    protected function getMailer(): MailerInterface
+    {
+        $mailer = $this->mailerFactory->getMailerForRequest($this->finisherContext->getRequest());
+        return $mailer === $this->mailerFactory->getMailer() ? $this->mailer : $mailer;
     }
 
     protected function initializeFluidEmail(FormRuntime $formRuntime): FluidEmail

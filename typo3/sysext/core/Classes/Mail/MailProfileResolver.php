@@ -17,7 +17,10 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Mail;
 
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\PathUtility;
 
@@ -35,10 +38,44 @@ use TYPO3\CMS\Core\Utility\PathUtility;
  * A profile that defines its own "transport", "transport_smtp_server" or "dsn" does not
  * inherit "transport_smtp_username", "transport_smtp_password" and "dsn" either, so the
  * credentials of the global server are never sent to another one.
+ *
+ * A site selects its profile through the site setting "email.mailProfile".
  */
 #[Autoconfigure(public: true)]
 readonly class MailProfileResolver
 {
+    public function __construct(private LoggerInterface $logger) {}
+
+    /**
+     * Returns the profile configured for the given site, or an empty string if the site uses
+     * the global mail settings.
+     *
+     * A site referencing a profile that does not exist is treated like a site without a
+     * profile, so that a stale site setting does not stop a site from sending emails.
+     */
+    public function getProfileNameForSite(Site $site): string
+    {
+        $profileName = (string)$site->getSettings()->get('email.mailProfile', '');
+        if ($profileName === '' || $this->hasProfile($profileName)) {
+            return $profileName;
+        }
+        $this->logger->warning(
+            'Site "{site}" references the unknown mail profile "{profile}", the global mail settings are used instead.',
+            ['site' => $site->getIdentifier(), 'profile' => $profileName]
+        );
+        return '';
+    }
+
+    /**
+     * Returns the profile configured for the site of the given request, or an empty string if
+     * the request has no site, as on the command line, or its site uses the global mail settings.
+     */
+    public function getProfileNameForRequest(ServerRequestInterface $request): string
+    {
+        $site = $request->getAttribute('site');
+        return $site instanceof Site ? $this->getProfileNameForSite($site) : '';
+    }
+
     public function hasProfile(string $profileName): bool
     {
         return is_array($this->getProfiles()[$profileName] ?? null);

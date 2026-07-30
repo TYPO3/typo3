@@ -28,12 +28,14 @@ use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\RawMessage;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface as SymfonyEventDispatcherInterface;
+use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Log\LogManagerInterface;
 use TYPO3\CMS\Core\Mail\MailerFactory;
 use TYPO3\CMS\Core\Mail\MailerInterface;
 use TYPO3\CMS\Core\Mail\MailProfileResolver;
 use TYPO3\CMS\Core\Mail\TransportFactory;
 use TYPO3\CMS\Core\Resource\Security\FileNameValidator;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[BackupGlobals(true)]
@@ -77,6 +79,27 @@ final class MailerFactoryTest extends UnitTestCase
         self::assertSame($subject->getMailer('newsletter'), $subject->getMailer('newsletter'));
         self::assertSame($subject->getMailer(), $subject->getMailer());
         self::assertNotSame($subject->getMailer(), $subject->getMailer('newsletter'));
+    }
+
+    #[Test]
+    public function mailerOfRequestUsesProfileOfItsSite(): void
+    {
+        $subject = $this->createSubject();
+        $site = new Site('some-site', 1, [
+            'base' => 'https://example.com/',
+            'settings' => ['email' => ['mailProfile' => 'newsletter']],
+        ]);
+        self::assertSame(
+            $subject->getMailer('newsletter'),
+            $subject->getMailerForRequest(new ServerRequest()->withAttribute('site', $site))
+        );
+    }
+
+    #[Test]
+    public function mailerOfRequestWithoutSiteIsTheInjectedMailer(): void
+    {
+        $mailer = self::createStub(MailerInterface::class);
+        self::assertSame($mailer, $this->createSubject(null, $mailer)->getMailerForRequest(new ServerRequest()));
     }
 
     #[Test]
@@ -125,7 +148,7 @@ final class MailerFactoryTest extends UnitTestCase
             }
         };
         return new MailerFactory(
-            new MailProfileResolver(),
+            new MailProfileResolver(new NullLogger()),
             $transportFactory ?? $this->createTransportFactory(),
             $eventDispatcher,
             $mailer ?? self::createStub(MailerInterface::class)

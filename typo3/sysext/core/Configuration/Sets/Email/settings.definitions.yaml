@@ -2,6 +2,10 @@ categories:
   email: ~
 
 settings:
+  email.mailProfile:
+    default: ''
+    type: string
+    category: email
   email.format:
     default: ''
     type: string

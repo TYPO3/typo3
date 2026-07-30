@@ -9,6 +9,12 @@
       <trans-unit id="categories.email">
         <source>Email Configuration</source>
       </trans-unit>
+      <trans-unit id="settings.email.mailProfile">
+        <source>Mail profile</source>
+      </trans-unit>
+      <trans-unit id="settings.description.email.mailProfile">
+        <source>Name of the mail profile that defines how and from which sender the emails of this site are sent, as configured in $GLOBALS['TYPO3_CONF_VARS']['MAIL']['profiles']. If empty, the global mail configuration is used.</source>
+      </trans-unit>
       <trans-unit id="settings.email.format">
         <source>Email format</source>
       </trans-unit>

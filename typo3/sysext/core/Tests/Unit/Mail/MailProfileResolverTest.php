@@ -19,8 +19,14 @@ namespace TYPO3\CMS\Core\Tests\Unit\Mail;
 
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\AbstractLogger;
+use Psr\Log\LogLevel;
+use Psr\Log\NullLogger;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Mail\MailProfileResolver;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[BackupGlobals(true)]
@@ -31,7 +37,7 @@ final class MailProfileResolverTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->subject = new MailProfileResolver();
+        $this->subject = new MailProfileResolver(new NullLogger());
         $GLOBALS['TYPO3_CONF_VARS']['MAIL'] = [
             'transport' => 'smtp',
             'transport_smtp_server' => 'smtp.example.com:25',
@@ -257,10 +263,75 @@ final class MailProfileResolverTest extends UnitTestCase
     }
 
     #[Test]
+    public function profileOfSiteIsResolvedFromSiteSettings(): void
+    {
+        self::assertSame('newsletter', $this->subject->getProfileNameForSite(
+            $this->createSite(['email' => ['mailProfile' => 'newsletter']])
+        ));
+    }
+
+    #[Test]
+    public function siteWithoutProfileUsesGlobalSettings(): void
+    {
+        self::assertSame('', $this->subject->getProfileNameForSite($this->createSite([])));
+    }
+
+    #[Test]
+    public function siteReferencingAnUnknownProfileUsesGlobalSettingsAndLogsAWarning(): void
+    {
+        $logger = new class extends AbstractLogger {
+            public array $records = [];
+
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->records[] = ['level' => $level, 'context' => $context];
+            }
+        };
+        $subject = new MailProfileResolver($logger);
+
+        self::assertSame('', $subject->getProfileNameForSite(
+            $this->createSite(['email' => ['mailProfile' => 'does-not-exist']])
+        ));
+        self::assertSame(
+            [['level' => LogLevel::WARNING, 'context' => ['site' => 'some-site', 'profile' => 'does-not-exist']]],
+            $logger->records
+        );
+    }
+
+    #[Test]
+    public function profileOfRequestIsResolvedFromItsSite(): void
+    {
+        $request = new ServerRequest()->withAttribute(
+            'site',
+            $this->createSite(['email' => ['mailProfile' => 'newsletter']])
+        );
+        self::assertSame('newsletter', $this->subject->getProfileNameForRequest($request));
+    }
+
+    #[Test]
+    public function requestWithoutSiteUsesGlobalSettings(): void
+    {
+        self::assertSame('', $this->subject->getProfileNameForRequest(new ServerRequest()));
+    }
+
+    #[Test]
+    public function requestWithNullSiteUsesGlobalSettings(): void
+    {
+        self::assertSame('', $this->subject->getProfileNameForRequest(
+            new ServerRequest()->withAttribute('site', new NullSite())
+        ));
+    }
+
+    #[Test]
     public function missingProfilesConfigurationIsTolerated(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['MAIL'] = ['transport' => 'sendmail'];
         self::assertSame([], $this->subject->getProfileNames());
         self::assertSame(['transport' => 'sendmail'], $this->subject->getSettings());
+    }
+
+    private function createSite(array $settings): Site
+    {
+        return new Site('some-site', 1, ['base' => 'https://example.com/', 'settings' => $settings]);
     }
 }

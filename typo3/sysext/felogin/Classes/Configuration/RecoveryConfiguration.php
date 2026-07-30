@@ -30,8 +30,6 @@ use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
 class RecoveryConfiguration
 {
     protected readonly string $forgotHash;
-    protected ?Address $replyTo = null;
-    protected Address $sender;
     protected readonly array $settings;
     protected string $mailTemplateName = '';
     protected ?int $timestamp = null;
@@ -78,19 +76,41 @@ class RecoveryConfiguration
     }
 
     /**
-     * Returns reply-to address if configured otherwise null.
+     * Returns the reply-to address of the given mail settings, or null if they define none.
+     *
+     * @param array $mailSettings the global MAIL configuration or the settings of a mail profile
      */
-    public function getReplyTo(): ?Address
+    public function getReplyTo(array $mailSettings): ?Address
     {
-        return $this->replyTo;
+        $address = (string)($mailSettings['defaultMailReplyToAddress'] ?? '');
+        if ($address === '') {
+            return null;
+        }
+        return new Address($address, (string)($mailSettings['defaultMailReplyToName'] ?? ''));
     }
 
     /**
-     * Returns the sender. Normally the current typo3 installation.
+     * Returns the sender configured in TypoScript, or the default sender of the given mail settings.
+     *
+     * @param array $mailSettings the global MAIL configuration or the settings of a mail profile
      */
-    public function getSender(): Address
+    public function getSender(array $mailSettings): Address
     {
-        return $this->sender;
+        $fromAddress = ($this->settings['email_from'] ?? null) ?: ($mailSettings['defaultMailFromAddress'] ?? '');
+        if (empty($fromAddress)) {
+            throw new IncompleteConfigurationException(
+                'Either "defaultMailFromAddress" of the mail configuration or extension key "plugin.tx_felogin_login.settings.email_from" cannot be empty!',
+                1573825624
+            );
+        }
+        $fromName = ($this->settings['email_fromName'] ?? null) ?: ($mailSettings['defaultMailFromName'] ?? '');
+        if (empty($fromName)) {
+            throw new IncompleteConfigurationException(
+                'Either "defaultMailFromName" of the mail configuration or extension key "plugin.tx_felogin_login.settings.email_fromName" cannot be empty!',
+                1573825625
+            );
+        }
+        return new Address($fromAddress, $fromName);
     }
 
     protected function generateHash(Random $random, HashService $hashService): string
@@ -102,33 +122,6 @@ class RecoveryConfiguration
 
     protected function resolveFromTypoScript(): void
     {
-        $fromAddress = ($this->settings['email_from'] ?? null) ?: $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailFromAddress'];
-        if (empty($fromAddress)) {
-            throw new IncompleteConfigurationException(
-                'Either "$GLOBALS[\'TYPO3_CONF_VARS\'][\'MAIL\'][\'defaultMailFromAddress\']" or extension key "plugin.tx_felogin_login.settings.email_from" cannot be empty!',
-                1573825624
-            );
-        }
-        $fromName = ($this->settings['email_fromName'] ?? null) ?: $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailFromName'];
-        if (empty($fromName)) {
-            throw new IncompleteConfigurationException(
-                'Either "$GLOBALS[\'TYPO3_CONF_VARS\'][\'MAIL\'][\'defaultMailFromName\']" or extension key "plugin.tx_felogin_login.settings.email_fromName" cannot be empty!',
-                1573825625
-            );
-        }
-        $this->sender = new Address($fromAddress, $fromName);
-        if (!empty($GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailReplyToAddress'])) {
-            if ($GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailReplyToName']) {
-                $this->replyTo = new Address(
-                    $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailReplyToAddress'],
-                    $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailReplyToName']
-                );
-            } else {
-                $this->replyTo = new Address(
-                    $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailReplyToAddress']
-                );
-            }
-        }
         $this->mailTemplateName = (string)($this->settings['email']['templateName'] ?? '');
         if (empty($this->mailTemplateName)) {
             throw new IncompleteConfigurationException(

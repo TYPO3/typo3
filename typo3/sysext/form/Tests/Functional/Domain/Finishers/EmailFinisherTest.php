@@ -20,14 +20,18 @@ namespace TYPO3\CMS\Form\Tests\Functional\Domain\Finishers;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DependencyInjection\Container;
+use Symfony\Component\Mime\Email;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Mail\Event\BeforeMailerSentMessageEvent;
 use TYPO3\CMS\Core\Mail\FluidEmail;
+use TYPO3\CMS\Core\Mail\MailerFactory;
 use TYPO3\CMS\Core\Mail\MailerInterface;
 use TYPO3\CMS\Core\Mail\TemplatedEmailFactory;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
@@ -197,14 +201,58 @@ final class EmailFinisherTest extends FunctionalTestCase
         );
     }
 
-    private function executeFinisherWithOptions(array $options, \Closure $assertMail): void
+    #[Test]
+    public function emailIsSentThroughMailProfileOfSite(): void
     {
+        $GLOBALS['TYPO3_CONF_VARS']['MAIL']['profiles']['site-a'] = ['transport' => 'null'];
+        $site = new Site('site-a', 1, [
+            'base' => 'https://example.com/',
+            'settings' => ['email' => ['mailProfile' => 'site-a']],
+        ]);
+
         /** @var Container $container */
         $container = $this->get('service_container');
+        $usedMailer = null;
+        $sentSubject = null;
+        $container->set(
+            'before-mailer-sent-message-event-listener',
+            static function (BeforeMailerSentMessageEvent $event) use (&$usedMailer, &$sentSubject): void {
+                $usedMailer = $event->getMailer();
+                $message = $event->getMessage();
+                $sentSubject = $message instanceof Email ? $message->getSubject() : null;
+                // Replace the FluidEmail, whose template the test does not provide
+                $event->setMessage(new Email()->from('sender@example.org')->to('user@example.org')->text('body'));
+            }
+        );
+        $this->get(ListenerProvider::class)->addListener(BeforeMailerSentMessageEvent::class, 'before-mailer-sent-message-event-listener');
 
+        $translationServiceStub = self::createStub(TranslationService::class);
+        $translationServiceStub->method('translateFinisherOption')->willReturnArgument(3);
+        $mailerFactory = $this->get(MailerFactory::class);
+        $subject = new EmailFinisher(
+            $this->get(EventDispatcher::class),
+            $this->get(TemplatedEmailFactory::class),
+            $this->get(MailerInterface::class),
+            $mailerFactory,
+        );
+        $subject->injectTranslationService($translationServiceStub);
+        $subject->injectFormValueResolver(new FormValueResolver($translationServiceStub));
+        $subject->setOptions([
+            'senderAddress' => 'sender@example.org',
+            'templateName' => 'template',
+            'recipients' => ['user@example.org' => 'John Doe'],
+            'subject' => 'Sent through the profile of site-a',
+        ]);
+        $subject->execute(new FinisherContext($this->buildFormRuntime(), $this->request->withAttribute('site', $site)));
+
+        self::assertSame('Sent through the profile of site-a', $sentSubject);
+        self::assertSame($mailerFactory->getMailer('site-a'), $usedMailer);
+    }
+
+    private function executeFinisherWithOptions(array $options, \Closure $assertMail): void
+    {
         $mailerMock = $this->createMock(MailerInterface::class);
         $mailerMock->expects($this->once())->method('send')->willReturnCallback($assertMail);
-        $container->set(MailerInterface::class, $mailerMock);
 
         $translationServiceStub = self::createStub(TranslationService::class);
         $translationServiceStub->method('translateFinisherOption')->willReturnArgument(3);
@@ -212,7 +260,7 @@ final class EmailFinisherTest extends FunctionalTestCase
         $subject = new EmailFinisher(
             $this->get(EventDispatcher::class),
             $this->get(TemplatedEmailFactory::class),
-            $this->get(MailerInterface::class),
+            $mailerMock,
         );
         $subject->injectTranslationService($translationServiceStub);
         $subject->injectFormValueResolver(new FormValueResolver($translationServiceStub));

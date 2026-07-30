@@ -21,7 +21,8 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mime\Address;
 use TYPO3\CMS\Core\Mail\FluidEmail;
-use TYPO3\CMS\Core\Mail\MailerInterface;
+use TYPO3\CMS\Core\Mail\MailerFactory;
+use TYPO3\CMS\Core\Mail\MailProfileResolver;
 use TYPO3\CMS\Core\Mail\TemplatedEmailFactory;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
 use TYPO3\CMS\Extbase\Mvc\RequestInterface;
@@ -38,7 +39,8 @@ class RecoveryService
     protected array $settings;
 
     public function __construct(
-        protected readonly MailerInterface $mailer,
+        protected readonly MailerFactory $mailerFactory,
+        protected readonly MailProfileResolver $mailProfileResolver,
         protected readonly TemplatedEmailFactory $templatedEmailFactory,
         protected EventDispatcherInterface $eventDispatcher,
         ConfigurationManagerInterface $configurationManager,
@@ -57,11 +59,13 @@ class RecoveryService
     public function sendRecoveryEmail(RequestInterface $request, array $userData, string $hash): void
     {
         $receiver = new Address($userData['email'], $this->getReceiverName($userData));
-        $email = $this->prepareMail($request, $receiver, $hash, $userData);
+        $profileName = $this->mailProfileResolver->getProfileNameForRequest($request);
+        $mailSettings = $this->mailProfileResolver->getSettings($profileName);
+        $email = $this->prepareMail($request, $receiver, $hash, $userData, $mailSettings);
 
         $event = new SendRecoveryEmailEvent($email, $userData);
         $this->eventDispatcher->dispatch($event);
-        $this->mailer->send($event->getEmail());
+        $this->mailerFactory->getMailer($profileName)->send($event->getEmail());
     }
 
     /**
@@ -84,7 +88,7 @@ class RecoveryService
     /**
      * Create email object from configuration.
      */
-    protected function prepareMail(RequestInterface $request, Address $receiver, string $hash, array $userData): FluidEmail
+    protected function prepareMail(RequestInterface $request, Address $receiver, string $hash, array $userData, array $mailSettings): FluidEmail
     {
         $url = $this->uriBuilder
             ->reset()
@@ -112,12 +116,12 @@ class RecoveryService
             $request,
         );
         $mail->subject($this->getEmailSubject())
-            ->from($this->recoveryConfiguration->getSender())
+            ->from($this->recoveryConfiguration->getSender($mailSettings))
             ->to($receiver)
             ->assignMultiple($variables)
             ->setTemplate($this->recoveryConfiguration->getMailTemplateName());
 
-        $replyTo = $this->recoveryConfiguration->getReplyTo();
+        $replyTo = $this->recoveryConfiguration->getReplyTo($mailSettings);
         if ($replyTo) {
             $mail->addReplyTo($replyTo);
         }

@@ -18,18 +18,26 @@ declare(strict_types=1);
 namespace TYPO3\CMS\FrontendLogin\Tests\Unit\Service;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\Mime\Address;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Crypto\HashService;
+use TYPO3\CMS\Core\Crypto\Random;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Mail\FluidEmail;
+use TYPO3\CMS\Core\Mail\MailerFactory;
 use TYPO3\CMS\Core\Mail\MailerInterface;
+use TYPO3\CMS\Core\Mail\MailProfileResolver;
 use TYPO3\CMS\Core\Mail\TemplatedEmailFactory;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManager;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Extbase\Mvc\Request;
@@ -211,13 +219,16 @@ final class RecoveryServiceTest extends UnitTestCase
 
         $mailer = $this->getMockBuilder(MailerInterface::class)->disableOriginalConstructor()->getMock();
         $mailer->expects($this->once())->method('send')->with($fluidEmailMock);
+        $mailerFactory = self::createStub(MailerFactory::class);
+        $mailerFactory->method('getMailer')->willReturn($mailer);
 
         $eventDispatcherMock = $this->getMockBuilder(EventDispatcherInterface::class)->getMock();
         $subject = $this->getMockBuilder(RecoveryService::class)
             ->onlyMethods(['getEmailSubject'])
             ->setConstructorArgs(
                 [
-                    $mailer,
+                    $mailerFactory,
+                    new MailProfileResolver(new NullLogger()),
                     $this->templatedEmailFactory,
                     $eventDispatcherMock,
                     $configurationManager,
@@ -229,6 +240,81 @@ final class RecoveryServiceTest extends UnitTestCase
         $subject->method('getEmailSubject')->willReturn('translation');
 
         $subject->sendRecoveryEmail($this->extbaseRequest, $userInformation, $recoveryConfiguration['forgotHash']);
+    }
+
+    #[Test]
+    #[BackupGlobals(true)]
+    public function sendRecoveryEmailUsesSenderAndMailerOfMailProfileOfSite(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = 'bar';
+        $GLOBALS['TYPO3_CONF_VARS']['MAIL'] = [
+            'transport' => 'null',
+            'defaultMailFromAddress' => 'global@example.com',
+            'defaultMailFromName' => 'Global',
+            'profiles' => [
+                'site-a' => [
+                    'defaultMailFromAddress' => 'site-a@example.com',
+                    'defaultMailFromName' => 'Site A',
+                    'defaultMailReplyToAddress' => 'reply@site-a.example.com',
+                ],
+            ],
+        ];
+        $site = new Site('site-a', 1, [
+            'base' => 'https://example.com/',
+            'settings' => ['email' => ['mailProfile' => 'site-a']],
+        ]);
+        $request = $this->extbaseRequest->withAttribute('site', $site);
+
+        $configurationManager = self::createStub(ConfigurationManager::class);
+        $configurationManager->method('getConfiguration')->willReturn(['email' => ['templateName' => 'PasswordRecovery']]);
+        $uriBuilder = self::createStub(UriBuilder::class);
+        $uriBuilder->method('reset')->willReturnSelf();
+        $uriBuilder->method('setRequest')->willReturnSelf();
+        $uriBuilder->method('setCreateAbsoluteUri')->willReturnSelf();
+        $uriBuilder->method('uriFor')->willReturn('some uri');
+
+        $sender = null;
+        $replyTo = null;
+        $email = self::createStub(FluidEmail::class);
+        $email->method('subject')->willReturnSelf();
+        $email->method('to')->willReturnSelf();
+        $email->method('assignMultiple')->willReturnSelf();
+        $email->method('setTemplate')->willReturnSelf();
+        $email->method('from')->willReturnCallback(static function (Address $address) use (&$sender, $email): FluidEmail {
+            $sender = $address;
+            return $email;
+        });
+        $email->method('addReplyTo')->willReturnCallback(static function (Address $address) use (&$replyTo, $email): FluidEmail {
+            $replyTo = $address;
+            return $email;
+        });
+        $this->templatedEmailFactory->method('createWithOverrides')->willReturn($email);
+
+        $siteMailer = $this->createMock(MailerInterface::class);
+        $siteMailer->expects($this->once())->method('send')->with($email);
+        $mailerFactory = self::createStub(MailerFactory::class);
+        $mailerFactory->method('getMailer')->willReturnCallback(
+            static fn(?string $profileName): MailerInterface => $profileName === 'site-a' ? $siteMailer : self::createStub(MailerInterface::class)
+        );
+
+        $subject = $this->getMockBuilder(RecoveryService::class)
+            ->onlyMethods(['getEmailSubject'])
+            ->setConstructorArgs([
+                $mailerFactory,
+                new MailProfileResolver(new NullLogger()),
+                $this->templatedEmailFactory,
+                self::createStub(EventDispatcherInterface::class),
+                $configurationManager,
+                new RecoveryConfiguration(new Context(), $configurationManager, new Random(), new HashService()),
+                $uriBuilder,
+            ])->getMock();
+        $subject->method('getEmailSubject')->willReturn('translation');
+
+        $subject->sendRecoveryEmail($request, ['email' => 'max@example.com', 'first_name' => '', 'middle_name' => '', 'last_name' => '', 'username' => 'max'], 'hash');
+
+        self::assertSame('site-a@example.com', $sender->getAddress());
+        self::assertSame('Site A', $sender->getName());
+        self::assertSame('reply@site-a.example.com', $replyTo->getAddress());
     }
 
     private function mockRecoveryConfigurationAndUserRepository(

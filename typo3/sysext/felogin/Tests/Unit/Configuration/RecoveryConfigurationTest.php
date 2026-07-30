@@ -20,7 +20,6 @@ namespace TYPO3\CMS\FrontendLogin\Tests\Unit\Configuration;
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
-use Symfony\Component\Mime\Address;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\DateTimeAspect;
 use TYPO3\CMS\Core\Crypto\HashService;
@@ -75,25 +74,19 @@ final class RecoveryConfigurationTest extends UnitTestCase
     }
 
     #[Test]
-    public function getSenderShouldReturnAddressWithFallbackFromGlobals(): void
+    public function getSenderShouldReturnAddressWithFallbackFromMailSettings(): void
     {
         $this->settings['email_from'] = null;
         $this->settings['email_fromName'] = null;
-        $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailFromAddress'] = 'no-reply@example.com';
-        $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailFromName'] = 'Example Inc.';
-
         $this->setupSubject();
 
-        $sender = $this->subject->getSender();
+        $sender = $this->subject->getSender([
+            'defaultMailFromAddress' => 'no-reply@example.com',
+            'defaultMailFromName' => 'Example Inc.',
+        ]);
 
-        self::assertSame(
-            $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailFromAddress'],
-            $sender->getAddress()
-        );
-        self::assertSame(
-            $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailFromName'],
-            $sender->getName()
-        );
+        self::assertSame('no-reply@example.com', $sender->getAddress());
+        self::assertSame('Example Inc.', $sender->getName());
     }
 
     #[Test]
@@ -101,7 +94,10 @@ final class RecoveryConfigurationTest extends UnitTestCase
     {
         $this->setupSubject();
 
-        $sender = $this->subject->getSender();
+        $sender = $this->subject->getSender([
+            'defaultMailFromAddress' => 'no-reply@example.com',
+            'defaultMailFromName' => 'Example Inc.',
+        ]);
 
         self::assertSame(
             $this->settings['email_from'],
@@ -111,6 +107,28 @@ final class RecoveryConfigurationTest extends UnitTestCase
             $this->settings['email_fromName'],
             $sender->getName()
         );
+    }
+
+    #[Test]
+    public function getSenderThrowsExceptionWithoutAnyFromAddress(): void
+    {
+        $this->settings['email_from'] = null;
+        $this->setupSubject();
+
+        $this->expectException(IncompleteConfigurationException::class);
+        $this->expectExceptionCode(1573825624);
+        $this->subject->getSender(['defaultMailFromName' => 'Example Inc.']);
+    }
+
+    #[Test]
+    public function getSenderThrowsExceptionWithoutAnyFromName(): void
+    {
+        $this->settings['email_fromName'] = null;
+        $this->setupSubject();
+
+        $this->expectException(IncompleteConfigurationException::class);
+        $this->expectExceptionCode(1573825625);
+        $this->subject->getSender(['defaultMailFromAddress' => 'no-reply@example.com']);
     }
 
     #[Test]
@@ -171,7 +189,7 @@ final class RecoveryConfigurationTest extends UnitTestCase
     {
         $this->setupSubject();
 
-        self::assertNull($this->subject->getReplyTo());
+        self::assertNull($this->subject->getReplyTo([]));
     }
 
     #[Test]
@@ -182,21 +200,27 @@ final class RecoveryConfigurationTest extends UnitTestCase
     }
 
     #[Test]
-    public function recoveryConfigurationWillCreateAnInstanceOfAddressIfDefaultMailReplyToAddressIsSet(): void
+    public function getReplyToReturnsAddressOfMailSettings(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailReplyToAddress'] = 'typo3@example.com';
         $this->setupSubject();
-        self::assertInstanceOf(Address::class, $this->subject->getReplyTo());
+
+        $replyTo = $this->subject->getReplyTo(['defaultMailReplyToAddress' => 'typo3@example.com']);
+
+        self::assertSame('typo3@example.com', $replyTo->getAddress());
+        self::assertSame('', $replyTo->getName());
     }
 
     #[Test]
-    public function recoveryConfigurationWillCreateAnInstanceOfAddressWithName(): void
+    public function getReplyToReturnsAddressWithNameOfMailSettings(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailReplyToName'] = 'TYPO3';
-        $GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailReplyToAddress'] = 'typo3@example.com';
         $this->setupSubject();
 
-        self::assertSame('typo3@example.com', $this->subject->getReplyTo()->getAddress());
-        self::assertSame('TYPO3', $this->subject->getReplyTo()->getName());
+        $replyTo = $this->subject->getReplyTo([
+            'defaultMailReplyToAddress' => 'typo3@example.com',
+            'defaultMailReplyToName' => 'TYPO3',
+        ]);
+
+        self::assertSame('typo3@example.com', $replyTo->getAddress());
+        self::assertSame('TYPO3', $replyTo->getName());
     }
 }
