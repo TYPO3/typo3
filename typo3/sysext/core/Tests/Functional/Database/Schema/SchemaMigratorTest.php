@@ -76,6 +76,30 @@ final class SchemaMigratorTest extends AbstractSchemaBasedTestCase
         return parent::getTableDetails($tableName);
     }
 
+    /**
+     * The schema manager post-processes introspected columns, and every entry point has to apply
+     * that exactly once.
+     *
+     * @param non-empty-string $tableName
+     * @return array<string, Table> entry point => introspected table
+     */
+    private function introspectTableThroughEveryEntryPoint(string $tableName): array
+    {
+        $schemaManager = $this->getConnectionPool()->getConnectionForTable($tableName)->createSchemaManager();
+        $tables = [
+            'introspectTable()' => $schemaManager->introspectTable($tableName),
+            'introspectTableByUnquotedName()' => $schemaManager->introspectTableByUnquotedName($tableName),
+            'introspectTableByQuotedName()' => $schemaManager->introspectTableByQuotedName($tableName),
+        ];
+        foreach ($schemaManager->introspectTables() as $table) {
+            if ($table->getObjectName()->getUnqualifiedName()->getValue() === $tableName) {
+                $tables['introspectTables()'] = $table;
+            }
+        }
+        self::assertArrayHasKey('introspectTables()', $tables);
+        return $tables;
+    }
+
     #[TestWith(['emptyDefaultTableOptions' => false])]
     #[TestWith(['emptyDefaultTableOptions' => true])]
     #[Test]
@@ -874,6 +898,17 @@ final class SchemaMigratorTest extends AbstractSchemaBasedTestCase
                 'expectDefaultValue' => true,
                 'emptyDefaultTableOptions' => $emptyDefaultTableOptions,
             ];
+            // MySQL reports such a default with a leading charset introducer (`_utf8mb4\'...\'`).
+            yield 'text not null default value with leading underscore' . $suffix => [
+                'fixtureFileName' => 'text-not-null-default-value-leading-underscore-value.sql',
+                'table' => 'a_textfield_test_table',
+                'fieldName' => 'testfield',
+                'assertionFileName' => 'text-not-null-default-value-leading-underscore-value.csv',
+                'expectedDefaultValue' => '_database-default-value',
+                'expectedNotNull' => true,
+                'expectDefaultValue' => true,
+                'emptyDefaultTableOptions' => $emptyDefaultTableOptions,
+            ];
         }
     }
 
@@ -896,15 +931,16 @@ final class SchemaMigratorTest extends AbstractSchemaBasedTestCase
         $result = $subject->migrate($statements, $selectedStatements);
         $this->verifyMigrationResult($result);
 
-        $tableDefinition = $this->getConnectionPool()->getConnectionForTable($table)->createSchemaManager()->introspectTable($table);
-        self::assertTrue($tableDefinition->hasColumn($fieldName));
-        $column = $tableDefinition->getColumn($fieldName);
-        if ($expectDefaultValue) {
-            self::assertSame($expectedDefaultValue, $column->getDefault());
-        } else {
-            self::assertNull($column->getDefault());
+        foreach ($this->introspectTableThroughEveryEntryPoint($table) as $entryPoint => $tableDefinition) {
+            self::assertTrue($tableDefinition->hasColumn($fieldName), $entryPoint);
+            $column = $tableDefinition->getColumn($fieldName);
+            if ($expectDefaultValue) {
+                self::assertSame($expectedDefaultValue, $column->getDefault(), $entryPoint);
+            } else {
+                self::assertNull($column->getDefault(), $entryPoint);
+            }
+            self::assertSame($expectedNotNull, $column->getNotnull(), $entryPoint);
         }
-        self::assertSame($expectedNotNull, $column->getNotnull());
 
         $this->getConnectionPool()->getConnectionForTable($table)->insert(
             $table,
@@ -1000,15 +1036,16 @@ final class SchemaMigratorTest extends AbstractSchemaBasedTestCase
         $result = $subject->migrate($statements, $selectedStatements);
         $this->verifyMigrationResult($result);
 
-        $tableDefinition = $this->getConnectionPool()->getConnectionForTable($table)->createSchemaManager()->introspectTable($table);
-        self::assertTrue($tableDefinition->hasColumn($fieldName));
-        $column = $tableDefinition->getColumn($fieldName);
-        if ($expectDefaultValue) {
-            self::assertSame($expectedDefaultValue, $column->getDefault());
-        } else {
-            self::assertNull($column->getDefault());
+        foreach ($this->introspectTableThroughEveryEntryPoint($table) as $entryPoint => $tableDefinition) {
+            self::assertTrue($tableDefinition->hasColumn($fieldName), $entryPoint);
+            $column = $tableDefinition->getColumn($fieldName);
+            if ($expectDefaultValue) {
+                self::assertSame($expectedDefaultValue, $column->getDefault(), $entryPoint);
+            } else {
+                self::assertNull($column->getDefault(), $entryPoint);
+            }
+            self::assertSame($expectedNotNull, $column->getNotnull(), $entryPoint);
         }
-        self::assertSame($expectedNotNull, $column->getNotnull());
 
         $this->getConnectionPool()->getConnectionForTable($table)->insert(
             $table,

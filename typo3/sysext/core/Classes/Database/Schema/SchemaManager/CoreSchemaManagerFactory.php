@@ -32,7 +32,9 @@ use Doctrine\DBAL\Schema\SchemaManagerFactory;
  * handling would be cut off.
  *
  * Note:    This is the transition to mitigate the dropped doctrine event manager
- *          since `doctrine/dbal ^4`.
+ *          since `doctrine/dbal ^4`. The extended schema managers post-process the
+ *          results of the `introspect*()` API; the previously used `_getPortable*()`
+ *          hooks belong to the deprecated `listTables()` path and are no longer called.
  *
  * @see https://github.com/doctrine/dbal/blob/3.7.x/UPGRADE.md#deprecated-not-setting-a-schema-manager-factory
  * @see https://github.com/doctrine/dbal/blob/3.7.x/UPGRADE.md#deprecated-extension-via-schema-definition-events
@@ -47,7 +49,9 @@ final class CoreSchemaManagerFactory implements SchemaManagerFactory
         // Platform specific SchemaManager are extended to manipulate the schema handling. TYPO3 needs to
         // do that to provide additional doctrine type handling and other workarounds or alignments. Long
         // time this have been done by using the `doctrine EventManager` to hook into several places, which
-        // no longer exists.
+        // no longer exists. Decorating the platform metadata provider is not an option: the platforms
+        // narrow the return type of `createMetadataProvider()` to their concrete provider class, and
+        // those are declared `final readonly`.
         //
         // @link https://github.com/doctrine/dbal/blob/3.7.x/UPGRADE.md#deprecated-not-setting-a-schema-manager-factory
         // @link https://github.com/doctrine/dbal/blob/3.7.x/UPGRADE.md#deprecated-extension-via-doctrine-event-manager
