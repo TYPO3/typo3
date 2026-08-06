@@ -62,6 +62,26 @@ final class SelectViewHelperTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function selectCreatesExpectedOptionsFromUnitEnumClassName(): void
+    {
+        $serverRequest = new ServerRequest()->withAttribute('extbase', new ExtbaseRequestParameters());
+        $context = $this->get(RenderingContextFactory::class)->create([], new Request($serverRequest));
+        $context->getTemplatePaths()->setTemplateSource('<f:form.select name="myName" value="EDITOR" options="\TYPO3\CMS\Fluid\Tests\Functional\Fixtures\ViewHelpers\UserRoleEnum" />');
+        $expected = '<select name="myName"><option value="ADMIN">ADMIN</option>' . chr(10) . '<option value="EDITOR" selected="selected">EDITOR</option>' . chr(10) . '<option value="GUEST">GUEST</option>' . chr(10) . '</select>';
+        self::assertSame($expected, new TemplateView($context)->render());
+    }
+
+    #[Test]
+    public function selectCreatesExpectedOptionsFromBackedEnumClassName(): void
+    {
+        $serverRequest = new ServerRequest()->withAttribute('extbase', new ExtbaseRequestParameters());
+        $context = $this->get(RenderingContextFactory::class)->create([], new Request($serverRequest));
+        $context->getTemplatePaths()->setTemplateSource('<f:form.select name="myName" value="2" options="\TYPO3\CMS\Fluid\Tests\Functional\Fixtures\ViewHelpers\UserRoleBackedEnum" />');
+        $expected = '<select name="myName"><option value="1">ADMIN</option>' . chr(10) . '<option value="2" selected="selected">EDITOR</option>' . chr(10) . '<option value="3">GUEST</option>' . chr(10) . '</select>';
+        self::assertSame($expected, new TemplateView($context)->render());
+    }
+
+    #[Test]
     public function selectShouldSetTheRequiredAttribute(): void
     {
         $serverRequest = new ServerRequest()->withAttribute('extbase', new ExtbaseRequestParameters());
@@ -884,6 +904,64 @@ EOT;
         $result = $view->render();
         self::assertStringContainsString('<select name="myFieldPrefix[myObjectName][someProperty]">', $result);
         self::assertStringContainsString('{&quot;myObjectName&quot;:{&quot;someProperty&quot;:1}}', $result);
+    }
+
+    #[Test]
+    public function selectThrowsExceptionIfOptionsIsNoEnumClassName(): void
+    {
+        $serverRequest = new ServerRequest()->withAttribute('extbase', new ExtbaseRequestParameters());
+        $context = $this->get(RenderingContextFactory::class)->create([], new Request($serverRequest));
+        $context->getTemplatePaths()->setTemplateSource('<f:form.select name="myName" options="\TYPO3\CMS\Fluid\Tests\Functional\Fixtures\ViewHelpers\UserDomainClass" />');
+        $this->expectException(InvalidArgumentValueException::class);
+        $this->expectExceptionCode(1789320059);
+        new TemplateView($context)->render();
+    }
+
+    public static function selectAppliesSelectedValueFromEnumOptionsDataProvider(): array
+    {
+        return [
+            'unit enum class name' => [
+                'options="\TYPO3\CMS\Fluid\Tests\Functional\Fixtures\ViewHelpers\UserRoleEnum" property="role"',
+                null,
+                '<option value="GUEST" selected="selected">GUEST</option>',
+            ],
+            'backed enum class name' => [
+                'options="\TYPO3\CMS\Fluid\Tests\Functional\Fixtures\ViewHelpers\UserRoleBackedEnum" property="roleBacked"',
+                null,
+                '<option value="3" selected="selected">GUEST</option>',
+            ],
+            'unit enum cases' => [
+                'options="{options}" property="role"',
+                UserRoleEnum::cases(),
+                '<option value="GUEST" selected="selected">GUEST</option>',
+            ],
+            'backed enum cases' => [
+                'options="{options}" property="roleBacked"',
+                UserRoleBackedEnum::cases(),
+                '<option value="3" selected="selected">GUEST</option>',
+            ],
+            'backed enum cases with optionLabelField "value"' => [
+                'options="{options}" optionLabelField="value" property="roleBacked"',
+                UserRoleBackedEnum::cases(),
+                '<option value="3" selected="selected">3</option>',
+            ],
+        ];
+    }
+
+    #[DataProvider('selectAppliesSelectedValueFromEnumOptionsDataProvider')]
+    #[Test]
+    public function selectAppliesSelectedValueFromEnumOptions(string $attributes, ?array $options, string $expectedOption): void
+    {
+        $serverRequest = new ServerRequest()
+            ->withAttribute('extbase', new ExtbaseRequestParameters())
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $context = $this->get(RenderingContextFactory::class)->create([], new Request($serverRequest));
+        $context->getTemplatePaths()->setTemplateSource('<f:form object="{user}" fieldNamePrefix="myFieldPrefix" objectName="user"><f:form.select ' . $attributes . '/></f:form>');
+        $view = new TemplateView($context);
+        $view->assign('user', new UserDomainClass(1, 'Oliver', 'Bartsch'));
+        $view->assign('options', $options);
+        $result = $view->render();
+        self::assertStringContainsString($expectedOption, $result);
     }
 
     #[Test]
