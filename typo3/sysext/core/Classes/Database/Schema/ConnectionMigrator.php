@@ -305,7 +305,16 @@ class ConnectionMigrator
     protected function buildExistingSchemaDefinitions(AbstractSchemaManager $schemaManager): Schema
     {
         $platform = $this->connection->getDatabasePlatform();
-        $schema = $schemaManager->introspectSchema();
+        // Note: `introspectSchema()` is deliberately not used. It still routes through the deprecated
+        //       `listTables()` code path, which resolves table metadata with the equally deprecated
+        //       `_getPortable*()` hooks. TYPO3 customizes introspection through the `MetadataProvider`
+        //       returned by the extended platforms instead, and that is only consulted by the
+        //       `introspect*()` methods.
+        $schema = new Schema(
+            $schemaManager->introspectTables(),
+            $platform->supportsSequences() ? $schemaManager->introspectSequences() : [],
+            $schemaManager->createSchemaConfig(),
+        );
         // Only MySQL has variable length versions of TEXT/BLOB.
         // Move the platform into the foreach loop as soon as more normalization needs to be applied, taking it
         // now as early avoiding the loop.
@@ -321,7 +330,72 @@ class ConnectionMigrator
                 }
             }
         }
-        return $schema;
+        return new Schema(
+            $this->normalizeIntrospectedIndexColumns($platform, array_values($schema->getTables())),
+            $schema->getSequences(),
+            $schemaManager->createSchemaConfig(),
+        );
+    }
+
+    /**
+     * Strip the quoting an index carries over from the statement that created it, for SQLite.
+     *
+     * `introspectTables()` reports index columns as the statement that created them spelled them,
+     * where the deprecated path normalized them away. SQLite stores `CREATE INDEX` verbatim, so an
+     * index written as `("pid")` comes back as `"pid"` rather than as `pid`.
+     *
+     * SQLite cannot alter a table in place: it rebuilds it, and to know which indexes the rebuilt
+     * table has to keep it resolves their columns against the columns of the table - where a name
+     * never carries quotes. A quoted one therefore never matches, and the index is dropped although
+     * it was no part of the change. The next comparison wants it back, that rebuild drops the next
+     * one, and the update never settles.
+     *
+     * Only the introspected side is normalized. The expected side stays quoted because PostgreSQL
+     * folds unquoted identifiers to lower case, which would index a mixed case column such as
+     * `felogin_forgotHash` under a name that does not exist. Doctrine compares indexes through
+     * `Index::getUnquotedColumns()`, so the two still match, and no other platform resolves index
+     * columns this way.
+     *
+     * @param list<Table> $tables
+     * @return list<Table>
+     */
+    protected function normalizeIntrospectedIndexColumns(AbstractPlatform $platform, array $tables): array
+    {
+        if (!$platform instanceof DoctrineSQLitePlatform) {
+            return $tables;
+        }
+        return array_map(function (Table $table) use ($platform): Table {
+            $indexes = [];
+            $changed = false;
+            foreach ($table->getIndexes() as $key => $index) {
+                $columns = array_map($this->trimIdentifierQuotes(...), $index->getColumns());
+                if ($columns === $index->getColumns()) {
+                    $indexes[$key] = $index;
+                    continue;
+                }
+                $changed = true;
+                $indexes[$key] = new Index(
+                    // Quoted as it was, so the only thing this changes is the column names.
+                    $index->getQuotedName($platform),
+                    $columns,
+                    $index->isUnique(),
+                    $index->isPrimary(),
+                    $index->getFlags(),
+                    $index->getOptions(),
+                );
+            }
+            if (!$changed) {
+                return $table;
+            }
+            return new Table(
+                $table->getQuotedName($platform),
+                $table->getColumns(),
+                $indexes,
+                $table->getUniqueConstraints(),
+                $table->getForeignKeys(),
+                $table->getOptions(),
+            );
+        }, $tables);
     }
 
     /**

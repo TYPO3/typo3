@@ -142,7 +142,7 @@ final class SchemaInformation
         // Transform doctrine columns into ColumnInfo and add to new associative array using column name with
         // unmodified casing as array keys and not the lowercased from doctrine dbal associative array, which
         // leads to comparison issues in the core using the names. We need the untouched casing.
-        $columns = $this->connection->createSchemaManager()->listTableColumns($tableName);
+        $columns = $this->connection->createSchemaManager()->introspectTableColumnsByUnquotedName($tableName);
         $columnInfos = [];
         foreach ($columns as $column) {
             $columnInfo = ColumnInfo::convertFromDoctrineColumn($column);

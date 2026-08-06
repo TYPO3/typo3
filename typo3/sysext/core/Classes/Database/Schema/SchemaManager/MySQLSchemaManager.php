@@ -17,59 +17,35 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Database\Schema\SchemaManager;
 
-use Doctrine\DBAL\Exception;
-use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
-use Doctrine\DBAL\Platforms\MariaDBPlatform;
 use Doctrine\DBAL\Platforms\MariaDBPlatform as DoctrineMariaDBPlatform;
-use Doctrine\DBAL\Platforms\MySQLPlatform as DoctrineMySQLPlatform;
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\MySQLSchemaManager as DoctrineMySQLSchemaManager;
+use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Types\BlobType;
 use Doctrine\DBAL\Types\JsonType;
 use Doctrine\DBAL\Types\TextType;
-use Doctrine\DBAL\Types\Type;
+use TYPO3\CMS\Core\Database\Schema\Types\SetType;
 
 /**
- * Extending the doctrine MySQLSchemaManager to integrate additional processing stuff
- * due to the dropped event system with `doctrine/dbal 4.x`.
+ * Extends the doctrine MySQLSchemaManager to restore introspection details TYPO3 relies on and
+ * `doctrine/dbal 4` does not provide:
  *
- * For example, this is used to process custom doctrine types.
+ * - the `(DC2Type:<name>)` column comment type override,
+ * - the values of `SET` columns: doctrine parses `ENUM` only, and the `COLUMN_TYPE` expression a
+ *   `SET` would have to be parsed from is not carried on the introspected column,
+ * - unquoting of `TEXT`/`BLOB`/`JSON` column defaults on Oracle MySQL, which reports them as an
+ *   escaped and charset prefixed literal. MariaDB is already normalized by doctrine.
  *
- * Platform specific SchemaManager are extended to manipulate the schema handling. TYPO3 needs to
- *  do that to provide additional doctrine type handling and other workarounds or alignments. Long
- *  time this have been done by using the `doctrine EventManager` to hook into several places, which
- *  no longer exists.
- *
- * Note:    MySQLSchemaManager is used for MySQL and MariaDB. Even doctrine/dbal 4.0 provides no dedicated
- *          schema manager for doctrine/dbal 4.0. Keep this in mind.
- *
- * @link https://github.com/doctrine/dbal/blob/3.7.x/UPGRADE.md#deprecated-not-setting-a-schema-manager-factory
- * @link https://github.com/doctrine/dbal/blob/3.7.x/UPGRADE.md#deprecated-extension-via-doctrine-event-manager
+ * Note: MySQLSchemaManager is used for both MySQL and MariaDB, doctrine provides no dedicated
+ *       MariaDB schema manager.
  *
  * @internal not part of the public Core API.
  */
 class MySQLSchemaManager extends DoctrineMySQLSchemaManager
 {
-    use ColumnTypeCommentMethodsTrait;
-
-    /** @see https://mariadb.com/kb/en/library/string-literals/#escape-sequences */
-    private const MARIADB_ESCAPE_SEQUENCES = [
-        '\\0' => "\0",
-        "\\'" => "'",
-        '\\"' => '"',
-        '\\b' => "\b",
-        '\\n' => "\n",
-        '\\r' => "\r",
-        '\\t' => "\t",
-        '\\Z' => "\x1a",
-        '\\\\' => '\\',
-        '\\%' => '%',
-        '\\_' => '_',
-
-        // Internally, MariaDB escapes single quotes using the standard syntax
-        "''" => "'",
-    ];
+    use ColumnTypeCommentTrait;
+    use IntrospectedTablePostProcessingTrait;
 
     private const array MYSQL_ESCAPE_SEQUENCES = [
         '\\0' => "\0",
@@ -93,44 +69,109 @@ class MySQLSchemaManager extends DoctrineMySQLSchemaManager
         '\\"' => '"',
     ];
 
+    protected function processIntrospectedTableStructure(Table $table): Table
+    {
+        return $this->concatenateIndexColumnPrefixLengths($table);
+    }
+
     /**
-     * Gets Table Column Definition.
+     * MySQL index prefix lengths are reported as a separate `lengths` index option, while TYPO3
+     * compares them concatenated to the column name (`slug(127)`), which is also how they are
+     * written in `ext_tables.sql`. Without this alignment every prefixed index is detected as
+     * changed on each database compare.
      *
-     * @param array<string, mixed> $tableColumn
+     * @todo Adapt TYPO3 schema comparison to use the `lengths` index option instead, then drop this.
      */
-    protected function _getPortableTableColumnDefinition(array $tableColumn): Column
+    private function concatenateIndexColumnPrefixLengths(Table $table): Table
     {
-        /** @var DoctrineMariaDBPlatform|DoctrineMySQLPlatform $platform */
-        $platform = $this->platform;
-        $tableColumn = $this->normalizeTableColumnData($tableColumn, $platform);
-        return $this->parentGetPortableTableColumnDefinition($tableColumn);
+        $indexes = [];
+        $hasPrefixLength = false;
+        foreach ($table->getIndexes() as $index) {
+            if ($index->isPrimary()) {
+                // Rebuilding the table re-adds the primary index from its constraint.
+                continue;
+            }
+            $options = $index->getOptions();
+            $lengths = $options['lengths'] ?? [];
+            unset($options['lengths']);
+            $columns = $index->getUnquotedColumns();
+            foreach ($columns as $position => $columnName) {
+                if (($lengths[$position] ?? null) === null) {
+                    continue;
+                }
+                $columns[$position] = $columnName . '(' . $lengths[$position] . ')';
+                $hasPrefixLength = true;
+            }
+            $indexes[] = new Index(
+                $index->getName(),
+                $columns,
+                $index->isUnique(),
+                $index->isPrimary(),
+                $index->getFlags(),
+                $options,
+            );
+        }
+        if (!$hasPrefixLength) {
+            return $table;
+        }
+
+        return new Table(
+            $table->getName(),
+            $table->getColumns(),
+            $indexes,
+            $table->getUniqueConstraints(),
+            $table->getForeignKeys(),
+            $table->getOptions(),
+            null,
+            $table->getPrimaryKeyConstraint(),
+        );
     }
 
     /**
-     * @param array<string, mixed> $tableColumn
-     * @return array<string, mixed>
+     * @param list<Column> $columns
+     * @return list<Column>
      */
-    protected function normalizeTableColumnData(array $tableColumn, DoctrineMariaDBPlatform|DoctrineMySQLPlatform $platform): array
+    protected function processIntrospectedColumns(string $tableName, array $columns): array
     {
-        if (!($platform instanceof DoctrineMySQLPlatform)) {
-            return $tableColumn;
+        $setValues = null;
+        foreach ($columns as $column) {
+            $this->applyTypeFromColumnComment($column);
+            if ($column->getType() instanceof SetType) {
+                // Fetched lazily: the query is only needed for the rare tables actually using `SET`.
+                $setValues ??= $this->fetchSetColumnValues($tableName);
+                if (isset($setValues[$column->getName()])) {
+                    $column->setValues($setValues[$column->getName()]);
+                }
+            }
+            $this->applyTextAndBlobColumnDefault($column);
         }
-
-        $tableColumn = array_change_key_case($tableColumn, CASE_LOWER);
-        $dbType = strtolower($tableColumn['type']);
-
-        $columnDefault = $tableColumn['default'] ?? null;
-        $type = Type::getType($platform->getDoctrineTypeMapping($dbType));
-        if ($type instanceof TextType || $type instanceof BlobType || $type instanceof JsonType) {
-            $tableColumn['default'] = $this->getMySQLTextAndBlobColumnDefault($columnDefault);
-        }
-
-        return $tableColumn;
+        return $columns;
     }
 
-    protected function getMySQLTextAndBlobColumnDefault(?string $columnDefault): ?string
+    /**
+     * Oracle MySQL reports `TEXT`/`BLOB`/`JSON` defaults from `information_schema` as an escaped
+     * literal, optionally prefixed with the introducer of its character set, for example
+     * `_utf8mb4\'foo\'`.
+     */
+    private function applyTextAndBlobColumnDefault(Column $column): void
     {
-        if ($columnDefault === null || $columnDefault === 'NULL') {
+        if ($this->platform instanceof DoctrineMariaDBPlatform) {
+            return;
+        }
+        $type = $column->getType();
+        if (!($type instanceof TextType || $type instanceof BlobType || $type instanceof JsonType)) {
+            return;
+        }
+        $default = $column->getDefault();
+        if (!is_string($default)) {
+            return;
+        }
+        $column->setDefault($this->normalizeTextAndBlobColumnDefault($default));
+    }
+
+    private function normalizeTextAndBlobColumnDefault(string $columnDefault): ?string
+    {
+        if ($columnDefault === 'NULL') {
             return null;
         }
         if (str_starts_with($columnDefault, '_')) {
@@ -152,230 +193,22 @@ class MySQLSchemaManager extends DoctrineMySQLSchemaManager
     }
 
     /**
-     * @param array<int, array<string, mixed>> $tableIndexes
-     * @param string $tableName
-     *
-     * @return array<string, Index>
+     * @return array<string, list<string>> column name => values
      */
-    protected function _getPortableTableIndexesList(array $tableIndexes, string $tableName): array
+    private function fetchSetColumnValues(string $tableName): array
     {
-        // Get doctrine generated list.
-        $tableIndexesList = parent::_getPortableTableIndexesList(
-            // tableIndexes
-            $tableIndexes,
-            // tableName
-            $tableName,
-        );
+        $sql = 'SELECT COLUMN_NAME, COLUMN_TYPE FROM information_schema.COLUMNS'
+            . " WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND DATA_TYPE = 'set'";
 
-        // Concatenate index prefix length to column name
-        // @todo Adapt TYPO3 schema comparison to use Index::getOption('lengths')
-        //       instead of assuming that the length is concatenated to the column name.
-        return array_map(
-            static function (Index $index): Index {
-                if (!$index->hasOption('lengths')) {
-                    return $index;
-                }
-
-                $options = $index->getOptions();
-                $lengths = $options['lengths'];
-                unset($options['lengths']);
-
-                $columns = $index->getColumns();
-                foreach ($columns as $id => $column) {
-                    if (!isset($lengths[$id])) {
-                        continue;
-                    }
-                    $columns[$id] = $column . '(' . $lengths[$id] . ')';
-                }
-
-                return new Index(
-                    $index->getName(),
-                    $columns,
-                    $index->isUnique(),
-                    $index->isPrimary(),
-                    $index->getFlags(),
-                    $options
-                );
-            },
-            $tableIndexesList
-        );
+        $values = [];
+        foreach ($this->connection->iterateNumeric($sql, [$this->connection->getDatabase(), $tableName]) as $row) {
+            $values[(string)$row[0]] = $this->parseSetExpression((string)$row[1]);
+        }
+        return $values;
     }
 
     /**
-     * Gets Table Column Definition.
-     *
-     * This is a copy of {@see DoctrineMySQLSchemaManager::_getPortableTableColumnDefinition()} with a minor change
-     * to respect column comments for Doctrine Type matching and thus restoring Doctrine DBAL behaviour before v4.x.
-     *
-     * @param array $tableColumn
-     *
-     * @throws Exception
-     */
-    private function parentGetPortableTableColumnDefinition(array $tableColumn): Column
-    {
-        $tableColumn = array_change_key_case($tableColumn, CASE_LOWER);
-
-        $dbType    = $tableColumn['type'];
-        $length    = null;
-        $scale     = 0;
-        $precision = null;
-        $fixed     = false;
-        $values    = [];
-
-        // This is the change required for TYPO3 - rest of method is kept (cloned) from original.
-        // Following line differs from \Doctrine\DBAL\Schema\MySQLSchemaManager::_getPortableTableColumnDefinition,
-        // taken from:
-        // - https://github.com/doctrine/dbal/blob/61446f07fcb522414d6cfd8b1c3e5f9e18c579ba/src/Schema/MySQLSchemaManager.php#L186-L192
-        $type = $this->determineColumnType($dbType, $tableColumn);
-
-        switch ($dbType) {
-            case 'char':
-            case 'varchar':
-                $length = $tableColumn['character_maximum_length'];
-                break;
-
-            case 'binary':
-            case 'varbinary':
-                $length = $tableColumn['character_octet_length'];
-                break;
-
-            case 'tinytext':
-                $length = AbstractMySQLPlatform::LENGTH_LIMIT_TINYTEXT;
-                break;
-
-            case 'text':
-                $length = AbstractMySQLPlatform::LENGTH_LIMIT_TEXT;
-                break;
-
-            case 'mediumtext':
-                $length = AbstractMySQLPlatform::LENGTH_LIMIT_MEDIUMTEXT;
-                break;
-
-            case 'tinyblob':
-                $length = AbstractMySQLPlatform::LENGTH_LIMIT_TINYBLOB;
-                break;
-
-            case 'blob':
-                $length = AbstractMySQLPlatform::LENGTH_LIMIT_BLOB;
-                break;
-
-            case 'mediumblob':
-                $length = AbstractMySQLPlatform::LENGTH_LIMIT_MEDIUMBLOB;
-                break;
-
-            case 'float':
-            case 'double':
-            case 'real':
-            case 'numeric':
-            case 'decimal':
-                $precision = $tableColumn['numeric_precision'];
-                if (isset($tableColumn['numeric_scale'])) {
-                    $scale = $tableColumn['numeric_scale'];
-                }
-                break;
-        }
-
-        switch ($dbType) {
-            case 'char':
-            case 'binary':
-                $fixed = true;
-                break;
-
-            case 'enum':
-                $values = $this->parseEnumExpression($tableColumn['column_type']);
-                break;
-
-            case 'set':
-                // --------------------------------------------------------------
-                // `SET` handling and parsing is a custom TYPO3 implementation
-                // --------------------------------------------------------------
-                $values = $this->parseSetExpression($tableColumn['column_type']);
-                // --------------------------------------------------------------
-        }
-
-        if ($this->platform instanceof MariaDBPlatform) {
-            $columnDefault = $this->getMariaDBColumnDefault($this->platform, $tableColumn['default']);
-        } else {
-            $columnDefault = $tableColumn['default'];
-        }
-
-        $options = [
-            'length'        => $length,
-            'unsigned'      => str_contains($tableColumn['column_type'], 'unsigned'),
-            'fixed'         => $fixed,
-            'default'       => $columnDefault,
-            'notnull'       => $tableColumn['null'] !== 'YES',
-            'scale'         => $scale,
-            'precision'     => $precision,
-            'autoincrement' => str_contains($tableColumn['extra'], 'auto_increment'),
-            'values'        => $values,
-        ];
-
-        if (isset($tableColumn['comment'])) {
-            $options['comment'] = $tableColumn['comment'];
-        }
-
-        $column = new Column($tableColumn['field'], Type::getType($type), $options);
-        $column->setPlatformOption('charset', $tableColumn['characterset']);
-        $column->setPlatformOption('collation', $tableColumn['collation']);
-
-        return $column;
-    }
-
-    /**
-     * Return Doctrine/Mysql-compatible column default values for MariaDB 10.2.7+ servers.
-     *
-     * - Since MariaDb 10.2.7 column defaults stored in information_schema are now quoted
-     *   to distinguish them from expressions (see MDEV-10134).
-     * - CURRENT_TIMESTAMP, CURRENT_TIME, CURRENT_DATE are stored in information_schema
-     *   as current_timestamp(), currdate(), currtime()
-     * - Quoted 'NULL' is not enforced by Maria, it is technically possible to have
-     *   null in some circumstances (see https://jira.mariadb.org/browse/MDEV-14053)
-     * - \' is always stored as '' in information_schema (normalized)
-     *
-     * @link https://mariadb.com/kb/en/library/information-schema-columns-table/
-     * @link https://jira.mariadb.org/browse/MDEV-13132
-     *
-     * Copy of {@see DoctrineMySQLSchemaManager::getMariaDBColumnDefault()}
-     *
-     * @param string|null $columnDefault default value as stored in information_schema for MariaDB >= 10.2.7
-     */
-    private function getMariaDBColumnDefault(MariaDBPlatform $platform, ?string $columnDefault): ?string
-    {
-        if ($columnDefault === 'NULL' || $columnDefault === null) {
-            return null;
-        }
-
-        if (preg_match('/^\'(.*)\'$/', $columnDefault, $matches) === 1) {
-            return strtr($matches[1], self::MARIADB_ESCAPE_SEQUENCES);
-        }
-
-        return match ($columnDefault) {
-            'current_timestamp()' => $platform->getCurrentTimestampSQL(),
-            'curdate()' => $platform->getCurrentDateSQL(),
-            'curtime()' => $platform->getCurrentTimeSQL(),
-            default => $columnDefault,
-        };
-    }
-
-    /**
-     * Cloned from {@see DoctrineMySQLSchemaManager::parseEnumExpression()} (4.3.x).
-     *
-     * @return list<string>
-     */
-    private function parseEnumExpression(string $expression): array
-    {
-        $result = preg_match_all("/'([^']*(?:''[^']*)*)'/", $expression, $matches);
-        assert($result !== false);
-
-        return array_map(
-            static fn(string $match): string => strtr($match, ["''" => "'"]),
-            $matches[1],
-        );
-    }
-
-    /**
-     * Adopted from {@see DoctrineMySQLSchemaManager::parseEnumExpression()} (4.3.x).
+     * Adopted from {@see \Doctrine\DBAL\Platforms\MySQL\MySQLMetadataProvider::parseEnumExpression()}.
      *
      * @return list<string>
      */
