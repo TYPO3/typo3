@@ -29,6 +29,7 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\MissingArgumentException;
  * ```
  *   <f:form.select name="paymentOptions" options="{payPal: 'PayPal International Services', visa: 'VISA Card'}" value="visa" />
  *   <f:form.select property="users" options="{userList}" optionValueField="id" optionLabelField="firstName" multiple="true" />
+ *   <f:form.select property="role" options="\MyVendor\MyExtension\Enum\Role" />
  * ```
  *
  * @see https://docs.typo3.org/permalink/t3viewhelper:typo3-fluid-form-select
@@ -43,7 +44,7 @@ final class SelectViewHelper extends AbstractFormFieldViewHelper
     public function initializeArguments(): void
     {
         parent::initializeArguments();
-        $this->registerArgument('options', 'array', 'Associative array with internal IDs as key, and the values are displayed in the select box. Can be combined with or replaced by child f:form.select.* nodes.');
+        $this->registerArgument('options', 'array|string', 'Either an associative array with internal IDs as key, and the values are displayed in the select box, or the FQCN of a PHP enum class whose cases are used as options. Enum cases use their backing value (backed enums) or their name (pure enums) as value, and their name as label. Can be combined with or replaced by child f:form.select.* nodes.');
         $this->registerArgument('optionsAfterContent', 'boolean', 'If true, places auto-generated option tags after those rendered in the tag content. If false, automatic options come first.', false, false);
         $this->registerArgument('optionValueField', 'string', 'If specified, will call the appropriate getter on each object to determine the value.');
         $this->registerArgument('optionLabelField', 'string', 'If specified, will call the appropriate getter on each object to determine the label.');
@@ -156,11 +157,17 @@ final class SelectViewHelper extends AbstractFormFieldViewHelper
      */
     private function getOptions(): array
     {
-        if (!is_array($this->arguments['options']) && !$this->arguments['options'] instanceof \Traversable) {
+        $optionsArgument = $this->arguments['options'];
+        if (is_string($optionsArgument)) {
+            if (!enum_exists($optionsArgument)) {
+                throw new InvalidArgumentValueException('The enum class "' . $optionsArgument . '" does not exist or is not a valid enum.', 1789320059);
+            }
+            $optionsArgument = $optionsArgument::cases();
+        }
+        if (!is_iterable($optionsArgument)) {
             return [];
         }
         $options = [];
-        $optionsArgument = $this->arguments['options'];
         foreach ($optionsArgument as $key => $value) {
             if (!is_object($value) && !is_array($value)) {
                 $options[$key] = $value;
@@ -187,6 +194,10 @@ final class SelectViewHelper extends AbstractFormFieldViewHelper
                         throw new InvalidArgumentValueException('Identifying value for object of class "' . get_debug_type($value) . '" was an object.', 1247827428);
                     }
                 }
+            } elseif ($value instanceof \BackedEnum) {
+                $key = $value->value;
+            } elseif ($value instanceof \UnitEnum) {
+                $key = $value->name;
             } elseif (!$this->persistenceManager->isNewObject($value)) {
                 $key = $this->persistenceManager->getIdentifierByObject($value);
             } elseif (method_exists($value, '__toString')) {
@@ -203,6 +214,8 @@ final class SelectViewHelper extends AbstractFormFieldViewHelper
                         throw new InvalidArgumentValueException('Label value for object of class "' . get_class($value) . '" was an object without a __toString() method.', 1247827553);
                     }
                 }
+            } elseif ($value instanceof \UnitEnum) {
+                $value = $value->name;
             } elseif (method_exists($value, '__toString')) {
                 $value = (string)$value;
             } elseif (!$this->persistenceManager->isNewObject($value)) {
