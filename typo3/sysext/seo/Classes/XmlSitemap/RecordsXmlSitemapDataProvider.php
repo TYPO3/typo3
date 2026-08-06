@@ -18,10 +18,9 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Seo\XmlSitemap;
 
 use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
-use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\Database\Query\Restriction\FrontendRestrictionContainer;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Schema\Capability\LanguageAwareSchemaCapability;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
@@ -100,9 +99,9 @@ class RecordsXmlSitemapDataProvider implements XmlSitemapDataProviderInterface
             $constraints[] = QueryHelper::quoteDatabaseIdentifiers($queryBuilder->getConnection(), QueryHelper::stripLogicalOperatorPrefix($configuration['additionalWhere']));
         }
 
-        $queryBuilder->getRestrictions()->add(
-            new WorkspaceRestriction($this->getCurrentWorkspaceAspect()->getId())
-        );
+        $queryBuilder->getRestrictions()
+            ->removeAll()
+            ->add(GeneralUtility::makeInstance(FrontendRestrictionContainer::class));
 
         $queryBuilder->select('*')
             ->from($table);
@@ -174,10 +173,5 @@ class RecordsXmlSitemapDataProvider implements XmlSitemapDataProviderInterface
     protected function getLanguageId(): int
     {
         return (int)$this->context->getPropertyFromAspect('language', 'id');
-    }
-
-    protected function getCurrentWorkspaceAspect(): WorkspaceAspect
-    {
-        return $this->context->getAspect('workspace');
     }
 }
