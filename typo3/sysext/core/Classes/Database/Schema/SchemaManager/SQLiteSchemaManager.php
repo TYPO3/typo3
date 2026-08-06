@@ -19,61 +19,27 @@ namespace TYPO3\CMS\Core\Database\Schema\SchemaManager;
 
 use Doctrine\DBAL\Schema\Column;
 use Doctrine\DBAL\Schema\SQLiteSchemaManager as DoctrineSQLiteSchemaManager;
-use Doctrine\DBAL\Types\Type;
 
 /**
- * Extending the doctrine SQLiteSchemaManager to integrate additional processing stuff
- * due to the dropped event system with `doctrine/dbal 4.x`.
- *
- * For example, this is used to process custom doctrine types.
- *
- * Platform specific SchemaManager are extended to manipulate the schema handling. TYPO3 needs to
- *  do that to provide additional doctrine type handling and other workarounds or alignments. Long
- *  time this have been done by using the `doctrine EventManager` to hook into several places, which
- *  no longer exists.
- *
- * @link https://github.com/doctrine/dbal/blob/3.7.x/UPGRADE.md#deprecated-not-setting-a-schema-manager-factory
- * @link https://github.com/doctrine/dbal/blob/3.7.x/UPGRADE.md#deprecated-extension-via-doctrine-event-manager
+ * Extends the doctrine SQLiteSchemaManager to restore the column comment based Doctrine type
+ * override that `doctrine/dbal 4` removed.
  *
  * @internal not part of the public Core API.
  */
 class SQLiteSchemaManager extends DoctrineSQLiteSchemaManager
 {
-    use ColumnTypeCommentMethodsTrait;
+    use ColumnTypeCommentTrait;
+    use IntrospectedTablePostProcessingTrait;
 
     /**
-     * Doctrine DBAL v4 dropped column comment based type api, which TYPO3 still needs. To mitigate this, this
-     * method is overridden to reapply the type comment removal, adopted from:
-     *
-     * - https://github.com/doctrine/dbal/blob/61446f07fcb522414d6cfd8b1c3e5f9e18c579ba/src/Schema/SqliteSchemaManager.php#L338-L344
-     *
-     * by using {@see ColumnTypeCommentMethodsTrait::determineColumnType()} to reuse methods.
+     * @param list<Column> $columns
+     * @return list<Column>
      */
-    protected function _getPortableTableColumnList(string $table, string $database, array $tableColumns): array
+    protected function processIntrospectedColumns(string $tableName, array $columns): array
     {
-        $list = parent::_getPortableTableColumnList($table, $database, $tableColumns);
-        foreach ($list as $columnName => $column) {
-            $fakeTableColumn = [
-                'type' => $column->getType(),
-                'comment' => $column->getComment(),
-            ];
-            $type = $this->determineColumnType('', $fakeTableColumn);
-            if ($type !== '') {
-                $column->setType(Type::getType($type));
-            }
-            $column->setComment($fakeTableColumn['comment']);
+        foreach ($columns as $column) {
+            $this->applyTypeFromColumnComment($column);
         }
-
-        return $list;
-    }
-
-    /**
-     * Gets Table Column Definition.
-     *
-     * @param array<string, mixed> $tableColumn
-     */
-    protected function _getPortableTableColumnDefinition(array $tableColumn): Column
-    {
-        return parent::_getPortableTableColumnDefinition($tableColumn);
+        return $columns;
     }
 }
