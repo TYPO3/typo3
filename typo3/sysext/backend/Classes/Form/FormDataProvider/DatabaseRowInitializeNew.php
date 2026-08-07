@@ -52,7 +52,31 @@ class DatabaseRowInitializeNew implements FormDataProviderInterface
         $result = $this->setDefaultsFromInlineParentLanguage($result);
         $result = $this->setDefaultsFromInlineParentUid($result);
         $result = $this->setPid($result);
+        $result = $this->setRecordTypeValueInRow($result);
 
+        return $result;
+    }
+
+    /**
+     * A record type value handed over from outside - for instance by an ajax
+     * controller that knows the type of a record that has not been persisted
+     * yet - is authoritative: DatabaseRecordTypeValue keeps it untouched.
+     * Reflect it in the database row as well, since consumers like the flex
+     * form data structure resolution determine the record type from the row.
+     */
+    private function setRecordTypeValueInRow(array $result): array
+    {
+        $recordTypeValue = $result['recordTypeValue'] ?? '';
+        if (!is_string($recordTypeValue) || $recordTypeValue === '') {
+            return $result;
+        }
+        $tcaTypeField = $result['processedTca']['ctrl']['type'] ?? '';
+        // A type field in "localField:foreignField" syntax points to a field of a
+        // foreign table and thus can not be represented in the row of this table.
+        if (!is_string($tcaTypeField) || $tcaTypeField === '' || str_contains($tcaTypeField, ':')) {
+            return $result;
+        }
+        $result['databaseRow'][$tcaTypeField] = $recordTypeValue;
         return $result;
     }
 

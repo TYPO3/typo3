@@ -1347,4 +1347,137 @@ final class DatabaseRowInitializeNewTest extends UnitTestCase
 
         self::assertEquals($expected, $result);
     }
+
+    #[Test]
+    public function addDataSetsRecordTypeValueGivenFromOutsideInDatabaseRow(): void
+    {
+        $input = [
+            'command' => 'new',
+            'tableName' => 'aTable',
+            'vanillaUid' => 23,
+            'neighborRow' => null,
+            'inlineChildChildUid' => null,
+            'isInlineChild' => false,
+            'databaseRow' => [],
+            'recordTypeValue' => 'aType',
+            'userTsConfig' => [],
+            'pageTsConfig' => [],
+            'processedTca' => [
+                'ctrl' => [
+                    'type' => 'aTypeField',
+                ],
+                'columns' => [
+                    'aTypeField' => [],
+                ],
+                'types' => [
+                    'aType' => ['showitem' => 'aTypeField'],
+                ],
+            ],
+        ];
+        $expected = [
+            'pid' => 23,
+            'aTypeField' => 'aType',
+        ];
+        self::assertSame($expected, (new DatabaseRowInitializeNew())->addData($input)['databaseRow']);
+    }
+
+    #[Test]
+    public function addDataSetsRecordTypeValueGivenFromOutsideOverTcaDefaults(): void
+    {
+        $input = [
+            'command' => 'new',
+            'tableName' => 'aTable',
+            'vanillaUid' => 23,
+            'neighborRow' => null,
+            'inlineChildChildUid' => null,
+            'isInlineChild' => false,
+            'databaseRow' => [],
+            'recordTypeValue' => 'aType',
+            'userTsConfig' => [],
+            'pageTsConfig' => [
+                'TCAdefaults.' => [
+                    'aTable.' => [
+                        'aTypeField' => 'anotherType',
+                    ],
+                ],
+            ],
+            'processedTca' => [
+                'ctrl' => [
+                    'type' => 'aTypeField',
+                ],
+                'columns' => [
+                    'aTypeField' => [],
+                ],
+                'types' => [
+                    'aType' => ['showitem' => 'aTypeField'],
+                    'anotherType' => ['showitem' => 'aTypeField'],
+                ],
+            ],
+        ];
+        self::assertSame('aType', (new DatabaseRowInitializeNew())->addData($input)['databaseRow']['aTypeField']);
+    }
+
+    #[Test]
+    public function addDataDoesNotSetRecordTypeValueIfTypeFieldPointsToForeignTable(): void
+    {
+        $input = [
+            'command' => 'new',
+            'tableName' => 'aTable',
+            'vanillaUid' => 23,
+            'neighborRow' => null,
+            'inlineChildChildUid' => null,
+            'isInlineChild' => false,
+            'databaseRow' => [],
+            'recordTypeValue' => 'aType',
+            'userTsConfig' => [],
+            'pageTsConfig' => [],
+            'processedTca' => [
+                'ctrl' => [
+                    'type' => 'aRelationField:aForeignTypeField',
+                ],
+                'columns' => [
+                    'aRelationField' => [],
+                ],
+                'types' => [
+                    'aType' => ['showitem' => 'aRelationField'],
+                ],
+            ],
+        ];
+        $expected = [
+            'pid' => 23,
+        ];
+        self::assertSame($expected, (new DatabaseRowInitializeNew())->addData($input)['databaseRow']);
+    }
+
+    #[Test]
+    public function addDataDoesNotSetRecordTypeValueIfNotGivenFromOutside(): void
+    {
+        $input = [
+            'command' => 'new',
+            'tableName' => 'aTable',
+            'vanillaUid' => 23,
+            'neighborRow' => null,
+            'inlineChildChildUid' => null,
+            'isInlineChild' => false,
+            'databaseRow' => [],
+            'recordTypeValue' => '',
+            'userTsConfig' => [],
+            'pageTsConfig' => [],
+            'processedTca' => [
+                'ctrl' => [
+                    'type' => 'aTypeField',
+                ],
+                'columns' => [
+                    'aTypeField' => [],
+                ],
+                'types' => [
+                    '0' => ['showitem' => 'aTypeField'],
+                ],
+            ],
+        ];
+        $expected = [
+            'pid' => 23,
+        ];
+        self::assertSame($expected, (new DatabaseRowInitializeNew())->addData($input)['databaseRow']);
+    }
 }
