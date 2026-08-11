@@ -19,8 +19,11 @@ namespace TYPO3\CMS\Fluid\Tests\Functional\ViewHelpers\Form;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Extbase\Error\Error;
 use TYPO3\CMS\Extbase\Error\Result;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
@@ -126,7 +129,7 @@ EOT;
     }
 
     #[Test]
-    public function selectSortsOptionsByLabelUsingStringComparison(): void
+    public function selectSortsOptionsByLabelUsingLocaleAwareStringComparison(): void
     {
         $options = [
             [
@@ -155,39 +158,86 @@ EOT;
         $context->getTemplatePaths()->setTemplateSource('<f:form.select name="myName" optionValueField="uid" optionLabelField="title" sortByOptionLabel="true" options="{options}" />');
         $view = new TemplateView($context);
         $view->assign('options', $options);
-        // Labels are compared as strings, not numerically ("10" before "9") and byte wise,
-        // so upper case letters sort before lower case ones.
+        // Labels are compared as strings, not numerically ("10" before "9"), but with the
+        // collation of the current locale, so "apple" sorts before "Banana".
         $expected = <<< EOT
 <select name="myName"><option value="2">10</option>
 <option value="3">100</option>
 <option value="1">9</option>
-<option value="5">Banana</option>
 <option value="4">apple</option>
+<option value="5">Banana</option>
 </select>
 EOT;
         self::assertSame($expected, $view->render());
     }
 
     #[Test]
-    public function sortingUsesLocaleOnlyBeforePhp86(): void
+    public function sortingDoesNotDependOnProcessLocale(): void
     {
         $locale = setlocale(LC_COLLATE, '0');
         try {
-            if (setlocale(LC_COLLATE, 'en_US.UTF-8', 'en_US.utf8') === false) {
-                self::markTestSkipped('The en_US.UTF-8 locale is required.');
-            }
+            setlocale(LC_COLLATE, 'C');
             $serverRequest = new ServerRequest()->withAttribute('extbase', new ExtbaseRequestParameters());
             $context = $this->get(RenderingContextFactory::class)->create([], new Request($serverRequest));
             $context->getTemplatePaths()->setTemplateSource('<f:form.select name="letters" sortByOptionLabel="true" options="{options}" />');
             $view = new TemplateView($context);
             $view->assign('options', ['z' => 'Zebra', 'a' => 'Äpfel']);
 
-            $options = PHP_VERSION_ID >= 80600 || strcoll('Äpfel', 'Zebra') > 0
-                ? "<option value=\"z\">Zebra</option>\n<option value=\"a\">Äpfel</option>\n"
-                : "<option value=\"a\">Äpfel</option>\n<option value=\"z\">Zebra</option>\n";
-            self::assertSame('<select name="letters">' . $options . '</select>', $view->render());
+            self::assertSame(
+                "<select name=\"letters\"><option value=\"a\">Äpfel</option>\n<option value=\"z\">Zebra</option>\n</select>",
+                $view->render()
+            );
         } finally {
             setlocale(LC_COLLATE, $locale);
+        }
+    }
+
+    public static function sortingUsesLocaleOfSiteLanguageDataProvider(): array
+    {
+        return [
+            'German sorts "Ö" before "Z"' => ['de_DE.UTF-8', "<option value=\"o\">Öl</option>\n<option value=\"z\">Zebra</option>\n"],
+            'Swedish sorts "Ö" after "Z"' => ['sv_SE.UTF-8', "<option value=\"z\">Zebra</option>\n<option value=\"o\">Öl</option>\n"],
+        ];
+    }
+
+    #[DataProvider('sortingUsesLocaleOfSiteLanguageDataProvider')]
+    #[Test]
+    public function sortingUsesLocaleOfSiteLanguageInFrontend(string $locale, string $expectedOptions): void
+    {
+        $serverRequest = new ServerRequest()
+            ->withAttribute('extbase', new ExtbaseRequestParameters())
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('language', new SiteLanguage(0, $locale, new Uri('/'), []));
+        $context = $this->get(RenderingContextFactory::class)->create([], new Request($serverRequest));
+        $context->getTemplatePaths()->setTemplateSource('<f:form.select name="words" sortByOptionLabel="true" options="{options}" />');
+        $view = new TemplateView($context);
+        $view->assign('options', ['z' => 'Zebra', 'o' => 'Öl']);
+
+        self::assertSame('<select name="words">' . $expectedOptions . '</select>', $view->render());
+    }
+
+    #[Test]
+    public function sortingUsesLanguageOfBackendUserInBackend(): void
+    {
+        $backendUser = new BackendUserAuthentication();
+        $backendUser->user = ['lang' => 'sv'];
+        $previousBackendUser = $GLOBALS['BE_USER'] ?? null;
+        $GLOBALS['BE_USER'] = $backendUser;
+        try {
+            $serverRequest = new ServerRequest()
+                ->withAttribute('extbase', new ExtbaseRequestParameters())
+                ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+            $context = $this->get(RenderingContextFactory::class)->create([], new Request($serverRequest));
+            $context->getTemplatePaths()->setTemplateSource('<f:form.select name="words" sortByOptionLabel="true" options="{options}" />');
+            $view = new TemplateView($context);
+            $view->assign('options', ['o' => 'Öl', 'z' => 'Zebra']);
+
+            self::assertSame(
+                "<select name=\"words\"><option value=\"z\">Zebra</option>\n<option value=\"o\">Öl</option>\n</select>",
+                $view->render()
+            );
+        } finally {
+            $GLOBALS['BE_USER'] = $previousBackendUser;
         }
     }
 

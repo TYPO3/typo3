@@ -17,9 +17,13 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Fluid\ViewHelpers\Form;
 
+use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Country\Country;
 use TYPO3\CMS\Core\Country\CountryFilter;
 use TYPO3\CMS\Core\Country\CountryProvider;
+use TYPO3\CMS\Core\Http\ApplicationType;
+use TYPO3\CMS\Core\Localization\Locale;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 use TYPO3Fluid\Fluid\Core\ViewHelper\InvalidArgumentValueException;
 
@@ -128,7 +132,9 @@ final class CountrySelectViewHelper extends AbstractFormFieldViewHelper
             }
         }
         if ($this->arguments['sortByOptionLabel']) {
-            asort($options, PHP_VERSION_ID >= 80600 ? SORT_STRING : SORT_LOCALE_STRING);
+            // Collator::SORT_STRING keeps labels compared as strings. The default
+            // Collator::SORT_REGULAR would additionally compare numeric labels numerically.
+            new \Collator((string)$this->resolveLocale())->asort($options, \Collator::SORT_STRING);
         } else {
             ksort($options, SORT_NATURAL);
         }
@@ -147,6 +153,40 @@ final class CountrySelectViewHelper extends AbstractFormFieldViewHelper
             $options = $finalOptions;
         }
         return $options;
+    }
+
+    /**
+     * Resolves the locale the option labels are sorted with. The labels are translated into
+     * "alternativeLanguage" if that argument is set, so sorting follows the same language.
+     * Otherwise the site language in frontend context, the backend user's language in backend
+     * context, or the default locale is used.
+     */
+    private function resolveLocale(): Locale
+    {
+        if ($this->arguments['alternativeLanguage']) {
+            return new Locale($this->arguments['alternativeLanguage']);
+        }
+        $request = null;
+        if ($this->renderingContext->hasAttribute(ServerRequestInterface::class)) {
+            $request = $this->renderingContext->getAttribute(ServerRequestInterface::class);
+        } elseif (($GLOBALS['TYPO3_REQUEST'] ?? null) instanceof ServerRequestInterface) {
+            // @todo: deprecate
+            $request = $GLOBALS['TYPO3_REQUEST'];
+        }
+        if ($request instanceof ServerRequestInterface
+            && is_int($request->getAttribute('applicationType'))
+            && ApplicationType::fromRequest($request)->isFrontend()
+        ) {
+            $siteLanguage = $request->getAttribute('language');
+            if ($siteLanguage !== null) {
+                return $siteLanguage->getLocale();
+            }
+        } elseif (($GLOBALS['BE_USER'] ?? null) instanceof BackendUserAuthentication
+            && !empty($GLOBALS['BE_USER']->user['lang'])
+        ) {
+            return new Locale($GLOBALS['BE_USER']->user['lang']);
+        }
+        return new Locale();
     }
 
     private function translate(string $label): string
