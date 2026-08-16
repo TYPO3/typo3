@@ -1,0 +1,94 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+
+<f:layout name="Module" />
+
+<f:section name="Content">
+
+    <h1><f:translate key="redirects.modules.redirects_import:preview.heading"/></h1>
+
+    <form method="post" action="{f:be.uri(route: 'redirects_import.import')}">
+
+        <!-- The raw input and the settings travel with the request instead of being kept in
+            a session, so the analysis is repeated on the server right before writing. -->
+        <input type="hidden" name="rawInput" value="{rawInput}"/>
+        <input type="hidden" name="sourceHost" value="{settings.sourceHost}"/>
+        <input type="hidden" name="targetStatusCode" value="{settings.targetStatusCode}"/>
+        <input type="hidden" name="redirectType" value="{settings.redirectType}"/>
+
+        <div class="table-fit">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th><f:translate key="redirects.modules.redirects_import:table.line"/></th>
+                        <th><f:translate key="redirects.modules.redirects_import:table.source"/></th>
+                        <th><f:translate key="redirects.modules.redirects_import:table.target"/></th>
+                        <th><f:translate key="redirects.modules.redirects_import:table.resolved"/></th>
+                        <th><f:translate key="redirects.modules.redirects_import:table.state"/></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <f:for each="{items}" as="item">
+                        <tr>
+                            <td>{item.line}</td>
+                            <td>
+                                <code>{item.sourceHost}{item.sourcePath}</code>
+                                <f:if condition="{item.respectQueryParameters}">
+                                    <br/>
+                                    <span class="badge badge-info">
+                                        <f:translate key="redirects.modules.redirects_import:table.respectQueryParameters"/>
+                                    </span>
+                                </f:if>
+                            </td>
+                            <td>{item.target}</td>
+                            <td>
+                                <f:if condition="{item.internalTarget}">
+                                    <f:translate key="redirects.modules.redirects_import:table.page"
+                                        arguments="{page: item.pageId, language: item.languageId}"
+                                    />
+                                    <br/>
+                                    <code>{item.targetLink}</code>
+                                </f:if>
+                                <f:if condition="{item.externalTarget}">
+                                    <f:translate key="redirects.modules.redirects_import:table.external"/>
+                                </f:if>
+                            </td>
+                            <td>
+                                <span class="badge badge-{item.state.severity}">
+                                    <f:translate key="redirects.modules.redirects_import:{item.state.labelIdentifier}"/>
+                                </span>
+                                <f:if condition="{item.message}">
+                                    <div class="text-body-secondary">{item.message}</div>
+                                </f:if>
+                            </td>
+                        </tr>
+                    </f:for>
+                </tbody>
+            </table>
+        </div>
+
+        <f:if condition="{hasImportableItems}">
+            <f:then>
+                <button type="submit" class="btn btn-primary">
+                    <f:translate key="redirects.modules.redirects_import:preview.submit"/>
+                </button>
+            </f:then>
+            <f:else>
+                <f:be.infobox state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::WARNING')}"
+                    title="{f:translate(key: 'redirects.modules.redirects_import:preview.nothingImportable.title')}"
+                    message="{f:translate(key: 'redirects.modules.redirects_import:preview.nothingImportable.message')}"
+                />
+            </f:else>
+        </f:if>
+
+        <!-- Posts the input back to the form instead of linking there, so the pasted list
+            is still in the textarea after going back. -->
+        <button type="submit" class="btn btn-default" name="back" value="1" formaction="{f:be.uri(route: 'redirects_import')}">
+            <f:translate key="redirects.modules.redirects_import:preview.cancel"/>
+        </button>
+    </form>
+
+</f:section>
+
+</html>

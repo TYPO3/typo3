@@ -133,6 +133,46 @@ class RedirectRepository
         return count($filteredRedirects);
     }
 
+    /**
+     * Looks up an existing redirect for a given source, used by the import to detect duplicates.
+     *
+     * A redirect registered for the wildcard host catches the very same path as well, so it
+     * counts as a duplicate for any host. So does an empty host, and a path differing only in
+     * the slash at its end, as RedirectService matches both of them the same way.
+     */
+    public function findOneBySource(string $sourceHost, string $sourcePath): ?array
+    {
+        [$path, $query] = explode('?', $sourcePath, 2) + [1 => null];
+        $path = rtrim($path, '/');
+        $query = $query === null ? '' : '?' . $query;
+
+        $queryBuilder = $this->getQueryBuilder();
+        $row = $queryBuilder
+            ->select('*')
+            ->from('sys_redirect')
+            ->where(
+                $queryBuilder->expr()->in(
+                    'source_host',
+                    $queryBuilder->createNamedParameter(
+                        array_unique(['', '*', $sourceHost]),
+                        Connection::PARAM_STR_ARRAY
+                    )
+                ),
+                $queryBuilder->expr()->in(
+                    'source_path',
+                    $queryBuilder->createNamedParameter(
+                        [$path . $query, $path . '/' . $query],
+                        Connection::PARAM_STR_ARRAY
+                    )
+                )
+            )
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchAssociative();
+
+        return $row === false ? null : $row;
+    }
+
     public function countActiveRedirects(): int
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_redirect');

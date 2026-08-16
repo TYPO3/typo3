@@ -1,0 +1,137 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+
+<f:layout name="Module" />
+
+<f:section name="Content">
+
+    <h1><f:translate key="redirects.modules.redirects_import:heading"/></h1>
+
+    <f:if condition="{canEditRedirects}">
+        <f:then>
+
+            <f:if condition="{result}">
+                <h2><f:translate key="redirects.modules.redirects_import:result.heading"/></h2>
+                <div class="table-fit">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th><f:translate key="redirects.modules.redirects_import:table.line"/></th>
+                                <th><f:translate key="redirects.modules.redirects_import:table.source"/></th>
+                                <th><f:translate key="redirects.modules.redirects_import:table.resolved"/></th>
+                                <th><f:translate key="redirects.modules.redirects_import:table.state"/></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <f:for each="{result}" as="item">
+                                <tr>
+                                    <td>{item.line}</td>
+                                    <td><code>{item.sourceHost}{item.sourcePath}</code></td>
+                                    <td>
+                                        <f:if condition="{item.internalTarget}">
+                                            <f:then><code>{item.targetLink}</code></f:then>
+                                            <f:else>{item.target}</f:else>
+                                        </f:if>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-{item.state.severity}">
+                                            <f:translate key="redirects.modules.redirects_import:{item.state.labelIdentifier}"/>
+                                        </span>
+                                        <f:if condition="{item.message}">
+                                            <span class="text-body-secondary">{item.message}</span>
+                                        </f:if>
+                                    </td>
+                                </tr>
+                            </f:for>
+                        </tbody>
+                    </table>
+                </div>
+            </f:if>
+
+            <f:if condition="{emptyInput}">
+                <f:be.infobox state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::WARNING')}"
+                    title="{f:translate(key: 'redirects.modules.redirects_import:emptyInput')}"
+                />
+            </f:if>
+
+            <form method="post" action="{f:be.uri(route: 'redirects_import')}">
+
+                <div class="mb-3">
+                    <label class="form-label" for="rawInput">
+                        <f:translate key="redirects.modules.redirects_import:form.rawInput"/>
+                    </label>
+                    <textarea class="form-control font-monospace" id="rawInput" name="rawInput" rows="12">{rawInput}</textarea>
+                    <div class="form-text">
+                        <f:translate key="redirects.modules.redirects_import:form.rawInput.description"/>
+                        <f:translate key="redirects.modules.redirects_import:form.rawInput.largeImports"/>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="sourceHost">
+                            <f:translate key="redirects.modules.redirects_import:form.sourceHost"/>
+                        </label>
+                        <select class="form-select" id="sourceHost" name="sourceHost">
+                            <f:for each="{sourceHosts}" as="host">
+                                <option value="{host}" {f:if(condition: '{settings.sourceHost} == {host}', then: 'selected="selected"')}>{host}</option>
+                            </f:for>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="targetStatusCode">
+                            <f:translate key="redirects.modules.redirects_import:form.targetStatusCode"/>
+                        </label>
+                        <select class="form-select" id="targetStatusCode" name="targetStatusCode">
+                            <f:for each="{statusCodes}" as="statusCode">
+                                <option value="{statusCode}" {f:if(condition: '{settings.targetStatusCode} == {statusCode}', then: 'selected="selected"')}>{statusCode}</option>
+                            </f:for>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="redirectType">
+                            <f:translate key="redirects.modules.redirects_import:form.redirectType"/>
+                        </label>
+                        <select class="form-select" id="redirectType" name="redirectType">
+                            <f:for each="{redirectTypes}" as="redirectTypeLabel" key="redirectType">
+                                <option value="{redirectType}" {f:if(condition: '{settings.redirectType} == {redirectType}', then: 'selected="selected"')}>{redirectTypeLabel}</option>
+                            </f:for>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <f:translate key="redirects.modules.redirects_import:form.submit"/>
+                </button>
+            </form>
+
+            <details class="mt-4">
+                <summary class="fw-bold">
+                    <f:translate key="redirects.modules.redirects_import:help.title"/>
+                </summary>
+                <div class="mt-3">
+                    <p class="text-body-secondary">
+                        <f:translate key="redirects.modules.redirects_import:help.description"/>
+                    </p>
+                    <pre class="border rounded p-3 user-select-all">/old-page;https://example.com/products/shoes
+/campaign;https://other-domain.example/landingpage
+/old-contact;42
+/old-page?id=5;https://example.com/products/shoes</pre>
+                    <p class="text-body-secondary mb-0">
+                        <f:translate key="redirects.modules.redirects_import:help.queryParameters"/>
+                    </p>
+                </div>
+            </details>
+
+        </f:then>
+        <f:else>
+            <f:be.infobox state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::WARNING')}"
+                title="{f:translate(key: 'redirects.modules.redirects_import:noPermission')}"
+            />
+        </f:else>
+    </f:if>
+
+</f:section>
+
+</html>

@@ -295,6 +295,10 @@ return [
                         'label' => 'LLL:EXT:redirects/Resources/Private/Language/locallang_db.xlf:sys_redirect.creation_type.1',
                         'value' => 1,
                     ],
+                    [
+                        'label' => 'redirects.db:sys_redirect.creation_type.2',
+                        'value' => 2,
+                    ],
                 ],
                 'default' => 1,
                 'readOnly' => true,

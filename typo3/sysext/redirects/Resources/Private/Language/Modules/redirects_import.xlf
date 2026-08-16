@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" datatype="plaintext" original="EXT:redirects/Resources/Private/Language/Modules/redirects_import.xlf" date="2026-08-16T10:00:00Z" product-name="redirects">
+    <header/>
+    <body>
+      <trans-unit id="title">
+        <source>Import Redirects</source>
+      </trans-unit>
+      <trans-unit id="short_description">
+        <source>Redirect Import</source>
+      </trans-unit>
+      <trans-unit id="description">
+        <source>Create redirects from a list of source and target URLs. Targets pointing to a page of this installation are stored as a page reference, so the redirect survives later slug changes.</source>
+      </trans-unit>
+      <trans-unit id="heading">
+        <source>Import Redirects</source>
+      </trans-unit>
+      <trans-unit id="noPermission">
+        <source>You are not allowed to create redirects.</source>
+      </trans-unit>
+      <trans-unit id="emptyInput">
+        <source>Nothing to import - the list is empty.</source>
+      </trans-unit>
+      <trans-unit id="form.rawInput">
+        <source>Redirects</source>
+      </trans-unit>
+      <trans-unit id="form.rawInput.description">
+        <source>One redirect per line, source and target separated by a semicolon.</source>
+      </trans-unit>
+      <trans-unit id="form.rawInput.largeImports">
+        <source>How many redirects one import can handle depends on the resources and the performance of the server. If an import runs into a timeout or out of memory, split the list into several imports of, for example, 1,000 redirects each.</source>
+      </trans-unit>
+      <trans-unit id="form.sourceHost">
+        <source>Source host</source>
+      </trans-unit>
+      <trans-unit id="form.targetStatusCode">
+        <source>HTTP status code</source>
+      </trans-unit>
+      <trans-unit id="form.redirectType">
+        <source>Redirect type</source>
+      </trans-unit>
+      <trans-unit id="form.submit">
+        <source>Analyze</source>
+      </trans-unit>
+      <trans-unit id="preview.heading">
+        <source>Preview</source>
+      </trans-unit>
+      <trans-unit id="preview.submit">
+        <source>Import redirects</source>
+      </trans-unit>
+      <trans-unit id="preview.cancel">
+        <source>Back</source>
+      </trans-unit>
+      <trans-unit id="preview.nothingImportable.title">
+        <source>Nothing to import</source>
+      </trans-unit>
+      <trans-unit id="preview.nothingImportable.message">
+        <source>Not a single line of this list can be imported. Check the state of each line above, adjust the list and try again.</source>
+      </trans-unit>
+      <trans-unit id="result.heading">
+        <source>Result</source>
+      </trans-unit>
+      <trans-unit id="table.line">
+        <source>Line</source>
+      </trans-unit>
+      <trans-unit id="table.source">
+        <source>Source</source>
+      </trans-unit>
+      <trans-unit id="table.target">
+        <source>Target (input)</source>
+      </trans-unit>
+      <trans-unit id="table.resolved">
+        <source>Resolved</source>
+      </trans-unit>
+      <trans-unit id="table.state">
+        <source>State</source>
+      </trans-unit>
+      <trans-unit id="table.page">
+        <source>Page {page}, language {language}</source>
+      </trans-unit>
+      <trans-unit id="table.external">
+        <source>External target</source>
+      </trans-unit>
+      <trans-unit id="table.respectQueryParameters">
+        <source>Query parameters are respected</source>
+      </trans-unit>
+      <trans-unit id="state.pending">
+        <source>Not analyzed</source>
+      </trans-unit>
+      <trans-unit id="state.importable">
+        <source>Ready to import</source>
+      </trans-unit>
+      <trans-unit id="state.created">
+        <source>Imported</source>
+      </trans-unit>
+      <trans-unit id="state.sourceEqualsTarget">
+        <source>Skipped - source equals target</source>
+      </trans-unit>
+      <trans-unit id="state.duplicateIdentical">
+        <source>Exists already with the same target</source>
+      </trans-unit>
+      <trans-unit id="state.duplicateConflicting">
+        <source>Exists already with a different target</source>
+      </trans-unit>
+      <trans-unit id="state.targetNotResolvable">
+        <source>Target cannot be resolved</source>
+      </trans-unit>
+      <trans-unit id="state.invalidSource">
+        <source>Invalid source</source>
+      </trans-unit>
+      <trans-unit id="state.permissionDenied">
+        <source>Not allowed for your user</source>
+      </trans-unit>
+      <trans-unit id="state.failed">
+        <source>Could not be written</source>
+      </trans-unit>
+      <trans-unit id="help.title">
+        <source>Input format</source>
+      </trans-unit>
+      <trans-unit id="help.description">
+        <source>Each line holds the source and the target. The target may be an absolute URL of this installation, a path, a page id, a page link (t3://page?uid=42), or an URL of a foreign domain. Targets of this installation are resolved to the page they point at.</source>
+      </trans-unit>
+      <trans-unit id="help.queryParameters">
+        <source>A source carrying query parameters is imported with "Respect query parameters" enabled. Such a redirect only matches when the incoming parameters are identical, including their order.</source>
+      </trans-unit>
+      <trans-unit id="error.sourceEmpty">
+        <source>The source is empty.</source>
+      </trans-unit>
+      <trans-unit id="error.sourceUnparsable">
+        <source>The source "{source}" cannot be parsed.</source>
+      </trans-unit>
+      <trans-unit id="error.sourceWithoutPath">
+        <source>The source "{source}" has no path.</source>
+      </trans-unit>
+      <trans-unit id="error.targetEmpty">
+        <source>The target is empty.</source>
+      </trans-unit>
+      <trans-unit id="error.targetWithoutSite">
+        <source>No site matches the target "{target}".</source>
+      </trans-unit>
+      <trans-unit id="error.targetWithoutPage">
+        <source>The target "{target}" does not match a page of the site "{site}".</source>
+      </trans-unit>
+      <trans-unit id="error.targetPageNotFound">
+        <source>The page {page} of the target "{target}" does not exist.</source>
+      </trans-unit>
+      <trans-unit id="error.targetPageWithoutSite">
+        <source>The page {page} of the target "{target}" belongs to no site.</source>
+      </trans-unit>
+      <trans-unit id="error.targetLanguageNotAvailable">
+        <source>The language {language} of the target "{target}" is not available in the site "{site}".</source>
+      </trans-unit>
+      <trans-unit id="error.targetAmbiguous">
+        <source>The relative target "{target}" is ambiguous. Use an absolute URL or pick a concrete source host.</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

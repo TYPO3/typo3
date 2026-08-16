@@ -1,0 +1,9 @@
+"pages"
+,"uid","pid","sorting","title","doktype","slug","deleted","hidden","perms_everybody","sys_language_uid","l10n_parent"
+,1,0,128,"Root",1,"/",0,0,15,0,0
+,2,1,256,"Products",1,"/products",0,0,15,0,0
+,3,1,384,"Contact",1,"/contact",0,0,15,0,0
+,4,2,128,"Shoes",1,"/products/shoes",0,0,15,0,0
+,5,2,128,"Schuhe",1,"/produkte/schuhe",0,0,15,1,4
+,6,2,256,"Deleted",1,"/products/deleted",1,0,15,0,0
+,7,0,256,"Root without site",1,"/",0,0,15,0,0

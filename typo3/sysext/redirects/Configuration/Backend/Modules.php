@@ -2,6 +2,7 @@
 
 use TYPO3\CMS\Redirects\Controller\ManagementController;
 use TYPO3\CMS\Redirects\Controller\QrCodeModuleController;
+use TYPO3\CMS\Redirects\Controller\RedirectImportController;
 use TYPO3\CMS\Redirects\Controller\ShortUrlModuleController;
 
 /**
@@ -22,6 +23,23 @@ return [
         ],
         'moduleData' => [
             'redirectType' => 'default',
+        ],
+    ],
+    'redirects_import' => [
+        'parent' => 'link_management',
+        'position' => ['after' => 'redirects'],
+        'access' => 'user',
+        'path' => '/module/link-management/redirects-import',
+        'iconIdentifier' => 'actions-upload',
+        'labels' => 'redirects.modules.redirects_import',
+        'routes' => [
+            '_default' => [
+                'target' => RedirectImportController::class . '::handleRequest',
+            ],
+            'import' => [
+                'target' => RedirectImportController::class . '::importAction',
+                'methods' => ['POST'],
+            ],
         ],
     ],
     'qrcodes' => [
