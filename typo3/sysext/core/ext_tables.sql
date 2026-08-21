@@ -304,9 +304,7 @@ CREATE TABLE `sys_messenger_messages` (
 	delivered_at datetime DEFAULT NULL,
 
 	PRIMARY KEY (id),
-	KEY queue_name (queue_name),
-	KEY available_at (available_at),
-	KEY delivered_at (delivered_at)
+	KEY queue (queue_name,available_at,delivered_at,id)
 );
 
 # Define table and fields since it has no TCA
