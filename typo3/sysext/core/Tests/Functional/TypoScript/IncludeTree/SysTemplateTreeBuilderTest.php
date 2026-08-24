@@ -19,6 +19,9 @@ namespace TYPO3\CMS\Core\Tests\Functional\TypoScript\IncludeTree;
 
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Cache\Frontend\PhpFrontend;
+use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Site\Entity\SiteTypoScript;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
@@ -314,6 +317,47 @@ final class SysTemplateTreeBuilderTest extends FunctionalTestCase
         $ast = $this->getAst($includeTree);
         self::assertSame('fooValue', $ast->getChildByName('foo')->getValue());
         self::assertSame('includeStaticTarget', $ast->getChildByName('bar')->getValue());
+    }
+
+    #[Test]
+    public function changedSiteSettingsAreReflectedInCachedSiteTemplateInclude(): void
+    {
+        /** @var PhpFrontend $cache */
+        $cache = $this->get(CacheManager::class)->getCache('typoscript');
+        $subject = $this->get(SysTemplateTreeBuilder::class);
+        $includeTree = $subject->getTreeBySysTemplateRowsAndSite(
+            'constants',
+            [],
+            new LossyTokenizer(),
+            $this->createSiteWithSetting('firstValue'),
+            $cache
+        );
+        self::assertSame('firstValue', $this->getAst($includeTree)->getChildByName('testConstantFromSite')->getValue());
+
+        $includeTree = $subject->getTreeBySysTemplateRowsAndSite(
+            'constants',
+            [],
+            new LossyTokenizer(),
+            $this->createSiteWithSetting('secondValue'),
+            $cache
+        );
+        self::assertSame('secondValue', $this->getAst($includeTree)->getChildByName('testConstantFromSite')->getValue());
+    }
+
+    private function createSiteWithSetting(string $value): Site
+    {
+        return new Site(
+            'website-local',
+            1,
+            [
+                'base' => 'http://localhost/',
+                'settings' => [
+                    'testConstantFromSite' => $value,
+                ],
+            ],
+            null,
+            new SiteTypoScript(constants: 'siteConstant = siteConstantValue')
+        );
     }
 
     /**

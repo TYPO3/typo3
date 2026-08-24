@@ -21,6 +21,7 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Configuration\SiteConfiguration;
 use TYPO3\CMS\Core\Configuration\SiteWriter;
+use TYPO3\CMS\Core\TypoScript\SiteTypoScriptHashCalculator;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class SiteConfigurationTest extends FunctionalTestCase
@@ -51,6 +52,30 @@ final class SiteConfigurationTest extends FunctionalTestCase
         $sites = $siteConfiguration->getAllExistingSites();
         self::assertArrayHasKey('cached-site', $sites);
         self::assertSame(42, $sites['cached-site']->getRootPageId());
+    }
+
+    #[Test]
+    public function typoScriptHashIsServedFromCoreCache(): void
+    {
+        $this->get(SiteWriter::class)->write('cached-site', [
+            'rootPageId' => 42,
+            'base' => 'https://example.com/',
+            'settings' => ['foo' => 'bar'],
+        ]);
+        $siteConfiguration = $this->get(SiteConfiguration::class);
+        $site = $siteConfiguration->getAllExistingSites()['cached-site'];
+        $coreCache = $this->get('cache.core');
+        $cacheEntry = $coreCache->require('sites-configuration');
+        self::assertSame(
+            (new SiteTypoScriptHashCalculator())->calculate($site->getSettings(), $site->getTypoScript(), $site->getSets()),
+            $cacheEntry['resolvedData']['cached-site']['typoScriptHash']
+        );
+
+        // Change the cached hash and simulate a new request: the site serves it rather than calculating it again
+        $cacheEntry['resolvedData']['cached-site']['typoScriptHash'] = 'from-cache';
+        $coreCache->set('sites-configuration', 'return ' . var_export($cacheEntry, true) . ';');
+        $this->get(CacheManager::class)->getCache('runtime')->flush();
+        self::assertSame('from-cache', $siteConfiguration->getAllExistingSites()['cached-site']->getTypoScriptHash());
     }
 
     #[Test]

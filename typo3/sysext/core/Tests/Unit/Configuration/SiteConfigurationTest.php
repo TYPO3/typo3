@@ -35,6 +35,7 @@ use TYPO3\CMS\Core\Settings\SettingsFactory;
 use TYPO3\CMS\Core\Settings\SettingsTypeRegistry;
 use TYPO3\CMS\Core\Site\Set\SetRegistry;
 use TYPO3\CMS\Core\Site\SiteSettingsFactory;
+use TYPO3\CMS\Core\TypoScript\SiteTypoScriptHashCalculator;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\StringUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -82,6 +83,7 @@ final class SiteConfigurationTest extends UnitTestCase
             new YamlFileLoader(self::createStub(LoggerInterface::class)),
             new NullFrontend('test'),
             $logger,
+            new SiteTypoScriptHashCalculator(),
         );
     }
 

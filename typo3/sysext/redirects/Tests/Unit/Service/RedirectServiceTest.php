@@ -54,6 +54,7 @@ use TYPO3\CMS\Core\TypoScript\IncludeTree\Traverser\IncludeTreeTraverser;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\TreeFromLineStreamBuilder;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\TsConfigTreeBuilder;
 use TYPO3\CMS\Core\TypoScript\PageTsConfigFactory;
+use TYPO3\CMS\Core\TypoScript\SiteTypoScriptHashCalculator;
 use TYPO3\CMS\Core\TypoScript\Tokenizer\LossyTokenizer;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 use TYPO3\CMS\Frontend\Controller\ErrorController;
@@ -114,10 +115,12 @@ final class RedirectServiceTest extends UnitTestCase
                     new Context(),
                     new TreeFromLineStreamBuilder(new FileNameValidator()),
                     $this->createMock(SetRegistry::class),
+                    new SiteTypoScriptHashCalculator(),
                 ),
                 new LossyTokenizer(),
                 new IncludeTreeTraverser(),
                 new ConditionVerdictAwareIncludeTreeTraverser(),
+                new SiteTypoScriptHashCalculator(),
             ),
             $this->createMock(PhpFrontend::class),
             $this->loggerMock,
@@ -821,10 +824,12 @@ final class RedirectServiceTest extends UnitTestCase
                         new Context(),
                         new TreeFromLineStreamBuilder(new FileNameValidator()),
                         $this->createMock(SetRegistry::class),
+                        new SiteTypoScriptHashCalculator(),
                     ),
                     new LossyTokenizer(),
                     new IncludeTreeTraverser(),
                     new ConditionVerdictAwareIncludeTreeTraverser(),
+                    new SiteTypoScriptHashCalculator(),
                 ),
                 $this->createMock(PhpFrontend::class),
                 $this->createMock(LoggerInterface::class),

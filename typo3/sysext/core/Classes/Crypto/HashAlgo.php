@@ -22,6 +22,8 @@ namespace TYPO3\CMS\Core\Crypto;
  */
 enum HashAlgo: string
 {
+    // non-cryptographic algorithm, to be used for canonicalization only
+    case XXH128 = 'xxh128';
     // SHA1 is still acceptable for HMAC, but not recommended
     case SHA1 = 'sha1';
     case SHA256 = 'sha256';
@@ -43,6 +45,7 @@ enum HashAlgo: string
     ];
 
     private const BINARY_LENGTHS = [
+        self::XXH128->value => 16,
         self::SHA1->value => 20,
         self::SHA256->value => 32,
         self::SHA384->value => 48,
@@ -68,6 +71,15 @@ enum HashAlgo: string
     public function equals(string $other): bool
     {
         return strtolower($this->value) === strtolower($other);
+    }
+
+    /**
+     * The algorithm to be used for non-cryptographic purposes, e.g. for building
+     * cache identifiers or DOM element ids ("canonicalization").
+     */
+    public static function canonicalize(): self
+    {
+        return self::XXH128;
     }
 
     public function hash(string $data, bool $binary = false): string
