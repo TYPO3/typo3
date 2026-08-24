@@ -41,6 +41,7 @@ use TYPO3\CMS\Core\Site\Entity\SiteTypoScript;
 use TYPO3\CMS\Core\Site\Set\SetError;
 use TYPO3\CMS\Core\Site\Set\SetRegistry;
 use TYPO3\CMS\Core\Site\SiteSettingsFactory;
+use TYPO3\CMS\Core\TypoScript\SiteTypoScriptHashCalculator;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -108,6 +109,7 @@ readonly class SiteConfiguration
         #[Autowire(service: 'cache.runtime')]
         protected readonly FrontendInterface $runtimeCache,
         private readonly LoggerInterface $logger,
+        private readonly SiteTypoScriptHashCalculator $siteTypoScriptHashCalculator,
     ) {}
 
     /**
@@ -196,6 +198,7 @@ readonly class SiteConfiguration
                     $data['settings'],
                     $data['typoscript'],
                     $data['tsConfig'],
+                    $data['typoScriptHash'] ?? null,
                 );
             } catch (\Throwable $e) {
                 $invalidSites[$identifier] = $this->createInvalidSite($identifier, $data['rootPageId'], $e);
@@ -284,11 +287,13 @@ readonly class SiteConfiguration
                     $this->getRouteEnhancersFromSets($configuration['dependencies'] ?? []),
                     $configuration['routeEnhancers'] ?? []
                 );
+                $siteTypoScript = $this->getSiteTypoScript($identifier);
                 $resolvedData[$identifier] = [
                     'rootPageId' => $rootPageId,
                     'configuration' => $configuration,
                     'settings' => $siteSettings,
-                    'typoscript' => $this->getSiteTypoScript($identifier),
+                    'typoscript' => $siteTypoScript,
+                    'typoScriptHash' => $this->siteTypoScriptHashCalculator->calculate($siteSettings, $siteTypoScript, $configuration['dependencies'] ?? []),
                     'tsConfig' => $this->getSiteTSconfig($identifier),
                     'invalidSets' => $this->determineInvalidSets($identifier, $configuration['dependencies'] ?? []),
                 ];

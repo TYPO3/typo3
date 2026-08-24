@@ -39,6 +39,7 @@ use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Core\TimeTracker\TimeTracker;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScriptFactory;
+use TYPO3\CMS\Core\TypoScript\SiteTypoScriptHashCalculator;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\HttpUtility;
 use TYPO3\CMS\Core\Utility\StringUtility;
@@ -86,6 +87,7 @@ final readonly class PrepareTypoScriptFrontendRendering implements MiddlewareInt
         private PageRenderer $pageRenderer,
         private AssetCollector $assetCollector,
         private Locales $locales,
+        private SiteTypoScriptHashCalculator $siteTypoScriptHashCalculator,
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -332,6 +334,8 @@ final readonly class PrepareTypoScriptFrontendRendering implements MiddlewareInt
             // dynamic route arguments (if route was resolved)
             'dynamicArguments' => $dynamicArguments,
             'sysTemplateRows' => $pageInformation->getSysTemplateRows(),
+            // Site settings and the TypoScript of the site end up in the page, but in no condition list unless used there
+            'siteTypoScriptHash' => $this->siteTypoScriptHashCalculator->getHash($site),
             'constantConditionList' => $frontendTypoScript->getSettingsConditionList(),
             'setupConditionList' => $frontendTypoScript->getSetupConditionList(),
         ];

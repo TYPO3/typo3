@@ -1,0 +1,8 @@
+page = PAGE
+page.10 = TEXT
+page.10.value = Constant: {$testSettings.value}
+
+["{$testSettings.value}" == "second"]
+  page.20 = TEXT
+  page.20.value = , condition met
+[END]

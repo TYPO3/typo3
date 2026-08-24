@@ -105,7 +105,7 @@ class Site implements SiteInterface
     /**
      * Sets up a site object, and its languages, error handlers and the settings
      */
-    public function __construct(string $identifier, int $rootPageId, array $configuration, ?SiteSettings $settings = null, ?SiteTypoScript $typoscript = null, ?SiteTSconfig $tsConfig = null)
+    public function __construct(string $identifier, int $rootPageId, array $configuration, ?SiteSettings $settings = null, ?SiteTypoScript $typoscript = null, ?SiteTSconfig $tsConfig = null, private readonly ?string $typoScriptHash = null)
     {
         $this->identifier = $identifier;
         $this->rootPageId = $rootPageId;
@@ -408,6 +408,15 @@ class Site implements SiteInterface
     public function getTypoScript(): ?SiteTypoScript
     {
         return $this->typoscript;
+    }
+
+    /**
+     * @internal Use SiteTypoScriptHashCalculator->getHash() instead, the hash is only set for sites
+     *           created from the cached site configuration.
+     */
+    public function getTypoScriptHash(): ?string
+    {
+        return $this->typoScriptHash;
     }
 
     /**

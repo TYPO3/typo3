@@ -39,6 +39,7 @@ use TYPO3\CMS\Core\TypoScript\IncludeTree\IncludeNode\RootInclude;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\IncludeNode\SiteInclude;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\IncludeNode\SiteTemplateInclude;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\IncludeNode\SysTemplateInclude;
+use TYPO3\CMS\Core\TypoScript\SiteTypoScriptHashCalculator;
 use TYPO3\CMS\Core\TypoScript\Tokenizer\TokenizerInterface;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -96,6 +97,7 @@ final class SysTemplateTreeBuilder
         private readonly Context $context,
         private readonly TreeFromLineStreamBuilder $treeFromTokenStreamBuilder,
         private readonly SetRegistry $setRegistry,
+        private readonly SiteTypoScriptHashCalculator $siteTypoScriptHashCalculator,
     ) {}
 
     /**
@@ -121,7 +123,8 @@ final class SysTemplateTreeBuilder
         $siteIsTypoScriptRoot = $site instanceof Site ? $site->isTypoScriptRoot() : false;
         if ($siteIsTypoScriptRoot) {
             $this->enableStaticMagicIncludes = false;
-            $cacheIdentifier = 'site-template-' . $this->type . '-' . $site->getIdentifier();
+            // The node carries the TypoScript of the site and, for constants, its settings
+            $cacheIdentifier = 'site-template-' . $this->type . '-' . $site->getIdentifier() . '-' . $this->siteTypoScriptHashCalculator->getHash($site);
             $includeNode = $this->cache?->require($cacheIdentifier) ?: null;
             $includeNode ??= $this->createSiteTemplateInclude($site, $cacheIdentifier);
             $rootNode->addChild($includeNode);
@@ -620,8 +623,11 @@ final class SysTemplateTreeBuilder
     private function getSysTemplateRowIdentifier(array $sysTemplateRow, ?SiteInterface $site): string
     {
         $siteIdentifier = 'dummy';
+        $siteTypoScriptHash = null;
         if ($this->type === 'constants' && ((int)$sysTemplateRow['clear'] & 1) && $site !== null) {
             $siteIdentifier = $site->getIdentifier();
+            // The site settings are added to this node, see addDefaultTypoScriptConstantsFromSite()
+            $siteTypoScriptHash = $this->siteTypoScriptHashCalculator->getHash($site);
         }
         $cacheRelevantSysTemplateRowValues = [
             'root' => (int)$sysTemplateRow['root'],
@@ -633,6 +639,7 @@ final class SysTemplateTreeBuilder
             'includeStaticAfterBasedOn' => (int)$sysTemplateRow['includeStaticAfterBasedOn'],
             'static_file_mode' => (int)$sysTemplateRow['static_file_mode'],
             'siteIdentifier' => $siteIdentifier,
+            'siteTypoScriptHash' => $siteTypoScriptHash,
         ];
         return hash('xxh3', json_encode($cacheRelevantSysTemplateRowValues, JSON_THROW_ON_ERROR));
     }
