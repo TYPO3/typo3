@@ -91,4 +91,46 @@ final readonly class DataHandlerPermissionGuardHook
             }
         }
     }
+
+    /**
+     * Enforce the same per-site redirect permission boundary on command operations
+     * (delete, undelete, copy, move, localize, ...) as processDatamap_preProcessFieldArray
+     * does on create/update. Without this, a user with generic sys_redirect table
+     * modify rights could mutate redirects of sites they are not allowed to manage,
+     * because sys_redirect ignores web mount and root level restrictions.
+     */
+    public function processCmdmap(
+        string $command,
+        string $table,
+        string|int $id,
+        mixed $value,
+        bool &$commandIsProcessed,
+        DataHandler $dataHandler,
+    ): void {
+        if ($commandIsProcessed
+            || $table !== 'sys_redirect'
+            || !MathUtility::canBeInterpretedAsInteger($id)
+        ) {
+            return;
+        }
+
+        // Fetch including deleted records, so undelete is guarded as well.
+        $record = BackendUtility::getRecord('sys_redirect', (int)$id, '*', '', false);
+        if ($record === null || $this->redirectPermissionGuard->isAllowedRedirect($record)) {
+            return;
+        }
+
+        // Mark the command as processed, so DataHandler skips the actual operation.
+        $commandIsProcessed = true;
+        $dataHandler->log(
+            'sys_redirect',
+            (int)$id,
+            SystemLogDatabaseAction::DELETE,
+            null,
+            SystemLogErrorClassification::USER_ERROR,
+            'Attempt to run command "%s" on sys_redirect record "%d" is disallowed',
+            null,
+            [$command, (int)$id],
+        );
+    }
 }
