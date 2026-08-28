@@ -1,0 +1,3 @@
+"be_groups"
+,"uid","pid","title","tables_select","tables_modify"
+,1,0,"Redirect managers","sys_redirect","sys_redirect"
