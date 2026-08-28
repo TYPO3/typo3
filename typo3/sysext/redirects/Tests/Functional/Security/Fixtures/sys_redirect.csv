@@ -1,0 +1,4 @@
+"sys_redirect"
+,"uid","pid","deleted","disabled","source_host","source_path","target","target_statuscode","redirect_type"
+,1,0,0,0,"foo.com","/foo","https://foo.com/target",301,"default"
+,2,0,0,0,"bar.com","/bar","https://bar.com/target",301,"default"
