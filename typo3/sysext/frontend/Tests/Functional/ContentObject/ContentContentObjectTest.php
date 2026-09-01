@@ -67,4 +67,58 @@ final class ContentContentObjectTest extends FunctionalTestCase
         self::assertEquals($records, $modifyRecordsAfterFetchingContentEvent->getRecords());
         self::assertEquals($finalContent, $modifyRecordsAfterFetchingContentEvent->getFinalContent());
     }
+
+    #[Test]
+    public function contentFromPidIsRespectedWithoutRecursive(): void
+    {
+        self::assertSame(
+            '110,',
+            $this->renderContentWithPidInListThis(0),
+        );
+    }
+
+    #[Test]
+    public function contentFromPidIsRespectedWithRecursive(): void
+    {
+        self::assertSame(
+            '110,111,',
+            $this->renderContentWithPidInListThis(1),
+        );
+    }
+
+    #[Test]
+    public function currentPageIsUsedWithRecursiveWithoutContentFromPid(): void
+    {
+        self::assertSame(
+            '101,102,',
+            $this->renderContentWithPidInListThis(1, 1),
+        );
+    }
+
+    private function renderContentWithPidInListThis(int $recursive, int $contentFromPid = 10): string
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ContentFromPid/PagesAndContent.csv');
+        $contentObjectRenderer = $this->get(ContentObjectRenderer::class);
+        $pageInformation = new PageInformation();
+        $pageInformation->setId(1);
+        $pageInformation->setContentFromPid($contentFromPid);
+        $request = (new ServerRequest())
+            ->withAttribute('frontend.page.information', $pageInformation)
+            ->withAttribute('frontend.cache.collector', new CacheDataCollector())
+            ->withAttribute('frontend.page.parts', new PageParts());
+        $contentObjectRenderer->setRequest($request);
+        return $contentObjectRenderer->getContentObject('CONTENT')->render([
+            'table' => 'tt_content',
+            'select.' => [
+                'pidInList' => 'this',
+                'recursive' => $recursive,
+                'orderBy' => 'uid',
+            ],
+            'renderObj' => 'TEXT',
+            'renderObj.' => [
+                'field' => 'uid',
+                'wrap' => '|,',
+            ],
+        ]);
+    }
 }
