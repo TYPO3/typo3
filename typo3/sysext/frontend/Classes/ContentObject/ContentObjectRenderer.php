@@ -4640,7 +4640,9 @@ class ContentObjectRenderer
                 $pidList = GeneralUtility::trimExplode(',', $conf['pidInList'], true);
                 array_walk($pidList, function (&$storagePid) {
                     if ($storagePid === 'this') {
-                        $storagePid = $this->getRequest()->getAttribute('frontend.page.information')->getId();
+                        // Resolves to the same page as the 'this' keyword in
+                        // getQueryConstraints(), which honours 'content_from_pid'.
+                        $storagePid = $this->getRequest()->getAttribute('frontend.page.information')->getContentFromPid();
                     }
                 });
                 $expandedPidList = $this->pageRepository->getPageIdsRecursive($pidList, $conf['recursive']);

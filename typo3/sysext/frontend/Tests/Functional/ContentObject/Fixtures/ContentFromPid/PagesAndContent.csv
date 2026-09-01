@@ -1,0 +1,12 @@
+"pages",,,,,
+,"uid","pid","title","slug","content_from_pid"
+,1,0,"Current page","/",10
+,2,1,"Child of current page","/child",0
+,10,0,"Content source page","/source",0
+,11,10,"Child of content source page","/source/child",0
+"tt_content",,,,,
+,"uid","pid","header","colPos",
+,101,1,"Content on current page",0,
+,102,2,"Content on child of current page",0,
+,110,10,"Content on content source page",0,
+,111,11,"Content on child of content source page",0,
