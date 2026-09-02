@@ -341,6 +341,7 @@
 			"TYPO3Tests\\TestCanonicalPlugin\\": "typo3/sysext/seo/Tests/Functional/Fixtures/Extensions/test_canonical_plugin/Classes/",
 			"TYPO3Tests\\TestSoftreferenceLinktype\\": "typo3/sysext/linkvalidator/Tests/Functional/Fixtures/Extensions/test_softreference_linktype/Classes/",
 			"TYPO3Tests\\TestStartingpoint\\": "typo3/sysext/extbase/Tests/Functional/Fixtures/Extensions/test_startingpoint/Classes/",
+			"TYPO3Tests\\TestFluidPageRendering\\": "typo3/sysext/frontend/Tests/Functional/Fixtures/Extensions/test_fluidpagerendering/Classes/",
 			"TYPO3Tests\\TestFluidTemplate\\": "typo3/sysext/frontend/Tests/Functional/Fixtures/Extensions/test_fluid_template/Classes/",
 			"TYPO3Tests\\TestIndexingEvents\\": "typo3/sysext/indexed_search/Tests/Functional/Fixtures/Extensions/test_indexing_events/Classes/",
 			"TYPO3Tests\\TestInstallPackageActivation\\": "typo3/sysext/extensionmanager/Tests/Functional/Fixtures/Extensions/test_install_package_activation/Classes/",

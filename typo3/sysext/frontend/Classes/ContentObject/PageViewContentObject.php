@@ -106,10 +106,15 @@ final class PageViewContentObject extends AbstractContentObject
 
         // Fetch the Fluid template by the name of the Page Layout and underneath "Pages"
         $pageInformationObject = $this->request->getAttribute('frontend.page.information');
-        $pageLayoutName = $this->pageLayoutResolver->getLayoutIdentifierForPageWithoutPrefix(
-            $pageInformationObject->getPageRecord(),
-            $pageInformationObject->getRootLine()
-        );
+        // Use the identifier of the page layout that has been resolved for this page, so the
+        // template and the content areas always belong to the same layout. Data providers may
+        // resolve an identifier to a different layout, and only fall back to resolving the
+        // identifier again if no page layout could be resolved at all.
+        $pageLayoutName = $pageInformationObject->getPageLayout()?->getIdentifier()
+            ?? $this->pageLayoutResolver->getLayoutIdentifierForPageWithoutPrefix(
+                $pageInformationObject->getPageRecord(),
+                $pageInformationObject->getRootLine()
+            );
         try {
             return $view->render($pageLayoutName);
         } catch (InvalidTemplateResourceException $e) {
