@@ -3,3 +3,4 @@ pages
 ,1,0,/,Fluid Root Page,0,0,pagets__Standard,@import "EXT:test_fluidpagerendering/Configuration/TypoScript/plain.typoscript"
 ,2,0,/,Fluid Root Page FR,1,1,pagets__Standard,@import "EXT:test_fluidpagerendering/Configuration/TypoScript/plain.typoscript"
 ,3,1,/special/,Fluid Special Page,0,0,pagets__special_layout,@import "EXT:test_fluidpagerendering/Configuration/TypoScript/plain.typoscript"
+,4,1,/aliased/,Fluid Aliased Layout Page,0,0,testalias__requested,@import "EXT:test_fluidpagerendering/Configuration/TypoScript/plain.typoscript"

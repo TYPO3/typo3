@@ -14,5 +14,10 @@
 				"providesPackages": []
 			}
 		}
+	},
+	"autoload": {
+		"psr-4": {
+			"TYPO3Tests\\TestFluidPageRendering\\": "Classes/"
+		}
 	}
 }

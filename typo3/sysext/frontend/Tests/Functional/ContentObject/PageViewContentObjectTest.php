@@ -34,6 +34,7 @@ final class PageViewContentObjectTest extends FunctionalTestCase
     ];
     private const ROOT_PAGE_ID = 1;
     private const SPECIAL_PAGE_ID = 3;
+    private const ALIASED_LAYOUT_PAGE_ID = 4;
 
     protected array $testExtensionsToLoad = [
         'typo3/sysext/frontend/Tests/Functional/Fixtures/Extensions/test_fluidpagerendering',
@@ -166,5 +167,22 @@ final class PageViewContentObjectTest extends FunctionalTestCase
         $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::ROOT_PAGE_ID));
         self::assertStringContainsString('You are on page Fluid Root Page', (string)$response->getBody());
         self::assertStringContainsString('This is content from the test partial.', (string)$response->getBody());
+    }
+
+    #[Test]
+    public function templateIsResolvedFromIdentifierOfResolvedPageLayout(): void
+    {
+        $this->setUpFrontendRootPage(
+            self::ROOT_PAGE_ID,
+            [
+                'EXT:frontend/Tests/Functional/Fixtures/Extensions/test_fluidpagerendering/Configuration/TypoScript/plain.typoscript',
+            ]
+        );
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest())->withPageId(self::ALIASED_LAYOUT_PAGE_ID)
+        );
+        $body = (string)$response->getBody();
+        self::assertStringContainsString('Rendered by the resolved page layout.', $body);
+        self::assertStringNotContainsString('Rendered by the re-resolved layout identifier.', $body);
     }
 }
