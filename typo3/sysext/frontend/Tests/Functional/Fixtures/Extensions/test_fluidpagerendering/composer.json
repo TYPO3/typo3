@@ -10,5 +10,10 @@
 		"typo3/cms": {
 			"extension-key": "test_fluidpagerendering"
 		}
+	},
+	"autoload": {
+		"psr-4": {
+			"TYPO3Tests\\TestFluidPageRendering\\": "Classes/"
+		}
 	}
 }
