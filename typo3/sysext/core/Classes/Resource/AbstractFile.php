@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Resource;
 
+use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Core\Utility\PathUtility;
@@ -118,6 +119,7 @@ abstract class AbstractFile implements FileInterface
     public function getSize(): int
     {
         if ($this->deleted) {
+            $this->logAccessToDeletedFile();
             throw new \RuntimeException('File has been deleted.', 1329821480);
         }
         if (empty($this->properties['size'])) {
@@ -146,6 +148,7 @@ abstract class AbstractFile implements FileInterface
     public function getSha1(): string
     {
         if ($this->deleted) {
+            $this->logAccessToDeletedFile();
             throw new \RuntimeException('File has been deleted.', 1329821481);
         }
         return $this->getStorage()->hashFile($this, 'sha1');
@@ -159,6 +162,7 @@ abstract class AbstractFile implements FileInterface
     public function getCreationTime(): int
     {
         if ($this->deleted) {
+            $this->logAccessToDeletedFile();
             throw new \RuntimeException('File has been deleted.', 1329821487);
         }
         return (int)$this->getProperty('creation_date');
@@ -172,6 +176,7 @@ abstract class AbstractFile implements FileInterface
     public function getModificationTime(): int
     {
         if ($this->deleted) {
+            $this->logAccessToDeletedFile();
             throw new \RuntimeException('File has been deleted.', 1329821488);
         }
         return (int)$this->getProperty('modification_date');
@@ -282,6 +287,7 @@ abstract class AbstractFile implements FileInterface
     public function getContents(): string
     {
         if ($this->deleted) {
+            $this->logAccessToDeletedFile();
             throw new \RuntimeException('File has been deleted.', 1329821479);
         }
         return $this->getStorage()->getFileContents($this);
@@ -296,6 +302,7 @@ abstract class AbstractFile implements FileInterface
     public function setContents(string $contents): self
     {
         if ($this->deleted) {
+            $this->logAccessToDeletedFile();
             throw new \RuntimeException('File has been deleted.', 1329821478);
         }
         $this->getStorage()->setFileContents($this, $contents);
@@ -397,6 +404,17 @@ abstract class AbstractFile implements FileInterface
         return $this->deleted;
     }
 
+    /**
+     * Logs access to a deleted file
+     */
+    protected function logAccessToDeletedFile(): void
+    {
+        GeneralUtility::makeInstance(LogManager::class)->getLogger(static::class)->error(
+            'Access to deleted file "{combinedIdentifier}" was attempted.',
+            ['combinedIdentifier' => $this->getCombinedIdentifier()]
+        );
+    }
+
     /*****************
      * SPECIAL METHODS
      *****************/
@@ -429,6 +447,7 @@ abstract class AbstractFile implements FileInterface
     public function getForLocalProcessing(bool $writable = true): string
     {
         if ($this->deleted) {
+            $this->logAccessToDeletedFile();
             throw new \RuntimeException('File has been deleted.', 1329821486);
         }
         return $this->getStorage()->getFileForLocalProcessing($this, $writable);

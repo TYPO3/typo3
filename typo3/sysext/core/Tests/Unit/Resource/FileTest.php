@@ -19,6 +19,8 @@ namespace TYPO3\CMS\Core\Tests\Unit\Resource;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\LoggerInterface;
+use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\MetaDataAspect;
@@ -313,5 +315,28 @@ final class FileTest extends UnitTestCase
         );
 
         self::assertSame($replaceAllowed, $file->toArray()['permissions']['replace']);
+    }
+
+    #[Test]
+    public function renamingDeletedFileLogsCombinedIdentifierAndThrowsGenericException(): void
+    {
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error')->with(
+            'Access to deleted file "{combinedIdentifier}" was attempted.',
+            ['combinedIdentifier' => '5:/foo/bar.txt']
+        );
+        $logManager = self::createStub(LogManager::class);
+        $logManager->method('getLogger')->willReturn($logger);
+        GeneralUtility::setSingletonInstance(LogManager::class, $logManager);
+
+        $storageMock = self::createStub(ResourceStorage::class);
+        $storageMock->method('getUid')->willReturn(5);
+        $file = new File(['identifier' => '/foo/bar.txt', 'name' => 'bar.txt'], $storageMock);
+        $file->setDeleted();
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionCode(1329821482);
+        $this->expectExceptionMessage('File has been deleted.');
+        $file->rename('new-name.txt');
     }
 }

@@ -86,6 +86,7 @@ class File extends AbstractFile implements PublicResourceInterface, SystemResour
     public function rename(string $newName, DuplicationBehavior $conflictMode = DuplicationBehavior::RENAME): FileInterface
     {
         if ($this->deleted) {
+            $this->logAccessToDeletedFile();
             throw new \RuntimeException('File has been deleted.', 1329821482);
         }
 
@@ -102,6 +103,7 @@ class File extends AbstractFile implements PublicResourceInterface, SystemResour
     public function copyTo(Folder $targetFolder, ?string $targetFileName = null, DuplicationBehavior $conflictMode = DuplicationBehavior::RENAME): FileInterface
     {
         if ($this->deleted) {
+            $this->logAccessToDeletedFile();
             throw new \RuntimeException('File has been deleted.', 1329821483);
         }
 
@@ -121,6 +123,7 @@ class File extends AbstractFile implements PublicResourceInterface, SystemResour
     public function moveTo(Folder $targetFolder, ?string $targetFileName = null, DuplicationBehavior $conflictMode = DuplicationBehavior::RENAME): FileInterface
     {
         if ($this->deleted) {
+            $this->logAccessToDeletedFile();
             throw new \RuntimeException('File has been deleted.', 1329821484);
         }
 
