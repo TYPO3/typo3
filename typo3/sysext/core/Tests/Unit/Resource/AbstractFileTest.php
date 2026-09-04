@@ -18,10 +18,13 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Tests\Unit\Resource;
 
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\LoggerInterface;
+use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Tests\Unit\Resource\Fixtures\TestingFile;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 /**
@@ -67,5 +70,28 @@ final class AbstractFileTest extends UnitTestCase
         $subject = new File(['identifier' => '/foo', 'mime_type' => 'my/mime-type'], $mockedStorage);
 
         self::assertEquals('my/mime-type', $subject->getMimeType());
+    }
+
+    #[Test]
+    public function accessingDeletedFileLogsCombinedIdentifierAndThrowsGenericException(): void
+    {
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error')->with(
+            'Access to deleted file "{combinedIdentifier}" was attempted.',
+            ['combinedIdentifier' => '5:/foo/bar.txt']
+        );
+        $logManager = self::createStub(LogManager::class);
+        $logManager->method('getLogger')->willReturn($logger);
+        GeneralUtility::addInstance(LogManager::class, $logManager);
+
+        $storage = self::createStub(ResourceStorage::class);
+        $storage->method('getUid')->willReturn(5);
+        $subject = new File(['identifier' => '/foo/bar.txt', 'name' => 'bar.txt'], $storage);
+        $subject->setDeleted();
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionCode(1329821480);
+        $this->expectExceptionMessageIs('File has been deleted.');
+        $subject->getSize();
     }
 }
