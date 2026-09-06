@@ -76,15 +76,24 @@ class SystemEnvironmentBuilder
     }
 
     /**
-     * Some notes:
+     * Resolves the application context from a server-controlled environment variable.
      *
-     * HTTP_TYPO3_CONTEXT -> used with Apache suexec support
-     * REDIRECT_TYPO3_CONTEXT -> used under some circumstances when value is set in the webserver and proxying the values to FPM
+     * REDIRECT_TYPO3_CONTEXT:
+     * Used under some circumstances when value is set in the webserver and proxying the values to FPM
+     *
+     * HTTP_TYPO3_CONTEXT:
+     * Supports the Apache suexec setup (see #90145), where custom environment variables must carry the
+     * HTTP_ prefix to pass suexec's allowlist. Note that getenv must only process local defined variables (2nd
+     * argument must be set to "true" to prevent clients from injection HTTP headers in non-suexec environments.
+     *
      * @throws \TYPO3\CMS\Core\Exception
      */
     protected static function createApplicationContext(): ApplicationContext
     {
-        $applicationContext = getenv('TYPO3_CONTEXT') ?: (getenv('REDIRECT_TYPO3_CONTEXT') ?: (getenv('HTTP_TYPO3_CONTEXT') ?: 'Production'));
+        $applicationContext = getenv('TYPO3_CONTEXT')
+            ?: getenv('REDIRECT_TYPO3_CONTEXT')
+            ?: getenv('HTTP_TYPO3_CONTEXT', true)
+            ?: 'Production';
         return new ApplicationContext($applicationContext);
     }
 
