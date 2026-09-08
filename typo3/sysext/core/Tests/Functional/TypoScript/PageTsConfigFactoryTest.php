@@ -101,6 +101,31 @@ final class PageTsConfigFactoryTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function pageTsConfigLoadsFromSiteWithDotInIdentifier(): void
+    {
+        $rootLine = [
+            [
+                'uid' => 1,
+            ],
+        ];
+        $this->writeSiteConfiguration(
+            'test.site',
+            $this->buildSiteConfiguration(1, '/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', '/'),
+            ],
+            [],
+            [
+                'typo3tests/set-with-pagets-config',
+            ],
+        );
+        $site = $this->get(SiteFinder::class)->getSiteByRootPageId(1);
+        $subject = $this->get(PageTsConfigFactory::class);
+        $pageTsConfig = $subject->create($rootLine, $site);
+        self::assertSame('loadedFromSiteSetPageTsConfig', $pageTsConfig->getPageTsConfigArray()['loadedFromSiteSetPageTsConfig'] ?? '');
+    }
+
+    #[Test]
     public function pageTsConfigLoadsFromPageRecordTsconfigField(): void
     {
         $rootLine = [

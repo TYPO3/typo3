@@ -123,8 +123,10 @@ final class SysTemplateTreeBuilder
         $siteIsTypoScriptRoot = $site instanceof Site ? $site->isTypoScriptRoot() : false;
         if ($siteIsTypoScriptRoot) {
             $this->enableStaticMagicIncludes = false;
-            // The node carries the TypoScript of the site and, for constants, its settings
-            $cacheIdentifier = 'site-template-' . $this->type . '-' . $site->getIdentifier() . '-' . $this->siteTypoScriptHashCalculator->getHash($site);
+            // The node carries the TypoScript of the site and, for constants, its settings.
+            // The site identifier is hashed: It may contain characters that are not
+            // allowed in cache entry identifiers, for instance dots.
+            $cacheIdentifier = 'site-template-' . $this->type . '-' . hash('xxh3', $site->getIdentifier()) . '-' . $this->siteTypoScriptHashCalculator->getHash($site);
             $includeNode = $this->cache?->require($cacheIdentifier) ?: null;
             $includeNode ??= $this->createSiteTemplateInclude($site, $cacheIdentifier);
             $rootNode->addChild($includeNode);
