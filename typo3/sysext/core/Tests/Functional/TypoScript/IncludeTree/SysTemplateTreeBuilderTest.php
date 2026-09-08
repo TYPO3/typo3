@@ -138,6 +138,21 @@ final class SysTemplateTreeBuilderTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function siteTemplateIncludeIsCachedForSiteWithDotInIdentifier(): void
+    {
+        $cache = $this->get(CacheManager::class)->getCache('typoscript');
+        self::assertInstanceOf(PhpFrontend::class, $cache);
+        $includeTree = $this->get(SysTemplateTreeBuilder::class)->getTreeBySysTemplateRowsAndSite(
+            'constants',
+            [],
+            new LossyTokenizer(),
+            $this->createSiteWithSetting('testValueFromSite', 'website.local'),
+            $cache
+        );
+        self::assertSame('testValueFromSite', $this->getAst($includeTree)->getChildByName('testConstantFromSite')->getValue());
+    }
+
+    #[Test]
     public function twoPagesTwoTemplates(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/SysTemplate/twoPagesTwoTemplates.csv');
@@ -375,10 +390,10 @@ final class SysTemplateTreeBuilderTest extends FunctionalTestCase
         self::assertSame('secondValue', $this->getAst($includeTree)->getChildByName('testConstantFromSite')->getValue());
     }
 
-    private function createSiteWithSetting(string $value): Site
+    private function createSiteWithSetting(string $value, string $identifier = 'website-local'): Site
     {
         return new Site(
-            'website-local',
+            $identifier,
             1,
             [
                 'base' => 'http://localhost/',

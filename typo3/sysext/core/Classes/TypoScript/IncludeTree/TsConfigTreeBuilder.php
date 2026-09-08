@@ -318,10 +318,12 @@ final readonly class TsConfigTreeBuilder
         ?PhpFrontend $cache = null,
         ?string $filename = null,
     ): TsConfigInclude {
-        $lowercaseName = mb_strtolower($name);
+        // The name is hashed and not used as cache identifier prefix: It is derived from
+        // user input like site identifiers and set names, which may contain characters
+        // that are not allowed in cache entry identifiers, for instance dots.
         $identifier = (new PackageDependentCacheIdentifier($this->packageManager))
-            ->withPrefix($lowercaseName)
-            ->withAdditionalHashedIdentifier($typoScriptString)
+            ->withPrefix('tsconfig-string')
+            ->withAdditionalHashedIdentifier($name . "\n" . $typoScriptString)
             ->toString();
         if ($cache) {
             $includeNode = $cache->require($identifier);
