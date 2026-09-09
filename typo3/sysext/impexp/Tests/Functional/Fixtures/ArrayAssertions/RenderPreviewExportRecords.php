@@ -110,7 +110,7 @@ return [
 	</span>
 	
 </span>',
-            'title' => '<em>header_link, "typolink"</em>: <span title="file:4">file:4</span>',
+            'title' => '<em>header_link, "typolink"</em>: <span title="file:4">file:4</span><br><span class="indent indent-inline-block" style="--indent-level: 1"></span> <strong>Value</strong> 4',
             '_softRefInfo'
             => [
                 'field' => 'header_link',
@@ -118,7 +118,7 @@ return [
                 'matchString' => 'file:4',
                 'subst'
                 => [
-                    'type' => 'external',
+                    'type' => 'string',
                     'tokenID' => '81b8b33df54ef433f1cbc7c3e513e6c4',
                     'tokenValue' => '4',
                 ],

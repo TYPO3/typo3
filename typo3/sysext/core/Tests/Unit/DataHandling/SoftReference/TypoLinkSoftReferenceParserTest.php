@@ -93,7 +93,7 @@ final class TypoLinkSoftReferenceParserTest extends AbstractSoftReferenceParserT
                 ],
                 [
                     'subst' => [
-                        'type' => 'external',
+                        'type' => 'string',
                         'tokenValue' => 'http://www.example.com',
                     ],
                 ],
@@ -106,7 +106,7 @@ final class TypoLinkSoftReferenceParserTest extends AbstractSoftReferenceParserT
                 ],
                 [
                     'subst' => [
-                        'type' => 'external',
+                        'type' => 'string',
                         'tokenValue' => 'https://www.example.com',
                     ],
                 ],

@@ -70,7 +70,7 @@
 							<spKey>typolink</spKey>
 							<matchString>file:4</matchString>
 							<subst type="array">
-								<type>external</type>
+								<type>string</type>
 								<tokenID>81b8b33df54ef433f1cbc7c3e513e6c4</tokenID>
 								<tokenValue>4</tokenValue>
 							</subst>
@@ -228,7 +228,7 @@
 								<softref_element index="81b8b33df54ef433f1cbc7c3e513e6c4:0" type="array">
 									<matchString>file:4</matchString>
 									<subst type="array">
-										<type>external</type>
+										<type>string</type>
 										<tokenID>81b8b33df54ef433f1cbc7c3e513e6c4</tokenID>
 										<tokenValue>4</tokenValue>
 									</subst>
