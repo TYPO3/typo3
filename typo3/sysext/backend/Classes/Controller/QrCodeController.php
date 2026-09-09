@@ -17,10 +17,6 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Controller;
 
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -29,6 +25,7 @@ use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Backend\QrCodeSize;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Imaging\GraphicalFunctions;
+use TYPO3\CMS\Core\QrCode\QrCodeRenderer;
 use TYPO3\CMS\Core\Resource\MimeTypeDetector;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -43,6 +40,7 @@ readonly class QrCodeController
         protected StreamFactoryInterface $streamFactory,
         protected MimeTypeDetector $mimeTypeDetector,
         protected GraphicalFunctions $graphicalFunctions,
+        protected QrCodeRenderer $qrCodeRenderer,
     ) {}
 
     public function getQrCodeAction(ServerRequestInterface $request): ResponseInterface
@@ -53,7 +51,7 @@ readonly class QrCodeController
         }
 
         $size = QrCodeSize::tryFrom((string)($request->getQueryParams()['size'] ?? '')) ?? QrCodeSize::MEDIUM;
-        $svg = $this->getQrCodeSvg($content, $size);
+        $svg = $this->qrCodeRenderer->render($content, $size->getSize(), $request);
         $response = $this->responseFactory->createResponse();
 
         return $response
@@ -71,7 +69,7 @@ readonly class QrCodeController
 
         $size = QrCodeSize::tryFrom((string)($body['size'] ?? '')) ?? QrCodeSize::SMALL;
         $format = (string)($body['format'] ?? 'svg');
-        $svgContent = $this->getQrCodeSvg($content, $size);
+        $svgContent = $this->qrCodeRenderer->render($content, $size->getSize(), $request);
         $path = Environment::getVarPath() . '/transient/';
         GeneralUtility::mkdir_deep($path);
 
@@ -105,13 +103,6 @@ readonly class QrCodeController
             ->withHeader('Content-Type', $mimeType[0] ?? 'image/svg+xml')
             ->withHeader('Content-Disposition', 'attachment; filename="' . basename($filePath) . '"')
             ->withHeader('Content-Length', (string)strlen($fileContent));
-    }
-
-    private function getQrCodeSvg(string $content, QrCodeSize $size = QrCodeSize::MEDIUM): string
-    {
-        $qrCodeRenderer = new ImageRenderer(new RendererStyle($size->getSize(), 2), new SvgImageBackEnd());
-
-        return new Writer($qrCodeRenderer)->writeString($content);
     }
 
     private function createSvg(string $file, string $content): string
