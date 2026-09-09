@@ -108,7 +108,7 @@ final class TypoLinkTagSoftReferenceParserTest extends AbstractSoftReferencePars
                 ],
                 'expectedElement' => [
                     'subst' => [
-                        'type' => 'external',
+                        'type' => 'string',
                         'tokenValue' => 'http://www.example.com',
                     ],
                 ],
@@ -121,7 +121,7 @@ final class TypoLinkTagSoftReferenceParserTest extends AbstractSoftReferencePars
                 ],
                 'expectedElement' => [
                     'subst' => [
-                        'type' => 'external',
+                        'type' => 'string',
                         'tokenValue' => 'https://www.example.com',
                     ],
                 ],

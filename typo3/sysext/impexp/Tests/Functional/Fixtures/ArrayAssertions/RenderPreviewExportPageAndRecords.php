@@ -286,7 +286,7 @@ return [
 	</span>
 	
 </span>',
-            'title' => '<em>header_link, "typolink"</em>: <span title="file:PKG:typo3/cms-core:Resources/Public/Icons/Extension.svg">file:PKG:typo3/cms-core:Resources/Public/Icons/Extension.svg</span>',
+            'title' => '<em>header_link, "typolink"</em>: <span title="file:PKG:typo3/cms-core:Resources/Public/Icons/Extension.svg">file:PKG:typo3/cms-core:Resources/Public/Icons/Extension.svg</span><br><span class="indent indent-inline-block" style="--indent-level: 3"></span> <strong>Value</strong> file:PKG:typo3/cms-core:Resources/Public/Icons/Extension.svg',
             '_softRefInfo'
             => [
                 'field' => 'header_link',
@@ -294,7 +294,7 @@ return [
                 'matchString' => 'file:PKG:typo3/cms-core:Resources/Public/Icons/Extension.svg',
                 'subst'
                 => [
-                    'type' => 'external',
+                    'type' => 'string',
                     'tokenID' => '81b8b33df54ef433f1cbc7c3e513e6c4',
                     'tokenValue' => 'file:PKG:typo3/cms-core:Resources/Public/Icons/Extension.svg',
                 ],

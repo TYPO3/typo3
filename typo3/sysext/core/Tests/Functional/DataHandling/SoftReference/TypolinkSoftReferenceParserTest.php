@@ -139,7 +139,7 @@ final class TypolinkSoftReferenceParserTest extends FunctionalTestCase
 
         self::assertTrue($result->hasMatched());
         $element = array_values($result->getMatchedElements())[0];
-        self::assertSame('external', $element['subst']['type']);
+        self::assertSame('string', $element['subst']['type']);
         self::assertSame($expectedTokenValue, $element['subst']['tokenValue']);
     }
 }

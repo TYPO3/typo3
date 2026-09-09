@@ -106,7 +106,7 @@ class TypolinkTagSoftReferenceParser extends AbstractSoftReferenceParser
                         $elements[$key]['matchString'] = $foundValue;
                         $linkTags[$key] = str_replace($matches[1], '{softref:' . $token . '}', $foundValue);
                         $elements[$key]['subst'] = [
-                            'type' => 'external',
+                            'type' => 'string',
                             'tokenID' => $token,
                             'tokenValue' => (string)($linkDetails['url'] ?? ''),
                         ];

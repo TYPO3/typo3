@@ -70,7 +70,7 @@
 							<spKey>typolink</spKey>
 							<matchString>file:PKG:typo3/cms-core:Resources/Public/Icons/Extension.svg</matchString>
 							<subst type="array">
-								<type>external</type>
+								<type>string</type>
 								<tokenID>81b8b33df54ef433f1cbc7c3e513e6c4</tokenID>
 								<tokenValue>file:PKG:typo3/cms-core:Resources/Public/Icons/Extension.svg</tokenValue>
 							</subst>
@@ -239,7 +239,7 @@
 								<softref_element index="81b8b33df54ef433f1cbc7c3e513e6c4:0" type="array">
 									<matchString>file:PKG:typo3/cms-core:Resources/Public/Icons/Extension.svg</matchString>
 									<subst type="array">
-										<type>external</type>
+										<type>string</type>
 										<tokenID>81b8b33df54ef433f1cbc7c3e513e6c4</tokenID>
 										<tokenValue>file:PKG:typo3/cms-core:Resources/Public/Icons/Extension.svg</tokenValue>
 									</subst>

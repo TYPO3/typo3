@@ -629,8 +629,8 @@ abstract class ImportExport
                     ->render();
             $line['title'] = sprintf(
                 '<em>%s, "%s"</em>: <span title="%s">%s</span>',
-                $softref['field'],
-                $softref['spKey'],
+                htmlspecialchars((string)$softref['field']),
+                htmlspecialchars((string)$softref['spKey']),
                 htmlspecialchars($softref['matchString'] ?? ''),
                 htmlspecialchars(GeneralUtility::fixed_lgd_cs($softref['matchString'] ?? '', 60))
             );
@@ -656,14 +656,14 @@ abstract class ImportExport
                         '<br>%s <strong>%s</strong> %s',
                         $this->renderIndent($indent + 1),
                         htmlspecialchars($languageService->sL('LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:impexpcore_softrefsel_record')),
-                        $softref['subst']['recordRef']
+                        htmlspecialchars((string)$softref['subst']['recordRef'])
                     );
                 } elseif ($softref['subst']['type'] === 'string') {
                     $line['title'] .= sprintf(
                         '<br>%s <strong>%s</strong> %s',
                         $this->renderIndent($indent + 1),
                         htmlspecialchars($languageService->sL('LLL:EXT:impexp/Resources/Private/Language/locallang.xlf:impexpcore_singlereco_value')),
-                        $softref['subst']['tokenValue']
+                        htmlspecialchars((string)$softref['subst']['tokenValue'])
                     );
                 }
             }
@@ -748,7 +748,7 @@ abstract class ImportExport
                 $html .= htmlspecialchars((string)$cfg['description']) . '<br>';
                 $html .= sprintf(
                     '<input type="text" name="tx_impexp[softrefInputValues][%s]" value="%s" />',
-                    $tokenID,
+                    htmlspecialchars((string)$tokenID),
                     htmlspecialchars($this->softrefInputValues[$tokenID] ?? $cfg['defValue'])
                 );
                 return $html;

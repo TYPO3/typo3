@@ -76,6 +76,14 @@ final class ReferenceIndexTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function updateIndexAddsStringReferencesForTypolinksNotPointingToRecords(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/UpdateIndexHandlesSoftrefForExternalLinkImport.csv');
+        $this->get(ReferenceIndex::class)->updateIndex(false);
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/UpdateIndexHandlesSoftrefForExternalLinkResult.csv');
+    }
+
+    #[Test]
     public function updateIndexHandlesSoftrefForFlexFieldSheetField(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/UpdateIndexHandlesSoftrefForFlexFieldSheetFieldImport.csv');

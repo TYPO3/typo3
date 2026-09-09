@@ -113,6 +113,28 @@ final class ExportTest extends AbstractImportExportTestCase
     }
 
     #[Test]
+    public function renderPreviewEscapesValueOfExternalUrlSoftReference(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/DatabaseImports/pages.csv');
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/DatabaseImports/tt_content-with-url-link.csv');
+
+        $subject = $this->get(Export::class);
+        $subject->setRecord(['tt_content:1']);
+        $subject->process();
+        $previewData = $subject->renderPreview();
+
+        $softReferenceLines = array_values(array_filter(
+            $previewData['outsidePageTree'],
+            static fn(array $line): bool => isset($line['_softRefInfo'])
+        ));
+        self::assertCount(1, $softReferenceLines);
+        self::assertStringEndsWith(
+            '<strong>Value</strong> https://example.org/?a=1&amp;b=&lt;x&gt;',
+            $softReferenceLines[0]['title']
+        );
+    }
+
+    #[Test]
     public function renderPreviewForExportOfTable(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/DatabaseImports/pages.csv');

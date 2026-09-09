@@ -184,7 +184,7 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
             case LinkService::TYPE_URL:
                 // URLs can be substituted manually
                 $elements[$tokenID . ':' . $idx]['subst'] = [
-                    'type' => 'external',
+                    'type' => 'string',
                     'tokenID' => $tokenID,
                     'tokenValue' => (string)($tLP['url'] ?? ''),
                 ];
