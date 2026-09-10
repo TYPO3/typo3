@@ -141,6 +141,27 @@ class ContentObjectRenderer
     public const OBJECTTYPE_USER = 2;
 
     /**
+     * Brackets an URL in plain text may be wrapped in, see http_makelinks()
+     */
+    protected const URL_OPENING_BRACKETS = '([{';
+
+    /**
+     * Characters which are valid within an URL, but are punctuation of the surrounding
+     * text if they show up at the very end of a detected URL, see http_makelinks()
+     */
+    protected const URL_TRAILING_PUNCTUATION = '.,;:!?"\'';
+
+    /**
+     * Closing brackets are only part of an URL if they have been opened within the URL itself,
+     * as in https://example.org/TYPO3_(CMS), see http_makelinks()
+     */
+    protected const URL_TRAILING_BRACKETS = [
+        ')' => '(',
+        ']' => '[',
+        '}' => '{',
+    ];
+
+    /**
      * List of stdWrap functions in their correct order
      */
     protected const STD_WRAP_ORDER = [
@@ -3354,13 +3375,17 @@ class ContentObjectRenderer
             $textstr = $textpieces[0];
             for ($i = 1; $i < $pieces; $i++) {
                 $len = strcspn($textpieces[$i], chr(32) . "\t" . CRLF);
-                if (!(trim(substr($textstr, -1)) === '' && $len)) {
+                $characterBefore = substr($textstr, -1);
+                // An URL either starts a new text or is preceded by whitespace or by an opening bracket,
+                // so that "(https://example.org)" is detected as well
+                if (!((trim($characterBefore) === '' || str_contains(self::URL_OPENING_BRACKETS, $characterBefore)) && $len)) {
                     $textstr .= $scheme . $textpieces[$i];
                     continue;
                 }
-                $lastChar = substr($textpieces[$i], $len - 1, 1);
-                if (!preg_match('/[A-Za-z0-9\\/#_-]/', $lastChar)) {
-                    $len--;
+                $len = strlen($this->trimTrailingCharactersFromUrl(substr($textpieces[$i], 0, $len)));
+                if ($len === 0) {
+                    $textstr .= $scheme . $textpieces[$i];
+                    continue;
                 }
                 // Included '\/' 3/12
                 $parts[0] = substr($textpieces[$i], 0, $len);
@@ -3393,6 +3418,35 @@ class ContentObjectRenderer
             $data = $textstr;
         }
         return $textstr;
+    }
+
+    /**
+     * URLs in text are usually surrounded by punctuation, which cannot be told apart from an URL
+     * that legitimately ends with such a character. Strip those trailing characters, so
+     * "(https://example.org/foo)." is turned into a link to "https://example.org/foo".
+     *
+     * The same rule is applied by \TYPO3\CMS\Core\DataHandling\SoftReference\UrlSoftReferenceParser,
+     * so that link detection in the frontend and in the reference index agree on an URL.
+     *
+     * Helper method of http_makelinks().
+     */
+    protected function trimTrailingCharactersFromUrl(string $url): string
+    {
+        while ($url !== '') {
+            $lastCharacter = substr($url, -1);
+            if (str_contains(self::URL_TRAILING_PUNCTUATION, $lastCharacter)) {
+                $url = substr($url, 0, -1);
+                continue;
+            }
+            $openingBracket = self::URL_TRAILING_BRACKETS[$lastCharacter] ?? null;
+            if ($openingBracket !== null && substr_count($url, $lastCharacter) > substr_count($url, $openingBracket)) {
+                $url = substr($url, 0, -1);
+                continue;
+            }
+            break;
+        }
+
+        return $url;
     }
 
     /**

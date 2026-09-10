@@ -34,6 +34,21 @@ class UrlSoftReferenceParser extends AbstractSoftReferenceParser
      */
     protected const REGEXP = '/([^[:alnum:]\'"=]+|\\s+)((https?|ftp):\\/\\/[!#$&-;=?-\[\]_\\p{L}~](?:[!#$&-;=?-\[\]_\\p{L}~]+|%[0-9\\p{L}]{2})*)/u';
 
+    /**
+     * Characters which are valid within an URL, but are punctuation of the surrounding
+     * text if they show up at the very end of a detected URL.
+     */
+    protected const TRAILING_PUNCTUATION = '.,;:!?"\'';
+
+    /**
+     * Closing brackets are only part of an URL if they have been opened within the URL itself,
+     * as in https://example.org/TYPO3_(CMS)
+     */
+    protected const TRAILING_BRACKETS = [
+        ')' => '(',
+        ']' => '[',
+    ];
+
     public function parse(string $table, string $field, int $uid, string $content, string $structurePath = ''): SoftReferenceParserResult
     {
         $elements = [];
@@ -42,11 +57,15 @@ class UrlSoftReferenceParser extends AbstractSoftReferenceParser
         // Find all URLs using preg_match_all
         $matches = [];
         if (preg_match_all(self::REGEXP, $modifiedContent, $matches, PREG_SET_ORDER)) {
+            $idx = 0;
             // Process each match
-            foreach ($matches as $idx => $match) {
+            foreach ($matches as $match) {
                 $prefix = $match[1];
-                // HTML entities such as &nbsp; at the end are not part of the URL
-                $url = preg_replace('/(&[a-zA-Z0-9#]{2,8};)+$/', '', $match[2]);
+                $url = $this->trimTrailingCharacters($match[2]);
+                // Nothing but the scheme is left, which happens for content like "(http://.)"
+                if (str_ends_with($url, '://')) {
+                    continue;
+                }
 
                 $tokenID = $this->makeTokenID((string)$idx);
                 $elements[$idx] = [];
@@ -61,6 +80,7 @@ class UrlSoftReferenceParser extends AbstractSoftReferenceParser
                         'tokenValue' => $url,
                     ];
                 }
+                $idx++;
             }
         }
 
@@ -68,5 +88,35 @@ class UrlSoftReferenceParser extends AbstractSoftReferenceParser
             substr($modifiedContent, 1, -1),
             $elements
         );
+    }
+
+    /**
+     * URLs in text are usually surrounded by punctuation, which the regex cannot tell apart from
+     * an URL that legitimately ends with such a character. Strip those trailing characters, so
+     * "(https://example.org/foo)." is detected as "https://example.org/foo". HTML entities such
+     * as &nbsp; are stripped as a whole, before their semicolon is taken for punctuation.
+     */
+    protected function trimTrailingCharacters(string $url): string
+    {
+        while ($url !== '') {
+            $withoutEntity = preg_replace('/&[a-zA-Z0-9#]{2,8};$/', '', $url);
+            if ($withoutEntity !== $url) {
+                $url = $withoutEntity;
+                continue;
+            }
+            $lastCharacter = substr($url, -1);
+            if (str_contains(self::TRAILING_PUNCTUATION, $lastCharacter)) {
+                $url = substr($url, 0, -1);
+                continue;
+            }
+            $openingBracket = self::TRAILING_BRACKETS[$lastCharacter] ?? null;
+            if ($openingBracket !== null && substr_count($url, $lastCharacter) > substr_count($url, $openingBracket)) {
+                $url = substr($url, 0, -1);
+                continue;
+            }
+            break;
+        }
+
+        return $url;
     }
 }

@@ -84,9 +84,80 @@ final class UrlSoftReferenceParserTest extends AbstractSoftReferenceParserTestCa
                 'expectedContent' => '<p>Lorem Ipsum<br> https://foo.bar.baz/abc/def/ghi/.</p>',
                 'expectedElements' => [
                     0 => [
-                        'matchString' => 'https://foo.bar.baz/abc/def/ghi/.',
+                        'matchString' => 'https://foo.bar.baz/abc/def/ghi/',
                     ],
                 ],
+            ],
+            'Sentence punctuation after an URL is not part of the URL' => [
+                'content' => 'Lorem ipsum https://foo-bar.baz/blah, dolor https://foo-bar.baz/fizz; sit https://foo-bar.baz/buzz!',
+                'expectedContent' => 'Lorem ipsum https://foo-bar.baz/blah, dolor https://foo-bar.baz/fizz; sit https://foo-bar.baz/buzz!',
+                'expectedElements' => [
+                    0 => [
+                        'matchString' => 'https://foo-bar.baz/blah',
+                    ],
+                    1 => [
+                        'matchString' => 'https://foo-bar.baz/fizz',
+                    ],
+                    2 => [
+                        'matchString' => 'https://foo-bar.baz/buzz',
+                    ],
+                ],
+            ],
+            'Closing bracket of surrounding text is not part of the URL' => [
+                'content' => 'Lorem ipsum (https://foo-bar.baz/blah) dolor [https://foo-bar.baz/fizz] sit',
+                'expectedContent' => 'Lorem ipsum (https://foo-bar.baz/blah) dolor [https://foo-bar.baz/fizz] sit',
+                'expectedElements' => [
+                    0 => [
+                        'matchString' => 'https://foo-bar.baz/blah',
+                    ],
+                    1 => [
+                        'matchString' => 'https://foo-bar.baz/fizz',
+                    ],
+                ],
+            ],
+            'Brackets opened within the URL are part of the URL' => [
+                'content' => 'Lorem ipsum https://foo-bar.baz/TYPO3_(CMS) dolor',
+                'expectedContent' => 'Lorem ipsum https://foo-bar.baz/TYPO3_(CMS) dolor',
+                'expectedElements' => [
+                    0 => [
+                        'matchString' => 'https://foo-bar.baz/TYPO3_(CMS)',
+                    ],
+                ],
+            ],
+            'Brackets opened within the URL are part of an URL in brackets' => [
+                'content' => 'Lorem ipsum (https://foo-bar.baz/TYPO3_(CMS)) dolor',
+                'expectedContent' => 'Lorem ipsum (https://foo-bar.baz/TYPO3_(CMS)) dolor',
+                'expectedElements' => [
+                    0 => [
+                        'matchString' => 'https://foo-bar.baz/TYPO3_(CMS)',
+                    ],
+                ],
+            ],
+            'Multiple trailing characters are not part of the URL' => [
+                'content' => 'Lorem ipsum (https://foo-bar.baz/blah). Dolor sit',
+                'expectedContent' => 'Lorem ipsum (https://foo-bar.baz/blah). Dolor sit',
+                'expectedElements' => [
+                    0 => [
+                        'matchString' => 'https://foo-bar.baz/blah',
+                    ],
+                ],
+            ],
+            'Trailing HTML entities and punctuation are not part of the URL' => [
+                'content' => 'Lorem ipsum (https://foo-bar.baz/blah&nbsp;). Dolor https://foo-bar.baz/fizz.&nbsp; sit',
+                'expectedContent' => 'Lorem ipsum (https://foo-bar.baz/blah&nbsp;). Dolor https://foo-bar.baz/fizz.&nbsp; sit',
+                'expectedElements' => [
+                    0 => [
+                        'matchString' => 'https://foo-bar.baz/blah',
+                    ],
+                    1 => [
+                        'matchString' => 'https://foo-bar.baz/fizz',
+                    ],
+                ],
+            ],
+            'Text with protocol and trailing characters only' => [
+                'content' => 'Lorem ipsum (http://.) dolor',
+                'expectedContent' => '',
+                'expectedElements' => [],
             ],
             // The two cases below are handled by typolink_tag
             'URLs in anchor tag attributes do NOT match' => [
