@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" datatype="plaintext" original="EXT:styleguide/Configuration/Sets/Styleguide/labels.xlf" date="2026-11-19T10:00:00Z" product-name="styleguide">
+    <header/>
+    <body>
+      <trans-unit id="label">
+        <source>Styleguide Theme</source>
+      </trans-unit>
+      <trans-unit id="categories.styleguide">
+        <source>Styleguide</source>
+      </trans-unit>
+      <trans-unit id="categories.description.styleguide">
+        <source>Demonstrates the site settings editor: every setting type, categories nested five levels deep and a category without settings of its own.</source>
+      </trans-unit>
+      <trans-unit id="categories.styleguide.types">
+        <source>Setting types</source>
+      </trans-unit>
+      <trans-unit id="categories.description.styleguide.types">
+        <source>One setting of each type the site settings editor offers.</source>
+      </trans-unit>
+      <trans-unit id="categories.styleguide.afterTypes">
+        <source>After the setting types</source>
+      </trans-unit>
+      <trans-unit id="categories.styleguide.level2">
+        <source>Level 2</source>
+      </trans-unit>
+      <trans-unit id="categories.styleguide.level2.level3">
+        <source>Level 3</source>
+      </trans-unit>
+      <trans-unit id="categories.styleguide.level2.level3.level4">
+        <source>Level 4</source>
+      </trans-unit>
+      <trans-unit id="categories.styleguide.level2.level3.level4.level5">
+        <source>Level 5</source>
+      </trans-unit>
+      <trans-unit id="categories.styleguide.grouping">
+        <source>Grouping category</source>
+      </trans-unit>
+      <trans-unit id="categories.description.styleguide.grouping">
+        <source>Holds no settings of its own, its subcategory follows directly below.</source>
+      </trans-unit>
+      <trans-unit id="categories.styleguide.grouping.level3">
+        <source>Level 3 in a grouping category</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.nesting.level1">
+        <source>Setting on level 1</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.nesting.level2">
+        <source>Setting on level 2</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.nesting.level3">
+        <source>Setting on level 3</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.nesting.level4">
+        <source>Setting on level 4</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.nesting.level5">
+        <source>Setting on level 5</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.nesting.groupedLevel3">
+        <source>Setting on level 3 in a grouping category</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.string">
+        <source>String</source>
+      </trans-unit>
+      <trans-unit id="settings.description.styleguide.types.string">
+        <source>Type "string", a single line of text.</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.stringEnum">
+        <source>String with a list of values</source>
+      </trans-unit>
+      <trans-unit id="settings.description.styleguide.types.stringEnum">
+        <source>Type "string" with "enum", rendered as a select box.</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.stringEnum.enum.small">
+        <source>Small</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.stringEnum.enum.medium">
+        <source>Medium</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.stringEnum.enum.large">
+        <source>Large</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.text">
+        <source>Text</source>
+      </trans-unit>
+      <trans-unit id="settings.description.styleguide.types.text">
+        <source>Type "text", several lines of text.</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.int">
+        <source>Integer</source>
+      </trans-unit>
+      <trans-unit id="settings.description.styleguide.types.int">
+        <source>Type "int", a whole number.</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.number">
+        <source>Number</source>
+      </trans-unit>
+      <trans-unit id="settings.description.styleguide.types.number">
+        <source>Type "number", a number that may carry decimals.</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.bool">
+        <source>Boolean</source>
+      </trans-unit>
+      <trans-unit id="settings.description.styleguide.types.bool">
+        <source>Type "bool", rendered as a toggle.</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.color">
+        <source>Color</source>
+      </trans-unit>
+      <trans-unit id="settings.description.styleguide.types.color">
+        <source>Type "color", rendered with a color picker.</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.url">
+        <source>URL</source>
+      </trans-unit>
+      <trans-unit id="settings.description.styleguide.types.url">
+        <source>Type "url", an absolute URL.</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.page">
+        <source>Page</source>
+      </trans-unit>
+      <trans-unit id="settings.description.styleguide.types.page">
+        <source>Type "page", the uid of a page.</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.types.stringlist">
+        <source>List of strings</source>
+      </trans-unit>
+      <trans-unit id="settings.description.styleguide.types.stringlist">
+        <source>Type "stringlist", a list of single lines.</source>
+      </trans-unit>
+      <trans-unit id="settings.styleguide.afterTypes.string">
+        <source>Setting after the setting types</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

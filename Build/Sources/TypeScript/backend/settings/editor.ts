@@ -113,12 +113,28 @@ export class SettingsEditorElement extends LitElement {
   @state() searchTerm: string = '';
   @state() activeCategory: string = '';
 
-  visibleCategories: Record<string, boolean> = {};
-  observer: IntersectionObserver | null = null;
+  private pinnedSelection: AbortController | null = null;
+  private activeCategoryFrame: number | null = null;
+  private scrollListener: AbortController | null = null;
+
+  public override connectedCallback(): void {
+    super.connectedCallback();
+    this.scrollListener = new AbortController();
+    DomHelper.scrollEventTarget(this).addEventListener('scroll', (): void => {
+      this.adjustNavigationSize();
+      this.scheduleActiveCategoryUpdate();
+    }, { signal: this.scrollListener.signal });
+  }
 
   public override disconnectedCallback() {
     super.disconnectedCallback();
-    this.observer?.disconnect();
+    this.scrollListener?.abort();
+    this.scrollListener = null;
+    this.pinnedSelection?.abort();
+    if (this.activeCategoryFrame !== null) {
+      window.cancelAnimationFrame(this.activeCategoryFrame);
+      this.activeCategoryFrame = null;
+    }
   }
 
   protected override createRenderRoot(): HTMLElement | ShadowRoot {
@@ -153,40 +169,11 @@ export class SettingsEditorElement extends LitElement {
     }
   }
 
-  protected override firstUpdated(): void {
-    const scrollTarget = DomHelper.scrollEventTarget(this);
-    scrollTarget.addEventListener('scroll', () => {
-      this.adjustNavigationSize();
-    });
-  }
-
   protected override updated(changedProperties: PropertyValues<this>): void {
-    if (changedProperties.has('mode') && this.mode === SettingsMode.minimal) {
-      this.observer?.disconnect();
-      this.observer = null;
-    } else if (changedProperties.has('mode') && this.mode !== SettingsMode.minimal) {
-      const scrollableParent = DomHelper.scrollableParent(this);
-      this.observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach(entry => {
-            const key = (entry.target as HTMLElement).dataset.key;
-            this.visibleCategories[key!] = entry.isIntersecting;
-          });
-          const flatten = (list: Category[]): string[] => list.reduce<string[]>((acc, c) => [...acc, c.key, ...flatten(c.categories ?? [])], []);
-          const active = flatten(this.categories).filter(key => this.visibleCategories[key])[0] || '';
-          if (active) {
-            this.activeCategory = active;
-          }
-        },
-        {
-          // IntersectionObserver expects null for viewport, not document.documentElement
-          root: scrollableParent === document.documentElement ? null : scrollableParent,
-          threshold: 0.1,
-        }
-      );
+    if (changedProperties.has('categories') || changedProperties.has('searchTerm') || changedProperties.has('mode')) {
+      this.scheduleActiveCategoryUpdate();
     }
 
-    [...this.renderRoot.querySelectorAll('.settings-category')].map(entry => this.observer?.observe(entry));
     this.adjustNavigationSize();
 
     if (changedProperties.has('activeCategory')) {
@@ -275,17 +262,17 @@ export class SettingsEditorElement extends LitElement {
   }
 
   protected selectCategory(category: FilteredCategory): void {
-    const targetSelector = `#category-headline-${category.key}`;
-    const target = (this.renderRoot.querySelector<HTMLElement>(targetSelector.replaceAll('.', '\\.'))!);
+    const target = this.querySelector<HTMLElement>(`#${CSS.escape(`category-headline-${category.key}`)}`);
+    if (target === null) {
+      return;
+    }
     const scrollableParent = DomHelper.scrollableParent(this);
-    const searchOffset = (this.renderRoot.querySelector<HTMLElement>('.settings-search')!).offsetHeight;
-    const bodyOffset = parseInt(window.getComputedStyle(this.renderRoot.querySelector<HTMLElement>('.settings-body-inner')!).paddingTop, 10);
-    const topPosition = target.offsetTop - searchOffset - bodyOffset;
     scrollableParent.scrollTo({
-      top: topPosition,
-      behavior: 'smooth'
+      top: scrollableParent.scrollTop + target.getBoundingClientRect().top - this.getOffsetLine(),
+      behavior: 'smooth',
     });
     this.activeCategory = category.key;
+    this.pinSelectionUntilScrollEnd();
   }
 
   protected async onSubmit(e: SubmitEvent): Promise<void> {
@@ -453,6 +440,70 @@ export class SettingsEditorElement extends LitElement {
 
   protected matchesSubstring(input: string, searchString: string): boolean {
     return input.toLowerCase().includes(searchString.toLowerCase());
+  }
+
+  /**
+   * Viewport position below the stuck search bar: `selectCategory()` scrolls a headline
+   * to it, and the active category is the last one whose headline passed it.
+   * The sticky offset of the search bar covers the module doc header or modal padding.
+   */
+  private getOffsetLine(): number {
+    const searchElement = this.renderRoot.querySelector<HTMLElement>('.settings-search');
+    const bodyElement = this.renderRoot.querySelector<HTMLElement>('.settings-body-inner');
+    const scrollableParent = DomHelper.scrollableParent(this);
+    const rootTop = scrollableParent === document.documentElement ? 0 : scrollableParent.getBoundingClientRect().top;
+    const searchOffset = searchElement === null ? 0 : (parseFloat(window.getComputedStyle(searchElement).top) || 0) + searchElement.offsetHeight;
+    const bodyOffset = bodyElement === null ? 0 : parseInt(window.getComputedStyle(bodyElement).paddingTop, 10);
+    return rootTop + searchOffset + bodyOffset;
+  }
+
+  /**
+   * Category elements are rendered in pre-order of the category tree, so their positions
+   * ascend and the last one that passed the offset line is the most specific category being
+   * read. Its headline may have left the viewport long ago, as its settings can fill the
+   * whole screen, so visibility is no criterion. Before any category passed the line, the
+   * first one is active.
+   */
+  private determineActiveCategory(): string {
+    const offsetLine = Math.ceil(this.getOffsetLine());
+    let active = '';
+    for (const element of this.querySelectorAll<HTMLElement>('.settings-category:not([hidden])')) {
+      if (active !== '' && Math.floor(element.getBoundingClientRect().top) > offsetLine) {
+        break;
+      }
+      active = element.dataset.key ?? '';
+    }
+    return active;
+  }
+
+  private scheduleActiveCategoryUpdate(): void {
+    if (this.activeCategoryFrame !== null || this.mode === SettingsMode.minimal) {
+      return;
+    }
+    this.activeCategoryFrame = window.requestAnimationFrame((): void => {
+      this.activeCategoryFrame = null;
+      if (this.pinnedSelection === null) {
+        this.activeCategory = this.determineActiveCategory() || this.activeCategory;
+      }
+    });
+  }
+
+  /**
+   * Keeps the category picked in the navigation active until its smooth scrolling ended,
+   * so the positions passed on the way do not overrule it. `scrollend` does not fire when
+   * there was nothing to scroll, hence the timeout.
+   */
+  private pinSelectionUntilScrollEnd(): void {
+    this.pinnedSelection?.abort();
+    const pin = new AbortController();
+    const signal = AbortSignal.any([pin.signal, AbortSignal.timeout(1000)]);
+    signal.addEventListener('abort', (): void => {
+      if (this.pinnedSelection === pin) {
+        this.pinnedSelection = null;
+      }
+    }, { once: true });
+    DomHelper.scrollEventTarget(this).addEventListener('scrollend', (): void => pin.abort(), { once: true, signal });
+    this.pinnedSelection = pin;
   }
 }
 
