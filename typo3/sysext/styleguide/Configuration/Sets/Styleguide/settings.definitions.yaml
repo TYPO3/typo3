@@ -1,0 +1,95 @@
+categories:
+  styleguide:
+    icon: 'content-widget-list'
+  styleguide.types:
+    parent: styleguide
+  styleguide.afterTypes:
+    parent: styleguide
+  styleguide.level2:
+    parent: styleguide
+  styleguide.level2.level3:
+    parent: styleguide.level2
+  styleguide.level2.level3.level4:
+    parent: styleguide.level2.level3
+  styleguide.level2.level3.level4.level5:
+    parent: styleguide.level2.level3.level4
+  styleguide.grouping:
+    parent: styleguide
+  styleguide.grouping.level3:
+    parent: styleguide.grouping
+
+settings:
+  styleguide.nesting.level1:
+    type: string
+    default: 'Level 1'
+    category: styleguide
+  styleguide.nesting.level2:
+    type: string
+    default: 'Level 2'
+    category: styleguide.level2
+  styleguide.nesting.level3:
+    type: string
+    default: 'Level 3'
+    category: styleguide.level2.level3
+  styleguide.nesting.level4:
+    type: string
+    default: 'Level 4'
+    category: styleguide.level2.level3.level4
+  styleguide.nesting.level5:
+    type: string
+    default: 'Level 5'
+    category: styleguide.level2.level3.level4.level5
+  styleguide.nesting.groupedLevel3:
+    type: string
+    default: 'Level 3 in a grouping category'
+    category: styleguide.grouping.level3
+  styleguide.types.string:
+    type: string
+    default: 'A single line of text'
+    category: styleguide.types
+  styleguide.types.stringEnum:
+    type: string
+    default: 'medium'
+    enum:
+      - 'small'
+      - 'medium'
+      - 'large'
+    category: styleguide.types
+  styleguide.types.text:
+    type: text
+    default: "Several lines\nof text"
+    category: styleguide.types
+  styleguide.types.int:
+    type: int
+    default: 42
+    category: styleguide.types
+  styleguide.types.number:
+    type: number
+    default: 3.14
+    category: styleguide.types
+  styleguide.types.bool:
+    type: bool
+    default: true
+    category: styleguide.types
+  styleguide.types.color:
+    type: color
+    default: '#ff8700'
+    category: styleguide.types
+  styleguide.types.url:
+    type: url
+    default: 'https://typo3.org'
+    category: styleguide.types
+  styleguide.types.page:
+    type: page
+    default: 0
+    category: styleguide.types
+  styleguide.types.stringlist:
+    type: stringlist
+    default:
+      - 'First entry'
+      - 'Second entry'
+    category: styleguide.types
+  styleguide.afterTypes.string:
+    type: string
+    default: 'Below the setting types'
+    category: styleguide.afterTypes
