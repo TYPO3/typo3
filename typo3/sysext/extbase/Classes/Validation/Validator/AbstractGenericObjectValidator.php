@@ -36,6 +36,11 @@ abstract class AbstractGenericObjectValidator extends AbstractValidator implemen
     protected $validatedInstancesContainer;
 
     /**
+     * @var \WeakMap<object, Result>|null
+     */
+    private ?\WeakMap $resultsOfValidatedObjects = null;
+
+    /**
      * Checks if the given value is valid according to the validator, and returns
      * the Error Messages object which occurred.
      *
@@ -44,20 +49,52 @@ abstract class AbstractGenericObjectValidator extends AbstractValidator implemen
     public function validate(mixed $value): Result
     {
         if (is_object($value) && $this->isValidatedAlready($value)) {
-            return $this->result;
+            return $this->copyResultOfValidatedObject($value);
         }
 
-        $this->result = new Result();
-        if ($this->acceptsEmptyValues === false || $this->isEmpty($value) === false) {
-            if (!is_object($value)) {
-                $this->addError('Object expected, %1$s given.', 1241099149, [gettype($value)]);
-            } elseif ($this->isValidatedAlready($value) === false) {
-                $this->markInstanceAsValidated($value);
-                $this->isValid($value);
+        $this->pushResult();
+        try {
+            if ($this->acceptsEmptyValues === false || $this->isEmpty($value) === false) {
+                if (!is_object($value)) {
+                    $this->addError('Object expected, %1$s given.', 1241099149, [gettype($value)]);
+                } elseif ($this->isValidatedAlready($value) === false) {
+                    $this->markInstanceAsValidated($value);
+                    $this->resultsOfValidatedObjects ??= new \WeakMap();
+                    $this->resultsOfValidatedObjects[$value] = $this->result;
+                    $this->isValid($value);
+                }
             }
-        }
 
-        return $this->result;
+            return $this->result;
+        } finally {
+            $this->restoreResult();
+        }
+    }
+
+    /**
+     * An object referred to again, possibly while its own validation is still
+     * running, reports the errors it has collected so far. It is a copy, because
+     * the result of the object may later contain the result of the referring
+     * object, which would make the result contain itself.
+     */
+    private function copyResultOfValidatedObject(object $object): Result
+    {
+        $result = new Result();
+        $resultOfObject = $this->resultsOfValidatedObjects[$object] ?? null;
+        if ($resultOfObject !== null) {
+            $this->copyErrors($resultOfObject, $result);
+        }
+        return $result;
+    }
+
+    private function copyErrors(Result $source, Result $target): void
+    {
+        foreach ($source->getErrors() as $error) {
+            $target->addError($error);
+        }
+        foreach ($source->getSubResults() as $propertyName => $subResult) {
+            $this->copyErrors($subResult, $target->forProperty((string)$propertyName));
+        }
     }
 
     /**

@@ -43,25 +43,28 @@ final class CollectionValidator extends AbstractGenericObjectValidator
      */
     public function validate(mixed $value): Result
     {
-        $this->result = new Result();
-
-        if ($this->acceptsEmptyValues === false || $this->isEmpty($value) === false) {
-            if (is_object($value) && !TypeHandlingUtility::isCollectionType(get_class($value))) {
-                $this->addError('The given subject was not a collection.', 1317204797);
-                return $this->result;
-            }
-            if ($value instanceof LazyObjectStorage && !$value->isInitialized()) {
-                return $this->result;
-            }
-            if (is_object($value)) {
-                if ($this->isValidatedAlready($value)) {
+        $this->pushResult();
+        try {
+            if ($this->acceptsEmptyValues === false || $this->isEmpty($value) === false) {
+                if (is_object($value) && !TypeHandlingUtility::isCollectionType(get_class($value))) {
+                    $this->addError('The given subject was not a collection.', 1317204797);
                     return $this->result;
                 }
-                $this->markInstanceAsValidated($value);
+                if ($value instanceof LazyObjectStorage && !$value->isInitialized()) {
+                    return $this->result;
+                }
+                if (is_object($value)) {
+                    if ($this->isValidatedAlready($value)) {
+                        return $this->result;
+                    }
+                    $this->markInstanceAsValidated($value);
+                }
+                $this->isValid($value);
             }
-            $this->isValid($value);
+            return $this->result;
+        } finally {
+            $this->restoreResult();
         }
-        return $this->result;
     }
 
     /**
