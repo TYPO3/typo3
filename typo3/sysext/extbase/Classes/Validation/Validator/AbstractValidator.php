@@ -60,6 +60,16 @@ abstract class AbstractValidator implements ValidatorInterface
     protected Result $result;
     protected ?ServerRequestInterface $request = null;
 
+    /**
+     * Results of validate() calls that have not finished yet. A validator instance is reused for
+     * nested objects of the same type, so a nested call must not discard the result of the outer
+     * call that is still running.
+     *
+     * @var Result[]
+     */
+    private array $resultStack = [];
+    private int $validationDepth = 0;
+
     public function setOptions(array $options): void
     {
         $this->initializeDefaultOptions($options);
@@ -79,11 +89,40 @@ abstract class AbstractValidator implements ValidatorInterface
      */
     public function validate(mixed $value): Result
     {
-        $this->result = new Result();
-        if ($this->acceptsEmptyValues === false || $this->isEmpty($value) === false) {
-            $this->isValid($value);
+        $this->pushResult();
+        try {
+            if ($this->acceptsEmptyValues === false || $this->isEmpty($value) === false) {
+                $this->isValid($value);
+            }
+            return $this->result;
+        } finally {
+            $this->restoreResult();
         }
-        return $this->result;
+    }
+
+    /**
+     * Starts a new result, remembering the result of an outer validate() call that is still running.
+     *
+     * @internal
+     */
+    protected function pushResult(): void
+    {
+        if ($this->validationDepth++ > 0) {
+            $this->resultStack[] = $this->result;
+        }
+        $this->result = new Result();
+    }
+
+    /**
+     * Ends the validate() call that just finished and restores the result of the outer call, if any.
+     *
+     * @internal
+     */
+    protected function restoreResult(): void
+    {
+        if (--$this->validationDepth > 0) {
+            $this->result = array_pop($this->resultStack);
+        }
     }
 
     /**

@@ -204,6 +204,68 @@ final class GenericObjectValidatorTest extends UnitTestCase
     }
 
     #[Test]
+    public function validateKeepsErrorsOfTheValidatedObjectWhenTheSameInstanceValidatesANestedObject(): void
+    {
+        $nested = new class {
+            public $number = 'valid';
+            public $child;
+        };
+        $subject = new class {
+            public $number = 'invalid';
+            public $child;
+        };
+        $subject->child = $nested;
+
+        $error = new Error('error1', 123);
+        $validator = new GenericObjectValidator();
+        $validator->addPropertyValidator('number', $this->createNumberValidatorStub($error));
+        // The very same instance validates the nested object, which is what
+        // ValidatorResolver does for a self referencing type as well.
+        $validator->addPropertyValidator('child', $validator);
+
+        self::assertSame(['number' => [$error]], $validator->validate($subject)->getFlattenedErrors());
+    }
+
+    /**
+     * The nested object refers back to the validated object, which is already
+     * being validated, while the nested object has collected an error itself.
+     */
+    #[Test]
+    public function validateReportsErrorsOfANestedObjectReferringBackToTheValidatedObject(): void
+    {
+        $subject = new class {
+            public $number = 'valid';
+            public $child;
+        };
+        $nested = new class {
+            public $number = 'invalid';
+            public $child;
+        };
+        $subject->child = $nested;
+        $nested->child = $subject;
+
+        $error = new Error('error1', 123);
+        $validator = new GenericObjectValidator();
+        $validator->addPropertyValidator('number', $this->createNumberValidatorStub($error));
+        $validator->addPropertyValidator('child', $validator);
+
+        self::assertSame(['child.number' => [$error]], $validator->validate($subject)->getFlattenedErrors());
+    }
+
+    private function createNumberValidatorStub(Error $error): ValidatorInterface
+    {
+        $validator = self::createStub(ValidatorInterface::class);
+        $validator->method('validate')->willReturnCallback(static function (mixed $value) use ($error): Result {
+            $result = new Result();
+            if ($value === 'invalid') {
+                $result->addError($error);
+            }
+            return $result;
+        });
+        return $validator;
+    }
+
+    #[Test]
     public function validateDetectsFailuresInRecursiveTargetsIII(): void
     {
         // Create to test-entities. Use the same uuid to make the same validator trigger on both objects
