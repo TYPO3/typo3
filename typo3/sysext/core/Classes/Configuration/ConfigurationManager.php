@@ -141,9 +141,13 @@ class ConfigurationManager
      */
     public function getMergedLocalConfiguration(): array
     {
-        $localConfiguration = $this->getDefaultConfiguration();
-        ArrayUtility::mergeRecursiveWithOverrule($localConfiguration, $this->getLocalConfiguration());
-        return $localConfiguration;
+        $defaultConfiguration = $this->getDefaultConfiguration();
+        $localConfiguration = $this->getLocalConfiguration();
+        if (isset($localConfiguration['GFX']['processor_stripColorProfileParameters'])) {
+            $defaultConfiguration['GFX']['processor_stripColorProfileParameters'] = $localConfiguration['GFX']['processor_stripColorProfileParameters'];
+        }
+        ArrayUtility::mergeRecursiveWithOverrule($defaultConfiguration, $localConfiguration);
+        return $defaultConfiguration;
     }
 
     /**
@@ -222,9 +226,7 @@ class ConfigurationManager
      */
     public function getConfigurationValueByPath($path)
     {
-        $defaultConfiguration = $this->getDefaultConfiguration();
-        ArrayUtility::mergeRecursiveWithOverrule($defaultConfiguration, $this->getLocalConfiguration());
-        return ArrayUtility::getValueByPath($defaultConfiguration, $path);
+        return ArrayUtility::getValueByPath($this->getMergedLocalConfiguration(), $path);
     }
 
     /**
@@ -339,10 +341,7 @@ class ConfigurationManager
     public function exportConfiguration(): void
     {
         if (@is_file($this->getSystemConfigurationFileLocation())) {
-            $localConfiguration = $this->getLocalConfiguration();
-            $defaultConfiguration = $this->getDefaultConfiguration();
-            ArrayUtility::mergeRecursiveWithOverrule($defaultConfiguration, $localConfiguration);
-            $GLOBALS['TYPO3_CONF_VARS'] = $defaultConfiguration;
+            $GLOBALS['TYPO3_CONF_VARS'] = $this->getMergedLocalConfiguration();
         } else {
             // No LocalConfiguration (yet), load DefaultConfiguration
             $GLOBALS['TYPO3_CONF_VARS'] = $this->getDefaultConfiguration();
