@@ -240,7 +240,9 @@ class EditDocumentController
         $parsedBody = $request->getParsedBody();
         $this->module = $this->moduleProvider->getModule((string)($queryParams['module'] ?? ''), $this->getBackendUser());
 
-        $this->editconf = $this->sanitizeEditConf($parsedBody['edit'] ?? $queryParams['edit'] ?? []);
+        // "edit" is user input and may be of any type, e.g. "&edit=foo"
+        $editConf = $parsedBody['edit'] ?? $queryParams['edit'] ?? [];
+        $this->editconf = $this->sanitizeEditConf(is_array($editConf) ? $editConf : []);
         $this->defVals = $parsedBody['defVals'] ?? $queryParams['defVals'] ?? null;
         $this->overrideVals = $parsedBody['overrideVals'] ?? $queryParams['overrideVals'] ?? null;
         $this->returnUrl = GeneralUtility::sanitizeLocalUrl($parsedBody['returnUrl'] ?? $queryParams['returnUrl'] ?? '', $request);
@@ -420,6 +422,8 @@ class EditDocumentController
         $beUser = $this->getBackendUser();
         // Traverse the GPvar edit array tables
         foreach ($editConf as $table => $conf) {
+            // Table names are user input as well and may be integers, e.g. "&edit[0][1]=edit"
+            $table = (string)$table;
             if (!is_array($conf) || !$this->tcaSchemaFactory->has($table)) {
                 // Skip for invalid config or in case no TCA exists
                 continue;
@@ -479,7 +483,8 @@ class EditDocumentController
     protected function prepareColumnsOnlyConfigurationFromRequest(ServerRequestInterface $request): array
     {
         $columnsOnly = $request->getParsedBody()['columnsOnly'] ?? $request->getQueryParams()['columnsOnly'] ?? null;
-        $usedTables = array_keys($request->getQueryParams()['edit'] ?? []);
+        $editConf = $request->getQueryParams()['edit'] ?? [];
+        $usedTables = is_array($editConf) ? array_keys($editConf) : [];
         $finalColumnsOnly = [];
         if (is_array($columnsOnly) && $columnsOnly !== []) {
             $finalColumnsOnly = array_map(function ($fields) {
