@@ -447,6 +447,49 @@ final class EditDocumentControllerTest extends FunctionalTestCase
         return $query;
     }
 
+    #[DataProvider('invalidEditParametersDoNotRenderAnEditFormDataProvider')]
+    #[Test]
+    public function invalidEditParametersDoNotRenderAnEditForm(mixed $editParameter): void
+    {
+        $request = (new ServerRequest('https://www.example.com/', 'GET'))
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
+            ->withAttribute('normalizedParams', $this->normalizedParams)
+            ->withAttribute('route', new Route('path', ['packageName' => 'typo3/cms-backend']))
+            ->withQueryParams(['edit' => $editParameter]);
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+
+        $response = $this->subject->mainAction($request);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('Edit form could not be loaded', (string)$response->getBody());
+    }
+
+    public static function invalidEditParametersDoNotRenderAnEditFormDataProvider(): \Generator
+    {
+        yield 'edit is not an array' => ['fail'];
+        yield 'table name is an integer' => [[0 => [1 => 'edit']]];
+        yield 'command is not an array' => [[0 => 'edit']];
+    }
+
+    #[Test]
+    public function invalidEditParametersDoNotRenderAnEditFormWithColumnsOnlyGiven(): void
+    {
+        $request = (new ServerRequest('https://www.example.com/', 'GET'))
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
+            ->withAttribute('normalizedParams', $this->normalizedParams)
+            ->withAttribute('route', new Route('path', ['packageName' => 'typo3/cms-backend']))
+            ->withQueryParams([
+                'edit' => 'fail',
+                'columnsOnly' => ['tt_content' => ['header']],
+            ]);
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+
+        $response = $this->subject->mainAction($request);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('Edit form could not be loaded', (string)$response->getBody());
+    }
+
     private function getParsedBody(array $additionalData = []): array
     {
         return [
