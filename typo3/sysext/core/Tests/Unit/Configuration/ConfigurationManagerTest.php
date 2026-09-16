@@ -195,6 +195,30 @@ final class ConfigurationManagerTest extends UnitTestCase
     }
 
     #[Test]
+    public function getMergedLocalConfigurationReplacesDefaultImageProcessorParameters(): void
+    {
+        $this->createSubjectWithMockedMethods([
+            'getDefaultConfiguration',
+            'getLocalConfiguration',
+        ]);
+        $this->subject->method('getDefaultConfiguration')->willReturn([
+            'GFX' => [
+                'processor_stripColorProfileParameters' => ['+profile', '*'],
+            ],
+        ]);
+        $this->subject->method('getLocalConfiguration')->willReturn([
+            'GFX' => [
+                'processor_stripColorProfileParameters' => ['-strip'],
+            ],
+        ]);
+
+        self::assertSame(
+            ['-strip'],
+            $this->subject->getMergedLocalConfiguration()['GFX']['processor_stripColorProfileParameters']
+        );
+    }
+
+    #[Test]
     public function setLocalConfigurationValueByPathReturnFalseIfPathIsNotValid(): void
     {
         $this->createSubjectWithMockedMethods([
