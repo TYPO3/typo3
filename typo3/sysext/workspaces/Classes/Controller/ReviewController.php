@@ -150,11 +150,12 @@ final readonly class ReviewController
             }
         }
         if ($canCreatePreviewLink) {
-            $showButton = $this->componentFactory->createLinkButton()
-                ->setHref('#')
+            $showButton = $this->componentFactory->createGenericButton()
+                ->setTag('button')
+                ->setAttributes(['type' => 'button'])
                 ->setClasses('t3js-preview-link')
                 ->setShowLabelText(true)
-                ->setTitle($this->getLanguageService()->sL('LLL:EXT:workspaces/Resources/Private/Language/locallang.xlf:tooltip.generatePagePreview'))
+                ->setLabel($this->getLanguageService()->sL('LLL:EXT:workspaces/Resources/Private/Language/locallang.xlf:tooltip.generatePagePreview'))
                 ->setIcon($this->iconFactory->getIcon('actions-version-workspaces-preview-link', IconSize::SMALL));
             $view->addButtonToButtonBar($showButton);
         }

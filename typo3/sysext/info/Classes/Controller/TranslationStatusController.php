@@ -113,13 +113,7 @@ readonly class TranslationStatusController
                 $previewDataAttributes = $previewUriBuilder
                     ->withRootLine($this->pageAncestryResolver->resolve((int)$pageinfo['uid'], (int)$this->getBackendUser()->workspace)->toLegacyRootLine())
                     ->buildDispatcherDataAttributes();
-                $viewButton = $this->componentFactory->createLinkButton()
-                    ->setHref('#')
-                    ->setDataAttributes($previewDataAttributes ?? [])
-                    ->setDisabled(!$previewDataAttributes)
-                    ->setTitle($languageService->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.showPage'))
-                    ->setIcon($this->iconFactory->getIcon('actions-view-page', IconSize::SMALL))
-                    ->setShowLabelText(true);
+                $viewButton = $this->componentFactory->createViewButton($previewDataAttributes ?? []);
                 $view->addButtonToButtonBar($viewButton, ButtonBar::BUTTON_POSITION_LEFT, 2);
             }
         }

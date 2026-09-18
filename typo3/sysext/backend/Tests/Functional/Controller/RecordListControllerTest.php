@@ -290,7 +290,7 @@ final class RecordListControllerTest extends FunctionalTestCase
 
         $body = (string)$this->get(RecordListController::class)->mainAction($this->createRequest(1200, $site, new ModuleData('records', [], [])))->getBody();
 
-        self::assertMatchesRegularExpression('/<a [^>]*data-dispatch-action="TYPO3.WindowManager.localOpen"[^>]*>(?:(?!<\/a>).)*View webpage<\/a>/s', $body);
+        self::assertMatchesRegularExpression('/<button [^>]*data-dispatch-action="TYPO3.WindowManager.localOpen"[^>]*>(?:(?!<\/button>).)*View webpage(?:(?!<\/button>).)*<\/button>/s', $body);
         self::assertStringNotContainsString('<typo3-qrcode-modal-button', $body);
     }
 
