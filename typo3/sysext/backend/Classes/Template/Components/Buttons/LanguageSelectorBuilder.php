@@ -124,10 +124,11 @@ final readonly class LanguageSelectorBuilder
                         $defaultLanguageItem = $this->componentFactory->createDropDownToggle()
                             ->setActive(true)
                             ->setIcon($this->iconFactory->getIcon($languageItem->getFlagIdentifier()))
-                            ->setHref('#')
+                            ->setTag('button')
                             ->setLabel($languageItem->getTitle())
                             ->setTitle($defaultLanguageHelpText)
                             ->setAttributes([
+                                'type' => 'button',
                                 'disabled' => 'disabled',
                                 'aria-label' => $languageItem->getTitle() . ' (' . $defaultLanguageHelpText . ')',
                             ]);

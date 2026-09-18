@@ -113,7 +113,7 @@ final class LanguageSelectorBuilderTest extends FunctionalTestCase
         $html = $button->render();
 
         // Should contain language names as dropdown item labels
-        self::assertMatchesRegularExpression('/<a[^>]*>.*English.*<\/a>/s', $html);
+        self::assertMatchesRegularExpression('/<button[^>]*>.*English.*<\/button>/s', $html);
         self::assertMatchesRegularExpression('/<a[^>]*>.*French.*<\/a>/s', $html);
         self::assertMatchesRegularExpression('/<a[^>]*>.*German.*<\/a>/s', $html);
     }
@@ -157,18 +157,18 @@ final class LanguageSelectorBuilderTest extends FunctionalTestCase
 
         $html = $button->render();
 
-        // Check for a tag with disabled="disabled" attribute
+        // Check for a button element with disabled="disabled" attribute
         self::assertMatchesRegularExpression(
-            '/<a[^>]*disabled="disabled"[^>]*>/',
+            '/<button[^>]*disabled="disabled"[^>]*>/',
             $html,
-            'Default language link should have disabled attribute'
+            'Default language item should have disabled attribute'
         );
 
         // Check for proper aria-label containing help text
         self::assertMatchesRegularExpression(
-            '/<a[^>]*aria-label="English \(Default language is always shown\)"[^>]*>/',
+            '/<button[^>]*aria-label="English \(Default language is always shown\)"[^>]*>/',
             $html,
-            'Default language link should have aria-label with help text'
+            'Default language item should have aria-label with help text'
         );
     }
 

@@ -282,6 +282,18 @@ final class RecordListControllerTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function rendersTheViewButtonAsButtonElement(): void
+    {
+        // A standard page, the scenario's pages have no type
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['doktype' => 1], ['uid' => 1200]);
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('test-site');
+
+        $body = (string)$this->get(RecordListController::class)->mainAction($this->createRequest(1200, $site, new ModuleData('records', [], [])))->getBody();
+
+        self::assertMatchesRegularExpression('/<button [^>]*data-dispatch-action="TYPO3.WindowManager.localOpen"[^>]*>(?:(?!<\/button>).)*View webpage(?:(?!<\/button>).)*<\/button>/s', $body);
+    }
+
+    #[Test]
     public function singleTableViewOfPageTranslationsIsRendered(): void
     {
         $site = $this->get(SiteFinder::class)->getSiteByIdentifier('test-site');

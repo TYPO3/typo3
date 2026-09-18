@@ -153,13 +153,17 @@ readonly class ComponentFactory
         return $button;
     }
 
-    public function createViewButton(array $previewDataAttributes = []): LinkButton
+    public function createViewButton(array $previewDataAttributes = []): GenericButton
     {
-        return $this->createLinkButton()
-            ->setHref('#')
-            ->setDataAttributes($previewDataAttributes)
-            ->setDisabled(!$previewDataAttributes)
-            ->setTitle($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.showPage'))
+        $attributes = ['type' => 'button'];
+        foreach ($previewDataAttributes as $name => $value) {
+            $attributes['data-' . $name] = $value;
+        }
+        return $this->createGenericButton()
+            ->setTag('button')
+            ->setAttributes($attributes)
+            ->setDisabled($previewDataAttributes === [])
+            ->setLabel($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.showPage'))
             ->setIcon($this->iconFactory->getIcon('actions-view-page', IconSize::SMALL))
             ->setShowLabelText(true);
     }

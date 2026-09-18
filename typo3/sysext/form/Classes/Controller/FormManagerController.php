@@ -515,10 +515,10 @@ class FormManagerController extends ActionController
     {
         $moduleTemplate = $this->moduleTemplateFactory->create($request);
         // Create new
-        $addFormButton = $this->componentFactory->createLinkButton()
-            ->setDataAttributes(['identifier' => 'newForm'])
-            ->setHref('#')
-            ->setTitle($this->getLanguageService()->sL('LLL:EXT:form/Resources/Private/Language/Database.xlf:formManager.create_new_form'))
+        $addFormButton = $this->componentFactory->createGenericButton()
+            ->setTag('button')
+            ->setAttributes(['type' => 'button', 'data-identifier' => 'newForm'])
+            ->setLabel($this->getLanguageService()->sL('LLL:EXT:form/Resources/Private/Language/Database.xlf:formManager.create_new_form'))
             ->setShowLabelText(true)
             ->setIcon($this->iconFactory->getIcon('actions-plus', IconSize::SMALL));
         $moduleTemplate->addButtonToButtonBar($addFormButton);

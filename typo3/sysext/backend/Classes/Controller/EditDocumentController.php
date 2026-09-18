@@ -1142,10 +1142,11 @@ class EditDocumentController
      */
     protected function registerCloseButtonToButtonBar(ModuleTemplate $view, string $position, int $group): void
     {
-        $closeButton = $this->componentFactory->createLinkButton()
-            ->setHref('#')
+        $closeButton = $this->componentFactory->createGenericButton()
+            ->setTag('button')
+            ->setAttributes(['type' => 'button'])
             ->setClasses('t3js-editform-close')
-            ->setTitle($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:rm.closeDoc'))
+            ->setLabel($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:rm.closeDoc'))
             ->setShowLabelText(true)
             ->setIcon($this->iconFactory->getIcon('actions-close', IconSize::SMALL));
         $view->addButtonToButtonBar($closeButton, $position, $group);
@@ -1208,15 +1209,17 @@ class EditDocumentController
         if (!$this->getTsConfigOption($this->firstEl->table, 'saveDocNew')) {
             return;
         }
-        $newButton = $this->componentFactory->createLinkButton()
-            ->setHref('#')
+        $attributes = ['type' => 'button'];
+        if (!$this->firstEl->isSavedRecord()) {
+            $attributes['data-is-new'] = '';
+        }
+        $newButton = $this->componentFactory->createGenericButton()
+            ->setTag('button')
+            ->setAttributes($attributes)
             ->setIcon($this->iconFactory->getIcon('actions-plus', IconSize::SMALL))
             ->setShowLabelText(true)
-            ->setTitle($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:rm.newDoc'))
+            ->setLabel($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:rm.newDoc'))
             ->setClasses('t3js-editform-new');
-        if (!$this->firstEl->isSavedRecord()) {
-            $newButton->setDataAttributes(['is-new' => '']);
-        }
         $view->addButtonToButtonBar($newButton, $position, $group);
     }
 
@@ -1237,15 +1240,17 @@ class EditDocumentController
         if (!$this->getTsConfigOption($this->firstEl->table, 'showDuplicate')) {
             return;
         }
-        $duplicateButton = $this->componentFactory->createLinkButton()
-            ->setHref('#')
+        $attributes = ['type' => 'button'];
+        if (!$this->firstEl->isSavedRecord()) {
+            $attributes['data-is-new'] = '';
+        }
+        $duplicateButton = $this->componentFactory->createGenericButton()
+            ->setTag('button')
+            ->setAttributes($attributes)
             ->setShowLabelText(true)
-            ->setTitle($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:rm.duplicateDoc'))
+            ->setLabel($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:rm.duplicateDoc'))
             ->setIcon($this->iconFactory->getIcon('actions-document-duplicates-select', IconSize::SMALL))
             ->setClasses('t3js-editform-duplicate');
-        if (!$this->firstEl->isSavedRecord()) {
-            $duplicateButton->setDataAttributes(['is-new' => '']);
-        }
         $view->addButtonToButtonBar($duplicateButton, $position, $group);
     }
 
@@ -1436,13 +1441,14 @@ class EditDocumentController
         $arguments['returnUrl'] = $closeUrl;
         $requestUri = (string)$this->uriBuilder->buildUriFromRoute('record_edit', $arguments);
         $openInNewWindowButton = $this->componentFactory
-            ->createLinkButton()
-            ->setHref('#')
-            ->setTitle($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.openInNewWindow'))
+            ->createGenericButton()
+            ->setTag('button')
+            ->setLabel($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.openInNewWindow'))
             ->setIcon($this->iconFactory->getIcon('actions-window-open', IconSize::SMALL))
-            ->setDataAttributes([
-                'dispatch-action' => 'TYPO3.WindowManager.localOpen',
-                'dispatch-args' => GeneralUtility::jsonEncodeForHtmlAttribute([
+            ->setAttributes([
+                'type' => 'button',
+                'data-dispatch-action' => 'TYPO3.WindowManager.localOpen',
+                'data-dispatch-args' => GeneralUtility::jsonEncodeForHtmlAttribute([
                     $requestUri,
                     true, // switchFocus
                     md5($requestUri), // windowName,
