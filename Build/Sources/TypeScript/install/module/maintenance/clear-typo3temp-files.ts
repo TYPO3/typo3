@@ -26,6 +26,7 @@ type TemporaryAssetsListResponse = ModuleLoadedResponseWithButtons & {
     directory: string,
     numberOfFiles: number,
     storageUid?: number,
+    name?: string | null,
   }[]
 };
 
@@ -40,7 +41,9 @@ enum Identifiers {
   statsTrigger = '.t3js-clearTypo3temp-stats',
   statTemplate = '#t3js-clearTypo3temp-stat-template',
   statNumberOfFiles = '.t3js-clearTypo3temp-stat-numberOfFiles',
-  statDirectory = '.t3js-clearTypo3temp-stat-directory'
+  statDirectory = '.t3js-clearTypo3temp-stat-directory',
+  statNameWrap = '.t3js-clearTypo3temp-stat-name-wrap',
+  statName = '.t3js-clearTypo3temp-stat-name'
 }
 
 /**
@@ -83,6 +86,10 @@ class ClearTypo3tempFiles extends AbstractInteractableModule {
                   const aStat = modalContent.querySelector<HTMLTemplateElement>(Identifiers.statTemplate)!.content.cloneNode(true) as HTMLElement;
                   aStat.querySelector<HTMLElement>(Identifiers.statNumberOfFiles)!.innerText = String(element.numberOfFiles);
                   aStat.querySelector<HTMLElement>(Identifiers.statDirectory)!.innerText = element.directory;
+                  if (element.name) {
+                    aStat.querySelector<HTMLElement>(Identifiers.statName)!.innerText = element.name;
+                    aStat.querySelector<HTMLElement>(Identifiers.statNameWrap)!.hidden = false;
+                  }
                   aStat.querySelector<HTMLElement>(Identifiers.deleteTrigger)!.setAttribute('data-folder', element.directory);
                   if (element.storageUid !== undefined) {
                     aStat.querySelector<HTMLElement>(Identifiers.deleteTrigger)!.setAttribute('data-storage-uid', String(element.storageUid));

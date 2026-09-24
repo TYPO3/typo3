@@ -18,13 +18,43 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Install\Tests\Unit\Service;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
+use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Install\Service\Typo3tempFileService;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class Typo3tempFileServiceTest extends UnitTestCase
 {
+    #[Test]
+    public function getStatsFromStorageByUidSetsNameOnlyForNonLocalStorage(): void
+    {
+        $processingFolder = self::createStub(Folder::class);
+        $processingFolder->method('getIdentifier')->willReturn('/_processed/');
+
+        $localStorage = self::createStub(ResourceStorage::class);
+        $localStorage->method('getProcessingFolder')->willReturn($processingFolder);
+        $localStorage->method('getDriverType')->willReturn('Local');
+
+        $s3Storage = self::createStub(ResourceStorage::class);
+        $s3Storage->method('getProcessingFolder')->willReturn($processingFolder);
+        $s3Storage->method('getDriverType')->willReturn('Aws3');
+        $s3Storage->method('getName')->willReturn('My S3 Storage');
+
+        $storageRepositoryMock = self::createStub(StorageRepository::class);
+        $storageRepositoryMock->method('findByUid')->willReturnMap([
+            [1, $localStorage],
+            [2, $s3Storage],
+        ]);
+
+        $processedFileRepositoryMock = self::createStub(ProcessedFileRepository::class);
+        $subject = new Typo3tempFileService($processedFileRepositoryMock, $storageRepositoryMock);
+
+        self::assertNull($subject->getStatsFromStorageByUid(1)['name']);
+        self::assertSame('My S3 Storage', $subject->getStatsFromStorageByUid(2)['name']);
+    }
+
     #[Test]
     public function clearAssetsFolderThrowsWithInvalidPath(): void
     {

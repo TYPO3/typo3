@@ -100,11 +100,16 @@ readonly class Typo3tempFileService
         $storageBasePath = rtrim($storageConfiguration['basePath'] ?? '', '/');
         $processedPath = '/' . $storageBasePath . $storage->getProcessingFolder()->getIdentifier();
         $numberOfFiles = $this->processedFileRepository->countByStorage($storage);
+        $name = null;
+        if ($storage->getDriverType() !== 'Local') {
+            $name = $storage->getName();
+        }
 
         return [
             'directory' => $processedPath,
             'numberOfFiles' => $numberOfFiles,
             'storageUid' => $storage->getUid(),
+            'name' => $name,
         ];
     }
 
