@@ -95,7 +95,7 @@ export class SudoMode extends SudoModeProperties {
       return;
     }
 
-    Modal.advanced({
+    const modal = Modal.advanced({
       title: this.hasFatalError ? this.labels.verificationFailed : this.labels.verifyWithUserPassword,
       severity: this.hasFatalError ? SeverityEnum.error : SeverityEnum.notice,
       size: Sizes.small,
@@ -126,9 +126,19 @@ export class SudoMode extends SudoModeProperties {
           @typo3:sudo-mode:verified=${() => this.dispatchEvent(new Event('typo3:sudo-mode:verified'))}
         ></typo3-backend-security-sudo-mode-form>
       `
-    }).addEventListener('typo3-modal-hidden', (): void => {
+    });
+    modal.addEventListener('typo3-modal-hidden', (): void => {
       this.dispatchEvent(new Event('typo3:sudo-mode:finished'));
       this.remove();
+    });
+    modal.addEventListener('typo3:sudo-mode:expired', (): void => {
+      modal.severity = SeverityEnum.error;
+      modal.modalTitle = this.labels.verificationFailed;
+      modal.buttons = [{
+        text: this.labels.cancel,
+        btnClass: 'btn-default',
+        trigger: () => modal.hideModal(),
+      }];
     });
   }
 
@@ -188,8 +198,9 @@ export class SudoModeForm extends SudoModeProperties {
   }
 
   protected override updated(changedProperties: PropertyValues): void {
-    if (changedProperties.has('useInstallToolPassword')) {
-      this.closest('typo3-backend-modal')!.modalTitle = this.getModalTitle();
+    const modal = this.closest('typo3-backend-modal');
+    if (modal !== null && changedProperties.has('useInstallToolPassword')) {
+      modal.modalTitle = this.getModalTitle();
     }
   }
 
@@ -225,12 +236,16 @@ export class SudoModeForm extends SudoModeProperties {
         }
       }
     } catch (e: unknown) {
-      if (e instanceof AjaxResponse) {
-        const response = await e.resolve('application/json');
-        this.errorMessage = response.message;
-      } else {
+      if (!(e instanceof AjaxResponse)) {
         throw e;
       }
+      const response: SudoModeResponse = await e.resolve('application/json');
+      if (response.message === 'verificationExpired') {
+        this.hasFatalError = true;
+        this.dispatchEvent(new Event('typo3:sudo-mode:expired', { bubbles: true }));
+        return;
+      }
+      this.errorMessage = response.message;
     }
   }
 
