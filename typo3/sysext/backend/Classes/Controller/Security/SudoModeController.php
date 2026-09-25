@@ -148,7 +148,7 @@ final readonly class SudoModeController
     {
         $claim = $this->resolveClaimFromRequest($request, 'verify');
         if ($claim === null) {
-            return new JsonResponse(['message' => 'bad-request'], 400);
+            return new JsonResponse(['message' => 'verificationExpired'], 400);
         }
 
         $password = (string)($request->getParsedBody()['password'] ?? '');
