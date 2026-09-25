@@ -170,14 +170,15 @@ readonly class CspAjaxController
 
     protected function mutateReportAction(Scope $scope, MutationSuggestion $suggestion, string ...$initiators): ResponseInterface
     {
-        $summary = $this->generateResolutionSummary($scope, $suggestion);
-        $resolution = $this->resolutionRepository->findBySummary($summary);
         $reports = $this->reportRepository->findBySummary(...$initiators);
-        if ($resolution !== null || $reports === []) {
-            return new JsonResponse();
+        if ($reports === []) {
+            return new JsonResponse(['initiators' => $initiators, 'uuids' => []]);
         }
-        $resolution = new Resolution($summary, $scope, $suggestion->identifier, $suggestion->collection, ['initiators' => $initiators]);
-        $this->resolutionRepository->add($resolution);
+        $summary = $this->generateResolutionSummary($scope, $suggestion);
+        if ($this->resolutionRepository->findBySummary($summary) === null) {
+            $resolution = new Resolution($summary, $scope, $suggestion->identifier, $suggestion->collection, ['initiators' => $initiators]);
+            $this->resolutionRepository->add($resolution);
+        }
         $reportUuids = $this->resolveReportUuids(...$reports);
         $this->reportRepository->updateStatus(ReportStatus::Handled, ...$reportUuids);
         return new JsonResponse(['initiators' => $initiators, 'uuids' => $reportUuids]);
