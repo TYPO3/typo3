@@ -640,15 +640,28 @@ class AdministrationRepository
             ->executeQuery()
             ->fetchFirstColumn();
         if ($phashes !== []) {
-            $this->removeIndexedPhashRow(implode(',', array_unique($phashes)), $pageId, 0);
+            $this->removeIndexedPhashRow(implode(',', array_unique($phashes)), $pageId, 0, false);
         }
     }
 
     /**
      * Remove indexed phash row
+     *
+     * @param bool $respectPagePermissions Set to false by trusted callers which already authorized the
+     *                                     operation, e.g. DataHandler hooks cleaning up the index
      */
-    public function removeIndexedPhashRow(string $phashList, int $pageId, int $depth = 4): void
-    {
+    public function removeIndexedPhashRow(
+        string $phashList,
+        int $pageId,
+        int $depth = 4,
+        bool $respectPagePermissions = true
+    ): void {
+        $permsClause = null;
+        if ($respectPagePermissions) {
+            $backendUser = $this->getBackendUserAuthentication();
+            $permsClause = $backendUser->isAdmin() ? null : $backendUser->getPagePermsClause(Permission::PAGE_SHOW);
+        }
+
         if ($phashList === 'ALL') {
             if ($depth === 0) {
                 $phashRows = $this->getPhashRowsForPageId((int)$pageId);
@@ -681,6 +694,11 @@ class AdministrationRepository
                     $idList[] = (int)$row['page_id'];
                 }
 
+                // Only allow removing the index entry if the user is allowed to access every page it belongs to.
+                if (!$this->isPhashRemovalAllowed($idList, $permsClause)) {
+                    continue;
+                }
+
                 if (!empty($idList)) {
                     $this->cacheFlusher->flush(CacheFlushDemand::forPageTagsByPageIds(...$idList));
                 }
@@ -700,6 +718,29 @@ class AdministrationRepository
                 }
             }
         }
+    }
+
+    /**
+     * Whether the index entry referenced by the given page ids may be removed. A null perms clause
+     * (admin or trusted caller) skips the check. Otherwise the entry must be mapped to at least one
+     * page and every page must be accessible to the current user.
+     *
+     * @param int[] $pageIds
+     */
+    private function isPhashRemovalAllowed(array $pageIds, ?string $permsClause): bool
+    {
+        if ($permsClause === null) {
+            return true;
+        }
+        if ($pageIds === []) {
+            return false;
+        }
+        foreach ($pageIds as $pageId) {
+            if (!BackendUtility::readPageAccess($pageId, $permsClause)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

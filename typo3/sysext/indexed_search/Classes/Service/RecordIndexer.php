@@ -162,7 +162,7 @@ final readonly class RecordIndexer
             ->executeQuery()
             ->fetchFirstColumn();
         if ($phashes !== []) {
-            $this->administrationRepository->removeIndexedPhashRow(implode(',', $phashes), 0);
+            $this->administrationRepository->removeIndexedPhashRow(implode(',', $phashes), 0, 0, false);
         }
     }
 
@@ -171,7 +171,7 @@ final readonly class RecordIndexer
      */
     public function removePage(int $pageId): void
     {
-        $this->administrationRepository->removeIndexedPhashRow('ALL', $pageId, 0);
+        $this->administrationRepository->removeIndexedPhashRow('ALL', $pageId, 0, false);
     }
 
     private function getFieldValue(Record $record, string $fieldName): string

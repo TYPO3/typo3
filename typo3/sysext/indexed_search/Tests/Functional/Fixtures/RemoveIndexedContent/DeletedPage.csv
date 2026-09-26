@@ -1,0 +1,12 @@
+"be_users"
+,"uid","pid","username","admin"
+,2,0,"editor",0
+"pages"
+,"uid","pid","title","deleted","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody"
+,4,1,"Page deleted by editor",1,2,0,31,0,0
+"index_phash"
+,"phash","phash_grouping","contentHash","freeIndexUid","data_page_id"
+,"cccccccccccccccccccccccccccccccc","cccccccccccccccccccccccccccccccc","cccccccccccccccccccccccccccccccc",0,4
+"index_section"
+,"uniqid","phash","phash_t3","page_id"
+,3,"cccccccccccccccccccccccccccccccc","cccccccccccccccccccccccccccccccc",4

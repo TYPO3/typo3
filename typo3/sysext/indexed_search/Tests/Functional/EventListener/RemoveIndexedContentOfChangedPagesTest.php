@@ -56,6 +56,17 @@ final class RemoveIndexedContentOfChangedPagesTest extends FunctionalTestCase
         self::assertSame(['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'], $this->getIndexedPhashes());
     }
 
+    #[Test]
+    public function indexedContentOfAPageDeletedByAnEditorIsRemoved(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/RemoveIndexedContent/DeletedPage.csv');
+        $this->setUpBackendUser(2);
+
+        $this->get(CacheFlusher::class)->flush(CacheFlushDemand::forRecord('pages', 4));
+
+        self::assertSame(['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'], $this->getIndexedPhashes());
+    }
+
     /**
      * @return list<string>
      */
