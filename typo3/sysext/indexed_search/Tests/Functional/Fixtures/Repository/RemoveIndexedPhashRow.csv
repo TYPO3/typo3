@@ -1,0 +1,23 @@
+be_groups
+,"uid","pid","title","db_mountpoints"
+,1,0,"Editors","1"
+be_users
+,"uid","pid","username","admin","usergroup"
+,1,0,"admin",1,""
+,2,0,"editor",0,"1"
+pages
+,"uid","pid","title","deleted","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody"
+,1,0,"Site root",0,1,1,31,31,0
+,10,1,"Editor accessible page",0,1,1,31,31,0
+,20,1,"Editor inaccessible page",0,1,0,31,0,0
+,30,1,"Page deleted by editor",1,1,1,31,31,0
+index_phash
+,"phash","phash_grouping","data_page_id","item_title","contentHash"
+,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",10,"Accessible page content","cccccccccccccccccccccccccccccccc"
+,"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",20,"Inaccessible page content","dddddddddddddddddddddddddddddddd"
+,"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",30,"Deleted page content","ffffffffffffffffffffffffffffffff"
+index_section
+,"uniqid","phash","phash_t3","page_id"
+,1,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",10
+,2,"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",20
+,3,"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",30
