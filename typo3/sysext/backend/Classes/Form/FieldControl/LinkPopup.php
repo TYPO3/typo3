@@ -76,7 +76,7 @@ class LinkPopup extends AbstractNode
                 'params' => $linkBrowserArguments,
                 'table' => $this->data['tableName'],
                 'uid' => $this->data['databaseRow']['uid'],
-                'pid' => $this->data['databaseRow']['pid'],
+                'pid' => $this->data['effectivePid'],
                 'field' => $this->data['fieldName'],
                 'formName' => 'editform',
                 'itemName' => $itemName,

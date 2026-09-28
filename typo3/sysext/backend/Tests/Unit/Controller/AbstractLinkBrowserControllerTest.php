@@ -63,4 +63,12 @@ final class AbstractLinkBrowserControllerTest extends UnitTestCase
         self::assertSame(['target', 'title', 'class', 'params'], $result);
         self::assertNotContains('rel', $result);
     }
+
+    #[Test]
+    public function getCurrentPageIdReturnsGivenPidForNewPage(): void
+    {
+        $this->subject->_set('parameters', ['table' => 'pages', 'uid' => 'NEW64f1a2b3c4d5e', 'pid' => 42]);
+
+        self::assertSame(42, $this->subject->_call('getCurrentPageId'));
+    }
 }

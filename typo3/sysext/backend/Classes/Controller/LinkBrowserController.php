@@ -82,8 +82,9 @@ class LinkBrowserController extends AbstractLinkBrowserController
         $pageId = 0;
         $browserParameters = $this->parameters;
         if (isset($browserParameters['pid'])) {
-            $pageId = $browserParameters['pid'];
-        } elseif (isset($browserParameters['itemName'])) {
+            return (int)$browserParameters['pid'];
+        }
+        if (isset($browserParameters['itemName'])) {
             // parse data[<table>][<uid>]
             if (preg_match('~data\[([^]]*)\]\[([^]]*)\]~', $browserParameters['itemName'], $matches)) {
                 $recordArray = BackendUtility::getRecord($matches['1'], $matches['2']);
