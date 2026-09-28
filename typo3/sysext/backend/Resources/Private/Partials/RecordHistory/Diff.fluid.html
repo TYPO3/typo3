@@ -23,13 +23,13 @@
                                 value="{differencesItem.rollbackFields}"
                                 class="btn btn-default t3js-modal-trigger"
                                 data-severity="warning"
-                                data-title="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:revertField')}"
-                                data-content="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:rollback.confirm')}"
-                                data-button-close-text="{f:translate(key: 'LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:cancel')}"
-                                data-button-ok-text="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:rollback.confirm.button')}"
+                                data-title="{f:translate(key: 'revertField', domain:'backend.show_rechis')}"
+                                data-content="{f:translate(key: 'rollbackField.confirm', domain:'backend.show_rechis')}"
+                                data-button-close-text="{f:translate(key: 'cancel', domain:'core.action')}"
+                                data-button-ok-text="{f:translate(key: 'rollback.confirm.button', domain:'backend.show_rechis')}"
                             >
                                 <core:icon identifier="actions-edit-undo" />
-                                {f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:revertField')}
+                                {f:translate(key: 'revertField', domain:'backend.show_rechis')}
                             </button>
                         </div>
                     </f:if>

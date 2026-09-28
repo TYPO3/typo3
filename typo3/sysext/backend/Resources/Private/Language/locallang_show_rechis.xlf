@@ -37,13 +37,19 @@
         <source>Click here to go back</source>
       </trans-unit>
       <trans-unit id="revertAll">
-        <source>Rollback all changes shown</source>
+        <source>Roll back all changes shown</source>
       </trans-unit>
       <trans-unit id="revertRecord">
-        <source>Rollback single record</source>
+        <source>Roll back single record</source>
       </trans-unit>
       <trans-unit id="rollback.confirm">
-        <source>Are you sure you want to roll back these changes? Records may be deleted, restored or overwritten.</source>
+        <source>Roll back this record? The record may be deleted, restored, or overwritten.</source>
+      </trans-unit>
+      <trans-unit id="rollbackAll.confirm">
+        <source>Roll back all changes shown? Records may be deleted, restored, or overwritten.</source>
+      </trans-unit>
+      <trans-unit id="rollbackField.confirm">
+        <source>Roll back this field? Its content may be deleted, restored, or overwritten.</source>
       </trans-unit>
       <trans-unit id="rollback.confirm.button">
         <source>Roll back</source>
@@ -55,7 +61,7 @@
         <source>This restores every record of this operation to the state it had before. Changes made to those records afterwards are overwritten.</source>
       </trans-unit>
       <trans-unit id="revertField">
-        <source>Rollback single field</source>
+        <source>Roll back single field</source>
       </trans-unit>
       <trans-unit id="userNotFound">
         <source>Not found (non-existent user)</source>
@@ -70,7 +76,7 @@
         <source>via</source>
       </trans-unit>
       <trans-unit id="sumUpChanges">
-        <source>Rollback all changes to this state (preview)</source>
+        <source>Roll back all changes to this state (preview)</source>
       </trans-unit>
       <trans-unit id="markState">
         <source>mark this change</source>
@@ -142,7 +148,7 @@
         <source>Preview for rollback</source>
       </trans-unit>
       <trans-unit id="mergedDifferences.description">
-        <source>It is possible to rollback either individual fields or entire elements. Alternatively, all displayed changes can be rolled back.</source>
+        <source>It is possible to roll back either individual fields or entire elements. Alternatively, all displayed changes can be rolled back.</source>
       </trans-unit>
       <trans-unit id="settings">
         <source>Settings</source>

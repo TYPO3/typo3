@@ -2,11 +2,11 @@
     xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
     data-namespace-typo3-fluid="true"
 >
-<h2>{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:mergedDifferences')}</h2>
+<h2>{f:translate(key: 'mergedDifferences', domain:'backend.show_rechis')}</h2>
 
 <f:if condition="{multipleDiff}">
     <f:then>
-        <p><f:translate key="LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:mergedDifferences.description" /></p>
+        <p><f:translate key="mergedDifferences.description" domain="backend.show_rechis"/></p>
 
         <div class="diff-group">
             <f:for each="{multipleDiff}" as="historyRow">
@@ -16,16 +16,16 @@
                         <f:if condition="{historyRow.insertDelete} || {historyRow.movedBackToPage} || {historyRow.movedBackWithinPage} || {historyRow.fieldNames} || {historyRow.differences -> f:count()}">
                             <div class="diff-group">
                                 <f:if condition="{historyRow.insertDelete} == 'delete'">
-                                    <p><strong>{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:rollback.plannedAction.delete')}</strong></p>
+                                    <p><strong>{f:translate(key: 'rollback.plannedAction.delete', domain:'backend.show_rechis')}</strong></p>
                                 </f:if>
                                 <f:if condition="{historyRow.insertDelete} == 'insert'">
-                                    <p><strong>{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:rollback.plannedAction.insert')}</strong></p>
+                                    <p><strong>{f:translate(key: 'rollback.plannedAction.insert', domain:'backend.show_rechis')}</strong></p>
                                 </f:if>
                                 <f:if condition="{historyRow.movedBackToPage}">
-                                    <p><strong><f:translate key="LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:rollback.plannedAction.move" arguments="{0: historyRow.movedBackToPage}" /></strong></p>
+                                    <p><strong><f:translate key="rollback.plannedAction.move"  domain="backend.show_rechis" arguments="{0: historyRow.movedBackToPage}" /></strong></p>
                                 </f:if>
                                 <f:if condition="{historyRow.movedBackWithinPage}">
-                                    <p><strong>{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:rollback.plannedAction.moveWithinPage')}</strong></p>
+                                    <p><strong>{f:translate(key: 'rollback.plannedAction.moveWithinPage', domain:'backend.show_rechis')}</strong></p>
                                 </f:if>
                                 <f:if condition="{historyRow.fieldNames}">
                                     <p>{historyRow.fieldNames}</p>
@@ -44,11 +44,11 @@
                     value="{historyRow.rollbackFields}"
                     class="btn btn-default t3js-modal-trigger"
                     data-severity="warning"
-                    data-title="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:revertRecord')}"
-                    data-content="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:rollback.confirm')}"
-                    data-button-close-text="{f:translate(key: 'LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:cancel')}"
-                    data-button-ok-text="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:rollback.confirm.button')}"
-                >{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:revertRecord')}</button>
+                    data-title="{f:translate(key: 'revertRecord', domain:'backend.show_rechis')}"
+                    data-content="{f:translate(key: 'rollback.confirm', domain:'backend.show_rechis')}"
+                    data-button-close-text="{f:translate(key: 'cancel', domain:'core.action')}"
+                    data-button-ok-text="{f:translate(key: 'rollback.confirm.button', domain:'backend.show_rechis')}"
+                >{f:translate(key: 'revertRecord', domain:'backend.show_rechis')}</button>
             </f:for>
         </div>
         <button
@@ -58,14 +58,14 @@
             value="ALL"
             class="btn btn-default t3js-modal-trigger"
             data-severity="warning"
-            data-title="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:revertAll')}"
-            data-content="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:rollback.confirm')}"
-            data-button-close-text="{f:translate(key: 'LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:cancel')}"
-            data-button-ok-text="{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:rollback.confirm.button')}"
-        >{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:revertAll')}</button>
+            data-title="{f:translate(key: 'revertAll', domain:'backend.show_rechis')}"
+            data-content="{f:translate(key: 'rollbackAll.confirm', domain:'backend.show_rechis')}"
+            data-button-close-text="{f:translate(key: 'cancel', domain:'core.action')}"
+            data-button-ok-text="{f:translate(key: 'rollback.confirm.button', domain:'backend.show_rechis')}"
+        >{f:translate(key: 'revertAll', domain:'backend.show_rechis')}</button>
     </f:then>
     <f:else>
-        <p>{f:translate(key: 'LLL:EXT:backend/Resources/Private/Language/locallang_show_rechis.xlf:noDifferences')}</p>
+        <p>{f:translate(key: 'noDifferences', domain:'backend.show_rechis')}</p>
     </f:else>
 </f:if>
 
