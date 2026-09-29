@@ -9,14 +9,14 @@
 <f:layout name="Module" />
 <f:section name="Content">
 
-    <h1><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.online.title" /></h1>
+    <h1><f:translate key="backendUser.online.title" domain="beuser.messages" /></h1>
     <div class="table-fit">
         <table class="table beuser-online-table">
             <thead>
                 <tr>
-                    <th colspan="2"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:userName" /> / <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:realName" /></th>
-                    <th class="col-50"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.online.table.column.ipAddress" /></th>
-                    <th class="col-datetime"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.online.table.column.lastAccess" /></th>
+                    <th colspan="2"><f:translate key="userName" domain="beuser.messages" /> / <f:translate key="realName" domain="beuser.messages" /></th>
+                    <th class="col-50"><f:translate key="backendUser.online.table.column.ipAddress" domain="beuser.messages" /></th>
+                    <th class="col-datetime"><f:translate key="backendUser.online.table.column.lastAccess" domain="beuser.messages" /></th>
                     <th class="col-control"><span class="visually-hidden"><f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels._CONTROL_" /></span></th>
                 </tr>
             </thead>
@@ -41,7 +41,7 @@
                                         </button>
                                     </td>
                                     <td {f:if(condition: '{sessionAmount} > 1', then: 'rowspan="{sessionAmount}" class="col-min align-top border-end"', else: 'class="col-min"')}>
-                                        <backend:link.editRecord table="be_users" uid="{onlineUser.backendUser.uid}" title="{f:translate(key:'btn.edit')}">
+                                        <backend:link.editRecord table="be_users" uid="{onlineUser.backendUser.uid}" title="{f:translate(key:'btn.edit', domain:'beuser.messages')}">
                                             <f:if condition="{onlineUser.backendUser.realName}">
                                                 <f:then>
                                                     {onlineUser.backendUser.realName}
@@ -61,7 +61,7 @@
                             <td class="col-datetime">
                                 <f:format.date format="{dateFormat} {timeFormat}" date="{session.timestamp}" />
                                 <f:if condition="{currentSessionId} == {session.id}">
-                                    <span class="badge badge-notice"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.online.activeSession" /></span>
+                                    <span class="badge badge-notice"><f:translate key="backendUser.online.activeSession" domain="beuser.messages" /></span>
                                 </f:if>
                             </td>
                             <td class="col-control">
@@ -72,15 +72,16 @@
                                             value="{session.id}"
                                             form="form-terminate-backend-user-session"
                                             class="btn btn-default t3js-modal-trigger"
-                                            title="{f:translate(key: 'resetPassword.label')}"
+                                            title="{f:translate(key: 'backendUser.online.endSession', domain:'beuser.messages')}"
                                             type="submit"
                                             data-severity="warning"
-                                            data-title="{f:translate(key: 'backendUser.online.endSession')}"
-                                            data-content="{f:translate(key: 'backendUser.online.reallyLogout')} {onlineUser.backendUser.userName}?"
-                                            data-button-close-text="{f:translate(key: 'LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:cancel')}"
+                                            data-title="{f:translate(key: 'backendUser.online.endSession', domain:'beuser.messages')}"
+                                            data-content="{f:translate(key: 'backendUser.online.end_session_confirmation', domain:'beuser.messages', arguments: {0: onlineUser.backendUser.userName})}"
+                                            data-button-ok-text="{f:translate(key: 'backendUser.online.endSession', domain:'beuser.messages')}"
+                                            data-button-close-text="{f:translate(key: 'cancel', domain:'core.action')}"
                                         >
                                             <core:icon identifier="actions-close" />
-                                            <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.online.endSession" />
+                                            <f:translate key="backendUser.online.endSession" domain="beuser.messages" />
                                         </f:form.button>
                                     </f:else>
                                 </f:if>
@@ -103,8 +104,8 @@
                     <td colspan="5">
                         <f:variable name="onlineUsersAndSessionsCount">{onlineUsersAndSessions -> f:count()}</f:variable>
                         <f:if condition="{onlineUsersAndSessionsCount} > 1">
-                            <f:then>{onlineUsersAndSessionsCount} <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:users" /></f:then>
-                            <f:else>{onlineUsersAndSessionsCount} <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:user" /></f:else>
+                            <f:then>{onlineUsersAndSessionsCount} <f:translate key="users" domain="beuser.messages" /></f:then>
+                            <f:else>{onlineUsersAndSessionsCount} <f:translate key="user" domain="beuser.messages" /></f:else>
                         </f:if>
                     </td>
                 </tr>

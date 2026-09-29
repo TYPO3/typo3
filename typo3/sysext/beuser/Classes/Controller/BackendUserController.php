@@ -190,7 +190,7 @@ class BackendUserController extends ActionController
         $this->addMainMenu('list');
         $createEditorButton = $this->componentFactory->createLinkButton()
             ->setIcon($this->iconFactory->getIcon('actions-plus', IconSize::SMALL))
-            ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.editor.create', 'beuser'))
+            ->setTitle(LocalizationUtility::translate('btn.editor.create', 'beuser'))
             ->setShowLabelText(true)
             ->setHref((string)$this->backendUriBuilder->buildUriFromRoute('record_edit', [
                 'edit' => ['be_users' => [0 => 'new']],
@@ -200,7 +200,7 @@ class BackendUserController extends ActionController
         $this->moduleTemplate->addButtonToButtonBar($createEditorButton);
         $createAdminButton = $this->componentFactory->createLinkButton()
             ->setIcon($this->iconFactory->getIcon('actions-plus', IconSize::SMALL))
-            ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.admin.create', 'beuser'))
+            ->setTitle(LocalizationUtility::translate('btn.admin.create', 'beuser'))
             ->setShowLabelText(true)
             ->setHref((string)$this->backendUriBuilder->buildUriFromRoute('record_edit', [
                 'edit' => ['be_users' => [0 => 'new']],
@@ -211,7 +211,7 @@ class BackendUserController extends ActionController
 
         $this->moduleTemplate->getDocHeaderComponent()->setShortcutContext(
             'backend_user_management',
-            LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUsers', 'beuser'),
+            LocalizationUtility::translate('backendUsers', 'beuser'),
             ['action' => 'list']
         );
 
@@ -244,7 +244,7 @@ class BackendUserController extends ActionController
         $this->addMainMenu('online');
         $this->moduleTemplate->getDocHeaderComponent()->setShortcutContext(
             'backend_user_management',
-            LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:onlineUsers', 'beuser'),
+            LocalizationUtility::translate('onlineUsers', 'beuser'),
             ['action' => 'online']
         );
 
@@ -273,7 +273,7 @@ class BackendUserController extends ActionController
         $this->moduleTemplate->addButtonToButtonBar($editButton, ButtonBar::BUTTON_POSITION_LEFT, 2);
         $addUserButton = $this->componentFactory->createLinkButton()
             ->setIcon($this->iconFactory->getIcon('actions-plus', IconSize::SMALL))
-            ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.backendUser.create', 'beuser'))
+            ->setTitle(LocalizationUtility::translate('btn.backendUser.create', 'beuser'))
             ->setShowLabelText(true)
             ->setHref((string)$this->backendUriBuilder->buildUriFromRoute('record_edit', [
                 'edit' => ['be_users' => [0 => 'new']],
@@ -284,7 +284,7 @@ class BackendUserController extends ActionController
         $username = empty($data['user']['username']) ? '' : ': ' . $data['user']['username'];
         $this->moduleTemplate->getDocHeaderComponent()->setShortcutContext(
             'backend_user_management',
-            LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser', 'beuser') . $username,
+            LocalizationUtility::translate('backendUser', 'beuser') . $username,
             ['action' => 'show', 'uid' => $uid]
         );
 
@@ -318,7 +318,7 @@ class BackendUserController extends ActionController
         $this->moduleTemplate->addButtonToButtonBar($this->componentFactory->createBackButton((string)$this->backendUriBuilder->buildUriFromRoute('backend_user_management')));
         $this->moduleTemplate->getDocHeaderComponent()->setShortcutContext(
             'backend_user_management',
-            LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:compareBackendUsers', 'beuser'),
+            LocalizationUtility::translate('compareBackendUsers', 'beuser'),
             ['action' => 'compare']
         );
 
@@ -341,8 +341,8 @@ class BackendUserController extends ActionController
         if (!$userObject || !$userObject->isPasswordResetEnabled() || !$context->getAspect('backend.user')->isAdmin()) {
             // Add an error message
             $this->addFlashMessage(
-                LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:flashMessage.resetPassword.error.text', 'beuser') ?? '',
-                LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:flashMessage.resetPassword.error.title', 'beuser') ?? '',
+                LocalizationUtility::translate('flashMessage.resetPassword.error.text', 'beuser') ?? '',
+                LocalizationUtility::translate('flashMessage.resetPassword.error.title', 'beuser') ?? '',
                 ContextualFeedbackSeverity::ERROR
             );
         } else {
@@ -352,8 +352,8 @@ class BackendUserController extends ActionController
                 $userObject->getEmail()
             );
             $this->addFlashMessage(
-                LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:flashMessage.resetPassword.success.text', 'beuser', [$userObject->getEmail()]) ?? '',
-                LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:flashMessage.resetPassword.success.title', 'beuser') ?? ''
+                LocalizationUtility::translate('flashMessage.resetPassword.success.text', 'beuser', [$userObject->getEmail()]) ?? '',
+                LocalizationUtility::translate('flashMessage.resetPassword.success.title', 'beuser') ?? ''
             );
         }
         return $this->redirect('list');
@@ -418,7 +418,7 @@ class BackendUserController extends ActionController
         // terminating value of persisted session ID
         $success = $this->backendUserSessionRepository->terminateSessionByIdentifier($sessionId);
         if ($success) {
-            $this->addFlashMessage(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.online.flashMessage.terminateSessionSuccess', 'beuser') ?? '');
+            $this->addFlashMessage(LocalizationUtility::translate('backendUser.online.flashMessage.terminateSessionSuccess', 'beuser') ?? '');
         }
         return $this->redirect('online');
     }
@@ -463,7 +463,7 @@ class BackendUserController extends ActionController
         $this->addMainMenu('groups');
         $addGroupButton = $this->componentFactory->createLinkButton()
             ->setIcon($this->iconFactory->getIcon('actions-plus', IconSize::SMALL))
-            ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.backendUserGroup.create', 'beuser'))
+            ->setTitle(LocalizationUtility::translate('btn.backendUserGroup.create', 'beuser'))
             ->setShowLabelText(true)
             ->setHref((string)$this->backendUriBuilder->buildUriFromRoute('record_edit', [
                 'edit' => ['be_groups' => [0 => 'new']],
@@ -473,7 +473,7 @@ class BackendUserController extends ActionController
         $this->moduleTemplate->addButtonToButtonBar($addGroupButton);
         $this->moduleTemplate->getDocHeaderComponent()->setShortcutContext(
             'backend_user_management',
-            LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroupsMenu', 'beuser'),
+            LocalizationUtility::translate('backendUserGroupsMenu', 'beuser'),
             ['action' => 'groups']
         );
 
@@ -510,7 +510,7 @@ class BackendUserController extends ActionController
             ->setIcon($this->iconFactory->getIcon('actions-plus', IconSize::SMALL))
             ->setTitle(
                 LocalizationUtility::translate(
-                    'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.backendUserGroup.create',
+                    'btn.backendUserGroup.create',
                     'beuser'
                 )
             )
@@ -524,7 +524,7 @@ class BackendUserController extends ActionController
         $this->moduleTemplate->getDocHeaderComponent()->setShortcutContext(
             'backend_user_management',
             LocalizationUtility::translate(
-                'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroup',
+                'backendUserGroup',
                 'beuser'
             ) . $backendGroupTitle,
             ['action' => 'showGroup', 'uid' => $uid]
@@ -556,7 +556,7 @@ class BackendUserController extends ActionController
         $this->moduleTemplate->addButtonToButtonBar($this->componentFactory->createBackButton($this->uriBuilder->uriFor('groups')));
         $this->moduleTemplate->getDocHeaderComponent()->setShortcutContext(
             'backend_user_management',
-            LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:compareBackendUsersGroups', 'beuser'),
+            LocalizationUtility::translate('compareBackendUsersGroups', 'beuser'),
             ['action' => 'compareGroups']
         );
 
@@ -631,7 +631,7 @@ class BackendUserController extends ActionController
 
         $addFilemountButton = $this->componentFactory->createLinkButton()
             ->setIcon($this->iconFactory->getIcon('actions-plus', IconSize::SMALL))
-            ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:filemount.create', 'beuser'))
+            ->setTitle(LocalizationUtility::translate('filemount.create', 'beuser'))
             ->setShowLabelText(true)
             ->setHref((string)$this->backendUriBuilder->buildUriFromRoute('record_edit', [
                 'edit' => ['sys_filemounts' => [0 => 'new']],
@@ -676,14 +676,14 @@ class BackendUserController extends ActionController
         );
         $menu->addMenuItem(
             $this->componentFactory->createMenuItem()
-                ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUsers', 'beuser'))
+                ->setTitle(LocalizationUtility::translate('backendUsers', 'beuser'))
                 ->setHref($this->uriBuilder->uriFor('list'))
                 ->setActive($currentAction === 'list')
         );
         if ($currentAction === 'show') {
             $menu->addMenuItem(
                 $this->componentFactory->createMenuItem()
-                    ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserDetails', 'beuser'))
+                    ->setTitle(LocalizationUtility::translate('backendUserDetails', 'beuser'))
                     ->setHref($this->uriBuilder->uriFor('show'))
                     ->setActive(true)
             );
@@ -691,21 +691,21 @@ class BackendUserController extends ActionController
         if ($currentAction === 'compare') {
             $menu->addMenuItem(
                 $this->componentFactory->createMenuItem()
-                    ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:compareBackendUsers', 'beuser'))
+                    ->setTitle(LocalizationUtility::translate('compareBackendUsers', 'beuser'))
                     ->setHref($this->uriBuilder->uriFor('list'))
                     ->setActive(true)
             );
         }
         $menu->addMenuItem(
             $this->componentFactory->createMenuItem()
-                ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroupsMenu', 'beuser'))
+                ->setTitle(LocalizationUtility::translate('backendUserGroupsMenu', 'beuser'))
                 ->setHref($this->uriBuilder->uriFor('groups'))
                 ->setActive($currentAction === 'groups')
         );
         if ($currentAction === 'showGroup') {
             $menu->addMenuItem(
                 $this->componentFactory->createMenuItem()
-                    ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroupDetails', 'beuser'))
+                    ->setTitle(LocalizationUtility::translate('backendUserGroupDetails', 'beuser'))
                     ->setHref($this->uriBuilder->uriFor('showGroup'))
                     ->setActive(true)
             );
@@ -713,20 +713,20 @@ class BackendUserController extends ActionController
         if ($currentAction === 'compareGroups') {
             $menu->addMenuItem(
                 $this->componentFactory->createMenuItem()
-                    ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:compareBackendUsersGroups', 'beuser'))
+                    ->setTitle(LocalizationUtility::translate('compareBackendUsersGroups', 'beuser'))
                     ->setHref($this->uriBuilder->uriFor('compareGroups'))
                     ->setActive(true)
             );
         }
         $menu->addMenuItem(
             $this->componentFactory->createMenuItem()
-                ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:onlineUsers', 'beuser'))
+                ->setTitle(LocalizationUtility::translate('onlineUsers', 'beuser'))
                 ->setHref($this->uriBuilder->uriFor('online'))
                 ->setActive($currentAction === 'online')
         );
         $menu->addMenuItem(
             $this->componentFactory->createMenuItem()
-                ->setTitle(LocalizationUtility::translate('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:filemounts', 'beuser'))
+                ->setTitle(LocalizationUtility::translate('filemounts', 'beuser'))
                 ->setHref($this->uriBuilder->uriFor('filemounts'))
                 ->setActive($currentAction === 'filemounts')
         );

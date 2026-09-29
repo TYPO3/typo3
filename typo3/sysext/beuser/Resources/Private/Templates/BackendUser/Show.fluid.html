@@ -21,7 +21,8 @@
 
     <h1>
         <f:translate
-            key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.title"
+            key="backendUser.show.title"
+            domain="beuser.messages"
             arguments="{
                 0: '{data.user.username}'
             }"
@@ -29,40 +30,40 @@
     </h1>
 
     <f:be.infobox
-        title="{f:translate(key:'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.infobox.title')}"
-        message="{f:translate(key:'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.infobox.message')}"
+        title="{f:translate(key:'backendUser.show.infobox.title', domain:'beuser.messages')}"
+        message="{f:translate(key:'backendUser.show.infobox.message', domain:'beuser.messages')}"
         state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::INFO')}"
     />
 
     <div class="table-fit">
         <table class="table table-striped table-hover table-vertical-top">
             <tr>
-                <th class="col-fieldname"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:admin" /></th>
+                <th class="col-fieldname"><f:translate key="admin" domain="beuser.messages" /></th>
                 <td class="col-word-break">
                     <f:if condition="{data.user.admin}">
                         <f:then>
-                            <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:yes" />
+                            <f:translate key="yes" domain="beuser.messages" />
                         </f:then>
                         <f:else>
-                            <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:no" />
+                            <f:translate key="no" domain="beuser.messages" />
                         </f:else>
                     </f:if>
                 </td>
             </tr>
             <tr>
-                <th class="col-fieldname"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:userName" /></th>
+                <th class="col-fieldname"><f:translate key="userName" domain="beuser.messages" /></th>
                 <td class="col-word-break">
                     {data.user.username}
                 </td>
             </tr>
             <tr>
-                <th class="col-fieldname"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:name" /></th>
+                <th class="col-fieldname"><f:translate key="name" domain="beuser.messages" /></th>
                 <td class="col-word-break">
                     {data.user.realName}
                 </td>
             </tr>
             <tr>
-                <th class="col-fieldname"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:email" /></th>
+                <th class="col-fieldname"><f:translate key="email" domain="beuser.messages" /></th>
                 <td class="col-word-break">
                     <f:if condition="{data.user.email}">
                         <f:link.email email="{data.user.email}"/>
@@ -70,26 +71,26 @@
                 </td>
             </tr>
             <tr>
-                <th class="col-fieldname"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:avatar" /></th>
+                <th class="col-fieldname"><f:translate key="avatar" domain="beuser.messages" /></th>
                 <td class="col-word-break">
                     <backend:avatar backendUser="{data.user.uid}" />
                 </td>
             </tr>
             <tr>
-                <th class="col-fieldname"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:disable" /></th>
+                <th class="col-fieldname"><f:translate key="disable" domain="beuser.messages" /></th>
                 <td class="col-word-break">
                     <f:if condition="{data.user.disable}">
                         <f:then>
-                            <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:no" />
+                            <f:translate key="no" domain="beuser.messages" />
                         </f:then>
                         <f:else>
-                            <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:yes" />
+                            <f:translate key="yes" domain="beuser.messages" />
                         </f:else>
                     </f:if>
                 </td>
             </tr>
             <tr>
-                <th class="col-fieldname"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:startDateAndTime" /></th>
+                <th class="col-fieldname"><f:translate key="startDateAndTime" domain="beuser.messages" /></th>
                 <td class="col-word-break">
                     <f:if condition="{data.user.starttime}">
                         <f:format.date format="{dateFormat} {timeFormat}">{data.user.starttime}</f:format.date>
@@ -97,7 +98,7 @@
                 </td>
             </tr>
             <tr>
-                <th class="col-fieldname"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:endDateAndTime" /></th>
+                <th class="col-fieldname"><f:translate key="endDateAndTime" domain="beuser.messages" /></th>
                 <td class="col-word-break">
                     <f:if condition="{data.user.endtime}">
                         <f:format.date format="{dateFormat} {timeFormat}">{data.user.endtime}</f:format.date>
@@ -105,14 +106,14 @@
                 </td>
             </tr>
             <tr>
-                <th class="col-fieldname"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:lastLogin" /></th>
+                <th class="col-fieldname"><f:translate key="lastLogin" domain="beuser.messages" /></th>
                 <td class="col-word-break">
                     <f:if condition="{data.user.lastlogin}">
                         <f:then>
                             <f:format.date format="{dateFormat} {timeFormat}">{data.user.lastlogin}</f:format.date>
                         </f:then>
                         <f:else>
-                            <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:never" />
+                            <f:translate key="never" domain="beuser.messages" />
                         </f:else>
                     </f:if>
                 </td>
@@ -126,7 +127,7 @@
         </table>
     </div>
 
-    <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:groups" /></h2>
+    <h2><f:translate key="groups" domain="beuser.messages" /></h2>
     <f:if condition="{data.groups.all}">
         <f:then>
             <div class="panel panel-default">
@@ -165,13 +166,13 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:be_groups.subgroup" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
     </f:if>
 
-    <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:languages" /></h2>
+    <h2><f:translate key="languages" domain="beuser.messages" /></h2>
     <f:if condition="{data.languages}">
         <f:then>
             <div class="panel panel-default">
@@ -186,7 +187,7 @@
                             aria-expanded="false"
                         >
                             <div class="panel-title">
-                                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:allowedLanguages" />
+                                <f:translate key="allowedLanguages" domain="beuser.messages"/>
                             </div>
                             <span class="caret"></span>
                         </button>
@@ -200,17 +201,17 @@
         <f:else>
             <div class="panel panel-default">
                 <div class="panel-heading">
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:allowedLanguages" />
+                    <f:translate key="allowedLanguages" domain="beuser.messages" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
     </f:if>
 
-    <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:permissions" /></h2>
-    <h3><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:generalPermissions" /></h3>
+    <h2><f:translate key="permissions" domain="beuser.messages" /></h2>
+    <h3><f:translate key="generalPermissions" domain="beuser.messages" /></h3>
     <f:if condition="{data.modules}">
         <f:then>
             <div class="panel panel-default">
@@ -242,7 +243,7 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:userMods" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -279,7 +280,7 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:be_groups.pagetypes_select" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -299,7 +300,7 @@
                             aria-expanded="false"
                         >
                             <div class="panel-title">
-                                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:allowedPageContentTypes" />
+                                <f:translate key="allowedPageContentTypes" domain="beuser.messages" />
                             </div>
                             <span class="caret"></span>
                         </button>
@@ -313,10 +314,10 @@
         <f:else>
             <div class="panel panel-default">
                 <div class="panel-heading">
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:allowedPageContentTypes" />
+                    <f:translate key="allowedPageContentTypes" domain="beuser.messages" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -324,16 +325,16 @@
 
     <f:if condition="{data.tables.all}">
         <f:then>
-            <h3 class="headline-spaced"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:compare.tables" /></h3>
+            <h3 class="headline-spaced"><f:translate key="compare.tables" domain="beuser.messages" /></h3>
             <f:render partial="Compare/Information" section="tables" arguments="{tables: data.tables}" />
         </f:then>
         <f:else>
             <div class="panel panel-default">
                 <div class="panel-heading">
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:compare.tables" />
+                    <f:translate key="compare.tables" domain="beuser.messages" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -357,13 +358,13 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:be_groups.non_exclude_fields" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
     </f:if>
 
-    <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:mountsWorkspaces" /></h2>
+    <h2><f:translate key="mountsWorkspaces" domain="beuser.messages" /></h2>
     <f:if condition="{data.workspaces} && {data.workspaces.record.uid}">
         <f:then>
             <div class="panel panel-default">
@@ -395,7 +396,7 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:workspace_perms" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -415,7 +416,7 @@
                             aria-expanded="false"
                         >
                             <div class="panel-title">
-                                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:pageTreeEntryPoints" />
+                                <f:translate key="pageTreeEntryPoints" domain="beuser.messages" />
                             </div>
                             <span class="caret"></span>
                         </button>
@@ -429,10 +430,10 @@
         <f:else>
             <div class="panel panel-default">
                 <div class="panel-heading">
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:pageTreeEntryPoints" />
+                    <f:translate key="pageTreeEntryPoints" domain="beuser.messages" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -452,7 +453,7 @@
                             aria-expanded="false"
                         >
                             <div class="panel-title">
-                                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:fileMounts" />
+                                <f:translate key="fileMounts" domain="beuser.messages" />
                             </div>
                             <span class="caret"></span>
                         </button>
@@ -466,10 +467,10 @@
         <f:else>
             <div class="panel panel-default">
                 <div class="panel-heading">
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:fileMounts" />
+                    <f:translate key="fileMounts" domain="beuser.messages" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -506,7 +507,7 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:be_groups.fileoper_perms" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -543,13 +544,13 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:category_perms" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
     </f:if>
 
-    <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:options" /></h2>
+    <h2><f:translate key="options" domain="beuser.messages" /></h2>
     <f:if condition="{data.tsconfig}">
         <f:then>
             <f:render
@@ -567,7 +568,7 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:TSconfig" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>

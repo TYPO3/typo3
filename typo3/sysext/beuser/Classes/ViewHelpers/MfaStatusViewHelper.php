@@ -67,13 +67,13 @@ final class MfaStatusViewHelper extends AbstractTagBasedViewHelper
         // Check locked providers
         if ($this->mfaProviderRegistry->hasLockedProviders($backendUser)) {
             $this->tag->addAttribute('class', 'badge badge-warning');
-            $this->tag->setContent(htmlspecialchars($this->getLanguageService()->sL('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:lockedMfaProviders')));
+            $this->tag->setContent(htmlspecialchars($this->getLanguageService()->translate('lockedMfaProviders', 'beuser.messages')));
             return $this->tag->render();
         }
 
         // Add mfa enabled label since we have active providers and non of them are locked
         $this->tag->addAttribute('class', 'badge badge-info');
-        $this->tag->setContent(htmlspecialchars($this->getLanguageService()->sL('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:mfaEnabled')));
+        $this->tag->setContent(htmlspecialchars($this->getLanguageService()->translate('mfaEnabled', 'beuser.messages')));
         return $this->tag->render();
     }
 

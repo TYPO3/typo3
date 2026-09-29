@@ -43,9 +43,13 @@ use TYPO3\CMS\Core\Localization\Exception\FileNotFoundException;
  */
 readonly class LocalizationFactory
 {
-    protected const MOVED_FILES = [
+    /**
+     * @internal Only public to be used by LabelFileResolver.
+     */
+    public const array MOVED_FILES = [
         // Files that have been moved to a new location.
         // Add entries as: 'EXT:old/path/file.xlf' => 'EXT:new/path/file.xlf'
+        'EXT:beuser/Resources/Private/Language/locallang.xlf' => 'EXT:beuser/Resources/Private/Language/messages.xlf',
     ];
 
     protected const DEPRECATED_FILES = [
@@ -77,7 +81,6 @@ readonly class LocalizationFactory
     public function isLanguageFileDeprecated(string $fileReference): bool
     {
         return in_array($fileReference, self::DEPRECATED_FILES)
-            // @phpstan-ignore isset.offset (MOVED_FILES is intentionally empty for now, remove this once a first entry is added)
             || isset(self::MOVED_FILES[$fileReference]);
     }
 
@@ -176,7 +179,6 @@ readonly class LocalizationFactory
                 E_USER_DEPRECATED
             );
         }
-        // @phpstan-ignore isset.offset (MOVED_FILES is intentionally empty for now, remove this once a first entry is added)
         if (isset(self::MOVED_FILES[$fileReference])) {
             trigger_error('The file ' . $fileReference . ' has been moved to ' . self::MOVED_FILES[$fileReference] . '. Please update your code accordingly.', E_USER_DEPRECATED);
             $fileReference = self::MOVED_FILES[$fileReference];

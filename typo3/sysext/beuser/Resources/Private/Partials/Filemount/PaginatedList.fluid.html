@@ -46,7 +46,7 @@
                         </button>
                     </td>
                     <td>
-                        <backend:link.editRecord table="sys_filemounts" uid="{fileMount.uid}" title="{f:translate(key:'btn.edit')}">
+                        <backend:link.editRecord table="sys_filemounts" uid="{fileMount.uid}" title="{f:translate(key:'btn.edit', domain:'beuser.messages')}">
                             {fileMount.title}
                         </backend:link.editRecord>
                     </td>
@@ -54,7 +54,7 @@
                     <td>
                         <a
                             href="{backend:moduleLink(route: 'media_management', query: 'id={fileMount.storage.uid}:/')}'"
-                            title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:filemount.link.openInFilelist')}"
+                            title="{f:translate(key: 'filemount.link.openInFilelist', domain:'beuser.messages')}"
                         >
                             {fileMount.storage.name}
                         </a>
@@ -62,19 +62,19 @@
                     <td>
                         <a
                             href="{backend:moduleLink(route: 'media_management', query: 'id={fileMount.storage.uid}:{fileMount.path}')}'"
-                            title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:filemount.link.openInFilelist')}"
+                            title="{f:translate(key: 'filemount.link.openInFilelist', domain:'beuser.messages')}"
                         >
                             {fileMount.storage.configuration.basePath}{fileMount.path}
                         </a>
                     </td>
                     <td>
                         <f:if condition="{fileMount.readOnly} == true">
-                            <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:yes" />
+                            <f:translate key="yes" domain="beuser.messages" />
                         </f:if>
                     </td>
                     <td class="col-control">
                         <div class="btn-group" role="group">
-                            <backend:link.editRecord class="btn btn-default" table="sys_filemounts" uid="{fileMount.uid}" title="{f:translate(key:'btn.edit')}">
+                            <backend:link.editRecord class="btn btn-default" table="sys_filemounts" uid="{fileMount.uid}" title="{f:translate(key:'btn.edit', domain:'beuser.messages')}">
                                 <core:icon identifier="actions-open" />
                             </backend:link.editRecord>
                             <f:if condition="{fileMount.hidden} == true">
@@ -82,7 +82,7 @@
                                     <a
                                         class="btn btn-default"
                                         href="{backend:moduleLink(route:'tce_db', query:'data[sys_filemounts][{fileMount.uid}][hidden]=0', currentUrlParameterName:'redirect')}"
-                                        title="{f:translate(key:'btn.enable')}"
+                                        title="{f:translate(key:'btn.enable', domain:'beuser.messages')}"
                                         role="button"
                                     >
                                         <core:icon identifier="actions-toggle-off" />
@@ -92,7 +92,7 @@
                                     <a
                                         class="btn btn-default"
                                         href="{backend:moduleLink(route:'tce_db', query:'data[sys_filemounts][{fileMount.uid}][hidden]=1', currentUrlParameterName:'redirect')}"
-                                        title="{f:translate(key:'btn.disable')}"
+                                        title="{f:translate(key:'btn.disable', domain:'beuser.messages')}"
                                         role="button"
                                     >
                                         <core:icon identifier="actions-toggle-on" />
@@ -102,11 +102,12 @@
                             <a
                                 class="btn btn-default t3js-modal-trigger"
                                 href="{backend:moduleLink(route:'tce_db', query:'cmd[sys_filemounts][{fileMount.uid}][delete]=1', currentUrlParameterName:'redirect')}"
-                                title="{f:translate(key:'btn.delete')}"
                                 data-severity="warning"
-                                data-title="{f:translate(key:'LLL:EXT:backend/Resources/Private/Language/locallang_alt_doc.xlf:label.confirm.delete_record.title')}"
-                                data-content="{f:translate(key:'filemount.confirm.deletion',arguments:'{0:fileMount.title}')}"
-                                data-button-close-text="{f:translate(key:'LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:cancel')}"
+                                data-title="{f:translate(key: 'btn.delete_filemount', domain:'beuser.messages')}"
+                                data-content="{f:translate(key:'filemount.confirm.deletion', domain:'beuser.messages', arguments:'{0:fileMount.title}')}"
+                                data-button-close-text="{f:translate(key: 'cancel', domain:'core.action')}"
+                                data-button-ok-text="{f:translate(key: 'delete', domain:'core.action')}"
+                                title="{f:translate(key: 'btn.delete_filemount', domain:'beuser.messages')}"
                                 role="button"
                             >
                                 <core:icon identifier="actions-delete" />
@@ -116,7 +117,7 @@
                             <a
                                 class="btn btn-default"
                                 href="#"
-                                title="{f:translate(key:'btn.info')}"
+                                title="{f:translate(key:'btn.info', domain:'beuser.messages')}"
                                 data-dispatch-action="TYPO3.InfoWindow.showItem"
                                 data-dispatch-args-list="sys_filemounts,{fileMount.uid}"
                                 role="button"
@@ -133,10 +134,10 @@
                 <td colspan="7">
                     <f:if condition="{totalAmountOfFilemounts} > 1" >
                         <f:then>
-                            {totalAmountOfFilemounts} <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:filemount.amount.multiple" />
+                            {totalAmountOfFilemounts} <f:translate key="filemount.amount.multiple" domain="beuser.messages" />
                         </f:then>
                         <f:else>
-                            {totalAmountOfFilemounts} <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:filemount.amount.singular" />
+                            {totalAmountOfFilemounts} <f:translate key="filemount.amount.singular" domain="beuser.messages" />
                         </f:else>
                     </f:if>
                 </td>

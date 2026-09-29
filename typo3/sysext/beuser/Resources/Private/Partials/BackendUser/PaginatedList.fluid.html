@@ -10,9 +10,9 @@
     <table id="typo3-backend-user-list" class="table table-striped table-hover">
         <thead>
         <tr>
-            <th colspan="3"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:userName" /> / <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:realName" /></th>
-            <th><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.list.table.column.group" /></th>
-            <th class="col-datetime"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:lastLogin" /></th>
+            <th colspan="3"><f:translate key="userName" domain="beuser.messages" /> / <f:translate key="realName" domain="beuser.messages" /></th>
+            <th><f:translate key="backendUser.list.table.column.group" domain="beuser.messages" /></th>
+            <th class="col-datetime"><f:translate key="lastLogin" domain="beuser.messages" /></th>
             <th class="col-control"><span class="visually-hidden"><f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels._CONTROL_" /></span></th>
         </tr>
         </thead>
@@ -38,7 +38,7 @@
                         </button>
                     </td>
                     <td class="col-50">
-                        <backend:link.editRecord table="be_users" uid="{backendUser.uid}" title="{f:translate(key:'btn.edit')}">
+                        <backend:link.editRecord table="be_users" uid="{backendUser.uid}" title="{f:translate(key:'btn.edit', domain:'beuser.messages')}">
                             <f:if condition="{backendUser.realName}">
                                 <f:then>
                                     {backendUser.realName}
@@ -54,7 +54,7 @@
                     </td>
                     <td class="col-50 nowrap-disabled">
                         <f:for each="{backendUser.backendUserGroups}" as="backendUserGroup" iteration="backendUserGroupIterator">
-                            <backend:link.editRecord table="be_groups" uid="{backendUserGroup.uid}" title="{f:translate(key:'btn.edit')}" class="nowrap">{backendUserGroup.title}</backend:link.editRecord><f:if condition="!{backendUserGroupIterator.isLast}">,</f:if>
+                            <backend:link.editRecord table="be_groups" uid="{backendUserGroup.uid}" title="{f:translate(key:'btn.edit', domain:'beuser.messages')}" class="nowrap">{backendUserGroup.title}</backend:link.editRecord><f:if condition="!{backendUserGroupIterator.isLast}">,</f:if>
                         </f:for>
                     </td>
                     <td class="col-datetime">
@@ -63,7 +63,7 @@
                                 <f:format.date format="{dateFormat} {timeFormat}">{backendUser.lastLoginDateAndTime}</f:format.date>
                             </f:then>
                             <f:else>
-                                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:never" />
+                                <f:translate key="never" domain="beuser.messages" />
                             </f:else>
                         </f:if>
                     </td>
@@ -73,7 +73,7 @@
                                 class="btn btn-default"
                                 table="be_users"
                                 uid="{backendUser.uid}"
-                                title="{f:translate(key:'btn.edit')}"
+                                title="{f:translate(key:'btn.edit', domain:'beuser.messages')}"
                                 role="button"
                             >
                                 <core:icon identifier="actions-open" />
@@ -88,7 +88,7 @@
                                             <a
                                                 class="btn btn-default"
                                                 href="{backend:moduleLink(route:'tce_db', query:'data[be_users][{backendUser.uid}][disable]=0', currentUrlParameterName:'redirect')}"
-                                                title="{f:translate(key:'btn.enable')}"
+                                                title="{f:translate(key:'btn.enable', domain:'beuser.messages')}"
                                                 role="button"
                                             >
                                                 <core:icon identifier="actions-edit-unhide" />
@@ -98,7 +98,7 @@
                                             <a
                                                 class="btn btn-default"
                                                 href="{backend:moduleLink(route:'tce_db', query:'data[be_users][{backendUser.uid}][disable]=1', currentUrlParameterName:'redirect')}"
-                                                title="{f:translate(key:'btn.disable')}"
+                                                title="{f:translate(key:'btn.disable', domain:'beuser.messages')}"
                                                 role="button"
                                             >
                                                 <core:icon identifier="actions-edit-hide" />
@@ -119,12 +119,12 @@
                                         type="submit"
                                         class="btn btn-default t3js-modal-trigger"
                                         data-target-form="be_user_remove_{backendUser.uid}"
-                                        title="{f:translate(key:'btn.delete')}"
                                         data-severity="warning"
-                                        data-title="{f:translate(key:'LLL:EXT:backend/Resources/Private/Language/locallang_alt_doc.xlf:label.confirm.delete_record.title')}"
-                                        data-content="{f:translate(key:'backendUser.confirmDelete',arguments:'{0:backendUser.userName}')}"
-                                        data-button-close-text="{f:translate(key:'LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:cancel')}"
-                                        data-button-ok-text="{f:translate(key:'LLL:EXT:backend/Resources/Private/Language/locallang_alt_doc.xlf:buttons.confirm.delete_record.yes')}"
+                                        data-title="{f:translate(key: 'btn.delete_user', domain:'beuser.messages')}"
+                                        data-content="{f:translate(key:'backendUser.confirmDelete', domain:'beuser.messages', arguments:'{0:backendUser.userName}')}"
+                                        data-button-close-text="{f:translate(key: 'cancel', domain:'core.action')}"
+                                        data-button-ok-text="{f:translate(key: 'delete', domain:'core.action')}"
+                                        title="{f:translate(key: 'btn.delete_user', domain:'beuser.messages')}"
                                     >
                                         <core:icon identifier="actions-edit-delete" />
                                     </button>
@@ -139,12 +139,14 @@
                                             value="{backendUser.uid}"
                                             form="form-initiate-password-reset"
                                             class="btn btn-default t3js-modal-trigger"
-                                            title="{f:translate(key: 'resetPassword.label')}"
                                             type="submit"
                                             data-severity="warning"
-                                            data-title="{f:translate(key: 'resetPassword.confirmation.header')}"
-                                            data-content="{f:translate(key: 'resetPassword.confirmation.text', arguments: {0: '{backendUser.email}'})}"
-                                            data-button-close-text="{f:translate(key: 'LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:cancel')}">
+                                            data-title="{f:translate(key: 'resetPassword.confirmation.header', domain:'beuser.messages')}"
+                                            data-content="{f:translate(key: 'resetPassword.confirmation.text', domain:'beuser.messages', arguments: {0: '{backendUser.email}'})}"
+                                            data-button-close-text="{f:translate(key: 'cancel', domain:'core.action')}"
+                                            data-button-ok-text="{f:translate(key: 'resetPassword.label', domain:'beuser.messages')}"
+                                            title="{f:translate(key: 'resetPassword.label', domain:'beuser.messages')}"
+                                            >
                                         <core:icon identifier="actions-key" />
                                     </f:form.button>
                                 </f:then>
@@ -156,7 +158,7 @@
                                 action="show"
                                 arguments="{uid: backendUser.uid}"
                                 class="btn btn-default"
-                                title="{f:translate(key: 'btn.details')}"
+                                title="{f:translate(key: 'btn.details', domain:'beuser.messages')}"
                                 role="button"
                             >
                                 <core:icon identifier="actions-system-options-view" size="small"/>
@@ -164,7 +166,7 @@
                             <a
                                 class="btn btn-default"
                                 href="#"
-                                title="{f:translate(key:'btn.info')}"
+                                title="{f:translate(key:'btn.info', domain:'beuser.messages')}"
                                 data-dispatch-action="TYPO3.InfoWindow.showItem"
                                 data-dispatch-args-list="be_users,{backendUser.uid}"
                                 role="button"
@@ -181,10 +183,10 @@
                                         value="{backendUser.uid}"
                                         type="submit"
                                         class="btn btn-default"
-                                        title="{f:translate(key: 'btn.removeFromCompareList')}"
+                                        title="{f:translate(key: 'btn.removeFromCompareList', domain:'beuser.messages')}"
                                     >
                                         <core:icon identifier="actions-minus" size="small"/>
-                                        <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.compare" />
+                                        <f:translate key="btn.compare" domain="beuser.messages" />
                                     </f:form.button>
                                 </f:then>
                                 <f:else>
@@ -194,10 +196,10 @@
                                         value="{backendUser.uid}"
                                         type="submit"
                                         class="btn btn-default"
-                                        title="{f:translate(key: 'btn.addToCompareList')}"
+                                        title="{f:translate(key: 'btn.addToCompareList', domain:'beuser.messages')}"
                                     >
                                         <core:icon identifier="actions-plus" size="small"/>
-                                        <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.compare" />
+                                        <f:translate key="btn.compare" domain="beuser.messages" />
                                     </f:form.button>
                                 </f:else>
                             </f:if>
@@ -211,8 +213,8 @@
             <tr>
                 <td colspan="6">
                     <f:if condition="{totalAmountOfBackendUsers} > 1">
-                        <f:then>{totalAmountOfBackendUsers} <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:users" /></f:then>
-                        <f:else>{totalAmountOfBackendUsers} <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:user" /></f:else>
+                        <f:then>{totalAmountOfBackendUsers} <f:translate key="users" domain="beuser.messages" /></f:then>
+                        <f:else>{totalAmountOfBackendUsers} <f:translate key="user" domain="beuser.messages" /></f:else>
                     </f:if>
                 </td>
             </tr>

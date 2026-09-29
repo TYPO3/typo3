@@ -6,7 +6,7 @@
 <f:form action="list" objectName="demand" object="{demand}">
     <div class="form-row">
         <div class="form-group">
-            <label for="tx_Beuser_username" class="form-label"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:userName" /></label>
+            <label for="tx_Beuser_username" class="form-label"><f:translate key="userName" domain="beuser.messages" /></label>
             <f:form.textfield
                 type="search"
                 autocomplete="off"
@@ -16,47 +16,47 @@
             />
         </div>
         <div class="form-group">
-            <label for="tx_Beuser_usertype" class="form-label"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.list.filter.userType" /></label>
+            <label for="tx_Beuser_usertype" class="form-label"><f:translate key="backendUser.list.filter.userType" domain="beuser.messages" /></label>
             <f:form.select
                 id="tx_Beuser_usertype"
                 class="form-select"
                 property="userType"
                 options="{
-                    0: '{f:translate(key:\"backendUser.list.filter.userType.all\")}',
-                    1: '{f:translate(key:\"backendUser.list.filter.userType.admin\")}',
-                    2: '{f:translate(key:\"backendUser.list.filter.userType.normalUser\")}'
+                    0: '{f:translate(key:\"backendUser.list.filter.userType.all\", domain:\"beuser.messages\")}',
+                    1: '{f:translate(key:\"backendUser.list.filter.userType.admin\", domain:\"beuser.messages\")}',
+                    2: '{f:translate(key:\"backendUser.list.filter.userType.normalUser\", domain:\"beuser.messages\")}'
                 }"
             />
         </div>
         <div class="form-group">
-            <label for="tx_Beuser_status" class="form-label"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.list.filter.status" /></label>
+            <label for="tx_Beuser_status" class="form-label"><f:translate key="backendUser.list.filter.status" domain="beuser.messages" /></label>
             <f:form.select
                 id="tx_Beuser_status"
                 class="form-select"
                 property="status"
                 options="{
-                    0: '{f:translate(key:\"backendUser.list.filter.status.all\")}',
-                    1: '{f:translate(key:\"backendUser.list.filter.status.enabled\")}',
-                    2: '{f:translate(key:\"backendUser.list.filter.status.disabled\")}'
+                    0: '{f:translate(key:\"backendUser.list.filter.status.all\", domain:\"beuser.messages\")}',
+                    1: '{f:translate(key:\"backendUser.list.filter.status.enabled\", domain:\"beuser.messages\")}',
+                    2: '{f:translate(key:\"backendUser.list.filter.status.disabled\", domain:\"beuser.messages\")}'
                 }"
             />
         </div>
         <div class="form-group">
-            <label for="tx_Beuser_logins" class="form-label"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.list.filter.loginState" /></label>
+            <label for="tx_Beuser_logins" class="form-label"><f:translate key="backendUser.list.filter.loginState" domain="beuser.messages" /></label>
             <f:form.select
                 id="tx_Beuser_logins"
                 class="form-select"
                 property="logins"
                 options="{
-                    0: '{f:translate(key:\"backendUser.list.filter.loginState.all\")}',
-                    1: '{f:translate(key:\"backendUser.list.filter.loginState.loginBefore\")}',
-                    2: '{f:translate(key:\"backendUser.list.filter.loginState.never\")}',
-                    3: '{f:translate(key:\"backendUser.list.filter.loginState.loggedIn\")}'
+                    0: '{f:translate(key:\"backendUser.list.filter.loginState.all\", domain:\"beuser.messages\")}',
+                    1: '{f:translate(key:\"backendUser.list.filter.loginState.loginBefore\", domain:\"beuser.messages\")}',
+                    2: '{f:translate(key:\"backendUser.list.filter.loginState.never\", domain:\"beuser.messages\")}',
+                    3: '{f:translate(key:\"backendUser.list.filter.loginState.loggedIn\", domain:\"beuser.messages\")}'
                 }"
             />
         </div>
         <div class="form-group">
-            <label for="tx_beuser_backendUserGroup" class="form-label"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.list.filter.group" /></label>
+            <label for="tx_beuser_backendUserGroup" class="form-label"><f:translate key="backendUser.list.filter.group" domain="beuser.messages" /></label>
             <f:form.select
                 id="tx_beuser_backendUserGroup"
                 class="form-select"
@@ -68,10 +68,10 @@
         </div>
         <div class="form-group align-self-end">
             <f:form.button type="submit" name="operation" value="filter" class="btn btn-default">
-                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:filter" />
+                <f:translate key="filter" domain="beuser.messages" />
             </f:form.button>
             <f:form.button type="submit" name="operation" value="reset-filters" class="btn btn-link">
-                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:reset" />
+                <f:translate key="reset" domain="beuser.messages" />
             </f:form.button>
         </div>
     </div>

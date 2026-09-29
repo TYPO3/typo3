@@ -68,7 +68,7 @@ final readonly class AddLiveSearchResultActionsListener
         ) {
             $languageService = $this->languageServiceFactory->createFromUserPreferences($this->getBackendUser());
             $switchUserAction = new ResultItemAction('switch_backend_user')
-                ->setLabel($languageService->sL('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:switchBackMode'))
+                ->setLabel($languageService->translate('switchBackMode', 'beuser.messages'))
                 ->setIcon($this->iconFactory->getIcon('actions-system-backend-user-switch', IconSize::SMALL))
                 ->setUrl('#');
             $resultItem->addAction($switchUserAction);

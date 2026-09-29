@@ -8,16 +8,16 @@
 <f:layout name="Module" />
 <f:section name="Content">
 
-    <h1><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroup.list.title" /></h1>
+    <h1><f:translate key="backendUserGroup.list.title" domain="beuser.messages" /></h1>
     <f:if condition="{totalAmountOfBackendUserGroups} > 0">
         <f:then>
             <f:if condition="{compareGroupList}">
-                <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroup.list.section.compare" /></h2>
+                <h2><f:translate key="backendUserGroup.list.section.compare" domain="beuser.messages" /></h2>
                 <div class="table-fit">
                     <table id="typo3-backend-user-list-compare" class="table table-striped table-hover">
                         <thead>
                         <tr>
-                            <th colspan="2"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroup.list.table.column.groupTitle" /></th>
+                            <th colspan="2"><f:translate key="backendUserGroup.list.table.column.groupTitle" domain="beuser.messages" /></th>
                             <th class="col-control"><span class="visually-hidden"><f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels._CONTROL_" /></span></th>
                         </tr>
                         </thead>
@@ -41,7 +41,7 @@
                                     <backend:link.editRecord
                                         table="be_groups"
                                         uid="{compareGroup.uid}"
-                                        title="{f:translate(key:'btn.edit')}"
+                                        title="{f:translate(key:'btn.edit', domain:'beuser.messages')}"
                                     >
                                         {compareGroup.title}
                                     </backend:link.editRecord>
@@ -51,7 +51,7 @@
                                         class="btn btn-default"
                                         table="be_groups"
                                         uid="{compareGroup.uid}"
-                                        title="{f:translate(key:'btn.edit')}"
+                                        title="{f:translate(key:'btn.edit', domain:'beuser.messages')}"
                                     >
                                         <core:icon identifier="actions-open" />
                                     </backend:link.editRecord>
@@ -61,7 +61,7 @@
                                         value="{compareGroup.uid}"
                                         type="submit"
                                         class="btn btn-default"
-                                        title="{f:translate(key: 'btn.removeFromCompareList')}"
+                                        title="{f:translate(key: 'btn.removeFromCompareList', domain:'beuser.messages')}"
                                     >
                                         <core:icon identifier="actions-minus" />
                                     </f:form.button>
@@ -73,8 +73,8 @@
                         <tr>
                             <td colspan="3">
                                 <f:if condition="{compareGroupList -> f:count()} > 1">
-                                    <f:then>{compareGroupList -> f:count()} <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:groups" /></f:then>
-                                    <f:else>{compareGroupList -> f:count()} <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:group" /></f:else>
+                                    <f:then>{compareGroupList -> f:count()} <f:translate key="groups" domain="beuser.messages" /></f:then>
+                                    <f:else>{compareGroupList -> f:count()} <f:translate key="group" domain="beuser.messages" /></f:else>
                                 </f:if>
                             </td>
                         </tr>
@@ -83,21 +83,21 @@
                 </div>
                 <f:link.action action="compareGroups" class="btn btn-default t3js-acceptance-compare">
                     <core:icon identifier="actions-code-compare" />
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroup.list.btn.compareList" />
+                    <f:translate key="backendUserGroup.list.btn.compareList" domain="beuser.messages" />
                 </f:link.action>
                 <f:form.button type="submit" class="btn btn-default" form="form-remove-all-groups-from-compare-list">
                     <core:icon identifier="actions-selection-delete" />
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.clearCompareList" />
+                    <f:translate key="btn.clearCompareList" domain="beuser.messages" />
                 </f:form.button>
 
-                <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroup.list.section.allUserGroups" /></h2>
+                <h2><f:translate key="backendUserGroup.list.section.allUserGroups" domain="beuser.messages" /></h2>
             </f:if>
         </f:then>
         <f:else>
-            <f:be.infobox state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::INFO')}" title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroup.noGroupsFound.title')}">
-                <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroup.noGroupsFound.message"/></p>
+            <f:be.infobox state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::INFO')}" title="{f:translate(key: 'backendUserGroup.noGroupsFound.title', domain:'beuser.messages')}">
+                <p><f:translate key="backendUserGroup.noGroupsFound.message" domain="beuser.messages" /></p>
                 <backend:link.newRecord returnUrl="{returnUrl}" class="btn btn-primary" table="be_groups">
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.backendUserGroup.create"/>
+                    <f:translate key="btn.backendUserGroup.create" domain="beuser.messages"/>
                 </backend:link.newRecord>
             </f:be.infobox>
         </f:else>

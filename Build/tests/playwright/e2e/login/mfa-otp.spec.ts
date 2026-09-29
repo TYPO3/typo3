@@ -185,7 +185,7 @@ test('Create OTP user and test login with OTP authentication', async ({ backend,
       if (await userRow.count() === 0) {
         return;
       }
-      await backend.modal.open(userRow.getByRole('button', { name: 'Delete', exact: true }));
+      await backend.modal.open(userRow.getByRole('button', { name: 'Delete backend user', exact: true }));
       await backend.modal.click({ text: 'Delete' });
       await expect(userRow).toHaveCount(0);
     });

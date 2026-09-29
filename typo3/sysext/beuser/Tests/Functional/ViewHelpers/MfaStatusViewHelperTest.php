@@ -18,7 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Beuser\Tests\Functional\ViewHelpers;
 
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Fluid\Core\Rendering\RenderingContextFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use TYPO3Fluid\Fluid\View\TemplateView;
@@ -37,9 +37,7 @@ final class MfaStatusViewHelperTest extends FunctionalTestCase
 
         $this->importCSVDataSet(__DIR__ . '/Fixtures/be_users_mfa.csv');
 
-        $languageServiceStub = self::createStub(LanguageService::class);
-        $languageServiceStub->method('sL')->willReturnArgument(0);
-        $GLOBALS['LANG'] = $languageServiceStub;
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->create('en');
 
         $context = $this->get(RenderingContextFactory::class)->create();
         $context->getViewHelperResolver()->addNamespace('bu', 'TYPO3\\CMS\\Beuser\\ViewHelpers');
@@ -63,7 +61,7 @@ final class MfaStatusViewHelperTest extends FunctionalTestCase
     public function renderReturnsMfaEnabledLabel(): void
     {
         self::assertEquals(
-            '<span class="badge badge-info">LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:mfaEnabled</span>',
+            '<span class="badge badge-info">MFA enabled</span>',
             $this->view->assign('userUid', 1)->render()
         );
     }
@@ -72,7 +70,7 @@ final class MfaStatusViewHelperTest extends FunctionalTestCase
     public function renderReturnsMfaLockedLabel(): void
     {
         self::assertEquals(
-            '<span class="badge badge-warning">LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:lockedMfaProviders</span>',
+            '<span class="badge badge-warning">Locked MFA providers</span>',
             $this->view->assign('userUid', 2)->render()
         );
     }
@@ -81,7 +79,7 @@ final class MfaStatusViewHelperTest extends FunctionalTestCase
     public function renderReturnsMfaLockedLabelOnMixedProviders(): void
     {
         self::assertEquals(
-            '<span class="badge badge-warning">LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:lockedMfaProviders</span>',
+            '<span class="badge badge-warning">Locked MFA providers</span>',
             $this->view->assign('userUid', 3)->render()
         );
     }

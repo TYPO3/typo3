@@ -68,7 +68,7 @@ final class SwitchUserViewHelper extends AbstractTagBasedViewHelper
             $this->tag->addAttribute('disabled', 'disabled');
             $this->tag->setContent($this->iconFactory->getIcon('empty-empty', IconSize::SMALL)->render());
         } else {
-            $this->tag->addAttribute('title', self::getLanguageService()->sL('LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:switchBackMode'));
+            $this->tag->addAttribute('title', self::getLanguageService()->translate('switchBackMode', 'beuser.messages'));
             $this->tag->addAttribute('targetUser', (string)$targetUser->getUid());
             $this->tag->setContent($this->iconFactory->getIcon('actions-system-backend-user-switch', IconSize::SMALL)->render());
         }

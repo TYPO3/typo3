@@ -20,7 +20,8 @@
 <f:section name="Content">
     <h1>
         <f:translate
-            key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroup.show.title"
+            key="backendUserGroup.show.title"
+            domain="beuser.messages"
             arguments="{
                 0: '{data.group.title}'
             }"
@@ -28,8 +29,8 @@
     </h1>
 
     <f:be.infobox
-        title="{f:translate(key:'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroup.show.infobox.title')}"
-        message="{f:translate(key:'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUserGroup.show.infobox.message')}"
+        title="{f:translate(key:'backendUserGroup.show.infobox.title', domain:'beuser.messages')}"
+        message="{f:translate(key:'backendUserGroup.show.infobox.message', domain:'beuser.messages')}"
         state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::INFO')}"
     />
 
@@ -42,14 +43,14 @@
                 </td>
             </tr>
             <tr>
-                <th class="col-fieldname"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:disable" /></th>
+                <th class="col-fieldname"><f:translate key="disable" domain="beuser.messages" /></th>
                 <td class="col-word-break">
                     <f:if condition="{data.group.hidden}">
                         <f:then>
-                            <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:no" />
+                            <f:translate key="no" domain="beuser.messages" />
                         </f:then>
                         <f:else>
-                            <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:yes" />
+                            <f:translate key="yes" domain="beuser.messages" />
                         </f:else>
                     </f:if>
                 </td>
@@ -63,7 +64,7 @@
         </table>
     </div>
 
-    <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:inheritance" /></h2>
+    <h2><f:translate key="inheritance" domain="beuser.messages" /></h2>
     <f:if condition="{data.groups.diff}">
         <f:then>
             <div class="panel panel-default">
@@ -90,7 +91,7 @@
                             <thead>
                             <tr>
                                 <th>
-                                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:information.groups.table.column.groupTitle" />
+                                    <f:translate key="information.groups.table.column.groupTitle" domain="beuser.messages" />
                                 </th>
                             </tr>
                             </thead>
@@ -113,7 +114,7 @@
                                             <backend:link.editRecord
                                                 table="be_groups"
                                                 uid="{group.row.uid}"
-                                                title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.edit')}"
+                                                title="{f:translate(key: 'btn.edit', domain:'beuser.messages' )}"
                                             >
                                                 {group.row.title}<f:if condition="{showUid}"> <code>[{group.row.uid}]</code></f:if>
                                             </backend:link.editRecord>
@@ -133,13 +134,13 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:be_groups.subgroup" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
     </f:if>
 
-    <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:languages" /></h2>
+    <h2><f:translate key="languages" domain="beuser.messages" /></h2>
     <f:if condition="{data.languages}">
         <f:then>
             <div class="panel panel-default">
@@ -154,7 +155,7 @@
                             aria-expanded="false"
                         >
                             <div class="panel-title">
-                                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:allowedLanguages" />
+                                <f:translate key="allowedLanguages" domain="beuser.messages" />
                             </div>
                             <span class="caret"></span>
                         </button>
@@ -168,17 +169,17 @@
         <f:else>
             <div class="panel panel-default">
                 <div class="panel-heading">
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:allowedLanguages" />
+                    <f:translate key="allowedLanguages" domain="beuser.messages" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
     </f:if>
 
-    <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:permissions" /></h2>
-    <h3><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:generalPermissions" /></h3>
+    <h2><f:translate key="permissions" domain="beuser.messages" /></h2>
+    <h3><f:translate key="generalPermissions" domain="beuser.messages" /></h3>
     <f:if condition="{data.modules}">
         <f:then>
             <div class="panel panel-default">
@@ -210,7 +211,7 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:userMods" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -247,7 +248,7 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:be_groups.pagetypes_select" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -267,7 +268,7 @@
                             aria-expanded="false"
                         >
                             <div class="panel-title">
-                                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:allowedPageContentTypes" />
+                                <f:translate key="allowedPageContentTypes" domain="beuser.messages" />
                             </div>
                             <span class="caret"></span>
                         </button>
@@ -281,10 +282,10 @@
         <f:else>
             <div class="panel panel-default">
                 <div class="panel-heading">
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:allowedPageContentTypes" />
+                    <f:translate key="allowedPageContentTypes" domain="beuser.messages" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -292,16 +293,16 @@
 
     <f:if condition="{data.tables.all}">
         <f:then>
-            <h3 class="headline-spaced"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:compare.tables" /></h3>
+            <h3 class="headline-spaced"><f:translate key="compare.tables" domain="beuser.messages" /></h3>
             <f:render partial="Compare/Information" section="tables" arguments="{tables: data.tables}" />
         </f:then>
         <f:else>
             <div class="panel panel-default">
                 <div class="panel-heading">
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:compare.tables" />
+                    <f:translate key="compare.tables" domain="beuser.messages" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -325,13 +326,13 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:be_groups.non_exclude_fields" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
     </f:if>
 
-    <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:mountsWorkspaces" /></h2>
+    <h2><f:translate key="mountsWorkspaces" domain="beuser.messages" /></h2>
     <f:if condition="{data.workspaces} && {data.workspaces.record.uid}">
         <f:then>
             <div class="panel panel-default">
@@ -363,7 +364,7 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:workspace_perms" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -383,7 +384,7 @@
                             aria-expanded="false"
                         >
                             <div class="panel-title">
-                                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:pageTreeEntryPoints" />
+                                <f:translate key="pageTreeEntryPoints" domain="beuser.messages" />
                             </div>
                             <span class="caret"></span>
                         </button>
@@ -397,10 +398,10 @@
         <f:else>
             <div class="panel panel-default">
                 <div class="panel-heading">
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:pageTreeEntryPoints" />
+                    <f:translate key="pageTreeEntryPoints" domain="beuser.messages" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -420,7 +421,7 @@
                             aria-expanded="false"
                         >
                             <div class="panel-title">
-                                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:fileMounts" />
+                                <f:translate key="fileMounts" domain="beuser.messages" />
                             </div>
                             <span class="caret"></span>
                         </button>
@@ -434,10 +435,10 @@
         <f:else>
             <div class="panel panel-default">
                 <div class="panel-heading">
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:fileMounts" />
+                    <f:translate key="fileMounts" domain="beuser.messages" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -474,7 +475,7 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:be_groups.fileoper_perms" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
@@ -511,13 +512,13 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:category_perms" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>
     </f:if>
 
-    <h2><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:options" /></h2>
+    <h2><f:translate key="options" domain="beuser.messages" /></h2>
     <f:if condition="{data.tsconfig}">
         <f:then>
             <f:render
@@ -535,7 +536,7 @@
                     <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_tca.xlf:TSconfig" />
                 </div>
                 <div class="panel-body">
-                    <p><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:backendUser.show.notConfigured" /></p>
+                    <p><f:translate key="backendUser.show.notConfigured" domain="beuser.messages" /></p>
                 </div>
             </div>
         </f:else>

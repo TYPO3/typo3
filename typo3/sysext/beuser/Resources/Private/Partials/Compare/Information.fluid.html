@@ -16,7 +16,7 @@
                             <f:then>
                                 <td class="col-icon"></td>
                                 <td class="col-title">
-                                    {language.title} (<f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:information.defaultLanguage" />)<f:if condition="{showUid}"> <code>[{languageId}]</code></f:if>
+                                    {language.title} (<f:translate key="information.defaultLanguage" domain="beuser.messages" />)<f:if condition="{showUid}"> <code>[{languageId}]</code></f:if>
                                 </td>
                             </f:then>
                             <f:else>
@@ -39,9 +39,9 @@
             <table class="table table-bordered">
                 <thead>
                     <tr>
-                        <th><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:information.groups.table.column.groupTitle" /></th>
-                        <th{f:if(condition: '{hasColumnClasses}', then: ' class="col-min"')}><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:compare.direct.direct" /></th>
-                        <th{f:if(condition: '{hasColumnClasses}', then: ' class="col-min"')}><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:compare.direct.inherit" /></th>
+                        <th><f:translate key="information.groups.table.column.groupTitle" domain="beuser.messages" /></th>
+                        <th{f:if(condition: '{hasColumnClasses}', then: ' class="col-min"')}><f:translate key="compare.direct.direct" domain="beuser.messages" /></th>
+                        <th{f:if(condition: '{hasColumnClasses}', then: ' class="col-min"')}><f:translate key="compare.direct.inherit" domain="beuser.messages" /></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -62,7 +62,7 @@
                                 <backend:link.editRecord
                                     table="be_groups"
                                     uid="{group.row.uid}"
-                                    title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.edit')}"
+                                    title="{f:translate(key: 'btn.edit', domain:'beuser.messages')}"
                                 >
                                     {group.row.title}<f:if condition="{showUid}"> <code>[{group.row.uid}]</code></f:if>
                                 </backend:link.editRecord>
@@ -104,7 +104,7 @@
                             <backend:link.editRecord
                                 table="pages"
                                 uid="{item.uid}"
-                                title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.edit')}"
+                                title="{f:translate(key: 'btn.edit', domain:'beuser.messages')}"
                             >
                                 {item.title}<f:if condition="{showUid}"> <code>[{item.uid}]</code></f:if>
                             </backend:link.editRecord>
@@ -139,7 +139,7 @@
                             <backend:link.editRecord
                                 table="sys_filemounts"
                                 uid="{item.uid}"
-                                title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.edit')}"
+                                title="{f:translate(key: 'btn.edit', domain:'beuser.messages')}"
                             >
                                 {item.title}<f:if condition="{showUid}"> <code>[{item.uid}]</code></f:if>
                             </backend:link.editRecord>
@@ -195,7 +195,7 @@
                             <backend:link.editRecord
                                 table="sys_category"
                                 uid="{item.uid}"
-                                title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.edit')}"
+                                title="{f:translate(key: 'btn.edit', domain:'beuser.messages')}"
                             >
                                 {item.title}<f:if condition="{showUid}"> <code>[{item.uid}]</code></f:if>
                             </backend:link.editRecord>
@@ -230,9 +230,9 @@
                             <backend:link.editRecord
                                 table="sys_workspace"
                                 uid="{workspaces.record.uid}"
-                                title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:btn.edit')}"
+                                title="{f:translate(key: 'btn.edit', domain:'beuser.messages')}"
                             >{workspaces.record.title}</backend:link.editRecord>
-                            (<f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:information.defaultWorkspace" />)<f:if condition="{showUid}"> <code>[{workspaces.record.uid}]</code></f:if>
+                            (<f:translate key="information.defaultWorkspace" domain="beuser.messages" />)<f:if condition="{showUid}"> <code>[{workspaces.record.uid}]</code></f:if>
                         </td>
                     </tr>
                 </table>
@@ -265,7 +265,7 @@
                 <f:if condition="{showHeadline}">
                     <thead>
                         <tr>
-                            <th><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:modules" /></th>
+                            <th><f:translate key="modules" domain="beuser.messages" /></th>
                         </tr>
                     </thead>
                 </f:if>
@@ -305,7 +305,7 @@
                             aria-expanded="false"
                         >
                             <div class="panel-title">
-                                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:tableModes.read" />
+                                <f:translate key="tableModes.read" domain="beuser.messages" />
                             </div>
                             <span class="caret"></span>
                         </button>
@@ -345,7 +345,7 @@
                             aria-expanded="false"
                         >
                             <div class="panel-title">
-                                <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:tableModes.write" />
+                                <f:translate key="tableModes.write" domain="beuser.messages" />
                             </div>
                             <span class="caret"></span>
                         </button>

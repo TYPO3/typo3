@@ -172,7 +172,8 @@ readonly class LabelFileResolver
         $supportedExtensions = $this->getSupportedExtensions();
 
         // Build list of keys to check: file paths (with various extensions)
-        $keysToCheck = [];
+        // Former paths of a moved file come first, so overrides for its current path or domain win.
+        $keysToCheck = $formerFileReferences = array_keys(LocalizationFactory::MOVED_FILES, $fileReference, true);
         foreach ($supportedExtensions as $extension) {
             $keysToCheck[] = $fileReferenceWithoutExtension . '.' . $extension;
         }
@@ -184,6 +185,12 @@ readonly class LabelFileResolver
         }
 
         foreach ($keysToCheck as $key) {
+            if (in_array($key, $formerFileReferences, true) && (isset($overrideFiles[$locale][$key]) || isset($overrideFiles[$key]))) {
+                trigger_error(
+                    sprintf('The file "%s" used as key in $GLOBALS[\'TYPO3_CONF_VARS\'][\'LANG\'][\'resourceOverrides\'] has been moved to "%s". Please update your configuration accordingly.', $key, $fileReference),
+                    E_USER_DEPRECATED
+                );
+            }
             // Check language-specific overrides first
             if (isset($overrideFiles[$locale][$key]) && is_array($overrideFiles[$locale][$key])) {
                 $validOverrideFiles = array_merge($validOverrideFiles, $overrideFiles[$locale][$key]);

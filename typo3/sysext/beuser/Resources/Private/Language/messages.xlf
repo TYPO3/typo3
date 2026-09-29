@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
-  <file source-language="en" datatype="plaintext" original="EXT:beuser/Resources/Private/Language/locallang.xlf" date="2023-02-15T18:03:32Z" product-name="beuser">
+  <file source-language="en" datatype="plaintext" original="EXT:beuser/Resources/Private/Language/messages.xlf" date="2023-02-15T18:03:32Z" product-name="beuser">
     <header/>
     <body>
       <trans-unit id="userName">
@@ -164,8 +164,17 @@
       <trans-unit id="btn.compare">
         <source>Compare</source>
       </trans-unit>
-      <trans-unit id="btn.delete">
+      <trans-unit id="btn.delete" x-unused-since="15.0">
         <source>Delete</source>
+      </trans-unit>
+      <trans-unit id="btn.delete_filemount">
+        <source>Delete file mount</source>
+      </trans-unit>
+      <trans-unit id="btn.delete_group">
+        <source>Delete backend user group</source>
+      </trans-unit>
+      <trans-unit id="btn.delete_user">
+        <source>Delete backend user</source>
       </trans-unit>
       <trans-unit id="btn.details">
         <source>Show details</source>
@@ -286,7 +295,7 @@
         <source>online</source>
       </trans-unit>
       <trans-unit id="backendUser.confirmDelete">
-        <source>Are you sure you want to delete the backend user '%s'?</source>
+        <source>Delete the backend user '%s'?</source>
       </trans-unit>
       <!-- Backend users: Show -->
       <trans-unit id="backendUser.show.title">
@@ -321,8 +330,11 @@
       <trans-unit id="backendUser.online.flashMessage.terminateSessionSuccess">
         <source>Session successfully terminated.</source>
       </trans-unit>
-      <trans-unit id="backendUser.online.reallyLogout">
+      <trans-unit id="backendUser.online.reallyLogout" x-unused-since="15.0">
         <source>Really logout</source>
+      </trans-unit>
+      <trans-unit id="backendUser.online.end_session_confirmation">
+        <source>End the session of backend user '%s'? The user will be logged out immediately.</source>
       </trans-unit>
       <trans-unit id="backendUser.online.endSession">
         <source>End session</source>
@@ -356,7 +368,7 @@
         <source>Inherit settings from groups</source>
       </trans-unit>
       <trans-unit id="backendUserGroup.confirmDelete">
-        <source>Are you sure you want to delete the backend user group '%s'?</source>
+        <source>Delete the backend user group '%s'?</source>
       </trans-unit>
       <!-- Backend user groups: Show -->
       <trans-unit id="backendUserGroup.show.title">
@@ -383,7 +395,7 @@
         <source>File Mounts</source>
       </trans-unit>
       <trans-unit id="filemount.confirm.deletion">
-        <source>Are you sure, that you want to delete the file mount "%s"?</source>
+        <source>Delete the file mount "%s"?</source>
       </trans-unit>
       <trans-unit id="filemount.create">
         <source>Create new file mount</source>
@@ -395,7 +407,7 @@
         <source>Please create a file mount and select its entry point.</source>
       </trans-unit>
       <trans-unit id="filemount.link.openInFilelist">
-        <source>Open in file list</source>
+        <source>Open in Media module</source>
       </trans-unit>
       <trans-unit id="filemount.amount.multiple">
         <source>File mounts</source>
@@ -423,7 +435,7 @@
         <source>Reset Password</source>
       </trans-unit>
       <trans-unit id="resetPassword.confirmation.text">
-        <source>Are you sure you want to reset the password for %s?</source>
+        <source>A password reset email will be sent to %s.</source>
       </trans-unit>
     </body>
   </file>

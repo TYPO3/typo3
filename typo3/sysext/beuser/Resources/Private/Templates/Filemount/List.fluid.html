@@ -8,17 +8,17 @@
 <f:layout name="Module" />
 <f:section name="Content">
 
-    <h1><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:filemount.list.title" /></h1>
+    <h1><f:translate key="filemount.list.title" domain="beuser.messages"/></h1>
     <f:if condition="{totalAmountOfFilemounts} > 0">
         <f:then>
             <f:render partial="Filemount/PaginatedList" arguments="{_all}" />
         </f:then>
         <f:else>
             <f:be.infobox
-                title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:filemount.infobox.noFilemountFound.title')}"
+                title="{f:translate(key: 'filemount.infobox.noFilemountFound.title', domain:'beuser.messages')}"
                 state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::INFO')}"
             >
-                <p><f:translate key="filemount.infobox.noFilemountFound.message" /></p>
+                <p><f:translate key="filemount.infobox.noFilemountFound.message" domain="beuser.messages" /></p>
                 <backend:link.newRecord
                     table="sys_filemounts"
                     returnUrl="{f:be.uri(route: 'backend_user_management')}"
@@ -26,7 +26,7 @@
                     role="button"
                 >
                     <core:icon identifier="actions-add" />
-                    <f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang.xlf:filemount.create" />
+                    <f:translate key="filemount.create" domain="beuser.messages" />
                 </backend:link.newRecord>
             </f:be.infobox>
         </f:else>
