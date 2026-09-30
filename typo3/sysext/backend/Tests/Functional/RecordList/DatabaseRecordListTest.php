@@ -35,6 +35,7 @@ use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\Scenario\DataHandlerFactory;
@@ -561,6 +562,29 @@ final class DatabaseRecordListTest extends FunctionalTestCase
         // to edit by matching it against the "data-table" attribute of the rendered rows.
         self::assertStringContainsString('<table data-table="pages"', $listHtml);
         self::assertStringNotContainsString('<table data-table="pages_translated"', $listHtml);
+    }
+
+    #[Test]
+    public function recordsOfAllLanguagesAreShownOnRootLevel(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_category_root_level.csv');
+        $request = new ServerRequest('http://localhost/')
+            ->withAttribute('route', (new Route('/typo3/module/content/records', ['_identifier' => 'records'])))
+            ->withAttribute('site', new NullSite());
+
+        $pageContextFactory = $this->get(PageContextFactory::class);
+        $pageContext = $pageContextFactory->createWithLanguages($request, 0, [0], $this->backendUser);
+        $request = $request->withAttribute('pageContext', $pageContext);
+
+        $recordList = $this->get(DatabaseRecordList::class);
+        $recordList->setRequest($request);
+        $recordList->start(0, 'sys_category', 0);
+
+        $listHtml = $recordList->generateList();
+
+        self::assertStringContainsString('Category default language', $listHtml);
+        self::assertStringContainsString('Category free translation', $listHtml);
+        self::assertStringContainsString('Category connected translation', $listHtml);
     }
 
     #[Test]

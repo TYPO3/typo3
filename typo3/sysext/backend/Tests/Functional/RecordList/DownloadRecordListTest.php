@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class DownloadRecordListTest extends FunctionalTestCase
@@ -73,6 +74,23 @@ final class DownloadRecordListTest extends FunctionalTestCase
                 'crdate' => '2013-04-22 14:55',
             ],
         ], $this->prepareRecordsForDbCompatAssertions($result));
+    }
+
+    #[Test]
+    public function downloadReturnsRecordsOfAllLanguagesOnRootLevel(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_category_root_level.csv');
+        $recordList = $this->get(DatabaseRecordList::class);
+        // The download is built without a PageContext, the site is taken from the request
+        $recordList->setRequest(new ServerRequest()->withAttribute('site', new NullSite()));
+        $recordList->start(0, 'sys_category', 0);
+        $recordList->setFields['sys_category'] = ['title'];
+        $subject = new DownloadRecordList($recordList, $this->get(TranslationConfigurationProvider::class), $this->get(TcaSchemaFactory::class));
+        $contentRows = $subject->getRecords('sys_category', $recordList->setFields['sys_category'], $this->user, false, true);
+        self::assertEqualsCanonicalizing(
+            ['Category default language', 'Category free translation', 'Category connected translation'],
+            array_column($contentRows, 'title')
+        );
     }
 
     #[Test]
