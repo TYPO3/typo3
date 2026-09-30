@@ -77,6 +77,7 @@ use TYPO3\CMS\Core\Schema\SearchableSchemaFieldsCollector;
 use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Service\DependencyOrderingService;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
@@ -861,10 +862,12 @@ class DatabaseRecordList
                         if (is_array($translationsRaw)) {
                             $translationEnabled = true;
                             $translations = $translationsRaw['translations'] ?? [];
-                            // Filter translations to only show those in selected or orphaned languages
-                            $translations = array_filter($translations, static function (array $translation) use ($languageFieldName, $translationFilterLanguages): bool {
-                                return in_array((int)($translation[$languageFieldName] ?? LanguageMarker::DEFAULT_LANGUAGE), $translationFilterLanguages, true);
-                            });
+                            if ($this->isLanguageFilterApplicable()) {
+                                // Filter translations to only show those in selected or orphaned languages
+                                $translations = array_filter($translations, static function (array $translation) use ($languageFieldName, $translationFilterLanguages): bool {
+                                    return in_array((int)($translation[$languageFieldName] ?? LanguageMarker::DEFAULT_LANGUAGE), $translationFilterLanguages, true);
+                                });
+                            }
                         }
                     }
 
@@ -2629,7 +2632,7 @@ class DatabaseRecordList
         if ($schema->isLanguageAware()) {
             // Restrict to filtered language(s)
             $filterLanguages = $this->getSelectedLanguageIds();
-            if (!empty($filterLanguages)) {
+            if (!empty($filterLanguages) && $this->isLanguageFilterApplicable()) {
                 $allowedLanguages = [LanguageMarker::ALL_LANGUAGES, ...$filterLanguages];
                 $languageFieldName = $schema->getCapability(TcaSchemaCapability::Language)->getLanguageField()->getName();
                 $languageConstraint = $queryBuilder->expr()->in(
@@ -3744,6 +3747,18 @@ class DatabaseRecordList
                 )
             )
             && ($schema->isWorkspaceAware() || $this->getBackendUserAuthentication()->workspaceAllowsLiveEditingInTable($table));
+    }
+
+    /**
+     * Records outside of a site, e.g. on root level, can not be filtered
+     * by language, as there are no site languages to select from. The site
+     * is taken from the request if there is no PageContext, which is the
+     * case for the download of records.
+     */
+    protected function isLanguageFilterApplicable(): bool
+    {
+        $site = $this->pageContext->site ?? $this->request->getAttribute('site');
+        return !($site instanceof NullSite);
     }
 
     /**
