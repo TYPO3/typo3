@@ -18,12 +18,16 @@ import AjaxRequest from '@typo3/core/ajax/ajax-request';
 import Persistent from '@typo3/backend/storage/persistent';
 import { ModuleUtility } from '@typo3/backend/module';
 import ContextMenu from '../context-menu';
+import ContextMenuActions from '../context-menu-actions';
 import { PageTree } from '@typo3/backend/tree/page-tree';
 import { TreeNodeCommandEnum, TreeNodePositionEnum, type TreeNodeInterface } from '@typo3/backend/tree/tree-node';
 import { TreeToolbar } from '@typo3/backend/tree/tree-toolbar';
 import { TreeModuleState } from '@typo3/backend/tree/tree-module-state';
 import Modal from '../modal';
+import Notification from '../notification';
 import Severity from '../severity';
+import Viewport from '../viewport';
+import type { SeverityEnum } from '@typo3/backend/enum/severity';
 import { UrlFactory } from '@typo3/core/factory/url-factory';
 import { ModuleStateStorage } from '@typo3/backend/storage/module-state-storage';
 import { DataTransferTypes } from '@typo3/backend/enum/data-transfer-types';
@@ -93,6 +97,7 @@ export class EditablePageTree extends PageTree {
   public sendChangeCommand(data: NodeChangeCommandDataInterface): Promise<void> {
     let params: string = '';
     let targetUid: string = '0';
+    let contentAreaIsReloaded = false;
 
     if (data.target) {
       targetUid = data.target.identifier;
@@ -119,6 +124,7 @@ export class EditablePageTree extends PageTree {
       const moduleStateStorage = ModuleStateStorage.current('web');
       if (data.node.identifier === moduleStateStorage.identifier) {
         this.selectFirstNode();
+        contentAreaIsReloaded = true;
       }
       params = '&cmd[pages][' + data.node.identifier + '][delete]=1';
     } else {
@@ -126,15 +132,25 @@ export class EditablePageTree extends PageTree {
     }
 
     return this.requestTreeUpdate(params).then((response): void => {
-      if (response && response.hasErrors) {
+      if (!response) {
+        return;
+      }
+      if (response.hasErrors) {
         this.errorNotification(response.messages);
       } else {
+        (response.messages ?? []).forEach((message: { title: string, message: string, severity: SeverityEnum }): void => {
+          Notification.showMessage(message.title, message.message, message.severity);
+        });
         if (data.command === TreeNodeCommandEnum.NEW) {
           const parentNode = this.getParentNode(data.node);
           parentNode!.loaded = false;
           this.loadChildren(parentNode!);
         } else {
           this.refreshOrFilterTree();
+        }
+        // Selecting another page already loads the content area anew
+        if (!contentAreaIsReloaded) {
+          ContextMenuActions.triggerRefresh(Viewport.ContentContainer.get().location.href);
         }
       }
     });

@@ -312,7 +312,7 @@ class ContextMenuActions {
   }
 
   public static triggerRefresh(iframeUrl: string): void {
-    if (!iframeUrl.includes('record%2Fedit')) {
+    if (!new URL(iframeUrl, window.location.origin).pathname.endsWith('/record/edit')) {
       Viewport.ContentContainer.refresh();
     }
   }
