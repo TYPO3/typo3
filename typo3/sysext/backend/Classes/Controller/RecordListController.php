@@ -327,27 +327,10 @@ class RecordListController
                 'pageTreeNeedsRefresh' => $dataHandler->pagetreeNeedsRefresh,
             ];
 
-            // Basically the same as in \TYPO3\CMS\Backend\RecordList\DatabaseRecordList->getFieldsToSelect()
-            $selectFields = [];
-            $selectFields[] = 'uid';
-            $selectFields[] = 'pid';
-            $selectFields[] = $schema->getCapability(TcaSchemaCapability::RestrictionDisabledField)->getFieldName();
-
-            if ($table === 'pages') {
-                $selectFields[] = 'module';
-                $selectFields[] = 'extendToSubpages';
-                $selectFields[] = 'nav_hide';
-                $selectFields[] = 'doktype';
-                $selectFields[] = 'shortcut';
-                $selectFields[] = 'shortcut_mode';
-                $selectFields[] = 'mount_pid';
-                $selectFields[] = 'is_siteroot';
-            }
-
-            $row = BackendUtility::getRecordWSOL($table, $uid, $selectFields);
+            $row = BackendUtility::getRecordWSOL($table, $uid);
             if ($row !== null) {
-                // Get new record icon
-                $recordIcon = $this->iconFactory->getIconForRecord($table, $row, IconSize::SMALL);
+                $recordIcon = $this->iconFactory->getIconForRecord($table, $row, IconSize::SMALL)
+                    ->setTitle(BackendUtility::getRecordIconAltText($row, $table, false));
 
                 $response['icon'] = $recordIcon->render();
                 $response['isVisible'] = (int)$row[$hiddenField] === 0;
