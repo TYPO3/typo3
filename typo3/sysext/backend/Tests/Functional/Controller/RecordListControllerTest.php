@@ -391,6 +391,19 @@ final class RecordListControllerTest extends FunctionalTestCase
         self::assertTrue($showResponse['isVisible']);
     }
 
+    #[Test]
+    public function toggleRecordVisibilityReturnsTypeSpecificIconWithTitle(): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('tt_content')
+            ->insert('tt_content', ['uid' => 9002, 'pid' => 1100, 'CType' => 'textpic', 'header' => 'Text and images', 'hidden' => 0]);
+        $controller = $this->get(RecordListController::class);
+
+        $response = json_decode((string)$controller->toggleRecordVisibilityAction($this->createToggleVisibilityRequest(9002, 'hide'))->getBody(), true);
+
+        self::assertStringContainsString('data-identifier="mimetypes-x-content-text-picture"', $response['icon']);
+        self::assertMatchesRegularExpression('/title="[^"]*id=9002[^"]*Text and images/', $response['icon']);
+    }
+
     private function createToggleVisibilityRequest(int $uid, string $action): ServerRequest
     {
         return (new ServerRequest('https://example.com/typo3/ajax/record/toggle-visibility', 'POST'))
