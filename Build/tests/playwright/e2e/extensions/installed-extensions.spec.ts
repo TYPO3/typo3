@@ -36,3 +36,22 @@ test('Filter installed extensions', async ({ backend }) => {
     expect(await backend.contentFrame.locator('#typo3-extension-list tbody tr[role="row"]:not(.hidden)').count()).toBeGreaterThanOrEqual(10);
   });
 });
+
+test('Toggling an extension with an expired session asks for a new login', async ({ page, backend }) => {
+  await expect(backend.contentFrame.locator('h1')).toContainText('Installed Extensions');
+  const toggleButton = backend.contentFrame.locator('typo3-extension-toggle-button[installed]').first();
+  test.skip(await toggleButton.count() === 0, 'Extensions can only be toggled in a classic installation.');
+
+  await test.step('Expire the backend session', async () => {
+    await page.context().clearCookies();
+  });
+
+  await test.step('Click deactivate', async () => {
+    await toggleButton.locator('button').click();
+  });
+
+  await test.step('The login form is shown instead of a confirmation dialog', async () => {
+    await expect(page.locator('.t3js-modal-backendloginform')).toBeVisible();
+    await expect(page.locator('.t3js-modal-backendloginform')).toContainText('Your TYPO3 login has expired');
+  });
+});

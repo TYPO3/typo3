@@ -13,6 +13,7 @@
 
 import { html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import LoginRefresh from '@typo3/backend/login-refresh';
 import Modal from '@typo3/backend/modal';
 import Notification from '@typo3/backend/notification';
 import Severity from '@typo3/backend/severity';
@@ -31,6 +32,28 @@ interface CheckResponse {
   dependencies?: Record<string, Array<{ code: number; message: string }>>;
   skipDependencyUri?: string;
   error?: string;
+}
+
+/**
+ * A request with an expired backend session is redirected to the login form,
+ * which fetch() follows silently: the response is HTML instead of JSON.
+ * Returns null in that case, so callers can ask for a new login instead of failing silently.
+ */
+async function resolveJsonResponse<T>(response: AjaxResponse): Promise<T | null> {
+  const raw = response.raw();
+  if (raw.redirected || !(raw.headers.get('Content-Type') ?? '').startsWith('application/json')) {
+    return null;
+  }
+  return await response.resolve() as T;
+}
+
+/**
+ * The backend checks for an expired session only once a minute, so a click can be faster
+ * (e.g. in a restored browser window). Show the login form right away; after logging in,
+ * the user can repeat the action without reloading the page.
+ */
+function requestLogin(): void {
+  LoginRefresh.showLoginForm();
 }
 
 /**
@@ -105,8 +128,12 @@ export class ExtensionToggleButton extends LitElement {
 
     new AjaxRequest(this.checkUrl).post({}).then(
       async (response: AjaxResponse): Promise<void> => {
-        const data: CheckResponse = await response.resolve();
+        const data = await resolveJsonResponse<CheckResponse>(response);
         progressBar.done();
+        if (data === null) {
+          requestLogin();
+          return;
+        }
 
         if (data.error) {
           Notification.error(
@@ -162,7 +189,12 @@ export class ExtensionToggleButton extends LitElement {
 
     new AjaxRequest(this.url).post({}).then(
       async (response: AjaxResponse): Promise<void> => {
-        const data: ToggleResponse = await response.resolve();
+        const data = await resolveJsonResponse<ToggleResponse>(response);
+        if (data === null) {
+          progressBar.done();
+          requestLogin();
+          return;
+        }
         if (data.success) {
           onSuccess();
           return;
