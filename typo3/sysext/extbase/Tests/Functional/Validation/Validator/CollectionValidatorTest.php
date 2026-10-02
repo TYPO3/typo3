@@ -65,7 +65,7 @@ final class CollectionValidatorTest extends FunctionalTestCase
         $subject->setOptions(['elementValidator' => 'EmailAddress']);
         $emailAddressValidator = new EmailAddressValidator();
         $emailAddressValidator->setOptions([]);
-        $mockValidatorResolver->expects($this->exactly(4))
+        $mockValidatorResolver->expects($this->once())
             ->method('createValidator')
             ->with('EmailAddress')
             ->willReturn($emailAddressValidator);

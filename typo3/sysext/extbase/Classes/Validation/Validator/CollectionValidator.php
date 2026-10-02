@@ -78,6 +78,22 @@ final class CollectionValidator extends AbstractGenericObjectValidator
      */
     protected function isValid(mixed $value): void
     {
+        if (isset($this->options['elementValidator'])) {
+            $collectionElementValidator = $this->validatorResolver->createValidator($this->options['elementValidator']);
+        } elseif (isset($this->options['elementType'])) {
+            $collectionElementValidator = $this->validatorResolver->getBaseValidatorConjunction($this->options['elementType']);
+            if ($collectionElementValidator->count() === 0) {
+                return;
+            }
+        } else {
+            return;
+        }
+        if ($collectionElementValidator === null) {
+            return;
+        }
+        if ($collectionElementValidator instanceof ObjectValidatorInterface) {
+            $collectionElementValidator->setValidatedInstancesContainer($this->validatedInstancesContainer);
+        }
         if ($value instanceof ObjectStorage) {
             // ObjectStorage is keyed by spl_object_id(), which is an internal detail and would end up
             // as the property path of the validation result. Consumers address collection elements by
@@ -85,16 +101,6 @@ final class CollectionValidator extends AbstractGenericObjectValidator
             $value = $value->toArray();
         }
         foreach ($value as $index => $collectionElement) {
-            if (isset($this->options['elementValidator'])) {
-                $collectionElementValidator = $this->validatorResolver->createValidator($this->options['elementValidator']);
-            } elseif (isset($this->options['elementType'])) {
-                $collectionElementValidator = $this->validatorResolver->getBaseValidatorConjunction($this->options['elementType']);
-            } else {
-                return;
-            }
-            if ($collectionElementValidator instanceof ObjectValidatorInterface) {
-                $collectionElementValidator->setValidatedInstancesContainer($this->validatedInstancesContainer);
-            }
             $this->result->forProperty((string)$index)->merge($collectionElementValidator->validate($collectionElement));
         }
     }

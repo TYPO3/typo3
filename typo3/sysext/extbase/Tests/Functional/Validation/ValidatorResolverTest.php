@@ -518,6 +518,14 @@ final class ValidatorResolverTest extends FunctionalTestCase
         self::assertFalse($result->hasErrors());
     }
 
+    #[Test]
+    public function modelWithOnlyACollectionOfCoreFilesHasNoBaseValidators(): void
+    {
+        $subject = $this->get(ValidatorResolver::class);
+
+        self::assertCount(0, $subject->getBaseValidatorConjunction(ModelWithCoreFileCollectionProperty::class));
+    }
+
     private function createCoreFile(): CoreFile
     {
         $storage = new ResourceStorage(self::createStub(DriverInterface::class), ['identifier' => 1]);

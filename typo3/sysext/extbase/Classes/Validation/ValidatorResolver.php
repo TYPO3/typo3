@@ -23,6 +23,7 @@ use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Resource\ResourceInterface;
 use TYPO3\CMS\Core\SingletonInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Reflection\ClassSchema\Property;
 use TYPO3\CMS\Extbase\Reflection\ClassSchema\TypeAdapter;
 use TYPO3\CMS\Extbase\Reflection\ReflectionService;
 use TYPO3\CMS\Extbase\Utility\TypeHandlingUtility;
@@ -46,6 +47,11 @@ use TYPO3\CMS\Extbase\Validation\Validator\ValidatorInterface;
 class ValidatorResolver
 {
     protected array $baseValidatorConjunctions = [];
+
+    /**
+     * @var array<class-string, bool>
+     */
+    private array $classesRequiringValidation = [];
 
     public function __construct(protected readonly ReflectionService $reflectionService) {}
 
@@ -155,15 +161,16 @@ class ValidatorResolver
                     if ($property->isTransient()) {
                         $this->triggerTransientValidationDeprecation($targetClassName, $property->name);
                     } else {
-                        /** @var CollectionValidator $collectionValidator */
-                        $collectionValidator = $this->createValidator(
-                            CollectionValidator::class,
-                            [
-                                'elementType' => $primaryCollectionValueType->getClassName() ?? $primaryCollectionValueType->getBuiltinType(),
-                            ],
-                            $request
-                        );
-                        $objectValidator->addPropertyValidator($property->name, $collectionValidator);
+                        $elementType = $primaryCollectionValueType->getClassName() ?? $primaryCollectionValueType->getBuiltinType();
+                        if ($this->requiresValidation($elementType)) {
+                            /** @var CollectionValidator $collectionValidator */
+                            $collectionValidator = $this->createValidator(
+                                CollectionValidator::class,
+                                ['elementType' => $elementType],
+                                $request
+                            );
+                            $objectValidator->addPropertyValidator($property->name, $collectionValidator);
+                        }
                     }
                 } elseif (class_exists($propertyTargetClassName)
                     && !TypeHandlingUtility::isCoreType($propertyTargetClassName)
@@ -238,5 +245,72 @@ class ValidatorResolver
             . ' Add #[IgnoreValidation] to the property instead.',
             E_USER_DEPRECATED
         );
+    }
+
+    /**
+     * Whether a class declares validation rules on any of its properties, either directly or
+     * through related classes. Collections whose elements have nothing to validate must not
+     * be traversed, as this would load lazy relations and every element for nothing.
+     *
+     * The base validator conjunction cannot answer this, as it is still incomplete
+     * while a cyclic relation (e.g. a model referencing itself) is being built.
+     *
+     * @param array<string, true> $visitedClassNames
+     */
+    private function requiresValidation(string $className, array &$visitedClassNames = []): bool
+    {
+        if (isset($this->classesRequiringValidation[$className])) {
+            return $this->classesRequiringValidation[$className];
+        }
+        if (isset($visitedClassNames[$className])
+            || TypeHandlingUtility::isSimpleType($className)
+            || !class_exists($className)
+            || is_a($className, ResourceInterface::class, true)
+        ) {
+            return false;
+        }
+        $isOutermostCall = $visitedClassNames === [];
+        $visitedClassNames[$className] = true;
+        $requiresValidation = false;
+        foreach ($this->reflectionService->getClassSchema($className)->getProperties() as $property) {
+            if ($property->validators !== []) {
+                $requiresValidation = true;
+                break;
+            }
+            $relatedClassName = $this->getRelatedClassName($property);
+            if ($relatedClassName !== null && $this->requiresValidation($relatedClassName, $visitedClassNames)) {
+                $requiresValidation = true;
+                break;
+            }
+        }
+        // A negative result of a nested call may stem from a cycle back to a class still being
+        // inspected, and is only final once the outermost call has walked the whole graph.
+        if ($requiresValidation || $isOutermostCall) {
+            $this->classesRequiringValidation[$className] = $requiresValidation;
+        }
+        return $requiresValidation;
+    }
+
+    private function getRelatedClassName(Property $property): ?string
+    {
+        $primaryType = $property->getPrimaryType();
+        if ($primaryType === null || $property->ignoreValidation() || $property->isTransient()) {
+            return null;
+        }
+        $className = $primaryType->getClassName() ?? $primaryType->getBuiltinType();
+        if (TypeHandlingUtility::isSimpleType($className)) {
+            return null;
+        }
+        $primaryCollectionValueType = $property->getPrimaryCollectionValueType();
+        if ($primaryType->isCollection() && $primaryCollectionValueType !== null) {
+            return $primaryCollectionValueType->getClassName() ?? $primaryCollectionValueType->getBuiltinType();
+        }
+        if (class_exists($className)
+            && !TypeHandlingUtility::isCoreType($className)
+            && !in_array(SingletonInterface::class, class_implements($className) ?: [], true)
+        ) {
+            return $className;
+        }
+        return null;
     }
 }
