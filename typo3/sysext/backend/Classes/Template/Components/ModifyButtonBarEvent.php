@@ -18,6 +18,8 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Backend\Template\Components;
 
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Backend\Template\Components\Buttons\ButtonInterface;
+use TYPO3\CMS\Backend\Template\Components\Buttons\IdentifiableButtonInterface;
 
 /**
  * PSR-14 event that allows listeners to modify the buttons in the backend module
@@ -47,17 +49,18 @@ use Psr\Http\Message\ServerRequestInterface;
  *     #[AsEventListener]
  *     public function __invoke(ModifyButtonBarEvent $event): void
  *     {
- *         $buttons = $event->getButtons();
- *         $buttonBar = $event->getButtonBar();
- *
  *         $myButton = $this->componentFactory->createLinkButton()
  *             ->setHref('/my-action')
  *             ->setTitle('My Action')
  *             ->setIcon($iconFactory->getIcon('actions-heart'));
  *
- *         $buttons[ButtonBar::BUTTON_POSITION_RIGHT][1][] = clone $myButton;
- *
- *         $event->setButtons($buttons);
+ *         if ($event->getRequest()->getAttribute('route')?->getOption('_identifier') !== 'record_edit') {
+ *             return;
+ *         }
+ *         if ($event->hasButton('duplicate')) {
+ *             $event->replaceButton('duplicate', $myButton);
+ *         }
+ *         $event->removeButton('delete');
  *     }
  * }
  * ```
@@ -85,6 +88,77 @@ final class ModifyButtonBarEvent
     public function setButtons(array $buttons): void
     {
         $this->buttons = $buttons;
+    }
+
+    /**
+     * Whether a button with the given identifier exists
+     */
+    public function hasButton(string $identifier): bool
+    {
+        return $this->findButton($identifier) !== null;
+    }
+
+    /**
+     * Get the first button with the given identifier
+     */
+    public function getButton(string $identifier): ?ButtonInterface
+    {
+        $location = $this->findButton($identifier);
+        return $location === null ? null : $this->buttons[$location[0]][$location[1]][$location[2]];
+    }
+
+    /**
+     * Remove all buttons with the given identifier
+     */
+    public function removeButton(string $identifier): void
+    {
+        while (($location = $this->findButton($identifier)) !== null) {
+            unset($this->buttons[$location[0]][$location[1]][$location[2]]);
+        }
+    }
+
+    /**
+     * Replace the first button with the given identifier at its position
+     * within its group. Like ButtonBar::addButton() the button must be valid
+     * and is cloned, but a PositionInterface is ignored. The replacement
+     * takes over the identifier.
+     *
+     * @throws \InvalidArgumentException In case no such button exists or the new button is not valid
+     */
+    public function replaceButton(string $identifier, ButtonInterface $button): void
+    {
+        $location = $this->findButton($identifier);
+        if ($location === null) {
+            throw new \InvalidArgumentException('No button with identifier "' . $identifier . '" found', 1793737300);
+        }
+        if (!$button->isValid()) {
+            throw new \InvalidArgumentException('Button "' . $button->getType() . '" is not valid', 1793737301);
+        }
+        $button = clone $button;
+        if ($button instanceof IdentifiableButtonInterface) {
+            $button->setIdentifier($identifier);
+        }
+        $this->buttons[$location[0]][$location[1]][$location[2]] = $button;
+    }
+
+    /**
+     * @return array{0: string, 1: int, 2: int|string}|null position, group and key of the button
+     */
+    private function findButton(string $identifier): ?array
+    {
+        if ($identifier === '') {
+            return null;
+        }
+        foreach ($this->buttons as $position => $groups) {
+            foreach ($groups as $group => $groupButtons) {
+                foreach ($groupButtons as $key => $button) {
+                    if ($button instanceof IdentifiableButtonInterface && $button->getIdentifier() === $identifier) {
+                        return [$position, $group, $key];
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     public function getButtonBar(): ButtonBar

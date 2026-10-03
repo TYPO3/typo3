@@ -39,8 +39,10 @@ namespace TYPO3\CMS\Backend\Template\Components\Buttons;
  * }
  * ```
  */
-class FullyRenderedButton implements ButtonInterface
+class FullyRenderedButton implements IdentifiableButtonInterface
 {
+    use IdentifiableButtonTrait;
+
     /**
      * The full HTML source of the rendered button.
      * This source will be passed through to the frontend as is, so keep htmlspecialchars() in mind.

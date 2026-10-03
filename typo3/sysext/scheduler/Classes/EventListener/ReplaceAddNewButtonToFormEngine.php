@@ -53,8 +53,10 @@ final readonly class ReplaceAddNewButtonToFormEngine
             return;
         }
 
-        $buttons = $event->getButtons();
-        $leftButtons = $buttons['left'] ?? [];
+        // By replacing the existing button we ensure to respect TSconfig and that user has necessary permissions
+        if (!$event->hasButton('new')) {
+            return;
+        }
 
         $this->pageRenderer->loadJavaScriptModule('@typo3/scheduler/new-scheduler-task-wizard-button.js');
 
@@ -73,18 +75,7 @@ final readonly class ReplaceAddNewButtonToFormEngine
                 'subject' => $languageService->sL('LLL:EXT:scheduler/Resources/Private/Language/locallang.xlf:function.add'),
             ]);
 
-        // Find and replace t3js-editform-new button
-        // By replacing the existing button we ensure to respect TSconfig and that user has necessary permissions
-        foreach ($leftButtons as $groupIndex => $buttonGroup) {
-            foreach ($buttonGroup as $buttonIndex => $button) {
-                if (method_exists($button, 'getClasses') && str_contains($button->getClasses(), 't3js-editform-new')) {
-                    $leftButtons[$groupIndex][$buttonIndex] = $newButton;
-                }
-            }
-        }
-
-        $buttons['left'] = $leftButtons;
-        $event->setButtons($buttons);
+        $event->replaceButton('new', $newButton);
     }
 
     private function getLanguageService(): LanguageService

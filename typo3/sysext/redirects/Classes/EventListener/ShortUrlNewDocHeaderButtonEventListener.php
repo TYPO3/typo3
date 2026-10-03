@@ -38,12 +38,11 @@ readonly class ShortUrlNewDocHeaderButtonEventListener
 
     public function __invoke(ModifyButtonBarEvent $event): void
     {
-        $buttons = $event->getButtons();
         $request = $this->getRequest();
 
         // Overwrite the "new" button only if there is already one in
         // the Short URLs module. This way the show/hide logic is re-used
-        if (!(($buttons['left'][4][0] ?? false) && ($request->getQueryParams()['module'] ?? '') === 'short_urls')) {
+        if (!$event->hasButton('new') || ($request->getQueryParams()['module'] ?? '') !== 'short_urls') {
             return;
         }
 
@@ -69,8 +68,7 @@ readonly class ShortUrlNewDocHeaderButtonEventListener
             ->setIcon($this->iconFactory->getIcon('actions-plus', IconSize::SMALL));
 
         // Overwrite the default "new" button
-        $buttons['left'][4][0] = $newRecordButton;
-        $event->setButtons($buttons);
+        $event->replaceButton('new', $newRecordButton);
     }
 
     private function getRequest(): ServerRequestInterface

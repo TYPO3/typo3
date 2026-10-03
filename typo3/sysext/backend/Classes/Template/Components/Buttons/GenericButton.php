@@ -86,8 +86,10 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * $buttonBar->addButton($button);
  * ```
  */
-class GenericButton implements ButtonInterface
+class GenericButton implements IdentifiableButtonInterface
 {
+    use IdentifiableButtonTrait;
+
     protected string $tag = 'button';
     protected ?Icon $icon = null;
     protected string $label = '';

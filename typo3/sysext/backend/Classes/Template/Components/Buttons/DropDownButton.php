@@ -55,8 +55,10 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * }
  * ```
  */
-class DropDownButton implements ButtonInterface
+class DropDownButton implements IdentifiableButtonInterface
 {
+    use IdentifiableButtonTrait;
+
     protected ?Icon $icon = null;
     protected string $label = '';
     protected ?string $title = null;

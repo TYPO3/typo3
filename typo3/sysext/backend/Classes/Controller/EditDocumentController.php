@@ -1023,7 +1023,9 @@ class EditDocumentController
 
             // Show buttons (duplicate, new, view save) when table is not read-only
             if (!$this->numberOfErrors && !$schema->hasCapability(TcaSchemaCapability::AccessReadOnly)) {
-                $view->addButtonToButtonBar($this->componentFactory->createSaveButton('EditDocumentController'), ButtonBar::BUTTON_POSITION_LEFT, 2);
+                $saveButton = $this->componentFactory->createSaveButton('EditDocumentController')
+                    ->setIdentifier('save');
+                $view->addButtonToButtonBar($saveButton, ButtonBar::BUTTON_POSITION_LEFT, 2);
                 $this->registerViewButtonToButtonBar($view, ButtonBar::BUTTON_POSITION_LEFT, 3);
 
                 if ($mainFormElement->command !== 'new') {
@@ -1129,6 +1131,7 @@ class EditDocumentController
     protected function registerCloseButtonToButtonBar(ModuleTemplate $view, string $position, int $group): void
     {
         $closeButton = $this->componentFactory->createGenericButton()
+            ->setIdentifier('close')
             ->setTag('button')
             ->setAttributes(['type' => 'button'])
             ->setClasses('t3js-editform-close')
@@ -1165,6 +1168,7 @@ class EditDocumentController
             $previewUrl = $previewUriBuilder->buildUri();
             if ($previewUrl) {
                 $viewButton = $this->componentFactory->createLinkButton()
+                    ->setIdentifier('view')
                     ->setHref((string)$previewUrl)
                     ->setIcon($this->iconFactory->getIcon('actions-view', IconSize::SMALL))
                     ->setShowLabelText(true)
@@ -1200,6 +1204,7 @@ class EditDocumentController
             $attributes['data-is-new'] = '';
         }
         $newButton = $this->componentFactory->createGenericButton()
+            ->setIdentifier('new')
             ->setTag('button')
             ->setAttributes($attributes)
             ->setIcon($this->iconFactory->getIcon('actions-plus', IconSize::SMALL))
@@ -1231,6 +1236,7 @@ class EditDocumentController
             $attributes['data-is-new'] = '';
         }
         $duplicateButton = $this->componentFactory->createGenericButton()
+            ->setIdentifier('duplicate')
             ->setTag('button')
             ->setAttributes($attributes)
             ->setShowLabelText(true)
@@ -1328,6 +1334,7 @@ class EditDocumentController
         }
 
         $deleteButton = $this->componentFactory->createLinkButton()
+            ->setIdentifier('delete')
             ->setClasses('t3js-editform-delete-record')
             ->setDataAttributes([
                 'uid' => $this->firstEl->uid,
@@ -1355,6 +1362,7 @@ class EditDocumentController
             return;
         }
         $button = $this->componentFactory->createGenericButton();
+        $button->setIdentifier('info');
         $button->setLabel($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_mod_web_list.xlf:showInfo'));
         $button->setAttributes([
             'type' => 'button',
@@ -1387,6 +1395,7 @@ class EditDocumentController
             'returnUrl' => (string)$currentEditingUrl,
         ]);
         $historyButton = $this->componentFactory->createLinkButton()
+            ->setIdentifier('history')
             ->setHref($historyUrl)
             ->setTitle($this->getLanguageService()->sL('LLL:EXT:backend/Resources/Private/Language/locallang_alt_doc.xlf:recordHistory'))
             ->setIcon($this->iconFactory->getIcon('actions-document-history-open', IconSize::SMALL));
@@ -1406,6 +1415,7 @@ class EditDocumentController
         }
         $url = HttpUtility::withoutQueryParameters($currentEditingUrl, 'columnsOnly');
         $columnsOnlyButton = $this->componentFactory->createLinkButton()
+            ->setIdentifier('columnsOnly')
             ->setHref((string)$url)
             ->setTitle($this->getLanguageService()->sL('LLL:EXT:backend/Resources/Private/Language/locallang_alt_doc.xlf:editWholeRecord'))
             ->setShowLabelText(true)
@@ -1429,6 +1439,7 @@ class EditDocumentController
         $requestUri = (string)$this->uriBuilder->buildUriFromRoute('record_edit', $arguments);
         $openInNewWindowButton = $this->componentFactory
             ->createGenericButton()
+            ->setIdentifier('openInNewWindow')
             ->setTag('button')
             ->setLabel($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.openInNewWindow'))
             ->setIcon($this->iconFactory->getIcon('actions-window-open', IconSize::SMALL))

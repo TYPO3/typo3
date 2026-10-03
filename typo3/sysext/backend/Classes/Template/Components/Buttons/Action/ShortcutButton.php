@@ -21,7 +21,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
-use TYPO3\CMS\Backend\Template\Components\Buttons\ButtonInterface;
+use TYPO3\CMS\Backend\Template\Components\Buttons\IdentifiableButtonInterface;
+use TYPO3\CMS\Backend\Template\Components\Buttons\IdentifiableButtonTrait;
 use TYPO3\CMS\Backend\Template\Components\Buttons\PositionInterface;
 use TYPO3\CMS\Backend\Template\Components\ComponentFactory;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -65,8 +66,10 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * Use DocHeaderComponent::setShortcutContext() instead.
  */
 #[Autoconfigure(public: true, shared: false)]
-class ShortcutButton implements ButtonInterface, PositionInterface
+class ShortcutButton implements IdentifiableButtonInterface, PositionInterface
 {
+    use IdentifiableButtonTrait;
+
     protected string $routeIdentifier = '';
 
     protected string $displayName = '';

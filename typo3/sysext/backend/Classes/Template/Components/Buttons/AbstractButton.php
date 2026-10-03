@@ -31,8 +31,10 @@ use TYPO3\CMS\Core\Imaging\Icon;
  * @see ButtonInterface
  * @see AbstractControl
  */
-class AbstractButton extends AbstractControl implements ButtonInterface
+class AbstractButton extends AbstractControl implements IdentifiableButtonInterface
 {
+    use IdentifiableButtonTrait;
+
     /**
      * Optional icon to display on the button
      */

@@ -37,12 +37,11 @@ readonly class QrCodeNewDocHeaderButton
 
     public function __invoke(ModifyButtonBarEvent $event): void
     {
-        $buttons = $event->getButtons();
         $request = $event->getRequest();
 
         // Overwrite the "new" button only if there is already one in
         // the qrcodes module. This way the show/hide logic is re-used
-        if (!(($buttons['left'][4][0] ?? false) && ($request->getQueryParams()['module'] ?? '') === 'qrcodes')) {
+        if (!$event->hasButton('new') || ($request->getQueryParams()['module'] ?? '') !== 'qrcodes') {
             return;
         }
 
@@ -68,8 +67,7 @@ readonly class QrCodeNewDocHeaderButton
             ->setIcon($this->iconFactory->getIcon('actions-plus', IconSize::SMALL));
 
         // Overwrite the default "new" button
-        $buttons['left'][4][0] = $newRecordButton;
-        $event->setButtons($buttons);
+        $event->replaceButton('new', $newRecordButton);
     }
 
     protected function getLanguageService(): LanguageService
