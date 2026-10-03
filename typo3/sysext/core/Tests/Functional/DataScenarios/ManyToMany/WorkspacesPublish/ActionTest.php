@@ -215,6 +215,49 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
     }
 
     #[Test]
+    public function modifyContentAndCreateTestMMWithRelationToContentAndPublishBoth(): void
+    {
+        $this->actionService->modifyRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, ['header' => 'Surfing #1']);
+        $newTableIds = $this->actionService->createNewRecord(
+            self::TABLE_TEST_MM,
+            0,
+            ['title' => 'Surf new', self::FIELD_GROUP_MM_1_LOCAL => 'tt_content_' . self::VALUE_ContentIdFirst]
+        );
+        $this->actionService->publishRecords([
+            self::TABLE_TEST_MM => [$newTableIds[self::TABLE_TEST_MM][0]],
+            self::TABLE_Content => [self::VALUE_ContentIdFirst],
+        ]);
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Content . ':' . self::VALUE_ContentIdFirst)->setRecordField(self::FIELD_GROUP_MM_1_FOREIGN)
+            ->setTable(self::TABLE_TEST_MM)->setField('title')->setValues('Surf A', 'Surf B', 'Surf new'));
+    }
+
+    #[Test]
+    public function modifyTestMMAndCreateContentWithRelationToTestMMAndPublishBoth(): void
+    {
+        $this->actionService->modifyRecord(self::TABLE_TEST_MM, self::VALUE_TestMMIdFirst, ['title' => 'Surfing #1']);
+        $newTableIds = $this->actionService->createNewRecord(
+            self::TABLE_Content,
+            self::VALUE_PageId,
+            ['header' => 'Surfing new', self::FIELD_GROUP_MM_1_FOREIGN => self::VALUE_TestMMIdFirst]
+        );
+        $newContentId = $newTableIds[self::TABLE_Content][0];
+        $this->actionService->publishRecords([
+            self::TABLE_TEST_MM => [self::VALUE_TestMMIdFirst],
+            self::TABLE_Content => [$newContentId],
+        ]);
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Content . ':' . $newContentId)->setRecordField(self::FIELD_GROUP_MM_1_FOREIGN)
+            ->setTable(self::TABLE_TEST_MM)->setField('title')->setValues('Surfing #1'));
+    }
+
+    #[Test]
     public function deleteContentWithMultipleRelations(): void
     {
         parent::deleteContentWithMultipleRelations();
