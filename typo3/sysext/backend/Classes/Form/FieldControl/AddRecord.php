@@ -112,12 +112,17 @@ class AddRecord extends AbstractNode
         $pid = $this->data['effectivePid'];
         if (isset($options['pid'])) {
             // pid configured in options - use it
-            if ($options['pid'] === '###SITEROOT###' && ($this->data['site'] ?? null) instanceof Site) {
+            $pidOption = (string)$options['pid'];
+            if ($pidOption === '###SITEROOT###' && ($this->data['site'] ?? null) instanceof Site) {
                 // Substitute marker with pid from site object
                 $pid = $this->data['site']->getRootPageId();
+            } elseif ($pidOption === '###CURRENT_PID###') {
+                $pid = $this->data['effectivePid'];
+            } elseif (str_starts_with($pidOption, '###PAGE_TSCONFIG_') && str_ends_with($pidOption, '###')) {
+                $keyword = substr($pidOption, 3, -3);
+                $pid = (int)($this->data['pageTsConfig']['TCEFORM.'][$this->data['tableName'] . '.'][$this->data['fieldName'] . '.'][$keyword] ?? 0);
             } else {
-                // This might be a static pid or a marker such as ###PAGE_TSCONFIG_ID###
-                $pid = $options['pid'];
+                $pid = $pidOption;
             }
         } elseif (
             $this->data['tcaSchemata']->has($table)
