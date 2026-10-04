@@ -15,6 +15,7 @@ import { AjaxResponse } from '@typo3/core/ajax/ajax-response';
 import { InputTransformer, type GenericKeyValue } from './input-transformer';
 import type { RequestMiddleware, RequestHandler } from '@typo3/core/ajax/ajax-request-types';
 import { UrlFactory } from '@typo3/core/factory/url-factory';
+import { topDocument } from '@typo3/core/utility/top-window';
 
 /**
  * @example send data as `Content-Type: multipart/form-data` (default)
@@ -201,6 +202,9 @@ class AjaxRequest {
    */
   private async send(init: RequestInit = {}): Promise<Response> {
     const response = await this.fetch(new Request(this.url, this.getMergedOptions(init)));
+    if (response.status === 401) {
+      topDocument.dispatchEvent(new CustomEvent('typo3:ajax-request:unauthorized'));
+    }
     if (!response.ok) {
       throw new AjaxResponse(response);
     }

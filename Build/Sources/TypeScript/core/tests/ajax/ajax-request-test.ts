@@ -15,6 +15,7 @@ import AjaxRequest from '@typo3/core/ajax/ajax-request.js';
 import { expect } from '@open-wc/testing';
 import { stub, type SinonStub } from 'sinon';
 import type { AjaxResponse } from '@typo3/core/ajax/ajax-response';
+import { topDocument } from '@typo3/core/utility/top-window.js';
 import type { } from 'mocha';
 
 describe('@typo3/core/ajax/ajax-request', (): void => {
@@ -48,6 +49,22 @@ describe('@typo3/core/ajax/ajax-request', (): void => {
   it('sends POST request with empty object', (): void => {
     (new AjaxRequest('https://example.com')).post({});
     expect(fetchStub).calledWithMatch(new Request('https://example.com/', { method: 'POST', body: '' }));
+  });
+
+  it('reports unauthorized responses to the top frame', async (): Promise<void> => {
+    const listener = stub();
+    topDocument.addEventListener('typo3:ajax-request:unauthorized', listener, { once: true });
+    promiseHelper.resolve(new Response(null, { status: 401 }));
+
+    let rejected = false;
+    try {
+      await (new AjaxRequest('https://example.com')).get();
+    } catch {
+      rejected = true;
+    }
+
+    expect(rejected).to.be.true;
+    expect(listener.callCount).to.equal(1);
   });
 
   for (const requestMethod of ['POST', 'PUT', 'PATCH', 'DELETE']) {
