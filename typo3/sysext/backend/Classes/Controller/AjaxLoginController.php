@@ -124,6 +124,7 @@ readonly class AjaxLoginController
             // If 120 seconds from now is later than the session timeout, we need to show the refresh dialog.
             // 120 is somewhat arbitrary to allow for a little room during the countdown and load times, etc.
             $session['will_time_out'] = $sessionManager->willExpire($backendUser->getSession(), 120);
+            $session['expires_in'] = $sessionManager->getRemainingLifetime($backendUser->getSession());
         }
         return new JsonResponse(['login' => $session]);
     }

@@ -150,6 +150,19 @@ class UserSessionManager implements LoggerAwareInterface
     }
 
     /**
+     * Seconds until the session expires, `0` once it has
+     *
+     * @internal
+     */
+    public function getRemainingLifetime(UserSession $session): int
+    {
+        if ($this->sessionLifetime === 0) {
+            return 0;
+        }
+        return max(0, $session->getLastUpdated() + $this->sessionLifetime - $this->clock->now()->getTimestamp());
+    }
+
+    /**
      * Persists an anonymous session without a user logged-in,
      * in order to store session data between requests
      *

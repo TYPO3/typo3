@@ -74,6 +74,48 @@ final class UserSessionManagerTest extends UnitTestCase
         self::assertEquals($expectedResult, $subject->willExpire($session, $gracePeriod));
     }
 
+    public static function getRemainingLifetimeDataProvider(): array
+    {
+        return [
+            'fresh session has the full lifetime left' => [
+                'sessionLifetime' => 120,
+                'secondsSinceLastUpdate' => 0,
+                'expectedResult' => 120,
+            ],
+            'remaining lifetime shrinks with time' => [
+                'sessionLifetime' => 120,
+                'secondsSinceLastUpdate' => 50,
+                'expectedResult' => 70,
+            ],
+            'expired session has no lifetime left' => [
+                'sessionLifetime' => 120,
+                'secondsSinceLastUpdate' => 200,
+                'expectedResult' => 0,
+            ],
+            'lifetime zero means always expired' => [
+                'sessionLifetime' => 0,
+                'secondsSinceLastUpdate' => 0,
+                'expectedResult' => 0,
+            ],
+        ];
+    }
+
+    #[DataProvider('getRemainingLifetimeDataProvider')]
+    #[Test]
+    public function getRemainingLifetimeReturnsSecondsUntilExpiry(int $sessionLifetime, int $secondsSinceLastUpdate, int $expectedResult): void
+    {
+        $sessionBackendStub = self::createStub(SessionBackendInterface::class);
+        $subject = new UserSessionManager(
+            $sessionBackendStub,
+            $sessionLifetime,
+            new IpLocker(0, 0),
+            'BE',
+            self::createFrozenClock(1700000000 + $secondsSinceLastUpdate)
+        );
+        $session = UserSession::createNonFixated('some-session-id', 1700000000);
+        self::assertSame($expectedResult, $subject->getRemainingLifetime($session));
+    }
+
     #[Test]
     public function hasExpiredIsCalculatedCorrectly(): void
     {

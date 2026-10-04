@@ -19,7 +19,7 @@ import AjaxRequest from '@typo3/core/ajax/ajax-request';
 import Notification from '@typo3/backend/notification';
 import '@typo3/backend/element/progress-bar-element';
 import coreLabels from '~labels/core.core';
-import { openerTopWindow, topWindow } from '@typo3/core/utility/top-window';
+import { openerTopWindow, topDocument, topWindow } from '@typo3/core/utility/top-window';
 
 enum MarkupIdentifiers {
   loginrefresh = 't3js-modal-loginrefresh',
@@ -45,11 +45,12 @@ interface RequestTokenResponseData {
  */
 class LoginRefresh {
   private intervalTime: number = 60;
-  private intervalId: number | null = null;
+  private timeoutId: number | null = null;
   private backendIsLocked: boolean = false;
   private timeoutModal: ModalElement | null = null;
   private backendLockedModal: ModalElement | null = null;
   private loginForm: ModalElement | null = null;
+  private loginFormPending: boolean = false;
   private requestTokenUrl: string = '';
   private loginFramesetUrl: string = '';
   private logoutUrl: string = '';
@@ -61,27 +62,20 @@ class LoginRefresh {
     if (typeof options === 'object') {
       this.applyOptions(options);
     }
+    topDocument.addEventListener('typo3:ajax-request:unauthorized', this.handleUnauthorizedRequest);
     this.startTask();
   }
 
-  /**
-   * Start the task
-   */
-  public startTask(): void {
-    if (this.intervalId !== null) {
+  public startTask(delaySeconds: number = this.intervalTime): void {
+    if (this.timeoutId !== null) {
       return;
     }
-    // set interval to 60 seconds
-    const interval: number = this.intervalTime * 1000;
-    this.intervalId = setInterval(this.checkActiveSession, interval);
+    this.timeoutId = window.setTimeout(this.checkActiveSession, delaySeconds * 1000);
   }
 
-  /**
-   * Stop the task
-   */
   public stopTask(): void {
-    clearInterval(this.intervalId!);
-    this.intervalId = null;
+    clearTimeout(this.timeoutId!);
+    this.timeoutId = null;
   }
 
   /**
@@ -90,7 +84,7 @@ class LoginRefresh {
    * @param {number} intervalTime
    */
   public setIntervalTime(intervalTime: number): void {
-    // To avoid the integer overflow in setInterval, we limit the interval time to be one request per day
+    // To avoid the integer overflow in setTimeout, we limit the interval time to be one request per day
     this.intervalTime = Math.min(intervalTime, 86400);
   }
 
@@ -151,19 +145,23 @@ class LoginRefresh {
   /**
    * Shows the login form.
    */
-  public showLoginForm(): void {
-    if (this.loginForm) {
+  public async showLoginForm(): Promise<void> {
+    if (this.loginForm || this.loginFormPending) {
       return;
     }
-    // log off for sure
-    new AjaxRequest(TYPO3.settings.ajaxUrls.logout).post({}).then((): void => {
+    this.loginFormPending = true;
+    try {
+      // log off for sure
+      await new AjaxRequest(TYPO3.settings.ajaxUrls.logout).post({});
       if (TYPO3.configuration.showRefreshLoginPopup) {
         this.showLoginPopup();
-      } else {
-        this.loginForm = this.createLoginFormModal();
-        this.loginForm.addEventListener('typo3-modal-hidden', () => this.loginForm = null);
+        return;
       }
-    });
+      this.loginForm = this.createLoginFormModal();
+      this.loginForm.addEventListener('typo3-modal-hidden', () => this.loginForm = null);
+    } finally {
+      this.loginFormPending = false;
+    }
   }
 
   /**
@@ -385,6 +383,7 @@ class LoginRefresh {
    * and opens a dialog.
    */
   protected checkActiveSession = async (): Promise<void> => {
+    this.timeoutId = null;
     try {
       const response = await new AjaxRequest(TYPO3.settings.ajaxUrls.login_timedout).get();
       const data = await response.resolve();
@@ -393,26 +392,46 @@ class LoginRefresh {
           this.backendIsLocked = true;
           this.showBackendLockedModal();
         }
-      } else {
-        if (this.backendIsLocked) {
-          this.backendIsLocked = false;
-          this.hideBackendLockedModal();
-        }
+      } else if (this.backendIsLocked) {
+        this.backendIsLocked = false;
+        this.hideBackendLockedModal();
       }
 
       if (!this.backendIsLocked) {
-        if (data.login.timed_out || data.login.will_time_out) {
-          if (data.login.timed_out) {
-            this.showLoginForm();
-          } else {
-            this.showTimeoutModal();
-          }
+        if (data.login.timed_out) {
+          await this.showLoginForm();
+          return;
+        }
+        if (data.login.will_time_out) {
+          this.showTimeoutModal();
+          return;
         }
       }
+      this.startTask(this.secondsUntilNextCheck(data.login.expires_in));
     } catch {
       this.backendIsLocked = true;
       this.showBackendLockedModal();
+      this.startTask();
     }
+  };
+
+  // Check again when the server starts to report will_time_out (120s before expiry).
+  // Capped at one day so setTimeout does not overflow.
+  private secondsUntilNextCheck(expiresIn?: number): number {
+    if (expiresIn === undefined) {
+      return this.intervalTime;
+    }
+    return Math.min(Math.max(expiresIn - 120, 1), 86400);
+  }
+
+  // A 401 may also come from a stale request token or pending MFA setup, so let the
+  // server decide. No scheduled check means a modal or popup is already handling it.
+  private readonly handleUnauthorizedRequest = (): void => {
+    if (this.timeoutId === null) {
+      return;
+    }
+    this.stopTask();
+    void this.checkActiveSession();
   };
 
   private applyOptions(options: LoginRefreshOptions): void {
