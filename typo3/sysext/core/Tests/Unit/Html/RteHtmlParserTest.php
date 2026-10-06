@@ -20,6 +20,8 @@ namespace TYPO3\CMS\Core\Tests\Unit\Html;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\DependencyInjection\Container;
+use TYPO3\CMS\Core\EventDispatcher\NoopEventDispatcher;
 use TYPO3\CMS\Core\Html\RteHtmlParser;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -743,6 +745,47 @@ final class RteHtmlParserTest extends UnitTestCase
         $eventDispatcher = $this->createMock(EventDispatcherInterface::class);
         $subject = new RteHtmlParser($eventDispatcher);
         self::assertEquals($expectedResult, $subject->transformTextForRichTextEditor($subject->transformTextForPersistence($content, $this->procOptions), $this->procOptions));
+    }
+
+    public static function singleQuoteEntityInAttributeIsNotDoubleEncodedOnWayToRteDataProvider(): array
+    {
+        return [
+            'named entity' => ['<p><a href="https://example.com" title="I&apos;m the link">link</a></p>'],
+            'numeric entity' => ['<p><a href="https://example.com" title="I&#039;m the link">link</a></p>'],
+        ];
+    }
+
+    #[DataProvider('singleQuoteEntityInAttributeIsNotDoubleEncodedOnWayToRteDataProvider')]
+    #[Test]
+    public function singleQuoteEntityInAttributeIsStableOnRepeatedSaving(string $content): void
+    {
+        $eventDispatcher = new NoopEventDispatcher();
+        $container = new Container();
+        $container->set(EventDispatcherInterface::class, $eventDispatcher);
+        GeneralUtility::setContainer($container);
+        $subject = new RteHtmlParser($eventDispatcher);
+        $persisted = $subject->transformTextForPersistence($content, $this->procOptions);
+        $persistedAgain = $subject->transformTextForPersistence(
+            $subject->transformTextForRichTextEditor($persisted, $this->procOptions),
+            $this->procOptions
+        );
+        self::assertSame($persisted, $persistedAgain);
+        self::assertStringNotContainsString('&amp;', $persistedAgain);
+    }
+
+    #[DataProvider('singleQuoteEntityInAttributeIsNotDoubleEncodedOnWayToRteDataProvider')]
+    #[Test]
+    public function singleQuoteEntityInAttributeIsNotDoubleEncodedOnWayToRte(string $content): void
+    {
+        $eventDispatcher = new NoopEventDispatcher();
+        $container = new Container();
+        $container->set(EventDispatcherInterface::class, $eventDispatcher);
+        GeneralUtility::setContainer($container);
+        $subject = new RteHtmlParser($eventDispatcher);
+        self::assertSame(
+            '<p><a href="https://example.com" title="I&#039;m the link">link</a></p>',
+            $subject->transformTextForRichTextEditor($content, $this->procOptions)
+        );
     }
 
     #[Test]

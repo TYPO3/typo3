@@ -278,7 +278,7 @@ class HtmlParser
                 if ($val !== '=') {
                     if ($valuemode) {
                         if ($name) {
-                            $attributes[$name] = $deHSC ? htmlspecialchars_decode($val) : $val;
+                            $attributes[$name] = $deHSC ? htmlspecialchars_decode($val, ENT_QUOTES | ENT_HTML5) : $val;
                             $attributesMeta[$name]['dashType'] = $metaC[$key];
                             $name = '';
                         }

@@ -561,6 +561,48 @@ final class ContentObjectRendererTest extends FunctionalTestCase
         self::assertEquals($expectedResult, $subject->stdWrap_parseFunc($value, $configuration));
     }
 
+    public static function stdWrap_parseFuncKeepsSingleQuoteInLinkAttributesDataProvider(): array
+    {
+        return [
+            'named entity' => ['<a href="https://example.com" title="I&apos;m the link">link</a>'],
+            'numeric entity' => ['<a href="https://example.com" title="I&#039;m the link">link</a>'],
+            'hexadecimal entity' => ['<a href="https://example.com" title="I&#x27;m the link">link</a>'],
+            'single quoted attribute' => ['<a href="https://example.com" title=\'I&apos;m the link\'>link</a>'],
+        ];
+    }
+
+    #[DataProvider('stdWrap_parseFuncKeepsSingleQuoteInLinkAttributesDataProvider')]
+    #[Test]
+    public function stdWrap_parseFuncKeepsSingleQuoteInLinkAttributes(string $value): void
+    {
+        $configuration = [
+            'parseFunc' => '',
+            'parseFunc.' => [
+                'tags.' => [
+                    'a' => 'TEXT',
+                    'a.' => [
+                        'current' => '1',
+                        'typolink.' => [
+                            'parameter.' => ['data' => 'parameters:href'],
+                            'title.' => ['data' => 'parameters:title'],
+                            'target.' => ['data' => 'parameters:target'],
+                            'ATagParams.' => ['data' => 'parameters:allParams'],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+        $typoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $typoScript->setConfigArray([]);
+        $request = (new ServerRequest())->withAttribute('frontend.typoscript', $typoScript);
+        $subject = $this->get(ContentObjectRenderer::class);
+        $subject->setRequest($request);
+        self::assertSame(
+            '<a href="https://example.com" title="I&apos;m the link">link</a>',
+            $subject->stdWrap_parseFunc($value, $configuration)
+        );
+    }
+
     public static function stdWrap_parseFuncParsesNestedTagsDataProvider(): array
     {
         $defaultListItemParseFunc = [
