@@ -745,6 +745,41 @@ final class RteHtmlParserTest extends UnitTestCase
         self::assertEquals($expectedResult, $subject->transformTextForRichTextEditor($subject->transformTextForPersistence($content, $this->procOptions), $this->procOptions));
     }
 
+    public static function singleQuoteEntityInAttributeIsNotDoubleEncodedOnWayToRteDataProvider(): array
+    {
+        return [
+            'named entity' => ['<p><a href="https://example.com" title="I&apos;m the link">link</a></p>'],
+            'numeric entity' => ['<p><a href="https://example.com" title="I&#039;m the link">link</a></p>'],
+        ];
+    }
+
+    #[DataProvider('singleQuoteEntityInAttributeIsNotDoubleEncodedOnWayToRteDataProvider')]
+    #[Test]
+    public function singleQuoteEntityInAttributeIsStableOnRepeatedSaving(string $content): void
+    {
+        $eventDispatcher = new NoopEventDispatcher();
+        $subject = new RteHtmlParser($eventDispatcher, new NullLogger(), new LinkService($eventDispatcher));
+        $persisted = $subject->transformTextForPersistence($content, $this->procOptions);
+        $persistedAgain = $subject->transformTextForPersistence(
+            $subject->transformTextForRichTextEditor($persisted, $this->procOptions),
+            $this->procOptions
+        );
+        self::assertSame($persisted, $persistedAgain);
+        self::assertStringNotContainsString('&amp;', $persistedAgain);
+    }
+
+    #[DataProvider('singleQuoteEntityInAttributeIsNotDoubleEncodedOnWayToRteDataProvider')]
+    #[Test]
+    public function singleQuoteEntityInAttributeIsNotDoubleEncodedOnWayToRte(string $content): void
+    {
+        $eventDispatcher = new NoopEventDispatcher();
+        $subject = new RteHtmlParser($eventDispatcher, new NullLogger(), new LinkService($eventDispatcher));
+        self::assertSame(
+            '<p><a href="https://example.com" title="I&#039;m the link">link</a></p>',
+            $subject->transformTextForRichTextEditor($content, $this->procOptions)
+        );
+    }
+
     #[Test]
     public function allowTagsOutsidePreventsWrappingTaginPTag(): void
     {

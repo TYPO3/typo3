@@ -1074,6 +1074,36 @@ final class HtmlParserTest extends UnitTestCase
         self::assertEquals($expectedResult, $this->subject->get_tag_attributes($tag));
     }
 
+    public static function getTagAttributesDecodesEntitiesDataProvider(): array
+    {
+        return [
+            'named single quote entity' => ['<a title="I&apos;m the link">', 'I\'m the link'],
+            'numeric single quote entity' => ['<a title="I&#039;m the link">', 'I\'m the link'],
+            'double quote entity' => ['<a title="say &quot;hi&quot;">', 'say "hi"'],
+            'ampersand and brackets' => ['<a title="&lt;b&gt; &amp; more">', '<b> & more'],
+            'double encoded entity is decoded once' => ['<a title="I&amp;apos;m">', 'I&apos;m'],
+            'decimal single quote entity without leading zero' => ['<a title="I&#39;m">', 'I\'m'],
+            'hexadecimal single quote entity' => ['<a title="I&#x27;m">', 'I\'m'],
+            'single quoted attribute' => ['<a title=\'I&apos;m\'>', 'I\'m'],
+            'unquoted attribute' => ['<a title=I&apos;m>', 'I\'m'],
+            'uppercase named entity is not an entity' => ['<a title="I&APOS;m">', 'I&APOS;m'],
+            'other named entities are kept' => ['<a title="a&nbsp;b &euro; &hellip;">', 'a&nbsp;b &euro; &hellip;'],
+        ];
+    }
+
+    #[DataProvider('getTagAttributesDecodesEntitiesDataProvider')]
+    #[Test]
+    public function getTagAttributesDecodesEntities(string $tag, string $expectedTitle): void
+    {
+        self::assertSame($expectedTitle, $this->subject->get_tag_attributes($tag, true)[0]['title']);
+    }
+
+    #[Test]
+    public function getTagAttributesKeepsEntitiesIfDecodingIsDisabled(): void
+    {
+        self::assertSame('I&apos;m', $this->subject->get_tag_attributes('<a title="I&apos;m">')[0]['title']);
+    }
+
     public static function stripEmptyTagsDataProvider(): array
     {
         return [

@@ -936,7 +936,7 @@ class GeneralUtility
             if ($val !== '=') {
                 if ($valuemode) {
                     if ($name) {
-                        $attributes[$name] = $decodeEntities ? htmlspecialchars_decode($val) : $val;
+                        $attributes[$name] = $decodeEntities ? htmlspecialchars_decode($val, ENT_QUOTES | ENT_HTML5) : $val;
                         $name = '';
                     }
                 } else {
