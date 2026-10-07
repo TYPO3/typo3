@@ -16,20 +16,24 @@
 namespace TYPO3\CMS\Backend\Form\FormDataProvider;
 
 use TYPO3\CMS\Backend\Form\FormDataProviderInterface;
-use TYPO3\CMS\Backend\Utility\BackendUtility;
-use TYPO3\CMS\Core\Domain\DateTimeFactory;
-use TYPO3\CMS\Core\Localization\DateFormatter;
-use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Backend\Record\RecordValueRenderer;
+use TYPO3\CMS\Core\Domain\RecordInterface;
+use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Determine the title of a record and write it to $result['recordTitle'].
  *
- * TCA ctrl fields like label and label_alt are evaluated and their
- * current values from databaseRow used to create the title.
+ * The title is resolved by the RecordValueRenderer from the unprocessed
+ * record values, as by BackendUtility::getRecordTitle(). Only the FormEngine
+ * specific "formattedLabel_userFunc" receives the databaseRow of FormEngine.
  */
 class TcaRecordTitle implements FormDataProviderInterface
 {
+    public function __construct(
+        private readonly RecordValueRenderer $recordValueRenderer,
+    ) {}
+
     /**
      * Enrich the processed record information with the resolved title
      *
@@ -38,10 +42,17 @@ class TcaRecordTitle implements FormDataProviderInterface
      */
     public function addData(array $result)
     {
-        if (!isset($result['processedTca']['ctrl']['label'])) {
+        $schema = $result['tcaSchemata']->get($result['tableName']);
+        if (!$schema->hasCapability(TcaSchemaCapability::Label)) {
             throw new \UnexpectedValueException(
                 'TCA of table ' . $result['tableName'] . ' misses required [\'ctrl\'][\'label\'] definition.',
                 1443706103
+            );
+        }
+        if (!($result['rawRecord'] ?? null) instanceof RecordInterface) {
+            throw new \UnexpectedValueException(
+                'The record title of table ' . $result['tableName'] . ' requires the raw record, provided by the data provider ' . DatabaseRawRecord::class . '.',
+                1791451388
             );
         }
 
@@ -69,349 +80,32 @@ class TcaRecordTitle implements FormDataProviderInterface
             $fieldName = $result['isOnSymmetricSide']
                 ? $result['inlineParentConfig']['symmetric_label']
                 : $result['inlineParentConfig']['foreign_label'];
-            $result['recordTitle'] = $this->getRecordTitleForField($fieldName, $result);
-        } elseif (isset($result['processedTca']['ctrl']['label_userFunc'])) {
-            // userFunc takes precedence over everything else
-            $parameters = [
-                'table' => $result['tableName'],
-                'row' => $result['databaseRow'],
-                'title' => '',
-                'options' => $result['processedTca']['ctrl']['label_userFunc_options'] ?? [],
-            ];
-            $null = null;
-            GeneralUtility::callUserFunction($result['processedTca']['ctrl']['label_userFunc'], $parameters, $null);
-            $result['recordTitle'] = $parameters['title'];
+            $result['recordTitle'] = $this->recordValueRenderer->getProcessedTitleForRecordField($result['rawRecord'], $fieldName, $schema, $this->getRelatedRecords($result));
         } else {
-            // standard record
-            $result = $this->getRecordTitleByLabelProperties($result);
+            $result['recordTitle'] = $this->recordValueRenderer->getProcessedTitleForRecord($result['rawRecord'], $schema, [], $this->getRelatedRecords($result));
         }
 
         return $result;
     }
 
     /**
-     * Build the record title from label, label_alt and label_alt_force properties
+     * Collects the related records, which have already been fetched by TcaSelectItems and TcaGroup.
      *
-     * @param array $result Incoming result array
-     * @return array Modified result array
+     * @return array<string, array<int, array>> Rows by table and uid
      */
-    protected function getRecordTitleByLabelProperties(array $result)
+    private function getRelatedRecords(array $result): array
     {
-        $titles = [];
-        $titleByLabel = $this->getRecordTitleForField($result['processedTca']['ctrl']['label'], $result);
-        if (!empty($titleByLabel)) {
-            $titles[] = $titleByLabel;
-        }
-
-        $labelAltForce = isset($result['processedTca']['ctrl']['label_alt_force'])
-            ? (bool)$result['processedTca']['ctrl']['label_alt_force']
-            : false;
-        if (!empty($result['processedTca']['ctrl']['label_alt']) && ($labelAltForce || empty($titleByLabel))) {
-            // Dive into label_alt evaluation if label_alt_force is set or if label did not came up with a title yet
-            // The label field is rendered anyway and must not be repeated
-            $labelAltFields = array_diff(
-                GeneralUtility::trimExplode(',', $result['processedTca']['ctrl']['label_alt'], true),
-                [$result['processedTca']['ctrl']['label']]
-            );
-            foreach ($labelAltFields as $fieldName) {
-                $titleByLabelAlt = $this->getRecordTitleForField($fieldName, $result);
-                if (!empty($titleByLabelAlt)) {
-                    $titles[] = $titleByLabelAlt;
-                }
-                if (!$labelAltForce && !empty($titleByLabelAlt)) {
-                    // label_alt_force creates a comma separated list of multiple fields.
-                    // If not set, one found field with content is enough
-                    break;
+        $relatedRecords = $result['relatedRecords'] ?? [];
+        foreach ($result['processedTca']['columns'] ?? [] as $fieldName => $fieldConfiguration) {
+            if (($fieldConfiguration['config']['type'] ?? '') !== 'group' || !is_array($result['databaseRow'][$fieldName] ?? null)) {
+                continue;
+            }
+            foreach ($result['databaseRow'][$fieldName] as $item) {
+                if (isset($item['table'], $item['uid']) && is_array($item['row'] ?? null)) {
+                    $relatedRecords[$item['table']][(int)$item['uid']] = $item['row'];
                 }
             }
         }
-
-        $result['recordTitle'] = implode(', ', $titles);
-        return $result;
-    }
-
-    /**
-     * Record title of a single field
-     *
-     * @param string $fieldName Field to handle
-     * @param array $result Incoming result array
-     * @return string
-     */
-    protected function getRecordTitleForField($fieldName, $result)
-    {
-        if ($fieldName === 'uid') {
-            // uid return field content directly since it usually has not TCA definition
-            return $result['databaseRow']['uid'];
-        }
-
-        if (!isset($result['processedTca']['columns'][$fieldName]['config']['type'])
-            || !is_string($result['processedTca']['columns'][$fieldName]['config']['type'])
-        ) {
-            return '';
-        }
-
-        $recordTitle = '';
-        $rawValue = null;
-        if (array_key_exists($fieldName, $result['databaseRow'])) {
-            $rawValue = $result['databaseRow'][$fieldName];
-        }
-        $fieldConfig = $result['processedTca']['columns'][$fieldName]['config'];
-        switch ($fieldConfig['type']) {
-            case 'radio':
-                $recordTitle = $this->getRecordTitleForRadioType($rawValue, $fieldConfig);
-                break;
-            case 'inline':
-            case 'file':
-                $recordTitle = $this->getRecordTitleForInlineType(
-                    $rawValue,
-                    $result['processedTca']['columns'][$fieldName]['children'] ?? []
-                );
-                break;
-            case 'select':
-            case 'category':
-                $recordTitle = $this->getRecordTitleForSelectType($rawValue, $fieldConfig);
-                break;
-            case 'group':
-                $recordTitle = $this->getRecordTitleForGroupType($rawValue);
-                break;
-            case 'folder':
-                $recordTitle = $this->getRecordTitleForFolderType($rawValue);
-                break;
-            case 'check':
-                $recordTitle = $this->getRecordTitleForCheckboxType($rawValue, $fieldConfig);
-                break;
-            case 'input':
-            case 'number':
-            case 'uuid':
-                $recordTitle = $rawValue ?? '';
-                break;
-            case 'country':
-                $recordTitle = $this->getRecordTitleForCountryType($rawValue, $result, $fieldName);
-                break;
-            case 'text':
-            case 'email':
-            case 'link':
-            case 'color':
-                $recordTitle = $this->getRecordTitleForStandardTextField($rawValue);
-                break;
-            case 'datetime':
-                $recordTitle = $this->getRecordTitleForDatetimeType($rawValue, $fieldConfig);
-                break;
-            case 'password':
-                $recordTitle = $this->getRecordTitleForPasswordType($rawValue);
-                break;
-            case 'flex':
-                // @todo: Check if and how a label could be generated from flex field data
-                break;
-            case 'json':
-                // @todo: Check if and how a label could be generated from json field data
-            default:
-        }
-
-        return $recordTitle;
-    }
-
-    /**
-     * Return the record title for radio fields
-     *
-     * @param mixed $value Current database value of this field
-     * @param array $fieldConfig TCA field configuration
-     * @return string
-     */
-    protected function getRecordTitleForRadioType($value, $fieldConfig)
-    {
-        if (!isset($fieldConfig['items']) || !is_array($fieldConfig['items'])) {
-            return '';
-        }
-        foreach ($fieldConfig['items'] as $item) {
-            if ((string)$value === (string)$item['value']) {
-                return $item['label'];
-            }
-        }
-        return '';
-    }
-
-    /**
-     * @param int $value
-     * @return string
-     */
-    protected function getRecordTitleForInlineType($value, array $children)
-    {
-        foreach ($children as $child) {
-            if ((int)$value === $child['vanillaUid']) {
-                return $child['recordTitle'];
-            }
-        }
-
-        return '';
-    }
-
-    /**
-     * Return the record title for database records
-     *
-     * @param mixed $value Current database value of this field
-     * @param array $fieldConfig TCA field configuration
-     * @return string
-     */
-    protected function getRecordTitleForSelectType($value, $fieldConfig)
-    {
-        if (!is_array($value)) {
-            return '';
-        }
-        $labelParts = [];
-        if (!empty($fieldConfig['items'])) {
-            $listOfValues = array_column($fieldConfig['items'], 'value');
-            foreach ($value as $itemValue) {
-                $itemKey = array_search($itemValue, $listOfValues);
-                if ($itemKey !== false) {
-                    $labelParts[] = $fieldConfig['items'][$itemKey]['label'];
-                }
-            }
-        }
-        $title = implode(', ', $labelParts);
-        if (empty($title) && !empty($value)) {
-            $title = implode(', ', $value);
-        }
-        return $title;
-    }
-
-    /**
-     * Return the record title for database records of type "country"
-     *
-     * @param mixed $value Current database value of this field
-     * @param array $result Incoming result array
-     * @param string $fieldName Field to handle
-     * @return string
-     */
-    protected function getRecordTitleForCountryType($value, $result, $fieldName)
-    {
-        // @todo - There probably is a better way to get all valid items
-        //         for TcaCountry?!
-        $tcaCountry = GeneralUtility::makeInstance(TcaCountry::class);
-        $processedResult = $tcaCountry->addData($result);
-        $countries = $processedResult['processedTca']['columns'][$fieldName]['config']['items'] ?? [];
-
-        // Iterate all possible countries. Fetch the one that matches our $value.
-        // Note that the 'label' option already resolved to the proper
-        // possible keys (name, localizedName, officialName, localizedOfficialName, iso2, iso3)
-        // due to the specifications store in [config] within $result.
-        foreach ($countries as $country) {
-            if ($country['value'] === $value) {
-                return $country['label'];
-            }
-        }
-
-        // Fallback if no country was resolved.
-        // @todo - Should this better return an empty value instead?
-        return $value;
-    }
-
-    /**
-     * Return the record title for database records
-     *
-     * @param mixed $value Current database value of this field
-     * @return string
-     */
-    protected function getRecordTitleForGroupType($value)
-    {
-        return implode(', ', array_column($value, 'title'));
-    }
-
-    /**
-     * Return the folder names
-     *
-     * @param array $value Current database value of this field
-     */
-    protected function getRecordTitleForFolderType(array $value): string
-    {
-        return implode(', ', array_column($value, 'folder'));
-    }
-
-    /**
-     * Returns the record title for checkbox fields
-     *
-     * @param mixed $value Current database value of this field
-     * @param array $fieldConfig TCA field configuration
-     * @return string
-     */
-    protected function getRecordTitleForCheckboxType($value, $fieldConfig)
-    {
-        $languageService = $this->getLanguageService();
-        if (empty($fieldConfig['items']) || !is_array($fieldConfig['items'])) {
-            $title = $value
-                ? $languageService->sL('LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:yes')
-                : $languageService->sL('LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:no');
-        } else {
-            $labelParts = [];
-            foreach ($fieldConfig['items'] as $key => $val) {
-                if ((int)$value & 2 ** $key) {
-                    $labelParts[] = $val['label'];
-                }
-            }
-            $title = implode(', ', $labelParts);
-        }
-        return $title;
-    }
-
-    /**
-     * Returns the record title for not transformed text fields
-     *
-     * @param mixed $value Current database value of this field
-     */
-    protected function getRecordTitleForStandardTextField(mixed $value): string
-    {
-        if (!is_string($value)) {
-            return '';
-        }
-
-        return trim(strip_tags($value));
-    }
-
-    protected function getRecordTitleForDatetimeType(?\DateTimeInterface $datetime, array $fieldConfig): string
-    {
-        if ($datetime === null) {
-            return '';
-        }
-        $format = DateTimeFactory::getFormatFromTCAConfig($fieldConfig);
-        if ($format === 'date') {
-            $ageSuffix = '';
-            // Generate age suffix as long as not explicitly suppressed
-            if (!($fieldConfig['disableAgeDisplay'] ?? false)) {
-                $now = DateTimeFactory::createFromTimestamp($GLOBALS['EXEC_TIME']);
-                $ageSuffix = sprintf(' (%s)', new DateFormatter()->formatDateInterval(
-                    $now->diff($datetime),
-                    $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.minutesHoursDaysYears')
-                ));
-            }
-            return BackendUtility::date($datetime->getTimestamp()) . $ageSuffix;
-        }
-        if ($format === 'time') {
-            return $datetime->format('H:i');
-        }
-        if ($format === 'timesec') {
-            return $datetime->format('H:i:s');
-        }
-        if ($format === 'datetime') {
-            return BackendUtility::datetime($datetime->getTimestamp());
-        }
-        if ($format === 'datetimesec') {
-            return BackendUtility::datetimesec($datetime->getTimestamp());
-        }
-        return '';
-    }
-
-    /**
-     * Returns the record title for password fields
-     *
-     * @param mixed $value Current database value of this field
-     */
-    protected function getRecordTitleForPasswordType(mixed $value): string
-    {
-        return $value ? '********' : '';
-    }
-
-    protected function getLanguageService(): LanguageService
-    {
-        return $GLOBALS['LANG'];
+        return $relatedRecords;
     }
 }

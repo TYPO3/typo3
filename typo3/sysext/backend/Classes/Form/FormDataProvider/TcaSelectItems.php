@@ -119,6 +119,7 @@ class TcaSelectItems extends AbstractItemProvider implements FormDataProviderInt
                 $fieldConfig['config']['items']
             );
             $result['databaseRow'][$fieldName] = $this->processSelectFieldValue($result, $fieldName, $itemArray);
+            $result = $this->addRelatedRecords($result, $fieldName, $fieldConfig['config']);
 
             $fieldConfig['config']['items'] = $this->addInvalidItemsFromDatabase(
                 $result,
@@ -172,6 +173,24 @@ class TcaSelectItems extends AbstractItemProvider implements FormDataProviderInt
             $result['processedTca']['columns'][$fieldName] = $fieldConfig;
         }
 
+        return $result;
+    }
+
+    /**
+     * Keep the rows of the selected records, as translateLabels() removes them from the items.
+     */
+    private function addRelatedRecords(array $result, string $fieldName, array $fieldConfiguration): array
+    {
+        $foreignTable = $fieldConfiguration['foreign_table'] ?? '';
+        if ($foreignTable === '' || $result['databaseRow'][$fieldName] === []) {
+            return $result;
+        }
+        $selectedValues = array_fill_keys($result['databaseRow'][$fieldName], true);
+        foreach ($fieldConfiguration['items'] as $item) {
+            if (isset($item['_row'], $selectedValues[$item['value']])) {
+                $result['relatedRecords'][$foreignTable][(int)$item['_row']['uid']] = $item['_row'];
+            }
+        }
         return $result;
     }
 

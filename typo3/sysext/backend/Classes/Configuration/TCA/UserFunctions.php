@@ -33,7 +33,7 @@ class UserFunctions
     public function getSiteLanguageTitle(array &$parameters): void
     {
         $record = $parameters['row'];
-        $languageId = (int)($record['languageId'][0] ?? LanguageMarker::DEFAULT_LANGUAGE);
+        $languageId = (int)($record['languageId'] ?? LanguageMarker::DEFAULT_LANGUAGE);
 
         if ($languageId === PHP_INT_MAX && str_starts_with((string)($record['uid'] ?? ''), 'NEW')) {
             // If we deal with a new record, created via "Create new" (indicated by the PHP_INT_MAX placeholder),
@@ -44,11 +44,11 @@ class UserFunctions
 
         $parameters['title'] = sprintf(
             '%s %s [%d] (%s) Base: %s',
-            $record['enabled'] ? '' : '[' . $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:disabled') . ']',
-            $record['title'],
+            ($record['enabled'] ?? false) ? '' : '[' . $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:disabled') . ']',
+            $record['title'] ?? '',
             $languageId,
-            $record['locale'],
-            $record['base']
+            $record['locale'] ?? '',
+            $record['base'] ?? ''
         );
     }
 
@@ -58,15 +58,15 @@ class UserFunctions
     public function getRouteTitle(array &$parameters): void
     {
         $record = $parameters['row'];
-        if (($record['type'][0] ?? false) === 'uri') {
+        if (($record['type'] ?? '') === 'uri') {
             $parameters['title'] = sprintf(
                 '%s %s %s',
-                $record['route'],
+                $record['route'] ?? '',
                 $this->getLanguageService()->sL('LLL:EXT:backend/Resources/Private/Language/locallang_siteconfiguration_tca.xlf:site.routes.irreHeader.redirectsTo'),
-                $record['source'] ?: '[' . $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:undefined') . ']'
+                ($record['source'] ?? '') ?: '[' . $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:undefined') . ']'
             );
         } else {
-            $parameters['title'] = $record['route'];
+            $parameters['title'] = $record['route'] ?? '';
         }
     }
 
@@ -77,20 +77,13 @@ class UserFunctions
     {
         $record = $parameters['row'];
         $format = '%s: %s';
-        $arguments = [$record['errorCode']];
-        switch ($record['errorHandler'][0] ?? false) {
-            case 'Fluid':
-                $arguments[] = $record['errorFluidTemplate'];
-                break;
-            case 'Page':
-                $arguments[] = $record['errorContentSource'];
-                break;
-            case 'PHP':
-                $arguments[] = $record['errorPhpClassFQCN'];
-                break;
-            default:
-                $arguments[] = $record['errorHandler'][0] ?? '';
-        }
+        $arguments = [$record['errorCode'] ?? ''];
+        $arguments[] = match ($record['errorHandler'] ?? '') {
+            'Fluid' => $record['errorFluidTemplate'] ?? '',
+            'Page' => $record['errorContentSource'] ?? '',
+            'PHP' => $record['errorPhpClassFQCN'] ?? '',
+            default => $record['errorHandler'] ?? '',
+        };
         $parameters['title'] = sprintf($format, ...$arguments);
     }
 

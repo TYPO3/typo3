@@ -120,6 +120,15 @@ final class InlineRecordContainerTest extends FunctionalTestCase
         self::assertStringNotContainsString('t3js-hidden-record-prefix', $html);
     }
 
+    #[Test]
+    public function recordTitleZeroIsRenderedInHeader(): void
+    {
+        $child = $this->compileChild();
+        $child['recordTitle'] = '0';
+
+        self::assertMatchesRegularExpression('#<div class="panel-title"><span id="[^"]*_label">0</span></div>#', $this->renderChild($child));
+    }
+
     /**
      * @return array<string, mixed>
      */

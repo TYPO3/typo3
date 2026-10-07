@@ -145,6 +145,9 @@ readonly class FormDataCompiler
             // of a not yet persisted record is 0. Within the "siteConfiguration" group, datetime fields have
             // already been processed into DateTime objects.
             'rawRecord' => null,
+            // Full rows of the records selected in "select" fields with "foreign_table", as [table => [uid => row]].
+            // They allow to resolve the record title without fetching the related records again.
+            'relatedRecords' => [],
             // The "effective" page uid we're working on. This is the uid of a page if a page is edited, or the uid
             // of the parent page if a page or other record is added, or 0 if a record is added or edited below root node.
             'effectivePid' => 0,

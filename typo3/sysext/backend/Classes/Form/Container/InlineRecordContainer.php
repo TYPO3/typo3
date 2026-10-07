@@ -294,7 +294,7 @@ class InlineRecordContainer extends AbstractContainer
         $foreignTable = $data['inlineParentConfig']['foreign_table'];
         $domObjectId = $this->inlineStackProcessor->getDomObjectIdPrefixFromStructure($this->data['inlineStructure'], $data['inlineFirstPid']);
 
-        if (!empty($recordTitle)) {
+        if ((string)$recordTitle !== '') {
             // The user function may return HTML, therefore we can't escape it
             if (empty($data['processedTca']['ctrl']['formattedLabel_userFunc'])) {
                 $recordTitle = htmlspecialchars($recordTitle);

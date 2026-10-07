@@ -29,6 +29,8 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\DateTimeAspect;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Domain\DateTimeFactory;
+use TYPO3\CMS\Core\Domain\RawRecord;
+use TYPO3\CMS\Core\Domain\Record\ComputedProperties;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
@@ -145,6 +147,82 @@ final class BackendUtilityTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function getProcessedValueReturnsNotAvailableForGroupFieldWithoutRelations(): void
+    {
+        self::assertSame('N/A', BackendUtility::getProcessedValue('tt_content', 'records', ''));
+    }
+
+    public static function getRecordTitleThrowsExceptionForRecordOfAnotherTableDataProvider(): \Generator
+    {
+        yield 'record with record type' => ['fullType' => 'tt_content.text'];
+        yield 'record without record type' => ['fullType' => 'tt_content'];
+    }
+
+    #[DataProvider('getRecordTitleThrowsExceptionForRecordOfAnotherTableDataProvider')]
+    #[Test]
+    public function getRecordTitleThrowsExceptionForRecordOfAnotherTable(string $fullType): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionCode(1791409498);
+        BackendUtility::getRecordTitle('pages', new RawRecord(1, 1, ['header' => 'Header'], new ComputedProperties(), $fullType));
+    }
+
+    #[Test]
+    public function getRecordTitleReturnsNoTitleForInvalidRow(): void
+    {
+        // @phpstan-ignore argument.type
+        self::assertSame('[No title]', BackendUtility::getRecordTitle('pages', false));
+    }
+
+    #[Test]
+    public function getRecordTitleReturnsUidOfNotYetPersistedRecord(): void
+    {
+        $GLOBALS['TCA']['tt_content']['ctrl']['label'] = 'uid';
+        unset($GLOBALS['TCA']['tt_content']['ctrl']['label_alt']);
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        self::assertSame('NEW12', BackendUtility::getRecordTitle('tt_content', ['uid' => 'NEW12', 'pid' => 1]));
+    }
+
+    #[Test]
+    public function getRecordTitleResolvesForeignTableRelationOfNotYetPersistedRecord(): void
+    {
+        $GLOBALS['TCA']['test_table'] = [
+            'ctrl' => [
+                'label' => 'page',
+            ],
+            'columns' => [
+                'page' => ['config' => ['type' => 'select', 'renderType' => 'selectSingle', 'foreign_table' => 'pages']],
+            ],
+            'types' => [
+                '0' => ['showitem' => 'page'],
+            ],
+        ];
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        self::assertSame('Root', BackendUtility::getRecordTitle('test_table', ['uid' => 'NEW12', 'pid' => 0, 'page' => '1']));
+    }
+
+    #[Test]
+    public function getProcessedValueResolvesForeignTableRelationWithoutUid(): void
+    {
+        $GLOBALS['TCA']['test_table'] = [
+            'ctrl' => [
+                'label' => 'page',
+            ],
+            'columns' => [
+                'page' => ['config' => ['type' => 'select', 'renderType' => 'selectSingle', 'foreign_table' => 'pages']],
+            ],
+            'types' => [
+                '0' => ['showitem' => 'page'],
+            ],
+        ];
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        self::assertSame('Root', BackendUtility::getProcessedValue('test_table', 'page', '1'));
+    }
+
+    #[Test]
     public function getRecordTitleUsesTypeSpecificLabelConfiguration(): void
     {
         $GLOBALS['TCA']['test_table'] = [
@@ -174,6 +252,34 @@ final class BackendUtilityTest extends FunctionalTestCase
         // Record with "special" type uses type-specific label
         $recordSpecial = ['uid' => 2, 'title' => 'Special Title', 'name' => 'Special Name', 'record_type' => 'special'];
         self::assertSame('Special Name', BackendUtility::getRecordTitle('test_table', $recordSpecial));
+    }
+
+    #[Test]
+    public function getRecordTitleResolvesRecordTypeOfRecordObjectWithoutType(): void
+    {
+        $GLOBALS['TCA']['test_table'] = [
+            'ctrl' => [
+                'label' => 'title',
+                'type' => 'record_type',
+            ],
+            'columns' => [
+                'title' => ['config' => ['type' => 'input']],
+                'name' => ['config' => ['type' => 'input']],
+                'record_type' => ['config' => ['type' => 'select', 'items' => []]],
+            ],
+            'types' => [
+                'default' => ['showitem' => 'title,name,record_type'],
+                'special' => [
+                    'showitem' => 'title,name,record_type',
+                    'label' => 'name',
+                ],
+            ],
+        ];
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        $properties = ['title' => 'Special Title', 'name' => 'Special Name', 'record_type' => 'special'];
+        $recordWithoutType = new RawRecord(1, 0, $properties, new ComputedProperties(), 'test_table');
+        self::assertSame('Special Name', BackendUtility::getRecordTitle('test_table', $recordWithoutType));
     }
 
     #[Test]

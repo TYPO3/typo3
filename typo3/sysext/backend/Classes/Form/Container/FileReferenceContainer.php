@@ -203,7 +203,7 @@ class FileReferenceContainer extends AbstractContainer
         $databaseRow = $this->data['databaseRow'];
         $recordTitle = $this->getRecordTitle();
 
-        if (empty($recordTitle)) {
+        if ($recordTitle === '') {
             $recordTitle = '<em>[' . htmlspecialchars($languageService->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.no_title')) . ']</em>';
         }
 
@@ -490,7 +490,8 @@ class FileReferenceContainer extends AbstractContainer
         $fileRecord = $databaseRow['uid_local'][0]['row'] ?? null;
 
         if ($fileRecord === null) {
-            return $this->data['recordTitle'] ?: (string)$databaseRow['uid'];
+            $recordTitle = (string)$this->data['recordTitle'];
+            return $recordTitle !== '' ? $recordTitle : (string)$databaseRow['uid'];
         }
 
         $title = '<span>' . $this->getLabelFieldForRecord($databaseRow, $fileRecord, 'name') . '</span>';

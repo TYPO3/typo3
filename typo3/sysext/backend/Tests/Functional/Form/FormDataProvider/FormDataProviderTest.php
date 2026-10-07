@@ -27,9 +27,13 @@ use TYPO3\CMS\Backend\Form\FormDataProvider\TcaInlineExpandCollapseState;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaRecordTitle;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaSelectItems;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaText;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Service\DependencyOrderingService;
+use TYPO3\CMS\Core\Tests\Functional\Domain\Repository\Fixtures\QueryCountingMiddleware;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
@@ -42,6 +46,16 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 final class FormDataProviderTest extends FunctionalTestCase
 {
+    protected array $configurationToUseInTestInstance = [
+        'DB' => [
+            'globalDriverMiddlewares' => [
+                'typo3-tests/query-counting' => [
+                    'target' => QueryCountingMiddleware::class,
+                ],
+            ],
+        ],
+    ];
+
     protected array $testExtensionsToLoad = [
         'typo3/sysext/core/Tests/Functional/Fixtures/Extensions/test_irre_csv',
     ];
@@ -179,5 +193,94 @@ final class FormDataProviderTest extends FunctionalTestCase
             self::assertCount(1, $column['children'], $fieldName);
             self::assertSame('textpic', $column['children'][0]['inlineParentRecordType'], $fieldName);
         }
+    }
+
+    #[Test]
+    public function recordTitleMatchesRecordTitleOfBackendUtility(): void
+    {
+        // Single checkbox with "invertStateDisplay", which FormEngine resolved differently before
+        $GLOBALS['TCA']['tt_content']['ctrl']['label'] = 'hidden';
+        unset($GLOBALS['TCA']['tt_content']['ctrl']['label_alt']);
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        $formData = $this->get(FormDataCompiler::class)->compile(
+            [
+                'vanillaUid' => 3,
+                'request' => new ServerRequest(),
+                'command' => 'edit',
+                'tableName' => 'tt_content',
+            ],
+            $this->get(TcaDatabaseRecord::class),
+        );
+
+        // "hidden" is 0, which is displayed inverted
+        self::assertSame('Yes', $formData['recordTitle']);
+        self::assertSame('Yes', BackendUtility::getRecordTitle('tt_content', BackendUtility::getRecord('tt_content', 3)));
+    }
+
+    #[Test]
+    public function recordTitleRespectsPageTsConfigForSelectItemLabels(): void
+    {
+        $GLOBALS['TCA']['tt_content']['ctrl']['label'] = 'CType';
+        unset($GLOBALS['TCA']['tt_content']['ctrl']['label_alt']);
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        $formData = $this->get(FormDataCompiler::class)->compile(
+            [
+                'vanillaUid' => 3,
+                'request' => new ServerRequest(),
+                'command' => 'edit',
+                'tableName' => 'tt_content',
+            ],
+            $this->get(TcaDatabaseRecord::class),
+        );
+
+        self::assertSame('Custom menu label', $formData['recordTitle']);
+        self::assertSame('Custom menu label', BackendUtility::getRecordTitle('tt_content', BackendUtility::getRecord('tt_content', 3)));
+    }
+
+    public static function recordTitleUsesRelatedRecordsLoadedByFormEngineDataProvider(): \Generator
+    {
+        yield 'group' => [['type' => 'group', 'allowed' => 'pages']];
+        yield 'select' => [['type' => 'select', 'renderType' => 'selectSingle', 'foreign_table' => 'pages']];
+    }
+
+    /**
+     * The relation is resolved by FormEngine in any case. Using it as label must not
+     * send an additional query, as this would be done for each inline child.
+     */
+    #[DataProvider('recordTitleUsesRelatedRecordsLoadedByFormEngineDataProvider')]
+    #[Test]
+    public function recordTitleUsesRelatedRecordsLoadedByFormEngine(array $fieldConfiguration): void
+    {
+        $table = 'tx_testirrecsv_hotel';
+        $this->get(ConnectionPool::class)->getConnectionForTable($table)->insert($table, ['uid' => 1, 'pid' => 1, 'title' => 'Hotel', 'offers' => '1']);
+        $GLOBALS['TCA'][$table]['columns']['offers']['config'] = $fieldConfiguration;
+
+        [$recordTitle, $queryCount] = $this->compileRecordTitleAndCountQueries($table, 'title');
+        self::assertSame('Hotel', $recordTitle);
+        [$relationRecordTitle, $relationQueryCount] = $this->compileRecordTitleAndCountQueries($table, 'offers');
+        self::assertSame('FormDataProvider test page', $relationRecordTitle);
+        self::assertSame($queryCount, $relationQueryCount);
+    }
+
+    /**
+     * @return array{string, int}
+     */
+    private function compileRecordTitleAndCountQueries(string $table, string $labelField): array
+    {
+        $GLOBALS['TCA'][$table]['ctrl']['label'] = $labelField;
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        $input = [
+            'vanillaUid' => 1,
+            'request' => new ServerRequest(),
+            'command' => 'edit',
+            'tableName' => $table,
+        ];
+        // Fill the runtime caches first
+        $this->get(FormDataCompiler::class)->compile($input, $this->get(TcaDatabaseRecord::class));
+        QueryCountingMiddleware::$count = 0;
+        $recordTitle = $this->get(FormDataCompiler::class)->compile($input, $this->get(TcaDatabaseRecord::class))['recordTitle'];
+        return [$recordTitle, QueryCountingMiddleware::$count];
     }
 }

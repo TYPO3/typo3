@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Backend\Tests\Functional\Form\FormDataProvider;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Form\FormDataProvider\DatabaseRawRecord;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaColumnsRemoveEmptyRelations;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaRecordTitle;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaSelectTreeItems;
@@ -52,8 +53,8 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
 
     public static function initialFormRecordTitleDataProvider(): iterable
     {
-        yield 'label' => [['label' => 'select_tree'], '1, 2'];
-        yield 'forced alternative label' => [['label' => 'uid', 'label_alt' => 'select_tree', 'label_alt_force' => true], '1, 1, 2'];
+        yield 'label' => [['label' => 'select_tree'], 'Item 1, Item 2'];
+        yield 'forced alternative label' => [['label' => 'uid', 'label_alt' => 'select_tree', 'label_alt_force' => true], '1, Item 1, Item 2'];
     }
 
     #[Test]
@@ -62,13 +63,15 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
     {
         $input = $this->initialFormInput();
         $input['isInlineChild'] = false;
+        $input['recordTypeValue'] = '';
         $input['databaseRow']['select_tree'] = '1,2';
         $input['processedTca']['ctrl'] = $labelConfiguration;
-        $subject = $this->createSubject();
+        $input['fullTca'] = $GLOBALS['TCA'];
+        $input['fullTca']['tca_select_tree_items']['ctrl'] = array_replace($input['fullTca']['tca_select_tree_items']['ctrl'], $labelConfiguration);
+        $input = $this->get(DatabaseRawRecord::class)->addData($this->addTcaSchemata($input));
 
-        $result = $subject->addData($this->addTcaSchemata($input));
-        $recordTitleProvider = new TcaRecordTitle();
-        $result = $recordTitleProvider->addData($result);
+        $result = $this->createSubject()->addData($input);
+        $result = $this->get(TcaRecordTitle::class)->addData($result);
 
         self::assertSame($expectedTitle, $result['recordTitle']);
     }
