@@ -15,6 +15,7 @@ chapters also cover topics for developers.
     TargetGroupsAndMainPrinciples/Index
     Configuration/Index
     FormConfigurationFormDefinition/Index
+    FormElements/Index
     FormFileStorages/Index
     FrontendRendering/Index
     Variants/Index
