@@ -1,0 +1,13 @@
+"sys_category",,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l10n_parent","t3ver_wsid","t3ver_state","t3ver_stage","t3ver_oid","title"
+,10,0,256,0,0,0,0,0,0,0,"Live category"
+,11,0,512,0,0,0,0,0,0,0,"Workspace category"
+"tt_content",,,,,,,,,,
+,"uid","pid","header","sorting","t3ver_oid","t3ver_stage","t3ver_wsid","deleted","categories"
+,2,1,"Content with categories",512,0,0,0,0,1
+,102,1,"Content with categories",512,2,0,91,0,2
+"sys_category_record_mm",,,,,,,,,,
+,"uid_local","uid_foreign","tablenames","sorting","sorting_foreign","fieldname"
+,10,2,"tt_content",0,1,"categories"
+,10,102,"tt_content",0,1,"categories"
+,11,102,"tt_content",0,2,"categories"

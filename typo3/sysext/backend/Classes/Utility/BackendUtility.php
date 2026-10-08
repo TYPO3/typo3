@@ -1555,6 +1555,17 @@ class BackendUtility
             GeneralUtility::callUserFunction($_funcRef, $theColConf, $referenceObject);
         }
 
+        // A row overlaid with its workspace version keeps the uid of the live record,
+        // but the MM relations shown with it are stored on the workspace version
+        if (!empty($theColConf['MM'])
+            && (int)$uid > 0
+            && is_array($fullRow)
+            && (int)($fullRow['uid'] ?? 0) === (int)$uid
+            && (int)($fullRow['_ORIG_uid'] ?? 0) > 0
+        ) {
+            $uid = (int)$fullRow['_ORIG_uid'];
+        }
+
         // Label functions can transport the full $row as context.
         // If missing, a minimal context row is constructed.
         // @see #102698

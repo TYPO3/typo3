@@ -27,6 +27,8 @@ use TYPO3\CMS\Backend\RecordList\Event\AfterRecordListRowPreparedEvent;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Service\PageLanguageInformationService;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Domain\RawRecord;
 use TYPO3\CMS\Core\Domain\Record\ComputedProperties;
@@ -741,5 +743,32 @@ final class DatabaseRecordListTest extends FunctionalTestCase
         $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
 
         self::assertContains('l10n_state', $this->recordList->getFieldsToSelect('tt_content', []));
+    }
+
+    #[Test]
+    public function relationsOfWorkspaceVersionAreShownForRecordModifiedInWorkspace(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/tt_content_workspace_category_relations.csv');
+        $this->backendUser->workspace = 1;
+        $this->get(Context::class)->setAspect('workspace', new WorkspaceAspect(1));
+
+        $request = (new ServerRequest('http://localhost/'))
+            ->withAttribute('route', (new Route('/typo3/module/content/records', ['_identifier' => 'records'])))
+            ->withAttribute('site', $this->get(SiteFinder::class)->getSiteByIdentifier('test'));
+
+        $pageContextFactory = $this->get(PageContextFactory::class);
+        $pageContext = $pageContextFactory->createWithLanguages($request, 1100, [0], $this->backendUser);
+        $request = $request->withAttribute('pageContext', $pageContext);
+
+        $recordList = $this->get(DatabaseRecordList::class);
+        $recordList->setRequest($request);
+        $recordList->start(1100, 'tt_content', 0);
+        $recordList->setFields = ['tt_content' => ['header', 'categories']];
+
+        $listHtml = $recordList->generateList();
+
+        // Category relations of the workspace version are shown instead of the ones of the live record
+        self::assertStringContainsString('Workspace category', $listHtml);
+        self::assertStringNotContainsString('Live category', $listHtml);
     }
 }

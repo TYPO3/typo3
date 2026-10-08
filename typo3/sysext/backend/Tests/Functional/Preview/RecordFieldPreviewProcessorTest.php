@@ -310,6 +310,19 @@ final class RecordFieldPreviewProcessorTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function prepareFieldShowsMmRelationsOfWorkspaceVersion(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/tt_content_workspace_category_relations.csv');
+        $data = ['CType' => 'text', 'header' => 'test', 'categories' => 1];
+        $rawRecord = new RawRecord(500, 1100, $data, new ComputedProperties(versionedUid: 501), 'tt_content.text');
+        $record = new Record($rawRecord, $data, null);
+
+        $result = $this->subject->prepareField($record, 'categories');
+
+        self::assertSame('Workspace category', $result);
+    }
+
+    #[Test]
     public function prepareFieldHandlesGroupFieldWithXss(): void
     {
         // Group fields return record titles which could potentially contain XSS
