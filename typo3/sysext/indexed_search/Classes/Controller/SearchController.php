@@ -432,7 +432,7 @@ class SearchController extends ActionController
             !($searchData['extResume'] && !$headerOnly),
             $this->settings['results.']['summaryCropAfter']
         );
-        $resultData['size'] = GeneralUtility::formatSize($row['item_size']);
+        $resultData['size'] = GeneralUtility::formatSize($row['item_size'], '', 0, null, $this->request->getAttribute('language')?->getLocale());
         $resultData['created'] = $row['item_crdate'];
         $resultData['modified'] = $row['item_mtime'];
         $pI = parse_url($row['data_filename']);

@@ -70,7 +70,7 @@ final class FileSizeValidator extends AbstractValidator implements ObjectStorage
 
         $labels = ' Bytes| Kilobyte| Megabyte| Gigabyte';
         if ($fileSize < $minFileSize) {
-            $formattedMinFileSize = GeneralUtility::formatSize($minFileSize, $labels);
+            $formattedMinFileSize = GeneralUtility::formatSize($minFileSize, $labels, 0, null, $this->getRequest()?->getAttribute('language')?->getLocale());
             $this->addError(
                 $this->translateErrorMessage(
                     'validation.error.1505305752',
@@ -82,7 +82,7 @@ final class FileSizeValidator extends AbstractValidator implements ObjectStorage
             );
         }
         if ($fileSize > $maxFileSize) {
-            $formattedMaxFileSize = GeneralUtility::formatSize($maxFileSize, $labels);
+            $formattedMaxFileSize = GeneralUtility::formatSize($maxFileSize, $labels, 0, null, $this->getRequest()?->getAttribute('language')?->getLocale());
             $this->addError(
                 $this->translateErrorMessage(
                     'validation.error.1505305753',

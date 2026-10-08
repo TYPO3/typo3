@@ -75,7 +75,9 @@ readonly class SiteResolver implements MiddlewareInterface
         $request = $request->withAttribute('language', $routeResult->getLanguage());
         $request = $request->withAttribute('routing', $routeResult);
         if ($routeResult->getLanguage() instanceof SiteLanguage) {
-            Locales::setSystemLocaleFromSiteLanguage($routeResult->getLanguage());
+            // @todo: Stop setting the process locale in TYPO3 v16, together with the removal
+            //        of Locales::setSystemLocaleFromSiteLanguage().
+            Locales::applySiteLanguageToProcessLocale($routeResult->getLanguage());
         }
         return $handler->handle($request);
     }

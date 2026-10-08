@@ -51,6 +51,7 @@ use TYPO3\CMS\Core\Imaging\ImageManipulation\CropVariantCollection;
 use TYPO3\CMS\Core\Imaging\ImageResource;
 use TYPO3\CMS\Core\Localization\DateFormatter;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Localization\Locale;
 use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Page\DefaultJavaScriptAssetTrait;
@@ -73,6 +74,7 @@ use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Security\AllowedCallableAssertion;
 use TYPO3\CMS\Core\Security\RawValue;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\SystemResource\Publishing\SystemResourcePublisherInterface;
 use TYPO3\CMS\Core\SystemResource\Publishing\UriGenerationOptions;
 use TYPO3\CMS\Core\SystemResource\SystemResourceFactory;
@@ -1789,9 +1791,12 @@ class ContentObjectRenderer
     {
         // Check for zero length string to mimic default case of strtime/gmstrftime
         $content = (string)$content === '' ? $GLOBALS['EXEC_TIME'] : (int)$content;
-        $content = (isset($conf['strftime.']['GMT']) && $conf['strftime.']['GMT'])
-            ? new DateFormatter()->strftime($conf['strftime'] ?? '', $content, null, true)
-            : new DateFormatter()->strftime($conf['strftime'] ?? '', $content);
+        $content = new DateFormatter()->strftime(
+            $conf['strftime'] ?? '',
+            $content,
+            $this->getSiteLanguageLocale(),
+            (bool)($conf['strftime.']['GMT'] ?? false)
+        );
         if (!empty($conf['strftime.']['charset'])) {
             $output = mb_convert_encoding((string)$content, 'utf-8', trim(strtolower($conf['strftime.']['charset'])));
             return $output ?: $content;
@@ -1877,7 +1882,7 @@ class ContentObjectRenderer
         if ($decimals !== null) {
             $decimals = (int)$decimals;
         }
-        return GeneralUtility::formatSize((int)$content, $conf['bytes.']['labels'] ?? '', $conf['bytes.']['base'] ?? 0, $decimals);
+        return GeneralUtility::formatSize((int)$content, $conf['bytes.']['labels'] ?? '', $conf['bytes.']['base'] ?? 0, $decimals, $this->getSiteLanguageLocale());
     }
 
     /**
@@ -5265,5 +5270,11 @@ class ContentObjectRenderer
             'PSR-7 request is missing in ContentObjectRenderer. Call setRequest() after object instantiation.',
             1607172972
         );
+    }
+
+    private function getSiteLanguageLocale(): ?Locale
+    {
+        $language = $this->request?->getAttribute('language') ?? $this->request?->getAttribute('site')?->getDefaultLanguage();
+        return $language instanceof SiteLanguage ? $language->getLocale() : null;
     }
 }

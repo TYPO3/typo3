@@ -75,7 +75,7 @@ final class FileSizeValidator extends AbstractValidator
             $message = $this->translateErrorMessage(
                 $this->lessMessage,
                 '',
-                [GeneralUtility::formatSize($minFileSize, $labels)]
+                [GeneralUtility::formatSize($minFileSize, $labels, 0, null, $this->getRequest()?->getAttribute('language')?->getLocale())]
             );
             $code = 1708595754;
             if ($index !== null) {
@@ -88,7 +88,7 @@ final class FileSizeValidator extends AbstractValidator
             $message = $this->translateErrorMessage(
                 $this->exceedMessage,
                 '',
-                [GeneralUtility::formatSize($maxFileSize, $labels)]
+                [GeneralUtility::formatSize($maxFileSize, $labels, 0, null, $this->getRequest()?->getAttribute('language')?->getLocale())]
             );
             $code = 1708595755;
             if ($index !== null) {

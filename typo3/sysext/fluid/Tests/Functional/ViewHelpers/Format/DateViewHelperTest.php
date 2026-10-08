@@ -19,6 +19,10 @@ namespace TYPO3\CMS\Fluid\Tests\Functional\ViewHelpers\Format;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Fluid\Core\Rendering\RenderingContextFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use TYPO3Fluid\Fluid\Core\ViewHelper\Exception;
@@ -68,6 +72,17 @@ final class DateViewHelperTest extends FunctionalTestCase
         $context = $this->get(RenderingContextFactory::class)->create();
         $context->getTemplatePaths()->setTemplateSource('<f:format.date format="%Y-%m-%d">1980-02-01</f:format.date>');
         self::assertSame('1980-02-01', new TemplateView($context)->render());
+    }
+
+    #[Test]
+    public function viewHelperUsesLocaleOfSiteLanguageForStrftimeFormatInFrontend(): void
+    {
+        $request = new ServerRequest()
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('language', new SiteLanguage(0, 'de-DE', new Uri('/'), []));
+        $context = $this->get(RenderingContextFactory::class)->create([], $request);
+        $context->getTemplatePaths()->setTemplateSource('<f:format.date format="%A">2012-09-01</f:format.date>');
+        self::assertSame('Samstag', new TemplateView($context)->render());
     }
 
     #[Test]

@@ -33,6 +33,7 @@ use TYPO3\CMS\Core\Core\ClassLoadingInformation;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\RequestFactory;
+use TYPO3\CMS\Core\Localization\Locale;
 use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Security\AllowedCallableAssertion;
 use TYPO3\CMS\Core\Security\RawValue;
@@ -524,9 +525,10 @@ class GeneralUtility
      * @param int $sizeInBytes Number of bytes to format.
      * @param string $labels Binary unit name "iec", decimal unit name "si" or labels for bytes, kilo, mega, giga, and so on separated by vertical bar (|) and possibly encapsulated in "". Eg: " | K| M| G". Defaults to "iec".
      * @param int $base The unit base if not using a unit name. Defaults to 1024.
+     * @param string|Locale|null $locale Locale defining the decimal separator. Falls back to the locale of the PHP process.
      * @return string Formatted representation of the byte number, for output.
      */
-    public static function formatSize($sizeInBytes, $labels = '', $base = 0, ?int $decimals = null)
+    public static function formatSize($sizeInBytes, $labels = '', $base = 0, ?int $decimals = null, string|Locale|null $locale = null)
     {
         $defaultFormats = [
             'iec' => ['base' => 1024, 'labels' => [' ', ' Ki', ' Mi', ' Gi', ' Ti', ' Pi', ' Ei', ' Zi', ' Yi']],
@@ -546,14 +548,14 @@ class GeneralUtility
             }
             $labelArr = explode('|', str_replace('"', '', $labels));
         }
-        // This is set via Site Handling and in the Locales class via setlocale()
-        // LC_NUMERIC is not set because of side effects when calculating with floats
-        // see @\TYPO3\CMS\Core\Localization\Locales::setLocale
-        $currentLocale = setlocale(LC_MONETARY, '0');
-        $oldLocale = setlocale(LC_NUMERIC, '0');
-        setlocale(LC_NUMERIC, $currentLocale);
-        $localeInfo = localeconv();
-        setlocale(LC_NUMERIC, $oldLocale);
+        // @todo: Remove the fallback to the process locale in TYPO3 v16, together with
+        //        Locales::setSystemLocaleFromSiteLanguage(), and fall back to "en" instead.
+        $locale ??= (string)setlocale(LC_MONETARY, '0');
+        if (!$locale instanceof Locale) {
+            $locale = new Locale($locale ?: 'en');
+        }
+        $decimalSeparator = new \NumberFormatter($locale->getName(), \NumberFormatter::DECIMAL)
+            ->getSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL);
 
         $sizeInBytes = max($sizeInBytes, 0);
         $multiplier = floor(($sizeInBytes ? log($sizeInBytes) : 0) / log($base));
@@ -564,7 +566,7 @@ class GeneralUtility
         $multiplier = min($multiplier, count($labelArr) - 1);
         $sizeInUnits = $sizeInBytes / $base ** $multiplier;
         $decimals ??= (($multiplier > 0) && ($sizeInUnits < 20)) ? 2 : 0;
-        return number_format($sizeInUnits, $decimals, $localeInfo['decimal_point'], '') . $labelArr[$multiplier];
+        return number_format($sizeInUnits, $decimals, $decimalSeparator, '') . $labelArr[$multiplier];
     }
 
     /**

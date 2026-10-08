@@ -339,8 +339,24 @@ class Locales
      * Setting locale based on a SiteLanguage's defined locale. Used for frontend rendering.
      *
      * @return bool whether the locale was found on the system (and could be set properly) or not
+     * @deprecated since v15, will be removed in v16. Use intl with the locale of the site language instead.
      */
     public static function setSystemLocaleFromSiteLanguage(SiteLanguage $siteLanguage): bool
+    {
+        trigger_error(
+            'Locales::setSystemLocaleFromSiteLanguage() will be removed in TYPO3 v16. Pass the locale of the site language to intl based functionality instead.',
+            E_USER_DEPRECATED
+        );
+        return self::applySiteLanguageToProcessLocale($siteLanguage);
+    }
+
+    /**
+     * Keeps the process-wide locale aligned with the site language for code that
+     * still relies on it during the deprecation period.
+     *
+     * @internal will be removed in TYPO3 v16, together with setSystemLocaleFromSiteLanguage()
+     */
+    public static function applySiteLanguageToProcessLocale(SiteLanguage $siteLanguage): bool
     {
         $locale = $siteLanguage->getLocale()->posixFormatted();
         if ($locale === '') {

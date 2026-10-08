@@ -1919,4 +1919,11 @@ return [
             'Deprecation-111786-BackendUtilityBEgetRootLineAndGetRecordPath.rst',
         ],
     ],
+    'TYPO3\CMS\Core\Localization\Locales::setSystemLocaleFromSiteLanguage' => [
+        'numberOfMandatoryArguments' => 1,
+        'maximumNumberOfArguments' => 1,
+        'restFiles' => [
+            'Deprecation-110967-SetSystemLocaleFromSiteLanguage.rst',
+        ],
+    ],
 ];

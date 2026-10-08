@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Core\Tests\Unit\Localization;
 
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Site\Entity\Site;
@@ -230,10 +231,10 @@ final class LocalesTest extends UnitTestCase
     }
 
     #[Test]
-    public function setSystemLocaleFromSiteLanguageWithoutLocaleDoesNotSetLocale(): void
+    public function applySiteLanguageToProcessLocaleWithoutLocaleDoesNotSetLocale(): void
     {
         $site = $this->createSiteWithDefaultLanguage('');
-        $result = Locales::setSystemLocaleFromSiteLanguage($site->getLanguageById(0));
+        $result = Locales::applySiteLanguageToProcessLocale($site->getLanguageById(0));
         self::assertFalse($result);
         $currentLocale = setlocale(LC_COLLATE, '0');
         // Check that the locale was not overridden
@@ -241,15 +242,25 @@ final class LocalesTest extends UnitTestCase
     }
 
     #[Test]
-    public function setSystemLocaleFromSiteLanguageWithProperLocaleSetsLocale(): void
+    public function applySiteLanguageToProcessLocaleWithProperLocaleSetsLocale(): void
     {
         $locale = 'en_US';
         $site = $this->createSiteWithDefaultLanguage($locale);
-        $result = Locales::setSystemLocaleFromSiteLanguage($site->getLanguageById(0));
+        $result = Locales::applySiteLanguageToProcessLocale($site->getLanguageById(0));
         self::assertTrue($result);
         $currentLocale = setlocale(LC_COLLATE, '0');
         // Check that the locale was overridden
         self::assertEquals($locale, $currentLocale);
+    }
+
+    #[IgnoreDeprecations]
+    #[Test]
+    public function setSystemLocaleFromSiteLanguageTriggersDeprecationAndSetsLocale(): void
+    {
+        $this->expectUserDeprecationMessageMatches('/Locales::setSystemLocaleFromSiteLanguage\(\) will be removed in TYPO3 v16/');
+        $site = $this->createSiteWithDefaultLanguage('en_US');
+        self::assertTrue(Locales::setSystemLocaleFromSiteLanguage($site->getLanguageById(0)));
+        self::assertEquals('en_US', setlocale(LC_COLLATE, '0'));
     }
 
     private function createSiteWithDefaultLanguage(string $locale): Site

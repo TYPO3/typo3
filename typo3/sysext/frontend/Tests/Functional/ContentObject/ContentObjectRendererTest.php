@@ -48,6 +48,7 @@ use TYPO3\CMS\Core\ExpressionLanguage\DefaultProvider;
 use TYPO3\CMS\Core\ExpressionLanguage\ProviderConfigurationLoader;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
@@ -3389,6 +3390,24 @@ content="benni">',
         // Reset timezone
         date_default_timezone_set($timezoneBackup);
         self::assertSame($expect, $result);
+    }
+
+    #[Test]
+    public function stdWrap_strftimeUsesLocaleOfSiteLanguage(): void
+    {
+        $request = new ServerRequest()->withAttribute('language', new SiteLanguage(0, 'de-DE', new Uri('/'), []));
+        $subject = $this->get(ContentObjectRenderer::class);
+        $subject->setRequest($request);
+        self::assertSame('Samstag', $subject->stdWrap_strftime('1346500800', ['strftime' => '%A', 'strftime.' => ['GMT' => 1]]));
+    }
+
+    #[Test]
+    public function stdWrap_bytesUsesDecimalSeparatorOfSiteLanguage(): void
+    {
+        $request = new ServerRequest()->withAttribute('language', new SiteLanguage(0, 'de-DE', new Uri('/'), []));
+        $subject = $this->get(ContentObjectRenderer::class);
+        $subject->setRequest($request);
+        self::assertSame('1,50 Ki', $subject->stdWrap_bytes('1536', []));
     }
 
     #[Test]

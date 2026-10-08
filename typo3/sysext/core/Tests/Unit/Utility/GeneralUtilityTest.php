@@ -28,6 +28,7 @@ use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Localization\Locale;
 use TYPO3\CMS\Core\Package\Package;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Package\Resource\ResourceCollection;
@@ -406,6 +407,23 @@ final class GeneralUtilityTest extends UnitTestCase
         string $expected,
     ): void {
         self::assertEquals($expected, GeneralUtility::formatSize($size, $labels, $base, $decimals));
+    }
+
+    public static function formatSizeUsesDecimalSeparatorOfGivenLocaleDataProvider(): array
+    {
+        return [
+            'German' => ['de-DE', '1,50 Ki'],
+            'German as POSIX locale' => ['de_DE.UTF-8', '1,50 Ki'],
+            'English' => ['en-US', '1.50 Ki'],
+            'French' => [new Locale('fr-FR'), '1,50 Ki'],
+        ];
+    }
+
+    #[DataProvider('formatSizeUsesDecimalSeparatorOfGivenLocaleDataProvider')]
+    #[Test]
+    public function formatSizeUsesDecimalSeparatorOfGivenLocale(string|Locale $locale, string $expected): void
+    {
+        self::assertSame($expected, GeneralUtility::formatSize(1536, '', 0, null, $locale));
     }
 
     /**

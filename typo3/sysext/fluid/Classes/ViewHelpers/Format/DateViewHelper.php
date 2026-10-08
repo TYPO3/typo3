@@ -17,14 +17,10 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Fluid\ViewHelpers\Format;
 
-use Psr\Http\Message\ServerRequestInterface;
-use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Localization\DateFormatter;
-use TYPO3\CMS\Core\Localization\Locale;
 use TYPO3\CMS\Core\Utility\MathUtility;
-use TYPO3Fluid\Fluid\Core\Rendering\RenderingContextInterface;
+use TYPO3\CMS\Fluid\Core\Rendering\RenderingLocaleResolver;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 use TYPO3Fluid\Fluid\Core\ViewHelper\InvalidArgumentValueException;
 
@@ -106,12 +102,12 @@ final class DateViewHelper extends AbstractViewHelper
         }
 
         if ($pattern !== null) {
-            $locale = $this->arguments['locale'] ?? self::resolveLocale($this->renderingContext);
+            $locale = $this->arguments['locale'] ?? RenderingLocaleResolver::resolve($this->renderingContext);
             return new DateFormatter()->format($date, $pattern, $locale);
         }
         if (str_contains($format, '%')) {
             // @todo: deprecate this syntax in TYPO3 v13.
-            $locale = $this->arguments['locale'] ?? self::resolveLocale($this->renderingContext);
+            $locale = $this->arguments['locale'] ?? RenderingLocaleResolver::resolve($this->renderingContext);
             return new DateFormatter()->strftime($format, $date, $locale);
         }
         return $date->format($format);
@@ -123,29 +119,5 @@ final class DateViewHelper extends AbstractViewHelper
     public function getContentArgumentName(): string
     {
         return 'date';
-    }
-
-    private static function resolveLocale(RenderingContextInterface $renderingContext): Locale
-    {
-        $request = null;
-        if ($renderingContext->hasAttribute(ServerRequestInterface::class)) {
-            $request = $renderingContext->getAttribute(ServerRequestInterface::class);
-        } elseif (($GLOBALS['TYPO3_REQUEST'] ?? null) instanceof ServerRequestInterface) {
-            // @todo: deprecate
-            $request = $GLOBALS['TYPO3_REQUEST'];
-        }
-        if ($request && ApplicationType::fromRequest($request)->isFrontend()) {
-            // Frontend application
-            $siteLanguage = $request->getAttribute('language');
-
-            // Get values from site language
-            if ($siteLanguage !== null) {
-                return $siteLanguage->getLocale();
-            }
-        } elseif (($GLOBALS['BE_USER'] ?? null) instanceof BackendUserAuthentication
-            && !empty($GLOBALS['BE_USER']->user['lang'])) {
-            return new Locale($GLOBALS['BE_USER']->user['lang']);
-        }
-        return new Locale();
     }
 }
