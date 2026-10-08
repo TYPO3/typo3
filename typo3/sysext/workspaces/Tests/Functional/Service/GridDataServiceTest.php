@@ -109,6 +109,32 @@ final class GridDataServiceTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function getRowDetailsShowsDifferencesOfMmRelations(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/GridData/tt_content-categories.csv');
+        $workspace = $this->get(WorkspaceRepository::class)->findByUid($this->backendUser->workspace);
+        $stages = $this->get(WorkspaceStageRepository::class)->findAllStagesByWorkspace(
+            $this->backendUser,
+            $workspace
+        );
+
+        $instruction = new \stdClass();
+        $instruction->table = 'tt_content';
+        $instruction->t3ver_oid = 2;
+        $instruction->uid = 102;
+        $instruction->stage = 0;
+
+        $result = $this->get(GridDataService::class)->getRowDetails($stages, $instruction);
+        $differences = array_column($result['data'][0]['diff'], 'content', 'field');
+
+        // Both rows carry no workspace overlay, so each resolves its own MM relations:
+        // the live record keeps its category, the workspace version adds one
+        self::assertArrayHasKey('categories', $differences);
+        self::assertStringContainsString('<ins>', $differences['categories']);
+        self::assertStringNotContainsString('<del>', $differences['categories']);
+    }
+
+    #[Test]
     public function generateGridListFromVersionsRendersRecordsInAStageThatNoLongerExists(): void
     {
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/GridData/tt_content-removed-stage.csv');

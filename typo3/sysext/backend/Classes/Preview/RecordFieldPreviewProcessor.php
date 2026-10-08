@@ -68,7 +68,7 @@ final readonly class RecordFieldPreviewProcessor
             $value = $record->get($fieldName);
             if ($value !== '' && $value !== null) {
                 $itemLabels = $this->getItemLabels($record);
-                $fieldValue = BackendUtility::getProcessedValue($table, $fieldName, $value, 0, false, false, $record->getUid(), true, $record->getPid(), $record->getRawRecord()->toArray()) ?? '';
+                $fieldValue = BackendUtility::getProcessedValue($table, $fieldName, $value, 0, false, false, $record->getUid(), true, $record->getPid(), $this->getRowForProcessedValue($record)) ?? '';
                 if ($fieldValue !== '') {
                     return htmlspecialchars((string)($itemLabels[$fieldName] ?? '')) . ': ' . htmlspecialchars((string)$fieldValue);
                 }
@@ -86,7 +86,7 @@ final readonly class RecordFieldPreviewProcessor
             $table = $record->getMainType();
             $value = $record->get($fieldName);
             if ($value !== '' && $value !== null) {
-                $fieldValue = BackendUtility::getProcessedValue($table, $fieldName, $value, 0, false, false, $record->getUid(), true, $record->getPid(), $record->getRawRecord()->toArray()) ?? '';
+                $fieldValue = BackendUtility::getProcessedValue($table, $fieldName, $value, 0, false, false, $record->getUid(), true, $record->getPid(), $this->getRowForProcessedValue($record)) ?? '';
                 if ($fieldValue !== '') {
                     return htmlspecialchars((string)$fieldValue);
                 }
@@ -248,6 +248,21 @@ final readonly class RecordFieldPreviewProcessor
             $this->runtimeCache->set($cacheIdentifier, $itemLabels);
         }
         return $itemLabels;
+    }
+
+    /**
+     * The row of a record overlaid with its workspace version keeps the uid of the
+     * live record. BackendUtility::getProcessedValue() takes the uid of the version
+     * from _ORIG_uid to resolve MM relations, which are stored on the version.
+     */
+    private function getRowForProcessedValue(RecordInterface $record): array
+    {
+        $row = $record->getRawRecord()?->toArray() ?? [];
+        $versionedUid = $record->getComputedProperties()->getVersionedUid();
+        if ($versionedUid !== null) {
+            $row['_ORIG_uid'] = $versionedUid;
+        }
+        return $row;
     }
 
     private function getBackendUser(): BackendUserAuthentication

@@ -96,6 +96,41 @@ final class BackendUtilityTest extends FunctionalTestCase
         );
     }
 
+    public static function getProcessedValueResolvesMmRelationsOfWorkspaceVersionDataProvider(): iterable
+    {
+        yield 'row overlaid with its workspace version' => [
+            'uid' => 500,
+            'fullRow' => ['uid' => 500, 'pid' => 1100, '_ORIG_uid' => 501],
+            'expected' => 'Workspace category',
+        ];
+        yield 'row without workspace overlay' => [
+            'uid' => 500,
+            'fullRow' => ['uid' => 500, 'pid' => 1100],
+            'expected' => 'Live category',
+        ];
+        yield 'no uid given, as for the default language diff in FormEngine' => [
+            'uid' => 0,
+            'fullRow' => ['uid' => 500, 'pid' => 1100, '_ORIG_uid' => 501],
+            'expected' => 'N/A',
+        ];
+        yield 'row of another record' => [
+            'uid' => 500,
+            'fullRow' => ['uid' => 600, 'pid' => 1100, '_ORIG_uid' => 501],
+            'expected' => 'Live category',
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('getProcessedValueResolvesMmRelationsOfWorkspaceVersionDataProvider')]
+    public function getProcessedValueResolvesMmRelationsOfWorkspaceVersion(int $uid, array $fullRow, string $expected): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/tt_content_workspace_category_relations.csv');
+        self::assertSame(
+            $expected,
+            BackendUtility::getProcessedValue('tt_content', 'categories', '1', 0, false, false, $uid, true, 0, $fullRow)
+        );
+    }
+
     #[Test]
     public function getRecordTitleForUidLabel(): void
     {

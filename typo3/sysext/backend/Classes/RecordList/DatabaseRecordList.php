@@ -1361,7 +1361,7 @@ class DatabaseRecordList
                 // default for all other columns, except "_LOCALIZATION_b"
                 $pageId = $table === 'pages' ? $record->getUid() : $record->getPid();
                 $fieldValue = $record->getRawRecord()?->has($fCol) ? $record->getRawRecord()->get($fCol) : '';
-                $tmpProc = BackendUtility::getProcessedValueExtra($table, $fCol, $fieldValue, 100, $record->getUid(), true, $pageId, $record->getRawRecord()?->toArray());
+                $tmpProc = BackendUtility::getProcessedValueExtra($table, $fCol, $fieldValue, 100, $record->getUid(), true, $pageId, $this->getRowForProcessedValue($record));
                 $theData[$fCol] = $this->linkUrlMail(htmlspecialchars((string)$tmpProc), (string)$fieldValue);
             }
         }
@@ -2400,6 +2400,21 @@ class DatabaseRecordList
     protected function isRecordCurrentBackendUser(RecordInterface $record): bool
     {
         return $record->getMainType() === 'be_users' && $record->getUid() === (int)$this->getBackendUserAuthentication()->user['uid'];
+    }
+
+    /**
+     * The row of a record overlaid with its workspace version keeps the uid of the
+     * live record. BackendUtility::getProcessedValue() takes the uid of the version
+     * from _ORIG_uid to resolve MM relations, which are stored on the version.
+     */
+    private function getRowForProcessedValue(RecordInterface $record): array
+    {
+        $row = $record->getRawRecord()?->toArray() ?? [];
+        $versionedUid = $record->getComputedProperties()->getVersionedUid();
+        if ($versionedUid !== null) {
+            $row['_ORIG_uid'] = $versionedUid;
+        }
+        return $row;
     }
 
     /**
