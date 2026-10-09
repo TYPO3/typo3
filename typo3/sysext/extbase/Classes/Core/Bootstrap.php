@@ -22,8 +22,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Attribute\AsAllowedCallable;
-use TYPO3\CMS\Core\Cache\Flush\CacheFlushDemand;
-use TYPO3\CMS\Core\Cache\Flush\CacheFlusher;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
 use TYPO3\CMS\Extbase\Mvc\Dispatcher;
@@ -50,7 +48,6 @@ class Bootstrap
         protected readonly ContainerInterface $container,
         protected readonly ConfigurationManagerInterface $configurationManager,
         protected readonly PersistenceManagerInterface $persistenceManager,
-        protected readonly CacheFlusher $cacheFlusher,
         protected readonly Dispatcher $dispatcher,
         protected readonly RequestBuilder $extbaseRequestBuilder
     ) {}
@@ -161,9 +158,8 @@ class Bootstrap
                 $this->cObj->convertToUserIntObject();
             }
         }
-        // Usually coming from an error action, ensure all caches are cleared
         if ($response->getStatusCode() === 400) {
-            $this->clearCacheOnError($request);
+            $this->disableCacheOnError($request);
         }
 
         if ($response->hasHeader('Content-Type')) {
@@ -217,17 +213,11 @@ class Bootstrap
     }
 
     /**
-     * Clear cache of current page on error. Needed because we want a re-evaluation of the data.
+     * Prevent the page rendered with an error, usually coming from an error action, from being cached.
      */
-    protected function clearCacheOnError(ServerRequestInterface $request): void
+    protected function disableCacheOnError(ServerRequestInterface $request): void
     {
-        $extbaseSettings = $this->configurationManager->getConfiguration(ConfigurationManagerInterface::CONFIGURATION_TYPE_FRAMEWORK);
-        if (isset($extbaseSettings['persistence']['enableAutomaticCacheClearing']) && $extbaseSettings['persistence']['enableAutomaticCacheClearing'] === '1') {
-            $pageId = $request->getAttribute('frontend.page.information')?->getId();
-            if ($pageId !== null) {
-                $this->cacheFlusher->flush(CacheFlushDemand::forPageTagsByPageIds($pageId));
-            }
-        }
+        $request->getAttribute('frontend.cache.instruction')?->disableCache('EXT:extbase: Caching disabled due to an error response of an Extbase plugin.');
     }
 
     /**

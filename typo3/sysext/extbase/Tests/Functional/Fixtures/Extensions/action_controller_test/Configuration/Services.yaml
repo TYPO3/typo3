@@ -9,3 +9,6 @@ services:
 
   TYPO3Tests\ActionControllerTest\Controller\AccessCheckController:
     public: true
+
+  TYPO3Tests\ActionControllerTest\Controller\CacheClearingController:
+    public: true
