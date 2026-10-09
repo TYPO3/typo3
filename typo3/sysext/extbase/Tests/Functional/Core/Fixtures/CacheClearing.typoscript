@@ -1,0 +1,12 @@
+config.disableAllHeaderCode = 1
+
+page = PAGE
+page.10 = EXTBASEPLUGIN
+page.10 {
+  extensionName = ActionControllerTest
+  pluginName = Cached
+}
+
+[traverse(page, "uid") == 2]
+  page.10.pluginName = Uncached
+[END]
