@@ -61,6 +61,7 @@ use TYPO3\CMS\Core\Settings\SettingsTypeRegistry;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Set\CategoryRegistry;
 use TYPO3\CMS\Core\Site\Set\SetRegistry;
+use TYPO3\CMS\Core\Site\SiteBaseValidator;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Site\SiteSettingsService;
 use TYPO3\CMS\Core\SysLog\Action\Site as SiteAction;
@@ -101,6 +102,7 @@ readonly class SiteConfigurationController
         private TcaSchemaBuilder $tcaSchemaBuilder,
         private EnvPlaceholderProcessor $envPlaceholderProcessor,
         private SiteTcaConfiguration $siteTcaConfiguration,
+        private SiteBaseValidator $siteBaseValidator,
     ) {}
 
     /**
@@ -556,7 +558,8 @@ readonly class SiteConfigurationController
 
             $newSiteConfiguration = $this->validateFullStructure(
                 $this->getMergeSiteData($currentSiteConfiguration, $newSysSiteData),
-                $isNewConfiguration
+                $isNewConfiguration,
+                $siteIdentifier
             );
 
             // Persist the configuration
@@ -727,8 +730,9 @@ readonly class SiteConfigurationController
      * @param bool $isNewConfiguration Flag whether site configuration is new
      * @return array Updated data if needed
      * @throws \RuntimeException
+     * @throws SiteValidationErrorException
      */
-    protected function validateFullStructure(array $newSysSiteData, bool $isNewConfiguration): array
+    protected function validateFullStructure(array $newSysSiteData, bool $isNewConfiguration, string $siteIdentifier): array
     {
         $languageService = $this->getLanguageService();
         // Verify there are not two error handlers with the same error code
@@ -792,6 +796,24 @@ readonly class SiteConfigurationController
         }
         $newSysSiteData['languages'] = $validChildren;
 
+        $resolvedConfiguration = $this->resolvePlaceholders($newSysSiteData);
+        $errors = $this->siteBaseValidator->validate($siteIdentifier, (int)($resolvedConfiguration['rootPageId'] ?? 0), $resolvedConfiguration);
+        if ($errors !== []) {
+            foreach ($errors as $error) {
+                $flashMessage = new FlashMessage(
+                    sprintf($languageService->sL('backend.siteconfiguration:validation.invalidConfiguration.message'), $error['field'], $error['message']),
+                    $languageService->sL('backend.siteconfiguration:validation.invalidConfiguration.title'),
+                    ContextualFeedbackSeverity::ERROR,
+                    true
+                );
+                $this->flashMessageService->getMessageQueueByIdentifier()->enqueue($flashMessage);
+            }
+            throw new SiteValidationErrorException(
+                'Site configuration contains invalid options: ' . implode(', ', array_column($errors, 'field')),
+                1791618746
+            );
+        }
+
         // cleanup configuration
         foreach ($newSysSiteData as $identifier => $value) {
             if (is_array($value) && empty($value)) {
@@ -800,6 +822,19 @@ readonly class SiteConfigurationController
         }
 
         return $newSysSiteData;
+    }
+
+    /**
+     * Resolve environment placeholders, as they are resolved when the configuration is loaded.
+     */
+    private function resolvePlaceholders(array $configuration): array
+    {
+        array_walk_recursive($configuration, function (mixed &$value): void {
+            if ($this->envPlaceholderProcessor->canProcess($value)) {
+                $value = $this->envPlaceholderProcessor->process($value);
+            }
+        });
+        return $configuration;
     }
 
     /**

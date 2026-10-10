@@ -255,6 +255,12 @@
       <trans-unit id="validation.duplicateLanguageId.message">
         <source>Two language configurations for language "%1s" found. This would be an invalid configuration, the dangling one has been removed.</source>
       </trans-unit>
+      <trans-unit id="validation.invalidConfiguration.title">
+        <source>Site configuration not saved</source>
+      </trans-unit>
+      <trans-unit id="validation.invalidConfiguration.message">
+        <source>The configuration option "%1$s" is invalid: %2$s</source>
+      </trans-unit>
       <trans-unit id="labels.detail">
         <source>View Site Configuration "%s"</source>
       </trans-unit>

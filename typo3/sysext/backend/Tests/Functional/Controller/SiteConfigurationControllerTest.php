@@ -26,11 +26,14 @@ use TYPO3\CMS\Backend\Module\ModuleProvider;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Routing\RouteResult;
 use TYPO3\CMS\Backend\View\SetupModuleViewMode;
+use TYPO3\CMS\Core\Configuration\SiteConfiguration;
 use TYPO3\CMS\Core\Configuration\SiteWriter;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Messaging\FlashMessage;
+use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class SiteConfigurationControllerTest extends FunctionalTestCase
@@ -52,6 +55,82 @@ final class SiteConfigurationControllerTest extends FunctionalTestCase
         $response = $this->get(SiteConfigurationController::class)->detailAction($this->createModuleRequest('detail', ['site' => 'main']));
 
         self::assertStringContainsString('title="Reload"', (string)$response->getBody());
+    }
+
+    public static function saveRefusesInvalidEntryPointsDataProvider(): \Generator
+    {
+        yield 'malformed site base' => [
+            ['base' => '//https:example.com/'],
+            [],
+            '/',
+            'base',
+        ];
+        yield 'unsupported scheme in site base' => [
+            ['base' => 'htttp://example.com/'],
+            [],
+            '/',
+            'base',
+        ];
+        yield 'malformed site base variant' => [
+            ['baseVariants' => 'NEW1'],
+            ['site_base_variant' => ['NEW1' => ['base' => '//https:example.ddev.site/', 'condition' => 'applicationContext == "Development"']]],
+            '/',
+            'baseVariants.0.base',
+        ];
+        yield 'invalid port in language base' => [
+            [],
+            [],
+            'https://example.com:99999/',
+            'languages.0.base',
+        ];
+    }
+
+    /**
+     * @param array<string, string> $siteData
+     * @param array<string, array<string, array<string, string>>> $additionalData
+     */
+    #[DataProvider('saveRefusesInvalidEntryPointsDataProvider')]
+    #[Test]
+    public function saveRefusesInvalidEntryPoints(array $siteData, array $additionalData, string $languageBase, string $expectedField): void
+    {
+        $this->writeSiteWithLanguages([0]);
+
+        $response = $this->get(SiteConfigurationController::class)->saveAction($this->createSaveRequest(1, 'main', [
+            0 => ['languageId' => 0, 'title' => 'English', 'base' => $languageBase, 'locale' => 'en_US.UTF-8'],
+        ], $siteData, $additionalData));
+
+        self::assertSame(['main'], array_keys($this->get(SiteConfiguration::class)->resolveAllExistingSitesRaw()));
+        $configuration = $this->get(SiteConfiguration::class)->load('main');
+        self::assertSame('https://example.com/', $configuration['base']);
+        self::assertSame('/0/', $configuration['languages'][0]['base']);
+        self::assertStringContainsString('site=main', $response->getHeaderLine('Location'));
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
+        self::assertCount(1, $messages);
+        self::assertSame('Site configuration not saved', $messages[0]->getTitle());
+        self::assertStringContainsString('"' . $expectedField . '"', $messages[0]->getMessage());
+    }
+
+    #[Test]
+    public function saveStoresEntryPointsWithEnvironmentPlaceholders(): void
+    {
+        putenv('TYPO3_TESTING_SITE_CONFIGURATION_HOST=example.org');
+        $this->get(SiteWriter::class)->write('main', [
+            'rootPageId' => 1,
+            'base' => 'https://%env(TYPO3_TESTING_SITE_CONFIGURATION_HOST)%/',
+            'languages' => [
+                ['languageId' => 0, 'title' => 'English', 'base' => '/', 'locale' => 'en_US.UTF-8'],
+            ],
+        ]);
+
+        $this->get(SiteConfigurationController::class)->saveAction($this->createSaveRequest(1, 'main', [
+            0 => ['languageId' => 0, 'title' => 'English', 'base' => '/en/', 'locale' => 'en_US.UTF-8'],
+        ], ['base' => 'https://%env(TYPO3_TESTING_SITE_CONFIGURATION_HOST)%/']));
+        putenv('TYPO3_TESTING_SITE_CONFIGURATION_HOST');
+
+        self::assertSame([], $this->getFlashMessageTitles());
+        $configuration = $this->get(SiteConfiguration::class)->load('main');
+        self::assertSame('https://%env(TYPO3_TESTING_SITE_CONFIGURATION_HOST)%/', $configuration['base']);
+        self::assertSame('/en/', $configuration['languages'][0]['base']);
     }
 
     #[Test]
@@ -114,6 +193,43 @@ final class SiteConfigurationControllerTest extends FunctionalTestCase
             'base' => 'https://example.com/',
             'languages' => $languages,
         ]);
+    }
+
+    /**
+    /**
+     * @return list<string>
+     */
+    private function getFlashMessageTitles(): array
+    {
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
+        return array_map(static fn(FlashMessage $message): string => $message->getTitle(), $messages);
+    }
+
+    /**
+     * @param array<int|string, array<string, int|string>> $siteLanguages
+     * @param array<string, string> $siteData
+     * @param array<string, array<string, array<string, string>>> $additionalData
+     */
+    private function createSaveRequest(int $rootPageId, string $siteIdentifier, array $siteLanguages, array $siteData = [], array $additionalData = []): ServerRequestInterface
+    {
+        return $this->createModuleRequest('save', [])
+            ->withMethod('POST')
+            ->withParsedBody([
+                '_savedok' => '1',
+                'rootPageId' => (string)$rootPageId,
+                'data' => [
+                    'site' => [
+                        $rootPageId => [
+                            'identifier' => $siteIdentifier,
+                            'base' => 'https://example.com/',
+                            'languages' => implode(',', array_keys($siteLanguages)),
+                            ...$siteData,
+                        ],
+                    ],
+                    'site_language' => $siteLanguages,
+                    ...$additionalData,
+                ],
+            ]);
     }
 
     /**
