@@ -79,8 +79,10 @@ readonly class FileRepository
     /**
      * Find FileReference objects by relation to other records
      *
+     * Hidden references are omitted in frontend context only. Deleted references are always omitted.
+     *
      * @param string $tableName Table name of the related record
-     * @param string $fieldName Field name of the related record
+     * @param string $fieldName Field name of the related record, or the field name stored in sys_file_reference for fields inside a FlexForm
      * @param int $uid The UID of the related record (needs to be the localized uid, as translated IRRE elements relate to them)
      * @param int|null $workspaceId
      * @return FileReference[] An array of file references, empty if no objects found
@@ -128,13 +130,12 @@ readonly class FileRepository
                 }
             }
         } else {
-            $schema = $this->tcaSchemaFactory->get($tableName);
             $workspaceId ??= GeneralUtility::makeInstance(Context::class)->getPropertyFromAspect('workspace', 'id', 0);
             $relationHandler = GeneralUtility::makeInstance(RelationHandler::class);
             $relationHandler->setWorkspaceId($workspaceId);
             $relationHandler->initializeForField(
                 $tableName,
-                $schema->getField($fieldName),
+                $this->resolveFileReferenceConfiguration($tableName, $fieldName),
                 $uid
             );
             if (!empty($relationHandler->tableArray['sys_file_reference'])) {
@@ -155,6 +156,30 @@ readonly class FileRepository
         }
 
         return $itemList;
+    }
+
+    /**
+     * A TCA column keeps its own relation configuration, which may map to a different
+     * stored field name. Fields inside a FlexForm have no TCA column, so their references
+     * are matched on the stored table and field name instead.
+     */
+    protected function resolveFileReferenceConfiguration(string $tableName, string $fieldName): array
+    {
+        $schema = $this->tcaSchemaFactory->get($tableName);
+        if ($schema->hasField($fieldName)) {
+            $configuration = $schema->getField($fieldName)->getConfiguration();
+            if (($configuration['foreign_table'] ?? '') === 'sys_file_reference') {
+                return $configuration;
+            }
+        }
+        return [
+            'type' => 'inline',
+            'foreign_table' => 'sys_file_reference',
+            'foreign_field' => 'uid_foreign',
+            'foreign_sortby' => 'sorting_foreign',
+            'foreign_table_field' => 'tablenames',
+            'foreign_match_fields' => ['fieldname' => $fieldName],
+        ];
     }
 
     /**
