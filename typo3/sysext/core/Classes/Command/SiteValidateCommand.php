@@ -26,8 +26,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use TYPO3\CMS\Core\Attribute\AsNonSchedulableCommand;
 use TYPO3\CMS\Core\Configuration\SiteConfiguration;
-use TYPO3\CMS\Core\Exception\InvalidSiteConfigurationException;
 use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Site\SiteBaseValidator;
 
 /**
  * Command for validating site configurations, reporting the errors of invalid sites
@@ -36,8 +36,10 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 #[AsNonSchedulableCommand]
 final class SiteValidateCommand extends Command
 {
-    public function __construct(private readonly SiteConfiguration $siteConfiguration)
-    {
+    public function __construct(
+        private readonly SiteConfiguration $siteConfiguration,
+        private readonly SiteBaseValidator $siteBaseValidator,
+    ) {
         parent::__construct();
     }
 
@@ -131,56 +133,13 @@ final class SiteValidateCommand extends Command
     }
 
     /**
-     * A Site object only validates the base of the base variant matching the current context,
-     * which differs between deployment, CLI and web requests. Validate the base and the base of
-     * every base variant on their own, for the site as well as for its languages.
-     *
      * @return list<array{identifier: string, rootPageId: int, type: string, code: int, message: string, field: string}>
      */
     private function validateBases(Site $site): array
     {
-        $configuration = $site->getConfiguration();
-        $configurationWithoutVariants = $configuration;
-        unset($configurationWithoutVariants['baseVariants']);
-        foreach (array_keys($configurationWithoutVariants['languages'] ?? []) as $languageIndex) {
-            unset($configurationWithoutVariants['languages'][$languageIndex]['baseVariants']);
-        }
-        // Each candidate replaces one base, an error of another option is reported by the candidate without variants
-        $candidates = [[$configurationWithoutVariants, null, null]];
-        foreach ($configuration['baseVariants'] ?? [] as $variantIndex => $baseVariant) {
-            $candidate = $configurationWithoutVariants;
-            $candidate['base'] = (string)($baseVariant['base'] ?? '');
-            $candidates[] = [$candidate, 'base', 'baseVariants.' . $variantIndex . '.base'];
-        }
-        foreach ($configuration['languages'] ?? [] as $languageIndex => $languageConfiguration) {
-            foreach ($languageConfiguration['baseVariants'] ?? [] as $variantIndex => $baseVariant) {
-                $candidate = $configurationWithoutVariants;
-                $candidate['languages'][$languageIndex]['base'] = (string)($baseVariant['base'] ?? '');
-                $candidates[] = [
-                    $candidate,
-                    'languages.' . $languageIndex . '.base',
-                    'languages.' . $languageIndex . '.baseVariants.' . $variantIndex . '.base',
-                ];
-            }
-        }
         $errors = [];
-        foreach ($candidates as [$candidate, $replacedPath, $variantPath]) {
-            try {
-                new Site($site->getIdentifier(), $site->getRootPageId(), $candidate, $site->getSettings());
-            } catch (InvalidSiteConfigurationException $e) {
-                if ($replacedPath !== null && $e->configurationPath !== $replacedPath) {
-                    continue;
-                }
-                $cause = $e->getPrevious() ?? $e;
-                $errors[] = [
-                    'identifier' => $site->getIdentifier(),
-                    'rootPageId' => $site->getRootPageId(),
-                    'type' => $cause::class,
-                    'code' => (int)$cause->getCode(),
-                    'message' => $cause->getMessage(),
-                    'field' => $variantPath ?? $e->configurationPath,
-                ];
-            }
+        foreach ($this->siteBaseValidator->validate($site->getIdentifier(), $site->getRootPageId(), $site->getConfiguration(), $site->getSettings()) as $error) {
+            $errors[] = ['identifier' => $site->getIdentifier(), 'rootPageId' => $site->getRootPageId(), ...$error];
         }
         return $errors;
     }

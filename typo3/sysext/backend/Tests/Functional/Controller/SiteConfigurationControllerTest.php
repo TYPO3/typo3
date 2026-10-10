@@ -112,6 +112,82 @@ final class SiteConfigurationControllerTest extends FunctionalTestCase
         self::assertStringNotContainsString('site=', $location);
     }
 
+    public static function saveRefusesInvalidEntryPointsDataProvider(): \Generator
+    {
+        yield 'malformed site base' => [
+            ['base' => '//https:example.com/'],
+            [],
+            '/',
+            'base',
+        ];
+        yield 'unsupported scheme in site base' => [
+            ['base' => 'htttp://example.com/'],
+            [],
+            '/',
+            'base',
+        ];
+        yield 'malformed site base variant' => [
+            ['baseVariants' => 'NEW1'],
+            ['site_base_variant' => ['NEW1' => ['base' => '//https:example.ddev.site/', 'condition' => 'applicationContext == "Development"']]],
+            '/',
+            'baseVariants.0.base',
+        ];
+        yield 'invalid port in language base' => [
+            [],
+            [],
+            'https://example.com:99999/',
+            'languages.0.base',
+        ];
+    }
+
+    /**
+     * @param array<string, string> $siteData
+     * @param array<string, array<string, array<string, string>>> $additionalData
+     */
+    #[DataProvider('saveRefusesInvalidEntryPointsDataProvider')]
+    #[Test]
+    public function saveRefusesInvalidEntryPoints(array $siteData, array $additionalData, string $languageBase, string $expectedField): void
+    {
+        $this->writeSiteWithLanguages([0]);
+
+        $response = $this->get(SiteConfigurationController::class)->saveAction($this->createSaveRequest(1, 'renamed', [
+            0 => ['languageId' => 0, 'title' => 'English', 'base' => $languageBase, 'locale' => 'en_US.UTF-8'],
+        ], $siteData, $additionalData));
+
+        self::assertSame(['main'], array_keys($this->get(SiteConfiguration::class)->resolveAllExistingSitesRaw()));
+        $configuration = $this->get(SiteConfiguration::class)->load('main');
+        self::assertSame('https://example.com/', $configuration['base']);
+        self::assertSame('/0/', $configuration['languages'][0]['base']);
+        self::assertStringContainsString('site=main', $response->getHeaderLine('Location'));
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
+        self::assertCount(1, $messages);
+        self::assertSame('Site configuration not saved', $messages[0]->getTitle());
+        self::assertStringContainsString('"' . $expectedField . '"', $messages[0]->getMessage());
+    }
+
+    #[Test]
+    public function saveStoresEntryPointsWithEnvironmentPlaceholders(): void
+    {
+        putenv('TYPO3_TESTING_SITE_CONFIGURATION_HOST=example.org');
+        $this->get(SiteWriter::class)->write('main', [
+            'rootPageId' => 1,
+            'base' => 'https://%env(TYPO3_TESTING_SITE_CONFIGURATION_HOST)%/',
+            'languages' => [
+                ['languageId' => 0, 'title' => 'English', 'base' => '/', 'locale' => 'en_US.UTF-8'],
+            ],
+        ]);
+
+        $this->get(SiteConfigurationController::class)->saveAction($this->createSaveRequest(1, 'main', [
+            0 => ['languageId' => 0, 'title' => 'English', 'base' => '/en/', 'locale' => 'en_US.UTF-8'],
+        ], ['base' => 'https://%env(TYPO3_TESTING_SITE_CONFIGURATION_HOST)%/']));
+        putenv('TYPO3_TESTING_SITE_CONFIGURATION_HOST');
+
+        self::assertSame([], $this->getFlashMessageTitles());
+        $configuration = $this->get(SiteConfiguration::class)->load('main');
+        self::assertSame('https://%env(TYPO3_TESTING_SITE_CONFIGURATION_HOST)%/', $configuration['base']);
+        self::assertSame('/en/', $configuration['languages'][0]['base']);
+    }
+
     #[Test]
     public function detailShowsErrorIfLanguageZeroIsNotConfigured(): void
     {
@@ -254,8 +330,10 @@ final class SiteConfigurationControllerTest extends FunctionalTestCase
 
     /**
      * @param array<int|string, array<string, int|string>> $siteLanguages
+     * @param array<string, string> $siteData
+     * @param array<string, array<string, array<string, string>>> $additionalData
      */
-    private function createSaveRequest(int $rootPageId, string $siteIdentifier, array $siteLanguages): ServerRequestInterface
+    private function createSaveRequest(int $rootPageId, string $siteIdentifier, array $siteLanguages, array $siteData = [], array $additionalData = []): ServerRequestInterface
     {
         return $this->createModuleRequest('save', [])
             ->withMethod('POST')
@@ -268,9 +346,11 @@ final class SiteConfigurationControllerTest extends FunctionalTestCase
                             'identifier' => $siteIdentifier,
                             'base' => 'https://example.com/',
                             'languages' => implode(',', array_keys($siteLanguages)),
+                            ...$siteData,
                         ],
                     ],
                     'site_language' => $siteLanguages,
+                    ...$additionalData,
                 ],
             ]);
     }
