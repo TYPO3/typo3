@@ -418,10 +418,13 @@ final class PageRecordProvider implements SearchProviderInterface
                 )
             )
         ) {
+            // @todo pass the current module context to live search and use it for "module" and the
+            //       return url instead of always falling back to the page module
             $returnUrl = (string)$this->uriBuilder->buildUriFromRoute('web_layout', ['id' => $row['uid']]);
             $editLink = (string)$this->uriBuilder->buildUriFromRoute('record_edit', [
                 'edit[pages][' . $row['uid'] . ']' => 'edit',
                 'returnUrl' => $returnUrl,
+                'module' => 'web_layout',
             ]);
         }
         return $editLink;

@@ -514,11 +514,13 @@ final class DatabaseRecordProvider implements SearchProviderInterface
                 )
             )
         ) {
-            // @todo pass module context to live search and pass module context to edit link and use for return url
+            // @todo pass the current module context to live search and use it for "module" and the
+            //       return url instead of always falling back to the list module
             $returnUrl = (string)$this->uriBuilder->buildUriFromRoute('records', ['id' => $row['pid']]);
             $editLink = (string)$this->uriBuilder->buildUriFromRoute('record_edit', [
                 'edit[' . $tableName . '][' . $row['uid'] . ']' => 'edit',
                 'returnUrl' => $returnUrl,
+                'module' => 'records',
             ]);
         }
         return $editLink;

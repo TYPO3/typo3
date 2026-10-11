@@ -61,6 +61,22 @@ final class PageRecordProviderTest extends FunctionalTestCase
         self::assertGreaterThan(0, $this->countForBackendUser(1, 'OutOfMountPage'));
     }
 
+    #[Test]
+    public function editActionOpensPageInPageModuleContext(): void
+    {
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $searchDemand = new SearchDemand([
+            new DemandProperty(DemandPropertyName::query, 'InMountPage'),
+        ]);
+
+        $resultItems = $this->get(PageRecordProvider::class)->find($searchDemand);
+
+        $actions = json_decode(json_encode($resultItems[0]), true)['actions'];
+        $editAction = array_values(array_filter($actions, static fn(array $action): bool => $action['identifier'] === 'edit'))[0];
+        self::assertStringContainsString('module=web_layout', $editAction['url']);
+    }
+
     /**
      * "InMountPage" (uid 10) lives inside the editor's page mount (page 1). "OutOfMountPage"
      * (uid 20) grants SHOW to everybody but lives outside the mount. Editor (uid 2) is a non-admin
