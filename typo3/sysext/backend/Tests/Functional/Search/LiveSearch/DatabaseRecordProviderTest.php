@@ -61,6 +61,22 @@ final class DatabaseRecordProviderTest extends FunctionalTestCase
         self::assertGreaterThan(0, $this->countForBackendUser(1, 'SecretHeader'));
     }
 
+    #[Test]
+    public function editActionOpensRecordInListModuleContext(): void
+    {
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $searchDemand = new SearchDemand([
+            new DemandProperty(DemandPropertyName::query, 'SecretHeader'),
+        ]);
+
+        $resultItems = $this->get(DatabaseRecordProvider::class)->find($searchDemand);
+
+        $actions = json_decode(json_encode($resultItems[0]), true)['actions'];
+        $editAction = array_values(array_filter($actions, static fn(array $action): bool => $action['identifier'] === 'edit'))[0];
+        self::assertStringContainsString('module=records', $editAction['url']);
+    }
+
     /**
      * tt_content:1 ("SecretHeader") lives on page 10. Editor "with mount" (uid 2) has page 10 as
      * a DB mount, editor "without mount" (uid 3) has no page mounts at all (e.g. a file-only
