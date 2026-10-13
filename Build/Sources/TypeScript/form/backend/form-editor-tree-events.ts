@@ -77,7 +77,7 @@ export interface DndUpdateEventDetail {
   movedIdentifierPath: string;
   /** Identifier path of the previous sibling (empty if first) */
   previousIdentifierPath: string;
-  /** Identifier path of the next sibling (empty if last) */
+  /** Identifier path of the next sibling (empty if moved after or inside a node) */
   nextIdentifierPath: string;
 }
 
@@ -93,7 +93,7 @@ export interface DndChangeEventDetail {
   position: TreeNodePositionEnum;
   /** Identifier path of the previous sibling (empty if first) */
   previousIdentifierPath: string;
-  /** Identifier path of the next sibling (empty if last) */
+  /** Identifier path of the next sibling (empty if moved after or inside a node) */
   nextIdentifierPath: string;
 }
 

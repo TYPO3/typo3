@@ -13,15 +13,15 @@
 
 import { expect } from '@open-wc/testing';
 import { Tree } from '@typo3/backend/tree/tree.js';
-import { TreeNodeCommandEnum, type TreeNodeInterface } from '@typo3/backend/tree/tree-node.js';
+import { TreeNodeCommandEnum, TreeNodePositionEnum, type TreeNodeInterface } from '@typo3/backend/tree/tree-node.js';
 import { DataTransferTypes } from '@typo3/backend/enum/data-transfer-types.js';
 import AjaxRequest from '@typo3/core/ajax/ajax-request.js';
 import Notification from '@typo3/backend/notification.js';
-import { spy, stub, type SinonStub } from 'sinon';
+import { spy, stub, useFakeTimers, type SinonFakeTimers, type SinonStub } from 'sinon';
 import type { } from 'mocha';
 
 class TestTree extends Tree {
-  private dragTargetNode: TreeNodeInterface|null = null;
+  protected dragTargetNode: TreeNodeInterface|null = null;
 
   public enhance(nodes: TreeNodeInterface[]): TreeNodeInterface[] {
     return this.enhanceNodes(nodes);
@@ -54,6 +54,50 @@ class TestTree extends Tree {
 }
 
 customElements.define('typo3-test-storage-tree', TestTree);
+
+/**
+ * A tree with sorting, whose node elements have the geometry of rendered nodes:
+ * 300px wide and 32px high, the content starting after a padding of 12px and
+ * one column of 20px per level, including the column of the node itself.
+ */
+class SortableTestTree extends TestTree {
+  protected override allowNodeSorting: boolean = true;
+
+  public dragOverBottomEdge(draggingNode: TreeNodeInterface, targetNode: TreeNodeInterface, pixelsIntoIndentation: number, direction: 'ltr'|'rtl' = 'ltr'): { target: string|null, position: TreeNodePositionEnum|null, dropAllowed: boolean } {
+    this.renderVisibleNodes();
+    const container = document.createElement('div');
+    container.dir = direction;
+    const element = document.createElement('div');
+    const content = document.createElement('div');
+    content.className = 'node-content';
+    element.append(content);
+    container.append(element);
+    document.body.append(container);
+
+    const contentStart = 12 + (targetNode.depth + 1) * 20;
+    stub(element, 'getBoundingClientRect').returns(new DOMRect(0, 0, 300, 32));
+    stub(content, 'getBoundingClientRect').returns(direction === 'ltr'
+      ? new DOMRect(contentStart, 0, 300 - contentStart, 32)
+      : new DOMRect(0, 0, 300 - contentStart, 32));
+    stub(this, 'getElementFromNode').returns(element);
+    this.draggingNode = draggingNode;
+    this.dragTargetNode = targetNode;
+    const preventDefault = spy();
+    const clientX = direction === 'ltr' ? contentStart - pixelsIntoIndentation : 300 - contentStart + pixelsIntoIndentation;
+    this.handleNodeDragOver({
+      dataTransfer: { types: [DataTransferTypes.treenode] },
+      target: element,
+      clientX,
+      clientY: 30,
+      preventDefault,
+    } as unknown as DragEvent);
+    container.remove();
+
+    return { target: this.nodeDragTarget?.identifier ?? null, position: this.nodeDragPosition, dropAllowed: preventDefault.called };
+  }
+}
+
+customElements.define('typo3-test-sortable-tree', SortableTestTree);
 
 describe('file storage tree search', () => {
   it('expands every matching storage root', () => {
@@ -156,6 +200,117 @@ describe('tree node drag over', () => {
     const tree = createTreeWithMovedPage();
 
     expect(tree.dragOver(tree.nodes[4], tree.nodes[1])).to.deep.equal({ nodeDragMode: TreeNodeCommandEnum.MOVE, dropAllowed: true });
+  });
+});
+
+describe('tree node drop after an ancestor', () => {
+  let clock: SinonFakeTimers;
+
+  beforeEach(() => {
+    clock = useFakeTimers();
+  });
+
+  afterEach(() => {
+    clock.restore();
+  });
+
+  // 0 > 1 > [1a, 1b > [1b1]], 2
+  const createTree = (expandLastChild: boolean): SortableTestTree => {
+    const tree = document.createElement('typo3-test-sortable-tree') as SortableTestTree;
+    tree.nodes = tree.enhance([
+      { identifier: '0', depth: 0, loaded: true, hasChildren: true },
+      { identifier: '1', depth: 1, loaded: true, hasChildren: true },
+      { identifier: '1a', depth: 2, loaded: true, hasChildren: false },
+      { identifier: '1b', depth: 2, loaded: true, hasChildren: true },
+      { identifier: '1b1', depth: 3, loaded: true, hasChildren: false },
+      { identifier: '2', depth: 1, loaded: true, hasChildren: false },
+    ] as unknown as TreeNodeInterface[]);
+    tree.nodes[1].__expanded = true;
+    tree.nodes[3].__expanded = expandLastChild;
+    return tree;
+  };
+  const node = (tree: SortableTestTree, identifier: string): TreeNodeInterface => tree.nodes.find((node) => node.identifier === identifier)!;
+
+  it('drops after the node with the cursor in the column of the node itself', () => {
+    const tree = createTree(false);
+
+    expect(tree.dragOverBottomEdge(node(tree, '2'), node(tree, '1b'), 15))
+      .to.deep.equal({ target: '1b', position: TreeNodePositionEnum.AFTER, dropAllowed: true });
+  });
+
+  it('drops after the parent with the cursor in the column of the parent', () => {
+    const tree = createTree(false);
+
+    expect(tree.dragOverBottomEdge(node(tree, '2'), node(tree, '1b'), 25))
+      .to.deep.equal({ target: '1', position: TreeNodePositionEnum.AFTER, dropAllowed: true });
+  });
+
+  it('drops no further up than the level of the next node', () => {
+    const tree = createTree(false);
+
+    expect(tree.dragOverBottomEdge(node(tree, '2'), node(tree, '1b'), 60))
+      .to.deep.equal({ target: '1', position: TreeNodePositionEnum.AFTER, dropAllowed: true });
+  });
+
+  it('drops after a node followed by a sibling, wherever the cursor is', () => {
+    const tree = createTree(false);
+
+    expect(tree.dragOverBottomEdge(node(tree, '2'), node(tree, '1a'), 60))
+      .to.deep.equal({ target: '1a', position: TreeNodePositionEnum.AFTER, dropAllowed: true });
+  });
+
+  it('keeps a collapsed node closed while the cursor rests on its bottom edge', () => {
+    const tree = createTree(false);
+
+    tree.dragOverBottomEdge(node(tree, '2'), node(tree, '1b'), 25);
+    clock.tick(1000);
+
+    expect(node(tree, '1b').__expanded).to.equal(false);
+  });
+
+  it('opens a collapsed root node while the cursor rests on its bottom edge', () => {
+    const tree = createTree(false);
+    node(tree, '0').__expanded = false;
+
+    tree.dragOverBottomEdge(node(tree, '2'), node(tree, '0'), 0);
+    clock.tick(1000);
+
+    expect(node(tree, '0').__expanded).to.equal(true);
+  });
+
+  it('drops into an expanded node at its bottom edge', () => {
+    const tree = createTree(true);
+
+    expect(tree.dragOverBottomEdge(node(tree, '2'), node(tree, '1b'), 25))
+      .to.deep.equal({ target: '1b', position: TreeNodePositionEnum.INSIDE, dropAllowed: true });
+  });
+
+  it('drops the dragged expanded node after its parent', () => {
+    const tree = createTree(true);
+
+    expect(tree.dragOverBottomEdge(node(tree, '1b'), node(tree, '1b'), 25))
+      .to.deep.equal({ target: '1', position: TreeNodePositionEnum.AFTER, dropAllowed: true });
+  });
+
+  it('does not drop the dragged node after itself', () => {
+    const tree = createTree(true);
+
+    expect(tree.dragOverBottomEdge(node(tree, '1b'), node(tree, '1b'), 15))
+      .to.deep.equal({ target: null, position: null, dropAllowed: false });
+  });
+
+  it('drops after the node in right-to-left layouts with the cursor in the column of the node itself', () => {
+    const tree = createTree(false);
+
+    expect(tree.dragOverBottomEdge(node(tree, '2'), node(tree, '1b'), 15, 'rtl'))
+      .to.deep.equal({ target: '1b', position: TreeNodePositionEnum.AFTER, dropAllowed: true });
+  });
+
+  it('drops after the parent in right-to-left layouts with the cursor in the column of the parent', () => {
+    const tree = createTree(false);
+
+    expect(tree.dragOverBottomEdge(node(tree, '2'), node(tree, '1b'), 25, 'rtl'))
+      .to.deep.equal({ target: '1', position: TreeNodePositionEnum.AFTER, dropAllowed: true });
   });
 });
 
