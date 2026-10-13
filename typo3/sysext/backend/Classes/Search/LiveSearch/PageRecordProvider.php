@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Search\LiveSearch;
 
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform as DoctrinePostgreSQLPlatform;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
@@ -27,7 +26,6 @@ use TYPO3\CMS\Backend\Search\Event\ModifyQueryForLiveSearchEvent;
 use TYPO3\CMS\Backend\Search\LiveSearch\SearchDemand\DemandProperty;
 use TYPO3\CMS\Backend\Search\LiveSearch\SearchDemand\DemandPropertyName;
 use TYPO3\CMS\Backend\Search\LiveSearch\SearchDemand\SearchDemand;
-use TYPO3\CMS\Backend\Tree\Repository\PageTreeRepository;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -35,9 +33,11 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
+use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\Domain\PageAncestryResolver;
+use TYPO3\CMS\Core\Domain\Repository\PageDescendantsRepository;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
@@ -65,7 +65,6 @@ final class PageRecordProvider implements SearchProviderInterface
 
     private LanguageService $languageService;
     private string $userPermissions;
-    private array $pageIdList = [];
 
     public function __construct(
         private readonly EventDispatcherInterface $eventDispatcher,
@@ -79,6 +78,7 @@ final class PageRecordProvider implements SearchProviderInterface
         private readonly ConnectionPool $connectionPool,
         private readonly PageAncestryResolver $pageAncestryResolver,
         private readonly PagePathRenderer $pagePathRenderer,
+        private readonly PageDescendantsRepository $pageDescendantsRepository,
     ) {
         $this->languageService = $this->languageServiceFactory->createFromUserPreferences($this->getBackendUser());
         $this->userPermissions = $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW);
@@ -91,7 +91,6 @@ final class PageRecordProvider implements SearchProviderInterface
 
     public function count(SearchDemand $searchDemand): int
     {
-        $this->pageIdList = $this->getPageIdList();
         $searchDemand = $this->parseCommand($searchDemand);
         $queryBuilder = $this->getQueryBuilderForTable($searchDemand);
         return (int)$queryBuilder?->count('*')->executeQuery()->fetchOne();
@@ -102,7 +101,6 @@ final class PageRecordProvider implements SearchProviderInterface
      */
     public function find(SearchDemand $searchDemand): array
     {
-        $this->pageIdList = $this->getPageIdList();
         $result = [];
 
         $remainingItems = $searchDemand->getLimit();
@@ -168,15 +166,20 @@ final class PageRecordProvider implements SearchProviderInterface
         }
 
         if (!$this->getBackendUser()->isAdmin()) {
-            // Non-admin users must only find pages they can access. An empty page id list means the
-            // user has no accessible pages at all, so the search must not return any page.
-            if ($this->pageIdList === []) {
+            // Non-admin users only find pages they can access. No page mounts means no pages.
+            $mounts = $this->getBackendUser()->getWebmounts();
+            if ($mounts === []) {
                 return null;
             }
+            $permissionClause = QueryHelper::stripLogicalOperatorPrefix($this->userPermissions);
             $queryBuilder->andWhere(
-                $queryBuilder->expr()->in(
+                $this->pageDescendantsRepository->createPageTreeConstraint(
+                    $queryBuilder,
                     'pid',
-                    $queryBuilder->createNamedParameter($this->pageIdList, ArrayParameterType::INTEGER)
+                    $mounts,
+                    self::RECURSIVE_PAGE_LEVEL,
+                    (int)$this->getBackendUser()->workspace,
+                    $permissionClause !== '' ? static fn(): string => $permissionClause : null,
                 )
             );
         }
@@ -272,30 +275,6 @@ final class PageRecordProvider implements SearchProviderInterface
         }
 
         return $items;
-    }
-
-    /**
-     * List of available page uids for user, empty array for admin users and users without page mounts.
-     *
-     * @return int[]
-     */
-    private function getPageIdList(): array
-    {
-        if ($this->getBackendUser()->isAdmin()) {
-            return [];
-        }
-        $mounts = $this->getBackendUser()->getWebmounts();
-        if ($mounts === []) {
-            return [];
-        }
-        $pageList = $mounts;
-        $repository = GeneralUtility::makeInstance(PageTreeRepository::class);
-        $repository->setAdditionalWhereClause($this->userPermissions);
-        $pages = $repository->getFlattenedPages($mounts, self::RECURSIVE_PAGE_LEVEL);
-        foreach ($pages as $page) {
-            $pageList[] = (int)$page['uid'];
-        }
-        return $pageList;
     }
 
     /**

@@ -27,20 +27,33 @@ use TYPO3\CMS\Backend\Search\LiveSearch\SearchDemand\SearchDemand;
 final class BeforeSearchInDatabaseRecordProviderEvent
 {
     private array $ignoredTables = [];
+    private bool $hasCustomSearchPageIds = false;
 
+    /**
+     * @param array|\Closure(): array $searchPageIds A closure is called when the ids are first read
+     */
     public function __construct(
-        private array $searchPageIds,
+        private array|\Closure $searchPageIds,
         private SearchDemand $searchDemand
     ) {}
 
     public function getSearchPageIds(): array
     {
+        if ($this->searchPageIds instanceof \Closure) {
+            $this->searchPageIds = ($this->searchPageIds)();
+        }
         return $this->searchPageIds;
     }
 
     public function setSearchPageIds(array $searchPageIds): void
     {
         $this->searchPageIds = $searchPageIds;
+        $this->hasCustomSearchPageIds = true;
+    }
+
+    public function hasCustomSearchPageIds(): bool
+    {
+        return $this->hasCustomSearchPageIds;
     }
 
     public function getSearchDemand(): SearchDemand

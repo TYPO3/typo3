@@ -8,10 +8,14 @@ be_users
 ,2,0,"editorWithMount",0,"1"
 ,3,0,"editorWithoutMount",0,"2"
 pages
-,"uid","pid","title","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody"
-,10,0,"Page Ten",1,1,31,31,0
-,20,0,"Page Twenty",1,1,31,31,1
+,"uid","pid","title","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody","t3ver_wsid","t3ver_oid","t3ver_state"
+,10,0,"Page Ten",1,1,31,31,0,0,0,0
+,11,10,"Page Eleven",1,1,31,31,0,0,0,0
+,12,10,"Page Twelve in workspace",1,1,31,31,0,1,0,1
+,20,0,"Page Twenty",1,1,31,31,1,0,0,0
 tt_content
-,"uid","pid","header"
-,1,10,"SecretHeader"
-,2,20,"UnmountedHeader"
+,"uid","pid","header","t3ver_wsid","t3ver_oid","t3ver_state"
+,1,10,"SecretHeader",0,0,0
+,2,20,"UnmountedHeader",0,0,0
+,3,11,"ChildHeader",0,0,0
+,4,12,"WorkspaceHeader",1,0,1
