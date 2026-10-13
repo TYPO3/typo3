@@ -133,6 +133,7 @@ export class Tree extends LitElement {
 
   public nodeDragPosition: TreeNodePositionEnum|null = null;
   public nodeDragMode: TreeNodeCommandEnum|null = null;
+  public nodeDragTarget: TreeNodeInterface|null = null;
   public draggingNode: TreeNodeInterface|null = null;
 
   protected nodeHeight: number = 32;
@@ -867,6 +868,7 @@ export class Tree extends LitElement {
       element.classList.remove('node-dragging-before');
       element.classList.remove('node-dragging-after');
       element.classList.remove('node-hover');
+      (element as HTMLElement).style.removeProperty('--tree-drop-position-offset');
     });
   }
 
@@ -930,6 +932,7 @@ export class Tree extends LitElement {
 
     this.nodeDragMode = null;
     this.nodeDragPosition = null;
+    this.nodeDragTarget = null;
 
     // Add hover styling to the current hovered node
     // element, during the drag the default mouse over
@@ -937,9 +940,14 @@ export class Tree extends LitElement {
     const hoverElement = this.getElementFromNode(targetNode);
     hoverElement!.classList.add('node-hover');
 
+    // Nodes on depth 0 are the roots of the tree, which cannot be sorted
+    const isOverSortableBottomEdge = this.allowNodeSorting && targetNode.depth > 0 && this.isDragOverBottomEdge(event, hoverElement!);
+
     // Open node with children while holding the
-    // node/element over this node for 1 second
-    if (targetNode.hasChildren && !targetNode.__expanded) {
+    // node/element over this node for 1 second.
+    // Opening it at its bottom edge would turn a
+    // drop after the node into a drop inside of it.
+    if (targetNode.hasChildren && !targetNode.__expanded && !isOverSortableBottomEdge) {
       if (this.openNodeTimeout.targetNode != targetNode) {
         this.openNodeTimeout.targetNode = targetNode;
         clearTimeout(this.openNodeTimeout.timeout!);
@@ -957,9 +965,10 @@ export class Tree extends LitElement {
 
     // Check if the target is the current node.
     // If the current node is the target we only allow
-    // drop when the user is over the delete drop zone.
-    // A record can be shown by more than one node, for
-    // example a page moved in a workspace.
+    // drop when the user is over the delete drop zone,
+    // or after one of its ancestors. A record can be shown
+    // by more than one node, for example a page moved in a
+    // workspace.
     if (this.draggingNode.identifier === targetNode.identifier) {
       const targetDelete = target.dataset.treeDropzone === 'delete';
       if (targetDelete) {
@@ -967,6 +976,14 @@ export class Tree extends LitElement {
         event.preventDefault();
         this.refreshDragToolTip();
         return true;
+      }
+      if (isOverSortableBottomEdge) {
+        const dropAfter = this.getDropAfterTarget(event, hoverElement!, targetNode);
+        if (dropAfter !== null && dropAfter !== targetNode) {
+          this.nodeDragMode = TreeNodeCommandEnum.MOVE;
+          this.setDropAfterTarget(hoverElement!, targetNode, dropAfter);
+          event.preventDefault();
+        }
       }
       this.refreshDragToolTip();
       return true;
@@ -991,6 +1008,7 @@ export class Tree extends LitElement {
     // The default drag position is inside,
     // this is allowed by all node types
     this.nodeDragPosition = TreeNodePositionEnum.INSIDE;
+    this.nodeDragTarget = targetNode;
 
     // Elements on the root, cannot be sorted.
     // If sorting is not allowed, only dragging the node
@@ -1004,24 +1022,90 @@ export class Tree extends LitElement {
     // If sorting is allowed we need to check the position
     // of the of the cursor to define if the element needs
     // to be added before or after the current node.
-    //
-    // On nodes with childs we only allow positioning after
-    // the targetnode when it has no children and the node
-    // is not expanded.
     const targetElement = this.getElementFromNode(targetNode);
     const targetBounding = targetElement!.getBoundingClientRect();
     const targetHoverOffset = event.clientY - targetBounding.y;
     if (targetHoverOffset < 6) {
       this.nodeDragPosition = TreeNodePositionEnum.BEFORE;
       hoverElement!.classList.add('node-dragging-before');
-    } else if ((this.nodeHeight - targetHoverOffset) < 6 && targetNode.hasChildren === false && targetNode.__expanded === false) {
-      this.nodeDragPosition = TreeNodePositionEnum.AFTER;
-      hoverElement!.classList.add('node-dragging-after');
+      hoverElement!.style.setProperty('--tree-drop-position-offset', this.getNodeContentStart(hoverElement!) + 'px');
+    } else if (isOverSortableBottomEdge) {
+      const dropAfter = this.getDropAfterTarget(event, hoverElement!, targetNode);
+      if (dropAfter !== null) {
+        this.setDropAfterTarget(hoverElement!, targetNode, dropAfter);
+      }
     }
 
     this.refreshDragToolTip();
     event.preventDefault();
     return true;
+  }
+
+  protected isDragOverBottomEdge(event: DragEvent, element: HTMLElement): boolean {
+    return (element.getBoundingClientRect().bottom - event.clientY) < 6;
+  }
+
+  /**
+   * Returns the node a drop at the bottom edge of the given node is placed after:
+   * the node itself, or - below the last node of a level - one of its ancestors,
+   * depending on the column of the indentation the cursor was moved into. The
+   * column of the node itself, holding its toggle, still places the drop after it.
+   */
+  protected getDropAfterTarget(event: DragEvent, element: HTMLElement, node: TreeNodeInterface): TreeNodeInterface|null {
+    // The bottom edge of an expanded node is the position before its first child,
+    // except for the dragged node, which cannot be dropped into itself
+    if (node.hasChildren && node.__expanded && node.identifier !== this.draggingNode?.identifier) {
+      return null;
+    }
+
+    // Nodes on depth 0 are the roots of the tree, which cannot be sorted
+    const nextNodeDepth = Math.max(1, this.getNextNodeAfterSubtree(node)?.depth ?? 1);
+    const maxLevelsUp = node.depth - nextNodeDepth;
+    const cursorIndentation = this.getNodeContentStart(element) - this.getCursorOffset(event, element);
+    const levelsUp = Math.max(0, Math.min(maxLevelsUp, Math.floor(cursorIndentation / this.indentWidth)));
+
+    return levelsUp === 0 ? node : this.getNodeByTreeIdentifier(node.__treeParents.at(-levelsUp)!);
+  }
+
+  protected getNextNodeAfterSubtree(node: TreeNodeInterface): TreeNodeInterface|null {
+    const position = this.displayNodes.indexOf(node);
+    if (position === -1) {
+      return null;
+    }
+    return this.displayNodes.slice(position + 1).find((nextNode) => nextNode.depth <= node.depth) ?? null;
+  }
+
+  protected setDropAfterTarget(hoverElement: HTMLElement, hoveredNode: TreeNodeInterface, target: TreeNodeInterface): void {
+    const offset = this.getNodeContentStart(hoverElement) - (hoveredNode.depth - target.depth) * this.indentWidth;
+    this.nodeDragPosition = TreeNodePositionEnum.AFTER;
+    this.nodeDragTarget = target;
+    hoverElement.classList.add('node-dragging-after');
+    hoverElement.style.setProperty('--tree-drop-position-offset', offset + 'px');
+  }
+
+  /**
+   * Distance from the inline start edge of the node element to the start of its content
+   */
+  protected getNodeContentStart(element: HTMLElement): number {
+    const nodeBounding = element.getBoundingClientRect();
+    const contentBounding = element.querySelector('.node-content')!.getBoundingClientRect();
+    return this.isRightToLeft(element)
+      ? nodeBounding.right - contentBounding.right
+      : contentBounding.left - nodeBounding.left;
+  }
+
+  /**
+   * Distance from the inline start edge of the node element to the cursor
+   */
+  protected getCursorOffset(event: DragEvent, element: HTMLElement): number {
+    const nodeBounding = element.getBoundingClientRect();
+    return this.isRightToLeft(element)
+      ? nodeBounding.right - event.clientX
+      : event.clientX - nodeBounding.left;
+  }
+
+  protected isRightToLeft(element: HTMLElement): boolean {
+    return getComputedStyle(element).direction === 'rtl';
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -1035,6 +1119,7 @@ export class Tree extends LitElement {
   protected handleNodeDragEnd(event: DragEvent): void {
     this.cleanDrag();
     this.draggingNode = null;
+    this.nodeDragTarget = null;
     this.requestUpdate();
   }
 
@@ -1049,7 +1134,7 @@ export class Tree extends LitElement {
       if (this.nodeDragMode === TreeNodeCommandEnum.DELETE) {
         this.deleteNode(node!);
       }
-      const targetNode = this.getNodeFromDragEvent(event);
+      const targetNode = this.nodeDragTarget ?? this.getNodeFromDragEvent(event);
       if (targetNode === null) {
         return false;
       }
@@ -1061,12 +1146,13 @@ export class Tree extends LitElement {
 
       this.nodeDragMode = null;
       this.nodeDragPosition = null;
+      this.nodeDragTarget = null;
       return true;
     }
 
     if (event.dataTransfer!.types.includes(DataTransferTypes.newTreenode)) {
       event.preventDefault();
-      let targetNode = this.getNodeFromDragEvent(event);
+      let targetNode = this.nodeDragTarget ?? this.getNodeFromDragEvent(event);
       if (targetNode === null) {
         return false;
       }
@@ -1077,7 +1163,7 @@ export class Tree extends LitElement {
         insertPosition = 'after';
       } else if (this.nodeDragPosition === TreeNodePositionEnum.BEFORE) {
         // convert 'before' to 'inside' or 'after'
-        const previousNode = this.getPreviousNode(targetNode);
+        const previousNode = this.getPreviousSiblingOrParent(targetNode);
         insertPosition = previousNode!.depth == targetNode.depth ? 'after' : 'inside';
         targetNode = previousNode;
       }
@@ -1095,6 +1181,7 @@ export class Tree extends LitElement {
 
       this.nodeDragMode = null;
       this.nodeDragPosition = null;
+      this.nodeDragTarget = null;
       return true;
     }
     return false;
@@ -1493,6 +1580,17 @@ export class Tree extends LitElement {
     }
 
     return null;
+  }
+
+  /**
+   * Returns the closest preceding sibling of the node, skipping the descendants shown
+   * in between, or the parent of the node if there is no such sibling.
+   */
+  protected getPreviousSiblingOrParent(node: TreeNodeInterface, ignoredNode: TreeNodeInterface|null = null): TreeNodeInterface|null {
+    const position = this.displayNodes.indexOf(node);
+    return this.displayNodes
+      .slice(0, Math.max(0, position))
+      .findLast((previousNode) => previousNode.depth <= node.depth && previousNode !== ignoredNode) ?? null;
   }
 
   protected getNextNode(node: TreeNodeInterface): TreeNodeInterface|null {

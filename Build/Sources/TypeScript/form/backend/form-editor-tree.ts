@@ -340,10 +340,9 @@ export class FormEditorTree extends Tree {
       }
       nextIdentifierPath = targetIdentifier;
     } else if (position === TreeNodePositionEnum.AFTER) {
+      // No next node: the node following the target in the list can be its child
+      // or the moved node itself, and takes precedence over the previous node
       previousIdentifierPath = targetIdentifier;
-      if (targetIndex < allNodesBeforeMove.length - 1) {
-        nextIdentifierPath = allNodesBeforeMove[targetIndex + 1].identifier;
-      }
     }
 
     // Check if parent changed
@@ -391,7 +390,11 @@ export class FormEditorTree extends Tree {
       // Insert as first child
       insertIndex++;
     } else if (position === TreeNodePositionEnum.AFTER) {
+      // Insert after the children of the target
       insertIndex++;
+      while (insertIndex < this.nodes.length && this.nodes[insertIndex].depth > target.depth) {
+        insertIndex++;
+      }
     }
     // BEFORE position uses the target index directly
 
@@ -522,8 +525,10 @@ export class FormEditorTree extends Tree {
       return false;
     }
 
-    // Now validate with FormEditor-specific rules
-    const targetNode = this.getNodeFromDragEvent(event);
+    // Now validate with FormEditor-specific rules. The drop target is not
+    // necessarily the hovered node, a drop after a node may also be placed
+    // after one of its ancestors.
+    const targetNode = this.nodeDragTarget ?? this.getNodeFromDragEvent(event);
     if (!targetNode || !this.draggingNode) {
       return false;
     }
@@ -533,6 +538,7 @@ export class FormEditorTree extends Tree {
       // Not allowed - reset drag state completely
       this.nodeDragMode = null;
       this.nodeDragPosition = null;
+      this.nodeDragTarget = null;
       this.refreshDragToolTip();
 
       // Clean up visual indicators

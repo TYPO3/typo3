@@ -126,3 +126,56 @@ describe('@typo3/backend/tree/page-tree-element: change commands', () => {
     expect(refreshStub.callCount).to.equal(1);
   });
 });
+
+describe('page tree drop before a page', () => {
+  before(async () => {
+    // Modules imported by the page tree register themselves in the global TYPO3 object
+    (window as any).TYPO3 ??= {};
+    await import('@typo3/backend/tree/page-tree-element.js');
+  });
+
+  // 0 > 1 > [2 > [2a, 2b], 3, 4]
+  const dropBefore = (identifier: string, targetIdentifier: string, command: TreeNodeCommandEnum = TreeNodeCommandEnum.MOVE): string => {
+    const tree = document.createElement('typo3-backend-navigation-component-pagetree-tree');
+    tree.nodes = (tree as any).enhanceNodes([
+      { identifier: '0', depth: 0, loaded: true, hasChildren: true },
+      { identifier: '1', depth: 1, loaded: true, hasChildren: true },
+      { identifier: '2', depth: 2, loaded: true, hasChildren: true },
+      { identifier: '2a', depth: 3, loaded: true, hasChildren: false },
+      { identifier: '2b', depth: 3, loaded: true, hasChildren: false },
+      { identifier: '3', depth: 2, loaded: true, hasChildren: false },
+      { identifier: '4', depth: 2, loaded: true, hasChildren: false },
+    ]);
+    tree.nodes.forEach((node) => node.__expanded = node.hasChildren);
+    (tree as any).renderVisibleNodes();
+    const request = stub(tree as any, 'requestTreeUpdate').resolves({ hasErrors: true, messages: [] });
+    const node = (id: string): TreeNodeInterface => tree.nodes.find((node) => node.identifier === id)!;
+    tree.sendChangeCommand({
+      command,
+      node: node(identifier),
+      target: node(targetIdentifier),
+      position: TreeNodePositionEnum.BEFORE,
+    });
+    return request.firstCall.args[0] as string;
+  };
+
+  it('moves the last subpage after its parent, not into itself', () => {
+    expect(dropBefore('2b', '3')).to.equal('cmd[pages][2b][move]=-2');
+  });
+
+  it('moves a page after the previous sibling, not into its last visible subpage', () => {
+    expect(dropBefore('4', '3')).to.equal('cmd[pages][4][move]=-2');
+  });
+
+  it('moves a page into the parent when there is no previous sibling', () => {
+    expect(dropBefore('4', '2')).to.equal('cmd[pages][4][move]=1');
+  });
+
+  it('skips the moved page when it is the previous sibling', () => {
+    expect(dropBefore('3', '4')).to.equal('cmd[pages][3][move]=-2');
+  });
+
+  it('copies a page after itself when it is the previous sibling', () => {
+    expect(dropBefore('3', '4', TreeNodeCommandEnum.COPY)).to.equal('cmd[pages][3][copy]=-3');
+  });
+});

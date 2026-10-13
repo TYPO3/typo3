@@ -102,7 +102,9 @@ export class EditablePageTree extends PageTree {
     if (data.target) {
       targetUid = data.target.identifier;
       if (data.position === TreeNodePositionEnum.BEFORE) {
-        const previousNode = this.getPreviousNode(data.target);
+        // A moved page cannot be placed after itself, a copy of it can
+        const movedNode = data.command === TreeNodeCommandEnum.MOVE ? data.node : null;
+        const previousNode = this.getPreviousSiblingOrParent(data.target, movedNode);
         targetUid = ((previousNode!.depth === data.target.depth) ? '-' : '') + previousNode!.identifier;
       }
       else if (data.position === TreeNodePositionEnum.AFTER) {
