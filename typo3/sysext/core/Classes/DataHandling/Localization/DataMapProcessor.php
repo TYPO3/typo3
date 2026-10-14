@@ -613,7 +613,7 @@ class DataMapProcessor
 
         // The dependent ID map points from language parent/source record to
         // localization, thus keys: parents/sources & values: localizations
-        $dependentIdMap = $this->fetchDependentIdMap($foreignTableName, $suggestedAncestorIds, (int)$item->getLanguage(), $backendUser)
+        $dependentIdMap = $this->fetchDependentIdMap($foreignTableName, $suggestedAncestorIds, (int)$item->getLanguage(), $backendUser, $isTranslatable ? null : $persistedIds)
             + $this->resolveSuggestedDependentIdMap($foreignTableName, $suggestedAncestorIds, (int)$item->getLanguage(), $backendUser);
         // filter incomplete structures - this is a drawback of DataHandler's remap stack, since
         // just created IRRE translations still belong to the language parent - filter them out
@@ -1145,8 +1145,10 @@ class DataMapProcessor
      * + $ids=[6], $lang=1 -> []       # since there's nothing
      * + $ids=[6], $lang=2 -> [6 => 7] # since 6 has source 5, which is ancestor of 7
      * + $ids=[7], $lang=* -> []       # since there's nothing
+     *
+     * If $restrictToIds is not null, only dependent records whose uid is in that list are considered.
      */
-    protected function fetchDependentIdMap(string $tableName, array $ids, int $desiredLanguage, BackendUserAuthentication $backendUser): array
+    protected function fetchDependentIdMap(string $tableName, array $ids, int $desiredLanguage, BackendUserAuthentication $backendUser, ?array $restrictToIds = null): array
     {
         if ($ids === []) {
             return [];
@@ -1197,6 +1199,12 @@ class DataMapProcessor
         $dependentIdMap = [];
         foreach ($dependentElements as $dependentElement) {
             $dependentId = $dependentElement['uid'];
+            if ($restrictToIds !== null && !in_array((int)$dependentId, $restrictToIds, true)) {
+                // When the inline field of the parent is synchronized, each translation gets its
+                // own copy of a child without language configuration, all pointing to the same
+                // origin. Skip copies that are not attached to the translation at hand.
+                continue;
+            }
             // always use live id
             if (!empty($dependentElement['t3ver_oid'])) {
                 $dependentId = $dependentElement['t3ver_oid'];

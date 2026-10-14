@@ -687,6 +687,272 @@ final class ActionTest extends AbstractActionTestCase
     }
 
     #[Test]
+    public function localizePageTwiceAndAddHotelChild(): void
+    {
+        parent::localizePageTwiceAndAddHotelChild();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChild.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #007', '[Translate to Dansk:] Hotel #0')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndModifyHotelChild(): void
+    {
+        parent::localizePageTwiceAndModifyHotelChild();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyHotelChild.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new DoesNotHaveRecordConstraint())
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0 modified', 'Hotel #0', '[Translate to Dansk:] Hotel #0'));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndAddHotelChildWithHideAtCopy(): void
+    {
+        parent::localizePageTwiceAndAddHotelChildWithHideAtCopy();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChildWHideAtCopy.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0', 'Hotel #007')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndAddMonoglotHotelChild(): void
+    {
+        parent::localizePageTwiceAndAddMonoglotHotelChild();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddMonoglotHotelChild.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new DoesNotHaveRecordConstraint())
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0', 'Hotel #007'));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndModifyMonoglotHotelChild(): void
+    {
+        parent::localizePageTwiceAndModifyMonoglotHotelChild();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyMonoglotHotelChild.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new DoesNotHaveRecordConstraint())
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0 modified', 'Hotel #0', '[Translate to Dansk:] Hotel #0'));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndAddHotelChildWithLanguageSynchronization(): void
+    {
+        parent::localizePageTwiceAndAddHotelChildWithLanguageSynchronization();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChildWSynchronization.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('[Translate to Dansk:] Hotel #0', '[Translate to Dansk:] Hotel #007')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndModifyHotelChildWithLanguageSynchronization(): void
+    {
+        parent::localizePageTwiceAndModifyHotelChildWithLanguageSynchronization();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyHotelChildWSynchronization.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new DoesNotHaveRecordConstraint())
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0 modified', 'Hotel #0', '[Translate to Dansk:] Hotel #0'));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndAddHotelChildWithLanguageSynchronizationAndHideAtCopy(): void
+    {
+        parent::localizePageTwiceAndAddHotelChildWithLanguageSynchronizationAndHideAtCopy();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChildWSynchronizationNHideAtCopy.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0', '[Translate to Dansk:] Hotel #007')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndAddMonoglotHotelChildWithLanguageSynchronization(): void
+    {
+        parent::localizePageTwiceAndAddMonoglotHotelChildWithLanguageSynchronization();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddMonoglotHotelChildWSynchronization.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0', 'Hotel #007')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndModifyMonoglotHotelChildWithLanguageSynchronization(): void
+    {
+        parent::localizePageTwiceAndModifyMonoglotHotelChildWithLanguageSynchronization();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyMonoglotHotelChildWSynchronization.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new DoesNotHaveRecordConstraint())
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0 modified', 'Hotel #0', '[Translate to Dansk:] Hotel #0'));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndAddMonoglotHotelChildWithLanguageSynchronizationAndHideAtCopy(): void
+    {
+        parent::localizePageTwiceAndAddMonoglotHotelChildWithLanguageSynchronizationAndHideAtCopy();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddMonoglotChildWSynchronizationNHideAtCopy.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0', 'Hotel #007')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndAddHotelChildWithLocalizationExclude(): void
+    {
+        parent::localizePageTwiceAndAddHotelChildWithLocalizationExclude();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChildWExclude.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0', 'Hotel #007')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndModifyHotelChildWithLocalizationExclude(): void
+    {
+        parent::localizePageTwiceAndModifyHotelChildWithLocalizationExclude();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyHotelChildWExclude.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new DoesNotHaveRecordConstraint())
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0 modified', 'Hotel #0', '[Translate to Dansk:] Hotel #0'));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndAddHotelChildWithLocalizationExcludeAndHideAtCopy(): void
+    {
+        parent::localizePageTwiceAndAddHotelChildWithLocalizationExcludeAndHideAtCopy();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChildWExcludeNHideAtCopy.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0', 'Hotel #007')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndAddMonoglotHotelChildWithLocalizationExclude(): void
+    {
+        parent::localizePageTwiceAndAddMonoglotHotelChildWithLocalizationExclude();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddMonoglotHotelChildWExclude.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0', 'Hotel #007')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndModifyMonoglotHotelChildWithLocalizationExclude(): void
+    {
+        parent::localizePageTwiceAndModifyMonoglotHotelChildWithLocalizationExclude();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyMonoglotHotelChildWExclude.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new DoesNotHaveRecordConstraint())
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0 modified', 'Hotel #0', '[Translate to Dansk:] Hotel #0'));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndAddMonoglotHotelChildWithLocalizationExcludeAndHideAtCopy(): void
+    {
+        parent::localizePageTwiceAndAddMonoglotHotelChildWithLocalizationExcludeAndHideAtCopy();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddMonoglotHotelChildWExcludeNHideAtCopy.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0', 'Hotel #007')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndRemoveHotelChildWithLanguageSynchronization(): void
+    {
+        parent::localizePageTwiceAndRemoveHotelChildWithLanguageSynchronization();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNRemoveHotelChildWSynchronization.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('[Translate to Dansk:] Hotel #0')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndRemoveMonoglotHotelChildWithLanguageSynchronization(): void
+    {
+        parent::localizePageTwiceAndRemoveMonoglotHotelChildWithLanguageSynchronization();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNRemoveMonoglotHotelChildWSynchronization.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndRemoveHotelChildWithLocalizationExclude(): void
+    {
+        parent::localizePageTwiceAndRemoveHotelChildWithLocalizationExclude();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNRemoveHotelChildWExclude.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0')->setStrict(true));
+    }
+
+    #[Test]
+    public function localizePageTwiceAndRemoveMonoglotHotelChildWithLocalizationExclude(): void
+    {
+        parent::localizePageTwiceAndRemoveMonoglotHotelChildWithLocalizationExclude();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNRemoveMonoglotHotelChildWExclude.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Page . ':' . self::VALUE_PageId)->setRecordField(self::FIELD_PageHotel)
+            ->setTable(self::TABLE_Hotel)->setField('title')->setValues('Hotel #0')->setStrict(true));
+    }
+
+    #[Test]
     public function restoreTranslationAndChildPointersWithLocalizationExclude(): void
     {
         parent::restoreTranslationAndChildPointersWithLocalizationExclude();

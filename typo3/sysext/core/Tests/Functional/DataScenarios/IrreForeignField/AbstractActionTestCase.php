@@ -774,6 +774,394 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
     }
 
     /**
+     * Page 89 is localized into two languages and its hotel is localized into both
+     * translations, then a hotel is added to the default language page. The
+     * translations do not synchronize the relation and do not receive it.
+     */
+    public function localizePageTwiceAndAddHotelChild(): void
+    {
+        $this->localizePageTwice();
+        $this->localizePageHotelsInTranslations();
+        $this->addHotelChildToPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages and its hotel is localized into both
+     * translations, then the hotel of the default language page is renamed and
+     * hidden. The localized hotels are independent and keep their values.
+     */
+    public function localizePageTwiceAndModifyHotelChild(): void
+    {
+        $this->localizePageTwice();
+        $this->localizePageHotelsInTranslations();
+        $this->modifyHotelChildOfPage();
+    }
+
+    /**
+     * The hotel table uses hideAtCopy. Page 89 is localized into two languages and
+     * its hotel is localized into both translations, which hides the localized
+     * hotels. Then a hotel is added to the default language page, which the
+     * translations do not receive.
+     */
+    public function localizePageTwiceAndAddHotelChildWithHideAtCopy(): void
+    {
+        $this->hideHotelsAtCopy();
+        $this->localizePageTwice();
+        $this->localizePageHotelsInTranslations();
+        $this->addHotelChildToPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, then a hotel is added to the
+     * default language page. Without synchronization, the translations own no
+     * hotels and do not receive it.
+     */
+    public function localizePageTwiceAndAddMonoglotHotelChild(): void
+    {
+        $this->makeHotelTableMonoglot();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, then the hotel of the default
+     * language page is renamed and hidden. Without synchronization, the
+     * translations own no hotels.
+     */
+    public function localizePageTwiceAndModifyMonoglotHotelChild(): void
+    {
+        $this->makeHotelTableMonoglot();
+        $this->localizePageTwice();
+        $this->modifyHotelChildOfPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, which localizes its hotel, then a
+     * hotel is added to the default language page. Each translation receives one
+     * localization of it.
+     */
+    public function localizePageTwiceAndAddHotelChildWithLanguageSynchronization(): void
+    {
+        $this->synchronizePageHotels();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, which localizes its hotel, then the
+     * hotel of the default language page is renamed and hidden. The localized
+     * hotels keep their own title.
+     *
+     * @todo The localized hotels keep their visibility as well, it should be taken
+     * from the default language hotel.
+     */
+    public function localizePageTwiceAndModifyHotelChildWithLanguageSynchronization(): void
+    {
+        $this->synchronizePageHotels();
+        $this->localizePageTwice();
+        $this->modifyHotelChildOfPage();
+    }
+
+    /**
+     * The hotel table uses hideAtCopy. Page 89 is localized into two languages,
+     * which localizes its hotel, then a hotel is added to the default language
+     * page. The localizations of the added hotel are visible like the default
+     * language hotel.
+     *
+     * @todo The hotels localized together with the page are hidden by hideAtCopy,
+     * their visibility should be taken from the default language hotel.
+     */
+    public function localizePageTwiceAndAddHotelChildWithLanguageSynchronizationAndHideAtCopy(): void
+    {
+        $this->synchronizePageHotels();
+        $this->hideHotelsAtCopy();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, which copies its hotel, then a
+     * hotel is added to the default language page. Each translation receives one
+     * copy of it.
+     */
+    public function localizePageTwiceAndAddMonoglotHotelChildWithLanguageSynchronization(): void
+    {
+        $this->makeHotelTableMonoglot();
+        $this->synchronizePageHotels();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, which copies its hotel, then the
+     * hotel of the default language page is renamed and hidden.
+     *
+     * @todo The copies keep their title and visibility, both should be taken from
+     * the default language hotel.
+     */
+    public function localizePageTwiceAndModifyMonoglotHotelChildWithLanguageSynchronization(): void
+    {
+        $this->makeHotelTableMonoglot();
+        $this->synchronizePageHotels();
+        $this->localizePageTwice();
+        $this->modifyHotelChildOfPage();
+    }
+
+    /**
+     * The hotel table uses hideAtCopy. Page 89 is localized into two languages,
+     * which copies its hotel, then a hotel is added to the default language page.
+     * The copies of the added hotel are visible like the default language hotel.
+     *
+     * @todo The hotels copied together with the page are hidden by hideAtCopy,
+     * their visibility should be taken from the default language hotel.
+     */
+    public function localizePageTwiceAndAddMonoglotHotelChildWithLanguageSynchronizationAndHideAtCopy(): void
+    {
+        $this->makeHotelTableMonoglot();
+        $this->synchronizePageHotels();
+        $this->hideHotelsAtCopy();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, which copies its hotel, then a
+     * hotel is added to the default language page. Each translation receives one
+     * copy of it.
+     */
+    public function localizePageTwiceAndAddHotelChildWithLocalizationExclude(): void
+    {
+        $this->excludePageHotelsFromLocalization();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, which copies its hotel, then the
+     * hotel of the default language page is renamed and hidden.
+     *
+     * @todo The copies keep their title and visibility, both should be taken from
+     * the default language hotel.
+     */
+    public function localizePageTwiceAndModifyHotelChildWithLocalizationExclude(): void
+    {
+        $this->excludePageHotelsFromLocalization();
+        $this->localizePageTwice();
+        $this->modifyHotelChildOfPage();
+    }
+
+    /**
+     * The hotel table uses hideAtCopy. Page 89 is localized into two languages,
+     * which copies its hotel, then a hotel is added to the default language page.
+     * The copies of the added hotel are visible like the default language hotel.
+     *
+     * @todo The hotels copied together with the page are hidden by hideAtCopy,
+     * their visibility should be taken from the default language hotel.
+     */
+    public function localizePageTwiceAndAddHotelChildWithLocalizationExcludeAndHideAtCopy(): void
+    {
+        $this->excludePageHotelsFromLocalization();
+        $this->hideHotelsAtCopy();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, which copies its hotel, then a
+     * hotel is added to the default language page. Each translation receives one
+     * copy of it.
+     */
+    public function localizePageTwiceAndAddMonoglotHotelChildWithLocalizationExclude(): void
+    {
+        $this->makeHotelTableMonoglot();
+        $this->excludePageHotelsFromLocalization();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, which copies its hotel, then the
+     * hotel of the default language page is renamed and hidden.
+     *
+     * @todo The copies keep their title and visibility, both should be taken from
+     * the default language hotel.
+     */
+    public function localizePageTwiceAndModifyMonoglotHotelChildWithLocalizationExclude(): void
+    {
+        $this->makeHotelTableMonoglot();
+        $this->excludePageHotelsFromLocalization();
+        $this->localizePageTwice();
+        $this->modifyHotelChildOfPage();
+    }
+
+    /**
+     * The hotel table uses hideAtCopy. Page 89 is localized into two languages,
+     * which copies its hotel, then a hotel is added to the default language page.
+     * The copies of the added hotel are visible like the default language hotel.
+     *
+     * @todo The hotels copied together with the page are hidden by hideAtCopy,
+     * their visibility should be taken from the default language hotel.
+     */
+    public function localizePageTwiceAndAddMonoglotHotelChildWithLocalizationExcludeAndHideAtCopy(): void
+    {
+        $this->makeHotelTableMonoglot();
+        $this->excludePageHotelsFromLocalization();
+        $this->hideHotelsAtCopy();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, then a hotel is added to the
+     * default language page and removed again. The localization of it is removed from
+     * both translations.
+     */
+    public function localizePageTwiceAndRemoveHotelChildWithLanguageSynchronization(): void
+    {
+        $this->synchronizePageHotels();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+        $this->removeAddedHotelChildFromPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, then a hotel is added to the
+     * default language page and removed again. The copy of it is removed from
+     * both translations.
+     */
+    public function localizePageTwiceAndRemoveMonoglotHotelChildWithLanguageSynchronization(): void
+    {
+        $this->makeHotelTableMonoglot();
+        $this->synchronizePageHotels();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+        $this->removeAddedHotelChildFromPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, then a hotel is added to the
+     * default language page and removed again. The copy of it is removed from
+     * both translations.
+     */
+    public function localizePageTwiceAndRemoveHotelChildWithLocalizationExclude(): void
+    {
+        $this->excludePageHotelsFromLocalization();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+        $this->removeAddedHotelChildFromPage();
+    }
+
+    /**
+     * Page 89 is localized into two languages, then a hotel is added to the
+     * default language page and removed again. The copy of it is removed from
+     * both translations.
+     */
+    public function localizePageTwiceAndRemoveMonoglotHotelChildWithLocalizationExclude(): void
+    {
+        $this->makeHotelTableMonoglot();
+        $this->excludePageHotelsFromLocalization();
+        $this->localizePageTwice();
+        $this->addHotelChildToPage();
+        $this->removeAddedHotelChildFromPage();
+    }
+
+    private function hideHotelsAtCopy(): void
+    {
+        $GLOBALS['TCA'][self::TABLE_Hotel]['ctrl']['hideAtCopy'] = true;
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+    }
+
+    private function makeHotelTableMonoglot(): void
+    {
+        unset($GLOBALS['TCA'][self::TABLE_Hotel]['ctrl']['languageField']);
+        unset($GLOBALS['TCA'][self::TABLE_Hotel]['ctrl']['transOrigPointerField']);
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+    }
+
+    private function synchronizePageHotels(): void
+    {
+        $GLOBALS['TCA'][self::TABLE_Page]['columns'][self::FIELD_PageHotel]['config']['behaviour']['allowLanguageSynchronization'] = true;
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+    }
+
+    private function excludePageHotelsFromLocalization(): void
+    {
+        $GLOBALS['TCA'][self::TABLE_Page]['columns'][self::FIELD_PageHotel]['l10n_mode'] = 'exclude';
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+    }
+
+    private function localizePageTwice(): void
+    {
+        $localizedTableIds = $this->actionService->localizeRecord(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageId);
+        $this->recordIds['localizedPageIdFirst'] = $localizedTableIds[self::TABLE_Page][self::VALUE_PageId];
+        $localizedTableIds = $this->actionService->localizeRecord(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageIdSecond);
+        $this->recordIds['localizedPageIdSecond'] = $localizedTableIds[self::TABLE_Page][self::VALUE_PageId];
+    }
+
+    /**
+     * Localizes the hotels of both page translations, like the "Localize all
+     * records" button of the inline field does.
+     */
+    private function localizePageHotelsInTranslations(): void
+    {
+        foreach ([$this->recordIds['localizedPageIdFirst'] => self::VALUE_LanguageId, $this->recordIds['localizedPageIdSecond'] => self::VALUE_LanguageIdSecond] as $localizedPageId => $languageId) {
+            $this->actionService->invoke(
+                [],
+                [
+                    self::TABLE_Page => [
+                        $localizedPageId => [
+                            'inlineLocalizeSynchronize' => [
+                                'field' => self::FIELD_PageHotel,
+                                'language' => $languageId,
+                                'action' => 'localize',
+                            ],
+                        ],
+                    ],
+                ]
+            );
+        }
+    }
+
+    private function addHotelChildToPage(): void
+    {
+        $this->actionService->modifyRecords(
+            self::VALUE_PageId,
+            [
+                self::TABLE_Page => ['uid' => self::VALUE_PageId, self::FIELD_PageHotel => '2,__nextUid'],
+                self::TABLE_Hotel => ['uid' => '__NEW', 'title' => 'Hotel #007'],
+            ]
+        );
+        $this->recordIds['newHotelId'] = (int)array_values($this->actionService->getDataHandler()->substNEWwithIDs)[0];
+    }
+
+    /**
+     * Removes the added hotel from its page, like the backend form does.
+     */
+    private function removeAddedHotelChildFromPage(): void
+    {
+        $this->actionService->modifyRecord(
+            self::TABLE_Page,
+            self::VALUE_PageId,
+            [self::FIELD_PageHotel => '2'],
+            [self::TABLE_Hotel => [$this->recordIds['newHotelId']]]
+        );
+    }
+
+    /**
+     * Submits the hotel together with its page, like the backend form does.
+     */
+    private function modifyHotelChildOfPage(): void
+    {
+        $this->actionService->modifyRecords(
+            self::VALUE_PageId,
+            [
+                self::TABLE_Page => ['uid' => self::VALUE_PageId, self::FIELD_PageHotel => '2'],
+                self::TABLE_Hotel => ['uid' => 2, 'title' => 'Hotel #0 modified', 'hidden' => 1],
+            ]
+        );
+    }
+
+    /**
      * Content element 297 has two children, both are localized. A third child is then created in the
      * default language *between* the two existing ones and synchronized into the translation. The new
      * translated child must end up between the two existing translations, not appended after them.
