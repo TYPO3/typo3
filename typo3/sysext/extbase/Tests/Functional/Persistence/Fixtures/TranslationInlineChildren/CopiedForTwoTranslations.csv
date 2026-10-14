@@ -7,5 +7,7 @@
 ,"uid","pid","post","content","t3_origuid"
 ,1,2,1,"Nice read",0
 ,2,2,1,"Well written",0
-,3,2,3,"Nice read",1
-,4,2,3,"Well written",2
+,3,2,2,"Nice read",1
+,4,2,2,"Well written",2
+,5,2,3,"Nice read",1
+,6,2,3,"Well written",2

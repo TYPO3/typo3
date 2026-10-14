@@ -153,15 +153,14 @@ final class TranslationInlineChildrenTest extends FunctionalTestCase
     /**
      * The title of the English post 1 "Hello world" is changed to "Changed post" through DataHandler and its comments
      * are sent as the backend form sends them: the field `comments` holds "1,2". The German translation 2 and the
-     * French translation 3 have no copies yet. DataHandler creates only one set of copies, the comments 3 and 4 with
-     * `t3_origuid` 1 and 2, and attaches it to the French post 3. The German post 2 gets no copy, although the field
-     * `comments` of post 2 holds 2, like that of post 3. This pins a bug in DataHandler, see
-     * https://forge.typo3.org/issues/111069.
+     * French translation 3 have no copies yet. DataHandler gives each translation its own copies: the comments 3 and 4
+     * belong to the German post 2, the comments 5 and 6 to the French post 3, and all of them carry `t3_origuid` 1 and
+     * 2. DataHandler writes the number of comments, 2, into the field `comments` of both translations.
      *
-     * @see savingTheDefaultRecordWithTwoTranslationsCopiesOnlyForTheLastOneByExtbase()
+     * @see savingTheDefaultRecordGivesEachOfTwoTranslationsItsOwnCopiesByExtbase()
      */
     #[Test]
-    public function savingTheDefaultRecordWithTwoTranslationsCopiesOnlyForTheLastOneByCore(): void
+    public function savingTheDefaultRecordGivesEachOfTwoTranslationsItsOwnCopiesByCore(): void
     {
         // Given: post 1 has the comments 1 and 2 and the translations 2 (German) and 3 (French) without copies
         $this->importCSVDataSet(__DIR__ . '/Fixtures/TranslationInlineChildren/Given/TwoTranslations.csv');
@@ -172,9 +171,9 @@ final class TranslationInlineChildrenTest extends FunctionalTestCase
         $dataHandler->process_datamap();
         $dataHandler->process_cmdmap();
 
-        // Then: DataHandler reports no error and only the French translation has copies of the comments
+        // Then: DataHandler reports no error and each translation has its own copies of both comments
         self::assertSame([], $dataHandler->errorLog);
-        $this->assertCSVDataSet(__DIR__ . '/Fixtures/TranslationInlineChildren/CopiedForLastTranslation.csv');
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/TranslationInlineChildren/CopiedForTwoTranslations.csv');
     }
 
     /**
@@ -183,12 +182,12 @@ final class TranslationInlineChildrenTest extends FunctionalTestCase
      * creates no copies of the comments for the German post 2 or the French post 3, the comments 1 and 2 stay the only
      * comments and the field `comments` of both translations stays 0.
      *
-     * @see savingTheDefaultRecordWithTwoTranslationsCopiesOnlyForTheLastOneByCore()
+     * @see savingTheDefaultRecordGivesEachOfTwoTranslationsItsOwnCopiesByCore()
      */
     #[Test]
-    public function savingTheDefaultRecordWithTwoTranslationsCopiesOnlyForTheLastOneByExtbase(): void
+    public function savingTheDefaultRecordGivesEachOfTwoTranslationsItsOwnCopiesByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it creates no copies of the comments for either translation, while core creates one set for the last translation.');
+        self::markTestSkipped('Extbase differs from core: it creates no copies of the comments for either translation, while core creates copies for each translation.');
 
         // Given: post 1 has the comments 1 and 2 and the translations 2 (German) and 3 (French) without copies
         // @phpstan-ignore deadCode.unreachable
@@ -200,8 +199,8 @@ final class TranslationInlineChildrenTest extends FunctionalTestCase
         $this->get(PostRepository::class)->update($post);
         $this->get(PersistenceManager::class)->persistAll();
 
-        // Then: only the French translation has copies of the comments
-        $this->assertCSVDataSet(__DIR__ . '/Fixtures/TranslationInlineChildren/CopiedForLastTranslation.csv');
+        // Then: each translation has its own copies of both comments
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/TranslationInlineChildren/CopiedForTwoTranslations.csv');
     }
 
     /**

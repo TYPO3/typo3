@@ -298,10 +298,7 @@ final class ExcludedFromTranslationWriteDefaultChildTest extends FunctionalTestC
     #[Test]
     public function localizingToASecondLanguageKeepsTheCopiesOfTheFirstLanguageByCore(): void
     {
-        self::markTestSkipped('DataHandler mixes up the copies of monoglot inline children with several translations, see https://forge.typo3.org/issues/111069');
-
         // Given: the English post with two comments is localized to German
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ExcludedFromTranslation/WriteDefaultMonoglotChild.csv');
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([], ['tx_blogexample_domain_model_post' => [7 => ['localize' => 1]]]);

@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Tests\Functional\DataScenarios\IrreForeignField;
 
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+
 abstract class AbstractActionWorkspacesTestCase extends AbstractActionTestCase
 {
     protected const VALUE_WorkspaceId = 1;
@@ -66,6 +68,42 @@ abstract class AbstractActionWorkspacesTestCase extends AbstractActionTestCase
             self::VALUE_ContentIdFirst,
             [self::FIELD_ContentHotel => '3'],
             [self::TABLE_Hotel => [$this->recordIds['versionedHotelId']]]
+        );
+    }
+
+    /**
+     * Page 89 is localized into two languages in live, and a hotel is added to
+     * it, which copies both hotels into each translation. In the workspace, the
+     * Danish copy of "Hotel #0" is moved behind the Danish copy of "Hotel #007",
+     * and a third hotel is added to the default language page. Each translation
+     * receives exactly one copy of it and keeps its existing copies, although
+     * the moved copy has a second row with the same origin.
+     */
+    public function localizePageTwiceAndAddMonoglotHotelChildInLiveThenMoveCopyAndAddHotelChildWithLocalizationExclude(): void
+    {
+        unset($GLOBALS['TCA'][self::TABLE_Hotel]['ctrl']['languageField']);
+        unset($GLOBALS['TCA'][self::TABLE_Hotel]['ctrl']['transOrigPointerField']);
+        $GLOBALS['TCA'][self::TABLE_Page]['columns'][self::FIELD_PageHotel]['l10n_mode'] = 'exclude';
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        $this->setWorkspaceId(0);
+        $this->actionService->localizeRecord(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageId);
+        $this->actionService->localizeRecord(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageIdSecond);
+        $this->actionService->modifyRecords(
+            self::VALUE_PageId,
+            [
+                self::TABLE_Page => ['uid' => self::VALUE_PageId, self::FIELD_PageHotel => '2,__nextUid'],
+                self::TABLE_Hotel => ['uid' => '__NEW', 'title' => 'Hotel #007'],
+            ]
+        );
+        $this->setWorkspaceId(static::VALUE_WorkspaceId);
+        // Hotel 6 is the Danish copy of "Hotel #0", hotel 9 the Danish copy of "Hotel #007"
+        $this->actionService->moveRecord(self::TABLE_Hotel, 6, -9);
+        $this->actionService->modifyRecords(
+            self::VALUE_PageId,
+            [
+                self::TABLE_Page => ['uid' => self::VALUE_PageId, self::FIELD_PageHotel => '2,8,__nextUid'],
+                self::TABLE_Hotel => ['uid' => '__NEW', 'title' => 'Hotel #008'],
+            ]
         );
     }
 
