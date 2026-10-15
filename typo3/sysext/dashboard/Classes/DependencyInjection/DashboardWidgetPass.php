@@ -56,11 +56,35 @@ final readonly class DashboardWidgetPass implements CompilerPassInterface
                     $identifier,
                     $attributes
                 );
-                $definition->setArgument('$configuration', new Reference($configurationServiceName));
+                if ($this->acceptsConfigurationArgument($container, $definition)) {
+                    $definition->setArgument('$configuration', new Reference($configurationServiceName));
+                }
 
                 $widgetRegistryDefinition->addMethodCall('registerWidget', [$identifier . 'WidgetConfiguration']);
             }
         }
+    }
+
+    /**
+     * Widgets implementing WidgetRendererInterface receive their configuration via
+     * WidgetContext and do not need to declare it as constructor argument anymore.
+     */
+    private function acceptsConfigurationArgument(ContainerBuilder $container, Definition $definition): bool
+    {
+        $className = $definition->getClass();
+        if ($className === null || $definition->getFactory() !== null) {
+            return true;
+        }
+        $constructor = $container->getReflectionClass($className, false)?->getConstructor();
+        if ($constructor === null) {
+            return false;
+        }
+        foreach ($constructor->getParameters() as $parameter) {
+            if ($parameter->getName() === 'configuration') {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function convertAttributes(array $attributes): array
