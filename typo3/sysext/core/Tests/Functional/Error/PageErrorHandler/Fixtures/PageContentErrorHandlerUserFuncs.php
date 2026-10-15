@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Core\Tests\Functional\Error\PageErrorHandler\Fixtures;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Attribute\AsAllowedCallable;
 use TYPO3\CMS\Core\Http\PropagateResponseException;
+use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Extbase\Mvc\Request;
@@ -54,6 +55,15 @@ final readonly class PageContentErrorHandlerUserFuncs
             GeneralUtility::makeInstance(ErrorController::class)->pageNotFoundAction($extbaseRequest, 'Content unavailable'),
             1790588114
         );
+    }
+
+    /**
+     * Mimics a plugin or middleware answering the page with a redirect.
+     */
+    #[AsAllowedCallable]
+    public function redirect($_, array $conf): string
+    {
+        throw new PropagateResponseException(new RedirectResponse($conf['location'], 307), 1793367517);
     }
 
     #[AsAllowedCallable]

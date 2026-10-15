@@ -325,7 +325,7 @@ final class PageContentErrorHandlerTest extends FunctionalTestCase
     #[Test]
     public function externalErrorPageWithErrorStatusCodeIsReplacedByTypo3ErrorPage(): void
     {
-        $this->useExternalErrorPage('https://external.example/status-503');
+        $this->useErrorContentSource('https://external.example/status-503');
 
         $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/does-not-exist'));
 
@@ -336,7 +336,7 @@ final class PageContentErrorHandlerTest extends FunctionalTestCase
     #[Test]
     public function externalErrorPageThatCannotBeFetchedIsReplacedByTypo3ErrorPage(): void
     {
-        $this->useExternalErrorPage('https://external.example/error-page');
+        $this->useErrorContentSource('https://external.example/error-page');
 
         $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/does-not-exist'));
 
@@ -369,7 +369,69 @@ final class PageContentErrorHandlerTest extends FunctionalTestCase
         );
     }
 
-    private function useExternalErrorPage(string $uri): void
+    public static function errorPageAnsweringWithRedirectDataProvider(): array
+    {
+        return [
+            'shortcut page' => [405],
+            'page redirecting to a relative URL' => [406],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('errorPageAnsweringWithRedirectDataProvider')]
+    public function errorPageAnsweringWithRedirectRendersTheRedirectTarget(int $errorPageId): void
+    {
+        $this->useErrorContentSource('t3://page?uid=' . $errorPageId);
+
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/failing'));
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertStringContainsString('contentOfNotFoundPage', (string)$response->getBody());
+    }
+
+    #[Test]
+    #[DataProvider('errorPageSubRequestKeepsPreviewSimulationOfBackendUserDataProvider')]
+    public function redirectTargetOfErrorPageKeepsPreviewSimulationOfBackendUser(string $query, string $expected): void
+    {
+        $this->useErrorContentSource('t3://page?uid=406');
+
+        $response = $this->executeFrontendSubRequest(
+            $this->withBackendUserSession(new InternalRequest('https://website.local/does-not-exist?' . $query))
+        );
+        $body = (string)$response->getBody();
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertStringContainsString('contentOfNotFoundPage', $body);
+        self::assertStringContainsString($expected, $body);
+    }
+
+    public static function errorPageWithUnresolvableRedirectDataProvider(): array
+    {
+        return [
+            'redirect loop' => [
+                'errorPageId' => 407,
+                'errorPageUri' => 'https://website.local/redirect-loop',
+            ],
+            'redirect to a host not served by this instance' => [
+                'errorPageId' => 408,
+                'errorPageUri' => 'https://website.local/redirect-to-external',
+            ],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('errorPageWithUnresolvableRedirectDataProvider')]
+    public function errorPageWithUnresolvableRedirectIsReplacedByTypo3ErrorPage(int $errorPageId, string $errorPageUri): void
+    {
+        $this->useErrorContentSource('t3://page?uid=' . $errorPageId);
+
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/failing'));
+
+        $this->assertTypo3ErrorPage($response);
+        $this->assertWarningForErrorPage(['uri' => $errorPageUri, 'statusCode' => 307]);
+    }
+
+    private function useErrorContentSource(string $uri): void
     {
         $this->writeSiteConfiguration(
             'website-local',
