@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3Tests\BlogExample\Domain\Model;
 
 use TYPO3\CMS\Core\Country\Country;
+use TYPO3\CMS\Extbase\Attribute\ORM\Cascade;
 use TYPO3\CMS\Extbase\Domain\Model\FileReference;
 use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 use TYPO3\CMS\Extbase\Persistence\ObjectStorage;
@@ -41,7 +42,10 @@ class Person extends AbstractEntity
 
     protected ?int $age = null;
 
+    #[Cascade('remove')]
     protected ?FileReference $avatar = null;
+
+    protected ?FileReference $photo = null;
 
     protected ?Tag $mainTag = null;
 
@@ -100,6 +104,16 @@ class Person extends AbstractEntity
     public function getEmail(): string
     {
         return $this->email;
+    }
+
+    public function setPhoto(?FileReference $photo): void
+    {
+        $this->photo = $photo;
+    }
+
+    public function getPhoto(): ?FileReference
+    {
+        return $this->photo;
     }
 
     public function getSalutation(): Enum\Salutation

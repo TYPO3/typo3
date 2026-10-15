@@ -58,6 +58,13 @@ return [
                 'required' => true,
             ],
         ],
+        'photo' => [
+            'label' => 'Photo',
+            'config' => [
+                'type' => 'file',
+                'maxitems' => 1,
+            ],
+        ],
         'salutation' => [
             'config' => [
                 'type' => 'passthrough',

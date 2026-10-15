@@ -74,6 +74,10 @@ class Backend implements BackendInterface
     protected ObjectStorage $changedEntities;
     protected ObjectStorage $visitedDuringPersistence;
     protected CacheFlushDemand $cacheFlushDemand;
+    /** @var array<string, DomainObjectInterface> */
+    protected array $formerToOneChildren = [];
+    /** @var array<string, true> */
+    protected array $attachedToOneChildren = [];
 
     public function __construct(
         protected readonly ConfigurationManagerInterface $configurationManager,
@@ -237,7 +241,10 @@ class Backend implements BackendInterface
     public function commit()
     {
         $this->correlationScope->reset();
+        $this->formerToOneChildren = [];
+        $this->attachedToOneChildren = [];
         $this->persistObjects();
+        $this->removeFormerToOneChildren();
         $this->processDeletedObjects();
         $this->flushCachesOfPersistedRecords();
     }
@@ -368,13 +375,24 @@ class Backend implements BackendInterface
                 }
             } elseif ($propertyValue instanceof DomainObjectInterface) {
                 if ($this->cleanStateTracker->isEntityPropertyDirty($object, $propertyName)) {
+                    $isToOne = $this->isToOneRelationViaForeignField($columnMap);
                     if ($this->isNew($propertyValue)) {
                         $this->insertObject($propertyValue, $object, $propertyName);
+                    } elseif ($isToOne) {
+                        $this->attachToOneChild($propertyValue, $object, $columnMap);
                     }
-                    $row[$columnMap->columnName] = $this->getPlainValue($propertyValue, null, $property);
+                    if ($isToOne) {
+                        $this->rememberFormerToOneChild($object, $propertyName, $propertyValue);
+                        $row[$columnMap->columnName] = 1;
+                    } else {
+                        $row[$columnMap->columnName] = $this->getPlainValue($propertyValue, null, $property);
+                    }
                 }
                 $queue[] = $propertyValue;
             } elseif ($this->isNew($object) || $this->cleanStateTracker->isEntityPropertyDirty($object, $propertyName)) {
+                if ($this->isToOneRelationViaForeignField($columnMap)) {
+                    $this->rememberFormerToOneChild($object, $propertyName, null);
+                }
                 $row[$columnMap->columnName] = $this->getPlainValue($propertyValue, $columnMap, $property);
             }
         }
@@ -451,6 +469,62 @@ class Backend implements BackendInterface
             }
         }
         return $childObjects;
+    }
+
+    /**
+     * A 1:1 relation stored in the child record: the child points to the parent, the parent column holds the
+     * number of children.
+     */
+    protected function isToOneRelationViaForeignField(?ColumnMap $columnMap): bool
+    {
+        return $columnMap?->typeOfRelation === Relation::HAS_ONE && $columnMap->parentKeyFieldName !== null;
+    }
+
+    /**
+     * Points an existing child of a 1:1 relation to the parent. New children get this from insertObject().
+     */
+    protected function attachToOneChild(DomainObjectInterface $child, DomainObjectInterface $parentObject, ColumnMap $columnMap): void
+    {
+        $row = [$columnMap->parentKeyFieldName => $this->reflectionService->getRawEntityPropertyValue($parentObject, AbstractDomainObject::PROPERTY_LOCALIZED_UID) ?: $parentObject->getUid()];
+        if ($columnMap->parentTableFieldName !== null) {
+            $row[$columnMap->parentTableFieldName] = $this->dataMapFactory->buildDataMap(get_class($parentObject))->tableName;
+        }
+        $this->updateObject($child, array_merge($columnMap->relationTableMatchFields, $row));
+        $this->attachedToOneChildren[$this->getToOneChildKey($child)] = true;
+    }
+
+    /**
+     * Remembers the child a 1:1 relation held before, if it was replaced or removed. It is deleted at the end of
+     * the commit, unless it was attached to another parent in the meantime.
+     */
+    protected function rememberFormerToOneChild(DomainObjectInterface $parentObject, string $propertyName, ?DomainObjectInterface $currentChild): void
+    {
+        $formerChild = $this->cleanStateTracker->getOriginalEntityData($parentObject)[$propertyName] ?? null;
+        if ($formerChild instanceof LazyLoadingProxy) {
+            $formerChild = $formerChild->_loadRealInstance();
+        }
+        if ($formerChild instanceof DomainObjectInterface && !$this->isNew($formerChild)
+            && ($currentChild === null || $this->getToOneChildKey($formerChild) !== $this->getToOneChildKey($currentChild))
+        ) {
+            $this->formerToOneChildren[$this->getToOneChildKey($formerChild)] = $formerChild;
+        }
+    }
+
+    /**
+     * The clean state may hold a lazy proxy instead of the loaded child, so children are identified by class and uid.
+     */
+    protected function getToOneChildKey(DomainObjectInterface $child): string
+    {
+        return $child::class . ':' . $child->getUid();
+    }
+
+    protected function removeFormerToOneChildren(): void
+    {
+        foreach ($this->formerToOneChildren as $key => $formerChild) {
+            if (!isset($this->attachedToOneChildren[$key])) {
+                $this->removeEntity($formerChild);
+            }
+        }
     }
 
     /**

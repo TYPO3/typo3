@@ -1,0 +1,7 @@
+"tx_blogexample_domain_model_post"
+,"uid","pid","title","additional_info"
+,1,1,"Post one",0
+,2,1,"Post two",0
+"tx_blogexample_domain_model_info"
+,"uid","pid","name","post","deleted"
+,1,1,"Info one",1,1

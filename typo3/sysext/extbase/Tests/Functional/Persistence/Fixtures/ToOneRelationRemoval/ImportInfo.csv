@@ -1,0 +1,10 @@
+"pages"
+,"uid","pid","title","doktype"
+,1,0,"Root",254
+"tx_blogexample_domain_model_post"
+,"uid","pid","title","additional_info"
+,1,1,"Post one",1
+,2,1,"Post two",0
+"tx_blogexample_domain_model_info"
+,"uid","pid","name","post","deleted"
+,1,1,"Info one",1,0

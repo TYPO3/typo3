@@ -1,0 +1,13 @@
+"pages"
+,"uid","pid","title"
+,1,0,"Root"
+"tx_blogexample_domain_model_person"
+,"uid","pid","firstname","lastname","email","avatar"
+,1,0,"Jane","Doe","jane@example.com",1
+,2,0,"John","Doe","john@example.com",0
+"sys_file"
+,"uid","pid","storage","identifier","name"
+,1,0,1,"/user_upload/image.png","image.png"
+"sys_file_reference"
+,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","title","deleted"
+,5,0,1,1,"tx_blogexample_domain_model_person","avatar","Jane at the beach",0

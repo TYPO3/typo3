@@ -355,7 +355,7 @@ class Post extends AbstractEntity
         return $this->additionalInfo;
     }
 
-    public function setAdditionalInfo(Info $additionalInfo): void
+    public function setAdditionalInfo(?Info $additionalInfo): void
     {
         $this->additionalInfo = $additionalInfo;
     }

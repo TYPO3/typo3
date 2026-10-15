@@ -1,0 +1,8 @@
+"tx_blogexample_domain_model_person"
+,"uid","pid","firstname","photo"
+,1,0,"Jane",1
+,2,0,"John",0
+"sys_file_reference"
+,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","deleted"
+,5,0,1,1,"tx_blogexample_domain_model_person","photo",1
+,6,0,1,1,"tx_blogexample_domain_model_person","photo",0
