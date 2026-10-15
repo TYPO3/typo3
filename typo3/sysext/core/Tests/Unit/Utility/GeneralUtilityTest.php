@@ -3522,6 +3522,74 @@ final class GeneralUtilityTest extends UnitTestCase
     }
 
     #[Test]
+    public function array2xmlRemovesCharactersNotAllowedInTagNames(): void
+    {
+        $output = GeneralUtility::array2xml(['ns:el.name' => 'value'], '', 0, 'phparray', -1);
+
+        self::assertSame('<phparray><nselname>value</nselname></phparray>', $output);
+    }
+
+    #[Test]
+    public function array2xmlKeepsCharactersListedInAllowInTagName(): void
+    {
+        $output = GeneralUtility::array2xml(
+            ['ns:el.name' => 'value'],
+            '',
+            0,
+            'phparray',
+            -1,
+            ['allowInTagName' => [':', '.']]
+        );
+
+        self::assertSame('<phparray><ns:el.name>value</ns:el.name></phparray>', $output);
+    }
+
+    #[Test]
+    public function array2xmlAppliesAllowInTagNameToNestedElements(): void
+    {
+        $output = GeneralUtility::array2xml(
+            ['a.b' => ['c.d' => 'value']],
+            '',
+            0,
+            'phparray',
+            -1,
+            ['allowInTagName' => ['.']]
+        );
+
+        self::assertSame('<phparray><a.b type="array"><c.d>value</c.d></a.b></phparray>', $output);
+    }
+
+    #[Test]
+    public function array2xmlStillRemovesCharactersNotListedInAllowInTagName(): void
+    {
+        $output = GeneralUtility::array2xml(
+            ['a.b<c>' => 'value'],
+            '',
+            0,
+            'phparray',
+            -1,
+            ['allowInTagName' => ['.']]
+        );
+
+        self::assertSame('<phparray><a.bc>value</a.bc></phparray>', $output);
+    }
+
+    #[Test]
+    public function array2xmlIgnoresCharactersInAllowInTagNameWhichWouldBreakXml(): void
+    {
+        $output = GeneralUtility::array2xml(
+            ['a<b>"c d' => 'value'],
+            '',
+            0,
+            'phparray',
+            -1,
+            ['allowInTagName' => ['<', '>', '"', ' ']]
+        );
+
+        self::assertSame('<phparray><abcd>value</abcd></phparray>', $output);
+    }
+
+    #[Test]
     public function xml2arrayUsesCache(): void
     {
         $cacheMock = $this->createMock(FrontendInterface::class);

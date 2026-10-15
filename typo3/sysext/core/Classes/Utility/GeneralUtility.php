@@ -1195,7 +1195,7 @@ class GeneralUtility
      * @param int $level Current recursion level. Don't change, stay at zero!
      * @param string $docTag Alternative document tag. Default is "phparray".
      * @param int $spaceInd If greater than zero, then the number of spaces corresponding to this number is used for indenting, if less than zero - no indentation, if zero - a single TAB is used
-     * @param array $options Options for the compilation. Key "useNindex" => 0/1 (boolean: whether to use "n0, n1, n2" for num. indexes); Key "useIndexTagForNum" => "[tag for numerical indexes]"; Key "useIndexTagForAssoc" => "[tag for associative indexes"; Key "parentTagMap" => array('parentTag' => 'thisLevelTag')
+     * @param array $options Options for the compilation. Key "useNindex" => 0/1 (boolean: whether to use "n0, n1, n2" for num. indexes); Key "useIndexTagForNum" => "[tag for numerical indexes]"; Key "useIndexTagForAssoc" => "[tag for associative indexes"; Key "parentTagMap" => array('parentTag' => 'thisLevelTag'); Key "allowInTagName" => array of additional characters which are kept in tag names, either or both of '.' and ':'
      * @param array $stackData Stack data. Don't touch.
      * @return string An XML string made from the input content in the array.
      * @see xml2array()
@@ -1204,6 +1204,8 @@ class GeneralUtility
     {
         // The list of byte values which will trigger binary-safe storage. If any value has one of these char values in it, it will be encoded in base64
         $binaryChars = "\0" . chr(1) . chr(2) . chr(3) . chr(4) . chr(5) . chr(6) . chr(7) . chr(8) . chr(11) . chr(12) . chr(14) . chr(15) . chr(16) . chr(17) . chr(18) . chr(19) . chr(20) . chr(21) . chr(22) . chr(23) . chr(24) . chr(25) . chr(26) . chr(27) . chr(28) . chr(29) . chr(30) . chr(31);
+        // Only characters which are valid in XML names and not yet allowed by default can be added, so the output stays well-formed.
+        $allowedTagNameCharacters = preg_quote(implode('', array_intersect(['.', ':'], (array)($options['allowInTagName'] ?? []))), '/');
         // Set indenting mode:
         $indentChar = $spaceInd ? ' ' : "\t";
         $indentN = $spaceInd > 0 ? $spaceInd : 1;
@@ -1246,8 +1248,8 @@ class GeneralUtility
                 $attr .= ' index="' . htmlspecialchars($tagName) . '"';
                 $tagName = $options['useIndexTagForAssoc'];
             }
-            // The tag name is cleaned up so only alphanumeric chars (plus - and _) are in there and not longer than 100 chars either.
-            $tagName = substr(preg_replace('/[^[:alnum:]_-]/', '', $tagName), 0, 100);
+            // The tag name is cleaned up so only alphanumeric chars (plus - and _ and the chars of "allowInTagName") are in there and not longer than 100 chars either.
+            $tagName = substr(preg_replace('/[^[:alnum:]_' . $allowedTagNameCharacters . '-]/', '', $tagName), 0, 100);
             // If the value is an array then we will call this function recursively:
             if (is_array($v)) {
                 // Sub elements:
