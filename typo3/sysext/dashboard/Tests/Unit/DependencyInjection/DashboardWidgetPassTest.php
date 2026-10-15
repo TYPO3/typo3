@@ -20,10 +20,13 @@ namespace TYPO3\CMS\Dashboard\Tests\Unit\DependencyInjection;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
+use Symfony\Component\DependencyInjection\Compiler\ResolveNamedArgumentsPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 use TYPO3\CMS\Dashboard\DependencyInjection\DashboardWidgetPass;
+use TYPO3\CMS\Dashboard\Tests\Unit\DependencyInjection\Fixtures\WidgetWithConfigurationArgument;
+use TYPO3\CMS\Dashboard\Tests\Unit\DependencyInjection\Fixtures\WidgetWithoutConfigurationArgument;
 use TYPO3\CMS\Dashboard\WidgetRegistry;
 use TYPO3\CMS\Dashboard\Widgets\WidgetConfiguration;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -218,5 +221,40 @@ final class DashboardWidgetPassTest extends UnitTestCase
         )->willReturn($definition);
 
         $this->subject->process($this->container);
+    }
+
+    #[Test]
+    public function injectsConfigurationIntoWidgetConstructorWithConfigurationArgument(): void
+    {
+        $container = $this->buildContainerWithWidget(WidgetWithConfigurationArgument::class);
+
+        $this->subject->process($container);
+        new ResolveNamedArgumentsPass()->process($container);
+
+        $arguments = $container->getDefinition('dashboard.widget.test')->getArguments();
+        self::assertCount(1, $arguments);
+        self::assertInstanceOf(Reference::class, $arguments[0]);
+        self::assertSame('testWidgetConfiguration', (string)$arguments[0]);
+    }
+
+    #[Test]
+    public function doesNotInjectConfigurationIntoWidgetConstructorWithoutConfigurationArgument(): void
+    {
+        $container = $this->buildContainerWithWidget(WidgetWithoutConfigurationArgument::class);
+
+        $this->subject->process($container);
+        new ResolveNamedArgumentsPass()->process($container);
+
+        self::assertSame([], $container->getDefinition('dashboard.widget.test')->getArguments());
+        self::assertTrue($container->hasDefinition('testWidgetConfiguration'));
+    }
+
+    private function buildContainerWithWidget(string $widgetClassName): ContainerBuilder
+    {
+        $container = new ContainerBuilder();
+        $container->setDefinition(WidgetRegistry::class, new Definition(WidgetRegistry::class));
+        $container->setDefinition('dashboard.widget.test', new Definition($widgetClassName))
+            ->addTag('dashboard.widget', ['identifier' => 'test', 'title' => 'Test', 'description' => 'Test']);
+        return $container;
     }
 }
