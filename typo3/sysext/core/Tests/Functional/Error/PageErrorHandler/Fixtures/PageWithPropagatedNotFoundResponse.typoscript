@@ -33,3 +33,21 @@ page.20.userFunc = TYPO3\CMS\Core\Tests\Functional\Error\PageErrorHandler\Fixtur
 page.20 = USER_INT
 page.20.userFunc = TYPO3\CMS\Core\Tests\Functional\Error\PageErrorHandler\Fixtures\PageContentErrorHandlerUserFuncs->propagateNotFoundResponseFromExtbasePlugin
 [global]
+
+[page["uid"] == 406]
+page.20 = USER_INT
+page.20.userFunc = TYPO3\CMS\Core\Tests\Functional\Error\PageErrorHandler\Fixtures\PageContentErrorHandlerUserFuncs->redirect
+page.20.location = /404
+[global]
+
+[page["uid"] == 407]
+page.20 = USER_INT
+page.20.userFunc = TYPO3\CMS\Core\Tests\Functional\Error\PageErrorHandler\Fixtures\PageContentErrorHandlerUserFuncs->redirect
+page.20.location = https://website.local/redirect-loop
+[global]
+
+[page["uid"] == 408]
+page.20 = USER_INT
+page.20.userFunc = TYPO3\CMS\Core\Tests\Functional\Error\PageErrorHandler\Fixtures\PageContentErrorHandlerUserFuncs->redirect
+page.20.location = https://external.example/404
+[global]

@@ -1,7 +1,11 @@
 "pages"
-,"uid","pid","sorting","deleted","hidden","sys_language_uid","l10n_parent","t3ver_wsid","t3ver_state","t3ver_stage","t3ver_oid","doktype","title","slug","l10n_state"
-,1,0,256,0,0,0,0,0,0,0,0,1,"Root","/","{}"
-,2,0,512,0,0,0,0,0,0,0,0,1,"Root page without site","/","{}"
-,100,1,256,0,0,0,0,0,0,0,0,1,"Page with failing plugin","/failing","{}"
-,101,1,384,0,0,0,0,0,0,0,0,1,"Page with failing Extbase plugin","/failing-extbase-plugin","{}"
-,404,1,512,0,0,0,0,0,0,0,0,1,"Not found","/404","{}"
+,"uid","pid","sorting","deleted","hidden","sys_language_uid","l10n_parent","t3ver_wsid","t3ver_state","t3ver_stage","t3ver_oid","doktype","title","slug","l10n_state","shortcut","shortcut_mode"
+,1,0,256,0,0,0,0,0,0,0,0,1,"Root","/","{}",0,0
+,2,0,512,0,0,0,0,0,0,0,0,1,"Root page without site","/","{}",0,0
+,100,1,256,0,0,0,0,0,0,0,0,1,"Page with failing plugin","/failing","{}",0,0
+,101,1,384,0,0,0,0,0,0,0,0,1,"Page with failing Extbase plugin","/failing-extbase-plugin","{}",0,0
+,404,1,512,0,0,0,0,0,0,0,0,1,"Not found","/404","{}",0,0
+,405,1,640,0,0,0,0,0,0,0,0,4,"Shortcut to not found","/shortcut-to-404","{}",404,0
+,406,1,768,0,0,0,0,0,0,0,0,1,"Redirect to not found","/redirect-to-404","{}",0,0
+,407,1,896,0,0,0,0,0,0,0,0,1,"Redirect to itself","/redirect-loop","{}",0,0
+,408,1,1024,0,0,0,0,0,0,0,0,1,"Redirect to external host","/redirect-to-external","{}",0,0

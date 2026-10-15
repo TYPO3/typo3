@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Error\PageErrorHandler;
 
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Psr7\UriResolver;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -34,6 +35,8 @@ use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Routing\InvalidRouteArgumentsException;
+use TYPO3\CMS\Core\Routing\SiteMatcher;
+use TYPO3\CMS\Core\Routing\SiteRouteResult;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\SiteFinder;
@@ -47,6 +50,8 @@ use TYPO3\CMS\Frontend\Middleware\ContentSecurityPolicyHeaders;
  */
 class PageContentErrorHandler implements PageErrorHandlerInterface
 {
+    protected const MAX_REDIRECTS = 5;
+
     protected int $statusCode;
     protected array $errorHandlerConfiguration;
     protected int $pageUid = 0;
@@ -58,6 +63,7 @@ class PageContentErrorHandler implements PageErrorHandlerInterface
     protected GuzzleClientFactory $guzzleClientFactory;
     protected PageRenderer $pageRenderer;
     protected LoggerInterface $logger;
+    protected SiteMatcher $siteMatcher;
 
     /**
      * PageContentErrorHandler constructor.
@@ -81,6 +87,7 @@ class PageContentErrorHandler implements PageErrorHandlerInterface
         $this->guzzleClientFactory = $container->get(GuzzleClientFactory::class);
         $this->pageRenderer = $container->get(PageRenderer::class);
         $this->logger = $container->get(LogManager::class)->getLogger(self::class);
+        $this->siteMatcher = $container->get(SiteMatcher::class);
     }
 
     public function handlePageError(ServerRequestInterface $request, string $message, array $reasons = []): ResponseInterface
@@ -106,6 +113,7 @@ class PageContentErrorHandler implements PageErrorHandlerInterface
             $previewParameters = array_intersect_key($request->getQueryParams(), ['ADMCMD_simTime' => true, 'ADMCMD_simUser' => true]);
             $subRequest = $request->withoutAttribute('extbase')->withQueryParams($previewParameters)->withUri(new Uri($resolvedUrl))->withMethod('GET');
             $subResponse = $this->sendSubRequest($subRequest, $urlParams['pageuid'], $request);
+            $subResponse = $this->followRedirects($subRequest, $subResponse, $request, $previewParameters);
 
             if ($subResponse->getStatusCode() >= 300) {
                 // The handler does not throw an exception here, because the exception handler then answers
@@ -135,6 +143,36 @@ class PageContentErrorHandler implements PageErrorHandlerInterface
             );
             return $this->createErrorPageNotAccessibleResponse($request);
         }
+    }
+
+    /**
+     * Follows redirects of the error page (shortcut pages, mount points, redirect
+     * records, custom middlewares) with further sub-requests, as long as the target
+     * is served by a site of this instance and has not been requested before.
+     */
+    protected function followRedirects(ServerRequestInterface $subRequest, ResponseInterface $subResponse, ServerRequestInterface $originalRequest, array $previewParameters): ResponseInterface
+    {
+        $requestedUrls = [(string)$originalRequest->getUri(), (string)$subRequest->getUri()];
+        for ($redirects = 0; $redirects < self::MAX_REDIRECTS; $redirects++) {
+            $statusCode = $subResponse->getStatusCode();
+            if ($statusCode < 300 || $statusCode >= 400 || !$subResponse->hasHeader('Location')) {
+                return $subResponse;
+            }
+            $uri = UriResolver::resolve($subRequest->getUri(), new Uri($subResponse->getHeaderLine('Location')));
+            if (in_array((string)$uri, $requestedUrls, true)) {
+                return $subResponse;
+            }
+            $routeResult = $this->siteMatcher->matchRequest($subRequest->withUri($uri));
+            $site = $routeResult instanceof SiteRouteResult ? $routeResult->getSite() : null;
+            if (!$site instanceof Site) {
+                return $subResponse;
+            }
+            $requestedUrls[] = (string)$uri;
+            parse_str($uri->getQuery(), $queryParams);
+            $subRequest = $subRequest->withUri($uri)->withQueryParams($previewParameters + $queryParams)->withAttribute('site', $site);
+            $subResponse = $this->sendSubRequest($subRequest, $site->getRootPageId(), $originalRequest);
+        }
+        return $subResponse;
     }
 
     /**
