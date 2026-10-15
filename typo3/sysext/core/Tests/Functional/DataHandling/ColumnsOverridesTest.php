@@ -271,6 +271,42 @@ final class ColumnsOverridesTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function inlineLocalizeSynchronizeRespectsColumnsOverridesForeignMatchFields(): void
+    {
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $this->importCSVDataSet(__DIR__ . '/DataSet/ColumnsOverridesInlineChildren.csv');
+
+        $fieldConfig = &$GLOBALS['TCA']['tt_content']['columns']['tx_testirreforeignfield_hotels']['config'];
+        $GLOBALS['TCA']['tt_content']['types']['text']['columnsOverrides']['tx_testirreforeignfield_hotels']['config']['foreign_match_fields'] = $fieldConfig['foreign_match_fields'];
+        unset($fieldConfig['foreign_match_fields'], $fieldConfig);
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], [
+            'tt_content' => [
+                10 => [
+                    'inlineLocalizeSynchronize' => [
+                        'field' => 'tx_testirreforeignfield_hotels',
+                        'language' => 1,
+                        'action' => 'localize',
+                    ],
+                ],
+            ],
+        ], $backendUser);
+        $dataHandler->process_cmdmap();
+
+        self::assertSame([], $dataHandler->errorLog);
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable('tx_testirreforeignfield_hotel');
+        $localizedHotelOrigins = $queryBuilder->select('l18n_parent')
+            ->from('tx_testirreforeignfield_hotel')
+            ->where($queryBuilder->expr()->eq('sys_language_uid', 1))
+            ->executeQuery()
+            ->fetchFirstColumn();
+        self::assertSame([1], array_map(intval(...), $localizedHotelOrigins));
+    }
+
+    #[Test]
     public function undeleteRestoresInlineChildrenMatchedByColumnsOverrides(): void
     {
         $backendUser = $this->setUpBackendUser(1);

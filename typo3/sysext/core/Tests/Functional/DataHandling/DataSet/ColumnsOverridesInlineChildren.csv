@@ -1,0 +1,12 @@
+"pages",,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l10n_parent","title","slug","doktype",
+,2,1,256,0,0,0,"Inline Page","/inline",1,
+,3,1,256,0,1,2,"Inline Page DA","/inline",1,
+"tt_content",,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l18n_parent","CType","header","tx_testirreforeignfield_hotels",
+,10,2,256,0,0,0,"text","Element",1,
+,11,2,512,0,1,10,"text","Element DA",0,
+"tx_testirreforeignfield_hotel",,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l18n_parent","title","parentid","parenttable","parentidentifier"
+,1,2,1,0,0,0,"Hotel of the inline field",10,"tt_content","1nff.hotels"
+,2,2,2,0,0,0,"Hotel of another relation",10,"tt_content","other.hotels"

@@ -5147,7 +5147,8 @@ class DataHandler
             return;
         }
 
-        $fieldDefinition = $schema->getField($field);
+        $fieldDefinition = $this->resolveFieldAndRespectColumnsOverrides($table, $field, $parentRecord)
+            ?? $schema->getField($field);
         $config = $fieldDefinition->getConfiguration();
         $foreignTable = $config['foreign_table'];
 
