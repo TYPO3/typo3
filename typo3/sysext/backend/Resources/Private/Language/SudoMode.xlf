@@ -33,6 +33,9 @@
       <trans-unit id="sudoModeUserPasswordExplanation">
         <source>Authentication is required to perform this action. Please enter your user password to proceed.</source>
       </trans-unit>
+      <trans-unit id="sudoModeSwitchUserPasswordExplanation">
+        <source>Authentication is required to perform this action. You are currently switched to another user, please enter the password of your own account "%s" to proceed.</source>
+      </trans-unit>
       <trans-unit id="sudoModeInstallToolPasswordExplanation">
         <source>Authentication is required to perform this action. Please enter the Install Tool password to proceed.</source>
       </trans-unit>

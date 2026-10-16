@@ -67,9 +67,14 @@ readonly class PasswordVerification
             return false;
         }
 
+        $user = $this->resolveUserToVerify($backendUser);
+        if ($user === null) {
+            return false;
+        }
         // clone the current backend user object to avoid
         // possible side effects for the real instance
         $backendUser = clone $backendUser;
+        $backendUser->user = $user;
         $loginData = [
             'status' => 'sudo-mode',
             'origin' => BackendModuleController::class,
@@ -103,6 +108,19 @@ readonly class PasswordVerification
             }
         }
         return $authenticated;
+    }
+
+    /**
+     * Returns the user record whose password is verified. In switch-user mode this is
+     * the original (switching) user, or null if that record is not available anymore.
+     */
+    public function resolveUserToVerify(BackendUserAuthentication $backendUser): ?array
+    {
+        $originalUserId = $backendUser->getOriginalUserIdWhenInSwitchUserMode();
+        if ($originalUserId === null) {
+            return $backendUser->user;
+        }
+        return $backendUser->getRawUserByUid($originalUserId) ?: null;
     }
 
     /**

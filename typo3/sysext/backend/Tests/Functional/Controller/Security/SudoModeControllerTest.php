@@ -25,6 +25,7 @@ use TYPO3\CMS\Backend\Security\SudoMode\Access\AccessStorage;
 use TYPO3\CMS\Backend\Security\SudoMode\Access\RouteAccessSubject;
 use TYPO3\CMS\Backend\Security\SudoMode\Access\ServerRequestInstruction;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class SudoModeControllerTest extends FunctionalTestCase
@@ -32,8 +33,7 @@ final class SudoModeControllerTest extends FunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/be_users.csv');
-        $this->setUpBackendUser(1);
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/be_users_core.csv');
     }
 
     public static function verifyActionAnswersDependingOnClaimExpirationDataProvider(): \Generator
@@ -54,6 +54,7 @@ final class SudoModeControllerTest extends FunctionalTestCase
     #[DataProvider('verifyActionAnswersDependingOnClaimExpirationDataProvider')]
     public function verifyActionAnswersDependingOnClaimExpiration(int $expirationOffset, int $expectedStatusCode, string $expectedMessage): void
     {
+        $this->setUpBackendUser(1);
         $claim = new AccessClaim(
             ServerRequestInstruction::createForServerRequest(new ServerRequest('https://example.com/typo3/module/test')),
             $GLOBALS['EXEC_TIME'] + $expirationOffset,
@@ -73,5 +74,45 @@ final class SudoModeControllerTest extends FunctionalTestCase
 
         self::assertSame($expectedStatusCode, $response->getStatusCode());
         self::assertSame(['message' => $expectedMessage], json_decode((string)$response->getBody(), true));
+    }
+
+    #[Test]
+    public function labelsExplainUserPasswordWithoutSwitchUserMode(): void
+    {
+        $this->setUpBackendUser(2);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($GLOBALS['BE_USER']);
+
+        $labels = $this->get(SudoModeController::class)->buildLabels();
+
+        self::assertStringContainsString('your user password', $labels['sudoModeUserPasswordExplanation']);
+    }
+
+    #[Test]
+    public function labelsNameOriginalUserInSwitchUserMode(): void
+    {
+        $this->setUpBackendUser(2);
+        $GLOBALS['BE_USER']->setAndSaveSessionData('backuserid', 1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($GLOBALS['BE_USER']);
+
+        $labels = $this->get(SudoModeController::class)->buildLabels();
+
+        self::assertStringContainsString('"admin"', $labels['sudoModeUserPasswordExplanation']);
+    }
+
+    #[Test]
+    public function verificationUsernameIsCurrentUserWithoutSwitchUserMode(): void
+    {
+        $this->setUpBackendUser(2);
+
+        self::assertSame('editor', $this->get(SudoModeController::class)->getVerificationUsername());
+    }
+
+    #[Test]
+    public function verificationUsernameIsOriginalUserInSwitchUserMode(): void
+    {
+        $this->setUpBackendUser(2);
+        $GLOBALS['BE_USER']->setAndSaveSessionData('backuserid', 1);
+
+        self::assertSame('admin', $this->get(SudoModeController::class)->getVerificationUsername());
     }
 }
