@@ -5,6 +5,7 @@
     <f:asset.module identifier="@typo3/backend/security/element/sudo-mode.js"/>
     <typo3-backend-security-sudo-mode
         verifyActionUri="{verifyActionUri}"
+        username="{username}"
         labels="{labels -> f:format.json()}"
         {f:if(condition: allowInstallToolPassword, then: 'allow-install-tool-password')}
     ></typo3-backend-security-sudo-mode>

@@ -84,7 +84,8 @@ final class SudoModeInterceptor implements MiddlewareInterface
                     'verifyActionUri' => (string)$this->controller->buildVerifyActionUriForClaim($claim),
                     'allowInstallToolPassword' => $GLOBALS['BE_USER']->isSystemMaintainer(),
                     'isAjax' => true,
-                    'labels' => $GLOBALS['LANG']->getLabelsFromResource('EXT:backend/Resources/Private/Language/SudoMode.xlf'),
+                    'username' => $this->controller->getVerificationUsername(),
+                    'labels' => $this->controller->buildLabels(),
                 ],
             ]))->withStatus(422, 'Step-Up required: A different authentication level is required');
         }

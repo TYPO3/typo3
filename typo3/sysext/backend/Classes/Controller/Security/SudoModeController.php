@@ -38,7 +38,6 @@ use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Localization\LanguageService;
-use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Routing\BackendEntryPointResolver;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -56,7 +55,6 @@ final readonly class SudoModeController
     private const ROUTE_PATH_VERIFY = '/ajax/sudo-mode/verify';
 
     public function __construct(
-        private PageRenderer $pageRenderer,
         private UriBuilder $uriBuilder,
         private AccessFactory $factory,
         private AccessStorage $storage,
@@ -85,18 +83,34 @@ final readonly class SudoModeController
     }
 
     /**
+     * In switch-user mode the explanation names the original user,
+     * since their password is the one being verified.
+     *
+     * @return array<string, string>
+     */
+    public function buildLabels(): array
+    {
+        $labels = $this->getLanguageService()->getLabelsFromResource('EXT:backend/Resources/Private/Language/SudoMode.xlf');
+        $originalUsername = $this->getOriginalUsernameWhenInSwitchUserMode();
+        if ($originalUsername !== null) {
+            $labels['sudoModeUserPasswordExplanation'] = sprintf($labels['sudoModeSwitchUserPasswordExplanation'], $originalUsername);
+        }
+        return $labels;
+    }
+
+    /**
+     * Username whose password is verified, used for password manager autocompletion.
+     */
+    public function getVerificationUsername(): string
+    {
+        return $this->getOriginalUsernameWhenInSwitchUserMode() ?? (string)$this->getBackendUser()->user['username'];
+    }
+
+    /**
      * Renders the module backend markup, including the `<typo3-backend-security-sudo-mode>` element.
      */
     public function moduleAction(ServerRequestInterface $request): ResponseInterface
     {
-        $this->pageRenderer->getJavaScriptRenderer()->addGlobalAssignment([
-            'TYPO3' => [
-                'configuration' => [
-                    'username' => htmlspecialchars($this->getBackendUser()->user['username']),
-                ],
-            ],
-        ]);
-
         $claim = $this->resolveClaimFromRequest($request, 'module');
         if ($claim === null) {
             return $this->redirectToErrorAction();
@@ -106,7 +120,8 @@ final readonly class SudoModeController
         $view->assignMultiple([
             'verifyActionUri' => $this->buildVerifyActionUriForClaim($claim),
             'allowInstallToolPassword' => $this->getBackendUser()->isSystemMaintainer(),
-            'labels' => $this->getLanguageService()->getLabelsFromResource('EXT:backend/Resources/Private/Language/SudoMode.xlf'),
+            'username' => $this->getVerificationUsername(),
+            'labels' => $this->buildLabels(),
         ]);
         return $view->renderResponse('SudoMode/Module');
     }
@@ -236,6 +251,15 @@ final readonly class SudoModeController
             'claim' => $claim->id,
             'user' => $backendUserAspect->get('id'),
         ];
+    }
+
+    private function getOriginalUsernameWhenInSwitchUserMode(): ?string
+    {
+        if ($this->getBackendUser()->getOriginalUserIdWhenInSwitchUserMode() === null) {
+            return null;
+        }
+        $user = $this->passwordVerification->resolveUserToVerify($this->getBackendUser());
+        return $user === null ? null : (string)$user['username'];
     }
 
     private function getBackendUser(): BackendUserAuthentication

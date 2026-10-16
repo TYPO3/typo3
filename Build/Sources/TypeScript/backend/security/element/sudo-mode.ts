@@ -48,6 +48,7 @@ interface Labels {
 abstract class SudoModeProperties extends LitElement {
   @property({ type: String }) verifyActionUri: string = '';
   @property({ type: String }) cancelUri: string = '';
+  @property({ type: String }) username?: string;
   @property({ type: Boolean }) isAjax: boolean = false;
   @property({ type: Boolean, attribute: 'has-fatal-error' }) hasFatalError: boolean = false;
   @property({ type: Boolean, attribute: 'allow-install-tool-password' }) allowInstallToolPassword: boolean = false;
@@ -119,6 +120,7 @@ export class SudoMode extends SudoModeProperties {
           .labels=${this.labels}
           .verifyActionUri=${this.verifyActionUri}
           .cancelUri=${this.cancelUri}
+          .username=${this.username}
           .isAjax=${this.isAjax}
           .hasFatalError=${this.hasFatalError}
           .allowInstallToolPassword=${this.allowInstallToolPassword}
@@ -178,7 +180,7 @@ export class SudoModeForm extends SudoModeProperties {
         <p>${this.useInstallToolPassword ? this.labels.sudoModeInstallToolPasswordExplanation : this.labels.sudoModeUserPasswordExplanation}</p>
         <form method="post" class="form" id="verify-sudo-mode" spellcheck="false" @submit=${(evt: SubmitEvent) => this.verifyPassword(evt)}>
           ${this.useInstallToolPassword ? nothing : html`
-            <input hidden aria-hidden="true" type="text" autocomplete="username" value=${TYPO3.configuration.username}>
+            <input hidden aria-hidden="true" type="text" autocomplete="username" value=${this.username ?? TYPO3.configuration.username}>
           `}
           <div class="form-group">
             <label class="form-label" for="password">${this.labels.password}</label>
