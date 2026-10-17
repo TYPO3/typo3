@@ -35,14 +35,7 @@ final class MimeTypeDetector
      */
     public function getMimeTypesForFileExtension(string $fileExtension): array
     {
-        $mimeTypes = [];
-        $fileExtension = strtolower($fileExtension);
-        foreach ($this->collection->getMap() as $mimeType => $availableExtensions) {
-            if (in_array($fileExtension, $availableExtensions, true)) {
-                $mimeTypes[] = $mimeType;
-            }
-        }
-        return $mimeTypes;
+        return $this->collection->getExtensionMap()[strtolower($fileExtension)] ?? [];
     }
 
     /**

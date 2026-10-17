@@ -21,6 +21,8 @@ $dbJson = json_decode($dbJson, true);
 
 $mimeTypeMapping = [];
 $mimeTypeString = '';
+$fileExtensionMapping = [];
+$fileExtensionString = '';
 foreach ($dbJson as $mimeType => $mimeTypeInfo) {
     if (isset($mimeTypeInfo['extensions'])) {
         $mimeTypeMapping[$mimeType] = $mimeTypeInfo['extensions'];
@@ -47,6 +49,15 @@ ksort($mimeTypeMapping);
 
 foreach ($mimeTypeMapping as $mimeType => $extensionInfo) {
     $mimeTypeString .= "        '" . $mimeType . "' => ['" . implode("', '", $extensionInfo) . "'],
+";
+    foreach (array_unique($extensionInfo) as $extension) {
+        $fileExtensionMapping[$extension][] = $mimeType;
+    }
+}
+
+ksort($fileExtensionMapping);
+foreach ($fileExtensionMapping as $extension => $mimeTypes) {
+    $fileExtensionString .= "        '" . $extension . "' => ['" . implode("', '", $mimeTypes) . "'],
 ";
 }
 
@@ -79,12 +90,24 @@ final class MimeTypeCollection
 ' . rtrim($mimeTypeString, ',')
 . '    ];
 
+    private $extensionMap = [
+' . rtrim($fileExtensionString, ',')
+. '    ];
+
     /**
      * @return array<string, List<string>>
      */
     public function getMap(): array
     {
         return $this->map;
+    }
+
+    /**
+     * @return array<string|int, List<string>>
+     */
+    public function getExtensionMap(): array
+    {
+        return $this->extensionMap;
     }
 
     /**
