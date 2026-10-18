@@ -30,6 +30,7 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
     protected const VALUE_PageIdTarget = 90;
     protected const VALUE_PageIdWebsite = 1;
     protected const VALUE_PageIdWithMedia = 91;
+    protected const VALUE_PageIdWithMediaTranslation = 92;
     protected const VALUE_ContentIdFirst = 330;
     protected const VALUE_ContentIdLast = 331;
     protected const VALUE_FileIdFirst = 1;
@@ -357,6 +358,23 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
         $this->importCSVDataSet(__DIR__ . '/DataSet/ImportPageWithMediaUnassignedTranslatedReference.csv');
         $this->get(ReferenceIndex::class)->updateIndex(false);
         $this->actionService->modifyRecord(self::TABLE_Page, self::VALUE_PageIdWithMedia, ['title' => 'Testing #1']);
+    }
+
+    /**
+     * A file reference submitted for a page translation whose media field keeps
+     * the value of the default language is dropped instead of being persisted
+     * without a parent.
+     */
+    public function addFileReferenceToPageTranslationWithSynchronizedMedia(): void
+    {
+        $this->modifyPageWithMediaAndSynchronizeMultipleTranslations();
+        $this->actionService->modifyRecords(
+            self::VALUE_PageIdWithMedia,
+            [
+                self::TABLE_Page => ['uid' => self::VALUE_PageIdWithMediaTranslation, 'media' => '131,__nextUid'],
+                self::TABLE_FileReference => ['uid' => '__NEW', 'sys_language_uid' => self::VALUE_LanguageId, self::FIELD_FileReferenceImage => self::VALUE_FileIdSecond],
+            ]
+        );
     }
 
     protected function createContentWithFileReferenceAndDeleteFileReference(): void

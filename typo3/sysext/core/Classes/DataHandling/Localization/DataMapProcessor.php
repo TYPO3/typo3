@@ -166,7 +166,7 @@ class DataMapProcessor
             }
             $this->enrich($this->nextItems, $backendUser, $referenceIndexUpdater, $correlationId);
         }
-        $dataMap = $this->purgeDataMap($this->allDataMap);
+        $dataMap = $this->purgeDataMap($this->purgeOrphanedNewChildren($this->allDataMap));
 
         // Reset class state to make clear this is temporary state, only.
         $this->allDataMap = [];
@@ -199,6 +199,61 @@ class DataMapProcessor
             }
         }
         return $dataMap;
+    }
+
+    /**
+     * Removes new child records from the data-map, that were only referenced by
+     * sanitized reference fields. Otherwise, these records would be persisted
+     * without a parent record pointing to them.
+     */
+    protected function purgeOrphanedNewChildren(array $dataMap): array
+    {
+        $candidates = [];
+        foreach ($this->sanitizationMap as $tableName => $idValues) {
+            foreach ($idValues as $values) {
+                array_push($candidates, ...$this->collectNewReferences($tableName, $values));
+            }
+        }
+        while ($candidates !== []) {
+            $referencedIds = [];
+            foreach ($dataMap as $tableName => $idValues) {
+                foreach ($idValues as $values) {
+                    foreach ($this->collectNewReferences($tableName, $values) as [$foreignTableName, $id]) {
+                        $referencedIds[$foreignTableName][$id] = true;
+                    }
+                }
+            }
+            $nextCandidates = [];
+            foreach ($candidates as [$tableName, $id]) {
+                if (isset($referencedIds[$tableName][$id]) || !isset($dataMap[$tableName][$id])) {
+                    continue;
+                }
+                array_push($nextCandidates, ...$this->collectNewReferences($tableName, $dataMap[$tableName][$id]));
+                unset($dataMap[$tableName][$id]);
+            }
+            $candidates = $nextCandidates;
+        }
+        return $dataMap;
+    }
+
+    /**
+     * @return list<array{0: string, 1: string}> pairs of foreign table name and new record id
+     */
+    private function collectNewReferences(string $tableName, array $values): array
+    {
+        $references = [];
+        foreach ($values as $fieldName => $value) {
+            if (!is_string($value) || !$this->isReferenceField($tableName, (string)$fieldName)) {
+                continue;
+            }
+            $foreignTableName = $this->getSchema($tableName)->getField((string)$fieldName)->getConfiguration()['foreign_table'];
+            foreach (GeneralUtility::trimExplode(',', $value, true) as $id) {
+                if (str_starts_with($id, 'NEW')) {
+                    $references[] = [$foreignTableName, $id];
+                }
+            }
+        }
+        return $references;
     }
 
     /**
