@@ -36,6 +36,10 @@ class LocalizationStateSelector {
   private registerEventHandler(fieldName: string): void {
     new RegularEvent('change', (e: Event): void => {
       const target = e.target as HTMLInputElement;
+      // Inline and file fields have no single input to toggle, a nested input would belong to a child record
+      if (target.closest('.t3js-l10n-state-container')?.parentElement?.matches('typo3-formengine-container-inline')) {
+        return;
+      }
       const input = target.closest('.t3js-formengine-field-item')?.querySelector<DateTimePickerInputElement>('[data-formengine-input-name]');
       if (!input) {
         return;

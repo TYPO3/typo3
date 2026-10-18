@@ -391,4 +391,11 @@ final class ActionTest extends AbstractActionTestCase
         parent::modifyPageWithMediaAndUnassignedTranslatedReference();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyPageWMediaNUnassignedTranslatedRef.csv');
     }
+
+    #[Test]
+    public function addFileReferenceToPageTranslationWithSynchronizedMedia(): void
+    {
+        parent::addFileReferenceToPageTranslationWithSynchronizedMedia();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/addFileReferenceToPageTranslationWSyncMedia.csv');
+    }
 }
