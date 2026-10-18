@@ -51,6 +51,8 @@ class Post extends AbstractEntity
      */
     protected ObjectStorage $tags;
 
+    protected ?Tag $mainTag = null;
+
     /**
      * @var ObjectStorage<Category>
      */
@@ -220,6 +222,16 @@ class Post extends AbstractEntity
     public function setSecondAuthor(?Person $secondAuthor): void
     {
         $this->secondAuthor = $secondAuthor;
+    }
+
+    public function getMainTag(): ?Tag
+    {
+        return $this->mainTag;
+    }
+
+    public function setMainTag(?Tag $mainTag): void
+    {
+        $this->mainTag = $mainTag;
     }
 
     public function getReviewer(): ?Person

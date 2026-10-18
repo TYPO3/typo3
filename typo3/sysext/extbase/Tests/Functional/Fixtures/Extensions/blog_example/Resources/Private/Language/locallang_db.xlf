@@ -60,6 +60,9 @@
       <trans-unit id="tx_blogexample_domain_model_post.tags">
         <source>Tags</source>
       </trans-unit>
+      <trans-unit id="tx_blogexample_domain_model_post.main_tag">
+        <source>Main tag</source>
+      </trans-unit>
       <trans-unit id="tx_blogexample_domain_model_post.comments">
         <source>Comments</source>
       </trans-unit>
