@@ -1,0 +1,6 @@
+"tx_blogexample_domain_model_post"
+,"uid","pid","title","main_tag","tstamp","crdate"
+,1,2,"Hello world",1,1700000000,1500000000
+"tx_blogexample_post_main_tag_mm"
+,"uid_local","uid_foreign","sorting","sorting_foreign"
+,1,2,1,0

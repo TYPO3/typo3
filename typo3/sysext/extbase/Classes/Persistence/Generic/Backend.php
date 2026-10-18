@@ -373,6 +373,15 @@ class Backend implements BackendInterface
                         $queue[] = $containedObject;
                     }
                 }
+            } elseif ($columnMap->typeOfRelation === Relation::HAS_AND_BELONGS_TO_MANY
+                && ($propertyValue instanceof DomainObjectInterface || ($propertyValue === null && !$property->isObjectStorageType()))
+            ) {
+                if ($this->isNew($object) || $this->cleanStateTracker->isEntityPropertyDirty($object, $propertyName)) {
+                    $this->persistSingleObjectRelation($propertyValue, $object, $propertyName, $columnMap, $row);
+                }
+                if ($propertyValue !== null) {
+                    $queue[] = $propertyValue;
+                }
             } elseif ($propertyValue instanceof DomainObjectInterface) {
                 if ($this->cleanStateTracker->isEntityPropertyDirty($object, $propertyName)) {
                     $isToOne = $this->isToOneRelationViaForeignField($columnMap);
@@ -613,6 +622,38 @@ class Backend implements BackendInterface
         } else {
             $row[$columnMap->columnName] = $dataMapper->countRelated($parentObject, $propertyName);
         }
+    }
+
+    /**
+     * Persists an MM field that holds at most one related object, as DataHandler does. One MM row for
+     * the related object replaces the existing MM rows of the property. The field of the parent object
+     * gets the number of relations, 0 or 1.
+     *
+     * @param array $row The row of the parent object to be persisted, passed by reference. It gets the number of relations.
+     */
+    private function persistSingleObjectRelation(
+        ?DomainObjectInterface $relatedObject,
+        DomainObjectInterface $parentObject,
+        string $propertyName,
+        ColumnMap $columnMap,
+        array &$row
+    ): void {
+        $relationMatchFields = [];
+        if ($columnMap->parentKeyFieldName !== null) {
+            $parentUid = (int)($this->reflectionService->getRawEntityPropertyValue($parentObject, AbstractDomainObject::PROPERTY_LOCALIZED_UID) ?: $parentObject->getUid());
+            $relationMatchFields[$columnMap->parentKeyFieldName] = $parentUid;
+        }
+        $this->storageBackend->removeRow(
+            $columnMap->relationTableName,
+            array_merge($columnMap->relationTableMatchFields, $relationMatchFields)
+        );
+        if ($relatedObject !== null) {
+            if ($this->isNew($relatedObject)) {
+                $this->insertObject($relatedObject, $parentObject);
+            }
+            $this->insertRelationInRelationtable($relatedObject, $parentObject, $propertyName, 1);
+        }
+        $row[$columnMap->columnName] = $relatedObject === null ? 0 : 1;
     }
 
     /**

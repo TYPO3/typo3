@@ -22,7 +22,7 @@ return [
         'iconfile' => 'EXT:blog_example/Resources/Public/Icons/icon_tx_blogexample_domain_model_post.gif',
     ],
     'types' => [
-        '1' => ['showitem' => 'sys_language_uid, hidden, blog, title, date, archive_date, author, second_author, content, tags, comments, related_posts, additional_name, additional_info, additional_comments, categories'],
+        '1' => ['showitem' => 'sys_language_uid, hidden, blog, title, date, archive_date, author, second_author, content, tags, main_tag, comments, related_posts, additional_name, additional_info, additional_comments, categories'],
     ],
     'columns' => [
         'categories' => [
@@ -162,6 +162,17 @@ return [
                     'tablenames' => 'tx_blogexample_domain_model_post',
                 ],
                 'MM_opposite_field' => 'items',
+            ],
+        ],
+        'main_tag' => [
+            'exclude' => true,
+            'label' => 'LLL:EXT:blog_example/Resources/Private/Language/locallang_db.xlf:tx_blogexample_domain_model_post.main_tag',
+            'config' => [
+                'type' => 'select',
+                'renderType' => 'selectSingle',
+                'foreign_table' => 'tx_blogexample_domain_model_tag',
+                'MM' => 'tx_blogexample_post_main_tag_mm',
+                'maxitems' => 1,
             ],
         ],
         'comments' => [
