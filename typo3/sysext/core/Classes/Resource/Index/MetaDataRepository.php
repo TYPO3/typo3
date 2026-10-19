@@ -119,6 +119,26 @@ readonly class MetaDataRepository
         return $this->eventDispatcher->dispatch(new EnrichFileMetaDataEvent($uid, (int)$record['uid'], $record))->getRecord();
     }
 
+    private function findDefaultLanguageRecordByFileUid(int $uid): array
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_file_metadata');
+        $queryBuilder->getRestrictions()
+            ->add(GeneralUtility::makeInstance(RootLevelRestriction::class))
+            ->add(GeneralUtility::makeInstance(WorkspaceRestriction::class, $this->context->getAspect('workspace')->getId()));
+        $record = $queryBuilder
+            ->select('*')
+            ->from('sys_file_metadata')
+            ->where(
+                $queryBuilder->expr()->eq('file', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
+                $queryBuilder->expr()->in('sys_language_uid', $queryBuilder->createNamedParameter([LanguageMarker::DEFAULT_LANGUAGE, LanguageMarker::ALL_LANGUAGES], Connection::PARAM_INT_ARRAY))
+            )
+            ->orderBy('uid', 'ASC')
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchAssociative();
+        return $record ?: [];
+    }
+
     /**
      * Create empty
      */
@@ -144,6 +164,47 @@ readonly class MetaDataRepository
         $record['uid'] = $connection->lastInsertId();
 
         return $this->eventDispatcher->dispatch(new AfterFileMetaDataCreatedEvent($fileUid, (int)$record['uid'], $record))->getRecord();
+    }
+
+    /**
+     * @internal
+     */
+    public function copyTranslations(int $sourceFileUid, int $targetFileUid): void
+    {
+        $sourceDefaultLanguageRecord = $this->findDefaultLanguageRecordByFileUid($sourceFileUid);
+        $targetDefaultLanguageRecord = $this->findDefaultLanguageRecordByFileUid($targetFileUid);
+        if ($sourceDefaultLanguageRecord === [] || $targetDefaultLanguageRecord === []) {
+            return;
+        }
+        $sourceDefaultLanguageUid = (int)$sourceDefaultLanguageRecord['uid'];
+        $targetDefaultLanguageUid = (int)$targetDefaultLanguageRecord['uid'];
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_file_metadata');
+        $queryBuilder->getRestrictions()
+            ->add(GeneralUtility::makeInstance(RootLevelRestriction::class))
+            ->add(GeneralUtility::makeInstance(WorkspaceRestriction::class, 0));
+        $translations = $queryBuilder
+            ->select('*')
+            ->from('sys_file_metadata')
+            ->where(
+                $queryBuilder->expr()->in('l10n_parent', $queryBuilder->createNamedParameter([$sourceDefaultLanguageUid, $targetDefaultLanguageUid], Connection::PARAM_INT_ARRAY))
+            )
+            ->orderBy('uid')
+            ->executeQuery()
+            ->fetchAllAssociative();
+        $existingTargetLanguages = [];
+        foreach ($translations as $translation) {
+            if ((int)$translation['l10n_parent'] === $targetDefaultLanguageUid) {
+                $existingTargetLanguages[(int)$translation['sys_language_uid']] = true;
+            }
+        }
+        foreach ($translations as $translation) {
+            if ((int)$translation['l10n_parent'] !== $sourceDefaultLanguageUid || isset($existingTargetLanguages[(int)$translation['sys_language_uid']])) {
+                continue;
+            }
+            unset($translation['uid'], $translation['file'], $translation['crdate'], $translation['tstamp']);
+            $translation['l10n_parent'] = $targetDefaultLanguageUid;
+            $this->createMetaDataRecord($targetFileUid, $translation);
+        }
     }
 
     /**
