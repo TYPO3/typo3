@@ -58,3 +58,6 @@ entities:
         - self: {id: 1600, title: 'EN: No translation', slug: '/no-translation'}
           languageVariants:
             - self: {id: 1601, title: 'DA: Hidden page', language: 5, hidden: 1, slug: '/no-translation'}
+        - self: {id: 1700, title: 'EN: Mount point', slug: '/mount', doktype: 7, mount: 1300, mount_pid_ol: 1}
+          languageVariants:
+            - self: {id: 1701, title: 'DE: Mount point', language: 1, slug: '/einbindung', doktype: 7, mount: 1300, mount_pid_ol: 1}

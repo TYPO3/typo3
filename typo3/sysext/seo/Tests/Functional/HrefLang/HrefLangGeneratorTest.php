@@ -205,6 +205,13 @@ final class HrefLangGeneratorTest extends FunctionalTestCase
                     '<link rel="alternate" hreflang="',
                 ],
             ],
+            'Mount point page showing the mounted page content should not render any hreflang tag' => [
+                'https://acme.com/mount',
+                [],
+                [
+                    '<link rel="alternate" hreflang="',
+                ],
+            ],
             'Languages with fallback type free should not have hreflang when page record is not translated' => [
                 'https://acme.com/no-translation',
                 [],
