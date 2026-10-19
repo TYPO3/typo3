@@ -729,6 +729,38 @@ final class StorageRepositoryTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function copyFolderCopiesMetadataOfContainedFiles(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_users.csv');
+        $this->setUpBackendUser(1);
+        mkdir(Environment::getPublicPath() . '/fileadmin/foo/sub', 0777, true);
+        file_put_contents(Environment::getPublicPath() . '/fileadmin/foo/bar.txt', 'Temp file');
+        file_put_contents(Environment::getPublicPath() . '/fileadmin/foo/sub/baz.txt', 'Temp file in subfolder');
+        $subject = $this->get(StorageRepository::class)->findByUid(1);
+        $resourceFactory = $this->get(ResourceFactory::class);
+        /** @var File $sourceFile */
+        $sourceFile = $resourceFactory->getFileObjectFromCombinedIdentifier('1:/foo/bar.txt');
+        $sourceFile->getMetaData()->add(['title' => 'bar title', 'description' => 'bar description'])->save();
+        /** @var File $sourceFileInSubfolder */
+        $sourceFileInSubfolder = $resourceFactory->getFileObjectFromCombinedIdentifier('1:/foo/sub/baz.txt');
+        $sourceFileInSubfolder->getMetaData()->add(['title' => 'baz title', 'description' => 'baz description'])->save();
+
+        $subject->copyFolder(
+            $resourceFactory->getFolderObjectFromCombinedIdentifier('1:/foo'),
+            $resourceFactory->getFolderObjectFromCombinedIdentifier('1:/')
+        );
+
+        $copiedMetaData = $resourceFactory->getFileObjectFromCombinedIdentifier('1:/foo_01/bar.txt')->getMetaData()->get();
+        $copiedMetaDataInSubfolder = $resourceFactory->getFileObjectFromCombinedIdentifier('1:/foo_01/sub/baz.txt')->getMetaData()->get();
+        self::assertNotEquals($sourceFile->getUid(), $copiedMetaData['file']);
+        self::assertSame('bar title', $copiedMetaData['title']);
+        self::assertSame('bar description', $copiedMetaData['description']);
+        self::assertNotEquals($sourceFileInSubfolder->getUid(), $copiedMetaDataInSubfolder['file']);
+        self::assertSame('baz title', $copiedMetaDataInSubfolder['title']);
+        self::assertSame('baz description', $copiedMetaDataInSubfolder['description']);
+    }
+
+    #[Test]
     public function getDefaultStorageUidReturnsUidOfDefaultStorageWithoutInstantiatingStorages(): void
     {
         $this->get(FileStorageConfigurationWriter::class)->writeAll([

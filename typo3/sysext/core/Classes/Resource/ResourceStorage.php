@@ -2054,25 +2054,29 @@ class ResourceStorage implements ResourceStorageInterface
         /** @var File $newFileObject */
         $newFileObject = $this->getFileByIdentifier($newFileObjectIdentifier);
 
-        // In case we deal with a file, also copy corresponding metadata
         if ($file instanceof File) {
-            $metaDataAspect = $newFileObject->getMetaData();
-            // The metadata of the file is resolved for the workspace and language of the current context,
-            // but the metadata record of the copy is a live record in the default language
-            $metaData = array_diff_key(
-                $file->getMetaData()->get(),
-                array_flip(['sys_language_uid', 'l10n_parent', 't3ver_oid', 't3ver_wsid', 't3ver_state', 't3ver_stage'])
-            );
-            // Add meta data of file while keeping existing properties like "file", "uid", etc.
-            $metaDataAspect->add(array_replace($metaData, $metaDataAspect->get()));
-            $metaDataAspect->save();
-            $this->getMetaDataRepository()->copyTranslations($file->getUid(), $newFileObject->getUid());
+            $this->copyMetaData($file, $newFileObject);
         }
 
         $this->eventDispatcher->dispatch(
             new AfterFileCopiedEvent($file, $targetFolder, $newFileObjectIdentifier, $newFileObject)
         );
         return $newFileObject;
+    }
+
+    protected function copyMetaData(File $sourceFile, File $targetFile): void
+    {
+        $metaDataAspect = $targetFile->getMetaData();
+        // The metadata of the source file is resolved for the workspace and language of the current context,
+        // but the metadata record of the copy is a live record in the default language
+        $metaData = array_diff_key(
+            $sourceFile->getMetaData()->get(),
+            array_flip(['sys_language_uid', 'l10n_parent', 't3ver_oid', 't3ver_wsid', 't3ver_state', 't3ver_stage'])
+        );
+        // Keep the target's own properties like "file" and "uid"
+        $metaDataAspect->add(array_replace($metaData, $metaDataAspect->get()));
+        $metaDataAspect->save();
+        $this->getMetaDataRepository()->copyTranslations($sourceFile->getUid(), $targetFile->getUid());
     }
 
     /**
@@ -2327,7 +2331,7 @@ class ResourceStorage implements ResourceStorageInterface
      * Returns an array with all file objects in a folder and its subfolders, with the file identifiers as keys.
      * @return array<string, File>
      */
-    protected function getAllFileObjectsInFolder(Folder $folder): array
+    protected function getAllFileObjectsInFolder(FolderInterface $folder): array
     {
         $files = [];
         $folderQueue = [$folder];
@@ -2457,8 +2461,10 @@ class ResourceStorage implements ResourceStorageInterface
         // call driver method to move the file
         // that also updates the file object properties
         if ($sourceStorage === $this) {
+            $sourceFiles = $this->getAllFileObjectsInFolder($folderToCopy);
             $this->driver->copyFolderWithinStorage($folderToCopy->getIdentifier(), $targetParentFolder->getIdentifier(), $sanitizedNewFolderName);
             $returnObject = $this->getFolder($targetParentFolder->getSubfolder($sanitizedNewFolderName)->getIdentifier());
+            $this->copyMetaDataOfContainedFiles($sourceFiles, $folderToCopy, $returnObject);
         } else {
             $this->copyFolderBetweenStorages($folderToCopy, $targetParentFolder, $sanitizedNewFolderName);
         }
@@ -2468,6 +2474,21 @@ class ResourceStorage implements ResourceStorageInterface
             );
         }
         return $returnObject;
+    }
+
+    /**
+     * @param array<string, File> $sourceFiles
+     */
+    protected function copyMetaDataOfContainedFiles(array $sourceFiles, FolderInterface $sourceFolder, Folder $targetFolder): void
+    {
+        $targetFiles = $this->getAllFileObjectsInFolder($targetFolder);
+        $sourceFolderIdentifierLength = strlen($sourceFolder->getIdentifier());
+        foreach ($sourceFiles as $sourceIdentifier => $sourceFile) {
+            $targetIdentifier = $targetFolder->getIdentifier() . substr($sourceIdentifier, $sourceFolderIdentifierLength);
+            if (isset($targetFiles[$targetIdentifier])) {
+                $this->copyMetaData($sourceFile, $targetFiles[$targetIdentifier]);
+            }
+        }
     }
 
     /**
