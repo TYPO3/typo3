@@ -316,6 +316,7 @@ class File extends AbstractFile implements PublicResourceInterface, SystemResour
                 'read' => $this->checkActionPermission('read'),
                 'write' => $this->checkActionPermission('write'),
                 'delete' => $this->checkActionPermission('delete'),
+                'replace' => $this->checkActionPermission('replace'),
             ],
             'checksum' => $this->calculateChecksum(),
         ];

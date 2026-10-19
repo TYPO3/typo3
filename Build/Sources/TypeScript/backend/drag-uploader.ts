@@ -63,7 +63,7 @@ interface UploadedFile {
   uid: number;
   icon: string;
   extension: string;
-  permissions: { read: boolean; write: boolean };
+  permissions: { read: boolean; write: boolean; replace: boolean };
   size: number;
   // formatted as ddmmyy
   date: string;
@@ -440,7 +440,7 @@ export default class DragUploader {
           this.askForOverride.push({
             original: data,
             uploaded: file,
-            action: this.irreObjectUid ? Action.USE_EXISTING : this.defaultAction,
+            action: this.irreObjectUid ? Action.USE_EXISTING : this.getDefaultActionForFile(data),
           });
           if (this.overallProgressBar) {
             this.overallProgressBar.inc(this.percentagePerFile);
@@ -561,6 +561,7 @@ export default class DragUploader {
         <tbody>
     `;
     for (let i = 0; i < amountOfItems; ++i) {
+      const defaultAction = this.getDefaultActionForFile(this.askForOverride[i].original);
       const $record = `
         <tr>
           <td>
@@ -579,9 +580,9 @@ export default class DragUploader {
           <td>
             <select class="form-select t3js-actions" data-override="${i}">
               ${this.irreObjectUid ? `<option value="${Action.USE_EXISTING}">${coreLabels.get('file_upload.actions.use_existing')}</option>` : ''}
-              <option value="${Action.SKIP}" ${this.defaultAction === Action.SKIP ? 'selected' : ''}>${coreLabels.get('file_upload.actions.skip')}</option>
-              <option value="${Action.RENAME}" ${this.defaultAction === Action.RENAME ? 'selected' : ''}>${coreLabels.get('file_upload.actions.rename')}</option>
-              <option value="${Action.OVERRIDE}" ${this.defaultAction === Action.OVERRIDE ? 'selected' : ''}>${coreLabels.get('file_upload.actions.override')}</option>
+              <option value="${Action.SKIP}" ${defaultAction === Action.SKIP ? 'selected' : ''}>${coreLabels.get('file_upload.actions.skip')}</option>
+              <option value="${Action.RENAME}" ${defaultAction === Action.RENAME ? 'selected' : ''}>${coreLabels.get('file_upload.actions.rename')}</option>
+              ${this.askForOverride[i].original.permissions.replace ? `<option value="${Action.OVERRIDE}" ${defaultAction === Action.OVERRIDE ? 'selected' : ''}>${coreLabels.get('file_upload.actions.override')}</option>` : ''}
             </select>
           </td>
         </tr>
@@ -591,6 +592,7 @@ export default class DragUploader {
 
     htmlContent += '</tbody></table>';
     $modalContent.innerHTML = htmlContent;
+    const allFilesReplaceable = this.askForOverride.every((fileConflict) => fileConflict.original.permissions.replace);
 
     const modal = Modal.advanced({
       title: coreLabels.get('file_upload.existingfiles.title'),
@@ -624,7 +626,7 @@ export default class DragUploader {
             ${this.irreObjectUid ? `<option value="${Action.USE_EXISTING}">${coreLabels.get('file_upload.actions.all.use_existing')}</option>` : ''}
             <option value="${Action.SKIP}">${coreLabels.get('file_upload.actions.all.skip')}</option>
             <option value="${Action.RENAME}">${coreLabels.get('file_upload.actions.all.rename')}</option>
-            <option value="${Action.OVERRIDE}">${coreLabels.get('file_upload.actions.all.override')}</option>
+            ${allFilesReplaceable ? `<option value="${Action.OVERRIDE}">${coreLabels.get('file_upload.actions.all.override')}</option>` : ''}
           </select>
         `;
 
@@ -682,6 +684,13 @@ export default class DragUploader {
       }
       this.askForOverride = [];
     });
+  }
+
+  private getDefaultActionForFile(file: UploadedFile): Action {
+    if (this.defaultAction === Action.OVERRIDE && !file.permissions.replace) {
+      return Action.SKIP;
+    }
+    return this.defaultAction;
   }
 
   /**

@@ -150,6 +150,29 @@ final class ResourceUtilityRendererTest extends FunctionalTestCase
         self::assertStringNotContainsString('>youtube<', $result);
     }
 
+    #[Test]
+    public function uploadFormOffersOverwritingExistingFilesWithReplacePermission(): void
+    {
+        $result = $this->subject->uploadForm($this->createRequest(), $this->createFolderInStorage('jpg'));
+
+        self::assertStringContainsString('name="overwriteExistingFiles"', $result);
+    }
+
+    #[Test]
+    public function uploadFormOmitsOverwritingExistingFilesWithoutReplacePermission(): void
+    {
+        $folder = $this->createFolderInStorage('jpg');
+        $storage = $folder->getStorage();
+        $storage->setEvaluatePermissions(true);
+        $storage->addFileMount('/');
+        $storage->setUserPermissions(['readFolder' => true, 'writeFolder' => true, 'addFile' => true, 'readFile' => true, 'writeFile' => true]);
+
+        $result = $this->subject->uploadForm($this->createRequest(), $folder);
+
+        self::assertStringContainsString('>jpg<', $result);
+        self::assertStringNotContainsString('name="overwriteExistingFiles"', $result);
+    }
+
     private function createRequest(): ServerRequestInterface
     {
         return new ServerRequest()->withAttribute('route', new Route('/file/commit', ['_identifier' => 'tce_file']));

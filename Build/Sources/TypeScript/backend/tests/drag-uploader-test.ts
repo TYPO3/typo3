@@ -37,6 +37,7 @@ describe('@typo3/backend/drag-uploader', (): void => {
   let dismissStub: SinonStub;
   let modal: ModalElement | null;
   let existingFileNames: string[];
+  let unreplaceableFileNames: string[];
   let uploadFinishedCount: number;
 
   const countUploadFinished = (): void => {
@@ -52,9 +53,12 @@ describe('@typo3/backend/drag-uploader', (): void => {
     (request: SinonFakeXMLHttpRequest): boolean => request.url === '/file-process'
   );
 
-  const createUploader = (): DragUploader => {
+  const createUploader = (defaultAction?: string): DragUploader => {
     // The uploader is created by hand, the class t3js-drag-uploader would make DragUploader.init() create a second one
     const element = document.createElement('div');
+    if (defaultAction !== undefined) {
+      element.dataset.defaultAction = defaultAction;
+    }
     element.dataset.dropzoneTarget = '#drag-uploader-test-target';
     element.dataset.progressContainer = '#drag-uploader-test-filelist';
     element.dataset.targetFolder = '1:/';
@@ -63,9 +67,9 @@ describe('@typo3/backend/drag-uploader', (): void => {
     return new DragUploader(element);
   };
 
-  const upload = async (fileNames: string[], existing: string[] = []): Promise<void> => {
+  const upload = async (fileNames: string[], existing: string[] = [], defaultAction?: string): Promise<void> => {
     existingFileNames = existing;
-    createUploader().processFiles([...fileNames, ...existing].map((fileName: string): File => new File(['x'], fileName)));
+    createUploader(defaultAction).processFiles([...fileNames, ...existing].map((fileName: string): File => new File(['x'], fileName)));
     await waitUntil((): boolean => uploadRequests().length === fileNames.length && (existing.length === 0 || modal !== null));
   };
 
@@ -76,8 +80,16 @@ describe('@typo3/backend/drag-uploader', (): void => {
     return folder;
   };
 
+  const actionSelect = (fileName: string): HTMLSelectElement => modal!.querySelector<HTMLSelectElement>(
+    `.t3js-actions[data-override="${existingFileNames.indexOf(fileName)}"]`
+  )!;
+
+  const optionValues = (select: HTMLSelectElement): string[] => Array.from(select.options).map(
+    (option: HTMLOptionElement): string => option.value
+  );
+
   const chooseAction = (fileName: string, action: string): void => {
-    const select = modal!.querySelector<HTMLSelectElement>(`.t3js-actions[data-override="${existingFileNames.indexOf(fileName)}"]`)!;
+    const select = actionSelect(fileName);
     select.value = action;
     select.dispatchEvent(new Event('change', { bubbles: true }));
   };
@@ -103,7 +115,7 @@ describe('@typo3/backend/drag-uploader', (): void => {
       uid: 1,
       icon: '',
       extension: 'txt',
-      permissions: { read: true, write: true },
+      permissions: { read: true, write: true, replace: true },
       size: 1,
       date: '',
       mtime: 0,
@@ -127,7 +139,15 @@ describe('@typo3/backend/drag-uploader', (): void => {
     fetchStub = stub(window, 'fetch').callsFake(async (input: RequestInfo | URL): Promise<Response> => {
       const fileName = new URL(input instanceof Request ? input.url : String(input), window.location.href).searchParams.get('fileName');
       const existingFile = existingFileNames.includes(fileName!)
-        ? { uid: 1, name: fileName, thumbUrl: '', icon: '', size: 1, mtime: 0 }
+        ? {
+          uid: 1,
+          name: fileName,
+          thumbUrl: '',
+          icon: '',
+          size: 1,
+          mtime: 0,
+          permissions: { read: true, write: true, replace: !unreplaceableFileNames.includes(fileName!) },
+        }
         : {};
       return new Response(JSON.stringify(existingFile), { headers: { 'Content-Type': 'application/json' } });
     });
@@ -142,9 +162,13 @@ describe('@typo3/backend/drag-uploader', (): void => {
 
     modal = null;
     existingFileNames = [];
+    unreplaceableFileNames = [];
     modalStub = stub(Modal, 'advanced').callsFake((configuration): ModalElement => {
       modal = document.createElement('div') as unknown as ModalElement;
-      modal.append(configuration.content as HTMLElement);
+      const footer = document.createElement('div');
+      footer.classList.add('modal-footer');
+      modal.append(configuration.content as HTMLElement, footer);
+      configuration.callback?.(modal);
       modal.hideModal = (): void => {
         modal!.dispatchEvent(new CustomEvent('typo3-modal-hidden'));
       };
@@ -255,6 +279,40 @@ describe('@typo3/backend/drag-uploader', (): void => {
 
     expect(infoStub.callCount).to.equal(0);
     expect(uploadFinishedCount).to.equal(1);
+  });
+
+  it('offers to replace only files the user may replace', async (): Promise<void> => {
+    unreplaceableFileNames = ['protected.txt'];
+    await upload([], ['replaceable.txt', 'protected.txt']);
+
+    expect(optionValues(actionSelect('replaceable.txt'))).to.deep.equal(['cancel', 'rename', 'replace']);
+    expect(optionValues(actionSelect('protected.txt'))).to.deep.equal(['cancel', 'rename']);
+  });
+
+  it('offers to replace all files when every file may be replaced', async (): Promise<void> => {
+    await upload([], ['first.txt', 'second.txt']);
+
+    expect(optionValues(modal!.querySelector<HTMLSelectElement>('.t3js-actions-all')!)).to.deep.equal(['', 'cancel', 'rename', 'replace']);
+  });
+
+  it('does not offer to replace all files when one file may not be replaced', async (): Promise<void> => {
+    unreplaceableFileNames = ['protected.txt'];
+    await upload([], ['replaceable.txt', 'protected.txt']);
+
+    expect(optionValues(modal!.querySelector<HTMLSelectElement>('.t3js-actions-all')!)).to.deep.equal(['', 'cancel', 'rename']);
+  });
+
+  it('skips a file which may not be replaced when replacing is the default action', async (): Promise<void> => {
+    unreplaceableFileNames = ['protected.txt'];
+    await upload([], ['replaceable.txt', 'protected.txt'], 'replace');
+
+    expect(actionSelect('replaceable.txt').value).to.equal('replace');
+    expect(actionSelect('protected.txt').value).to.equal('cancel');
+
+    await clickModalButton('continue');
+
+    expect(uploadRequests().length).to.equal(1);
+    expect((uploadRequests()[0].requestBody as unknown as FormData).get('upload_1')).to.have.property('name', 'replaceable.txt');
   });
 
   it('rejects a folder and uploads the files next to it', async (): Promise<void> => {

@@ -307,14 +307,16 @@ class ResourceUtilityRenderer
         $markup[] = '<div class="col-auto me-auto">';
         $markup[] = '   <h4>' . htmlspecialchars($lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:file_upload.php.pagetitle')) . '</h4>';
         $markup[] = '</div>';
-        $markup[] = '<div class="col-auto">';
-        $markup[] = '<div class="form-check form-switch">';
-        $markup[] = '    <input class="form-check-input" type="checkbox" name="overwriteExistingFiles" id="overwriteExistingFiles" value="replace" />';
-        $markup[] = '    <label class="form-check-label" for="overwriteExistingFiles">';
-        $markup[] =          htmlspecialchars($lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_misc.xlf:overwriteExistingFiles'));
-        $markup[] = '    </label>';
-        $markup[] = '</div>';
-        $markup[] = '</div>';
+        if ($folderObject->getStorage()->checkUserActionPermission('replace', 'File')) {
+            $markup[] = '<div class="col-auto">';
+            $markup[] = '<div class="form-check form-switch">';
+            $markup[] = '    <input class="form-check-input" type="checkbox" name="overwriteExistingFiles" id="overwriteExistingFiles" value="replace" />';
+            $markup[] = '    <label class="form-check-label" for="overwriteExistingFiles">';
+            $markup[] =          htmlspecialchars($lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_misc.xlf:overwriteExistingFiles'));
+            $markup[] = '    </label>';
+            $markup[] = '</div>';
+            $markup[] = '</div>';
+        }
         $markup[] = '<div class="col-12">';
         $markup[] = '<div class="input-group">';
         $markup[] = '<input type="file" multiple="multiple" name="upload_0[]" class="form-control" />';

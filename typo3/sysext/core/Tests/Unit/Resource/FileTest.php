@@ -284,4 +284,36 @@ final class FileTest extends UnitTestCase
             $file->getProperties()['metadata_uid']
         );
     }
+
+    public static function toArrayContainsReplacePermissionDataProvider(): array
+    {
+        return [
+            'replace allowed' => [true],
+            'replace denied' => [false],
+        ];
+    }
+
+    #[DataProvider('toArrayContainsReplacePermissionDataProvider')]
+    #[Test]
+    public function toArrayContainsReplacePermission(bool $replaceAllowed): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = 'test';
+        $storageStub = self::createStub(ResourceStorage::class);
+        $storageStub->method('checkFileActionPermission')->willReturnCallback(
+            static fn(string $action): bool => $action === 'replace' ? $replaceAllowed : true
+        );
+        $file = new File(
+            [
+                'uid' => 1,
+                'identifier' => '/dummy.jpg',
+                'name' => 'dummy.jpg',
+                'size' => 1024,
+                'mime_type' => 'image/jpeg',
+            ],
+            $storageStub,
+            ['uid' => 2, 'file' => 1]
+        );
+
+        self::assertSame($replaceAllowed, $file->toArray()['permissions']['replace']);
+    }
 }
