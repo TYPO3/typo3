@@ -51,6 +51,10 @@ class HrefLangGenerator
         if ((int)$pageRecord['no_index'] === 1) {
             return;
         }
+        // The canonical points to the mounted page, so alternates built for the mount point URLs would be ignored
+        if ($pageInformation->getMountPoint() !== '') {
+            return;
+        }
         $this->cObj->setRequest($event->getRequest());
         $languages = $this->languageMenuProcessor->process($this->cObj, [], [], []);
         $site = $request->getAttribute('site');
