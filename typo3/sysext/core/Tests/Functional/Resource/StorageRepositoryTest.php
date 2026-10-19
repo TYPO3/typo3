@@ -683,12 +683,49 @@ final class StorageRepositoryTest extends FunctionalTestCase
         $metaDataRecordsOfCopy = $connection->select(
             ['sys_language_uid', 'l10n_parent', 't3ver_wsid', 't3ver_oid', 't3ver_state'],
             'sys_file_metadata',
-            ['file' => $newFile->getUid()]
+            ['file' => $newFile->getUid(), 'sys_language_uid' => 0]
         )->fetchAllAssociative();
         self::assertSame(
             [['sys_language_uid' => 0, 'l10n_parent' => 0, 't3ver_wsid' => 0, 't3ver_oid' => 0, 't3ver_state' => 0]],
             array_map(static fn(array $record): array => array_map(intval(...), $record), $metaDataRecordsOfCopy)
         );
+    }
+
+    #[Test]
+    public function copyFileCopiesTranslatedMetadata(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_users.csv');
+        $this->setUpBackendUser(1);
+        mkdir(Environment::getPublicPath() . '/fileadmin/foo');
+        file_put_contents(Environment::getPublicPath() . '/fileadmin/foo/bar.txt', 'Temp file');
+        $subject = $this->get(StorageRepository::class)->findByUid(1);
+        /** @var File $fileToCopy */
+        $fileToCopy = $this->get(ResourceFactory::class)->getFileObjectFromCombinedIdentifier('1:/foo/bar.txt');
+        $fileToCopy->getMetaData()->add(['title' => 'English title'])->save();
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('sys_file_metadata');
+        $connection->insert('sys_file_metadata', [
+            'file' => $fileToCopy->getUid(),
+            'sys_language_uid' => 1,
+            'l10n_parent' => $fileToCopy->getMetaData()->get()['uid'],
+            'title' => 'German title',
+            'l10n_diffsource' => '',
+        ]);
+        $targetParentFolder = $this->get(ResourceFactory::class)->getFolderObjectFromCombinedIdentifier('1:/');
+
+        $newFile = $subject->copyFile($fileToCopy, $targetParentFolder);
+
+        $newMetaDataRecords = $connection->select(
+            ['uid', 'sys_language_uid', 'l10n_parent', 'title'],
+            'sys_file_metadata',
+            ['file' => $newFile->getUid()],
+            [],
+            ['sys_language_uid' => 'ASC']
+        )->fetchAllAssociative();
+        self::assertCount(2, $newMetaDataRecords);
+        self::assertSame('English title', $newMetaDataRecords[0]['title']);
+        self::assertSame(1, (int)$newMetaDataRecords[1]['sys_language_uid']);
+        self::assertSame((int)$newMetaDataRecords[0]['uid'], (int)$newMetaDataRecords[1]['l10n_parent']);
+        self::assertSame('German title', $newMetaDataRecords[1]['title']);
     }
 
     #[Test]

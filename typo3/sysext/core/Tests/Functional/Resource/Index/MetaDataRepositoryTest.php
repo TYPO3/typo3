@@ -110,4 +110,20 @@ final class MetaDataRepositoryTest extends FunctionalTestCase
         ]);
         self::assertSame(str_repeat('a', 255), $result['title']);
     }
+
+    #[Test]
+    public function copyTranslationsCopiesLiveTranslationsToTargetFile(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/FilesWithTranslatedMetaData.csv');
+        $this->get(MetaDataRepository::class)->copyTranslations(1, 2);
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/CopyTranslationsCopiesLiveTranslations.csv');
+    }
+
+    #[Test]
+    public function copyTranslationsKeepsExistingTranslationsOfTargetFile(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/FilesWithTranslatedMetaData.csv');
+        $this->get(MetaDataRepository::class)->copyTranslations(1, 3);
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/CopyTranslationsKeepsExistingTranslations.csv');
+    }
 }

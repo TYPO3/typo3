@@ -86,6 +86,7 @@ use TYPO3\CMS\Core\Resource\Exception\UploadSizeException;
 use TYPO3\CMS\Core\Resource\Filter\ImportExportFilter;
 use TYPO3\CMS\Core\Resource\Index\FileIndexRepository;
 use TYPO3\CMS\Core\Resource\Index\Indexer;
+use TYPO3\CMS\Core\Resource\Index\MetaDataRepository;
 use TYPO3\CMS\Core\Resource\OnlineMedia\Helpers\OnlineMediaHelperRegistry;
 use TYPO3\CMS\Core\Resource\Search\FileSearchDemand;
 use TYPO3\CMS\Core\Resource\Search\Result\DriverFilteredSearchResult;
@@ -2046,6 +2047,7 @@ class ResourceStorage implements ResourceStorageInterface
             // Add meta data of file while keeping existing properties like "file", "uid", etc.
             $metaDataAspect->add(array_replace($metaData, $metaDataAspect->get()));
             $metaDataAspect->save();
+            $this->getMetaDataRepository()->copyTranslations($file->getUid(), $newFileObject->getUid());
         }
 
         $this->eventDispatcher->dispatch(
@@ -2819,6 +2821,11 @@ class ResourceStorage implements ResourceStorageInterface
     protected function getFileIndexRepository(): FileIndexRepository
     {
         return GeneralUtility::makeInstance(FileIndexRepository::class);
+    }
+
+    protected function getMetaDataRepository(): MetaDataRepository
+    {
+        return GeneralUtility::makeInstance(MetaDataRepository::class);
     }
 
     protected function getFileProcessingService(): FileProcessingService
