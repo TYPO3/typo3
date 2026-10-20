@@ -1,0 +1,198 @@
+//
+// Searchable single select.
+//
+// Markup:
+// <typo3-backend-searchable-select>
+//     <select class="form-select">...</select>
+// </typo3-backend-searchable-select>
+//
+typo3-backend-searchable-select {
+    --searchable-select-padding: calc(var(--typo3-spacing) * .5);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    width: 100%;
+
+    // A select that adapts its width keeps the width of its longest option,
+    // so the trigger does not change its width with the selection.
+    &:has(> select.form-control-adapt) {
+        grid-template-columns: minmax(0, max-content);
+    }
+
+    // The native select stays in the layout and sizes the trigger above it,
+    // like the select would size itself.
+    > select.searchable-select-native,
+    > .searchable-select-trigger {
+        grid-area: 1 / 1;
+    }
+
+    > select.searchable-select-native {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .input-group > & {
+        flex: 1 1 auto;
+        width: 1%;
+    }
+
+    .input-group > &:not(:first-child) > :is(select, .searchable-select-trigger) {
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
+    }
+
+    .input-group:not(.has-validation) > &:not(:last-child) > :is(select, .searchable-select-trigger),
+    .input-group.has-validation > &:nth-last-child(n + 3) > :is(select, .searchable-select-trigger) {
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+    }
+
+    .searchable-select-trigger {
+        min-width: 0;
+        overflow: hidden;
+        text-align: start;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .searchable-select-popup {
+        position: fixed;
+        inset: auto;
+        width: max-content;
+        margin: 0;
+        padding: var(--searchable-select-padding);
+        color: var(--typo3-component-color);
+        background: var(--typo3-component-bg);
+        border: var(--typo3-component-border-width) solid var(--typo3-component-border-color);
+        border-radius: var(--typo3-input-border-radius);
+        box-shadow: var(--typo3-component-box-shadow);
+        overflow: hidden;
+
+        &:popover-open {
+            display: flex;
+            flex-direction: column;
+        }
+    }
+
+    .searchable-select-search-field {
+        flex: none;
+        margin-block-end: var(--searchable-select-padding);
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    .searchable-select-search-field .searchable-select-clear {
+        justify-content: center;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        width: 2.3em;
+        height: 100%;
+        transform: none;
+
+        &[hidden] {
+            display: none;
+        }
+
+        &:before {
+            content: "";
+            width: 16px;
+            height: 16px;
+            background-color: currentColor;
+            mask-image: var(--typo3-icons-close);
+        }
+    }
+
+    .searchable-select-options {
+        min-height: 0;
+        max-height: 18rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .searchable-select-group-label,
+    .searchable-select-status:not(:empty),
+    .searchable-select-option {
+        padding: var(--typo3-list-item-padding-y) var(--typo3-list-item-padding-x);
+    }
+
+    // Same look as .dropdown-header in dropdown menus
+    .searchable-select-group-label {
+        font-family: var(--typo3-header-font-family);
+        font-size: .75rem;
+        font-weight: bold;
+        line-height: 1.2;
+    }
+
+    .searchable-select-option {
+        display: flex;
+        align-items: center;
+        gap: var(--searchable-select-padding);
+        min-height: 2.5rem;
+        border-radius: calc(var(--typo3-input-border-radius) - var(--typo3-input-border-width));
+        cursor: pointer;
+        overflow-wrap: anywhere;
+
+        &:hover,
+        &[data-active] {
+            color: var(--typo3-list-item-hover-color);
+            background: var(--typo3-list-item-hover-bg);
+        }
+
+        &[data-active] {
+            outline: var(--typo3-outline-width) var(--typo3-outline-style) var(--typo3-input-focus-border-color);
+            outline-offset: calc(-1 * var(--typo3-outline-width));
+        }
+
+        &[aria-disabled="true"] {
+            color: var(--typo3-list-item-disabled-color);
+            cursor: not-allowed;
+        }
+    }
+
+    .searchable-select-option-label {
+        min-width: 0;
+    }
+
+    .searchable-select-option-indicator {
+        margin-inline-start: auto;
+    }
+
+    // Reserves the scrollbar of the option list, so the longest entry does not wrap
+    .searchable-select-sizer {
+        height: 0;
+        overflow-x: hidden;
+        overflow-y: scroll;
+        visibility: hidden;
+    }
+
+    .searchable-select-sizer-entry {
+        display: flex;
+        gap: var(--searchable-select-padding);
+        padding-inline: var(--typo3-list-item-padding-x);
+        white-space: nowrap;
+    }
+
+    .searchable-select-sizer-group {
+        font-family: var(--typo3-header-font-family);
+        font-size: .75rem;
+        font-weight: bold;
+    }
+
+    .searchable-select-sizer-icon {
+        flex: none;
+        width: 16px;
+    }
+
+    @media (pointer: coarse) {
+        .searchable-select-search {
+            font-size: max(16px, var(--typo3-input-font-size));
+        }
+
+        .searchable-select-option {
+            min-height: 44px;
+        }
+    }
+}

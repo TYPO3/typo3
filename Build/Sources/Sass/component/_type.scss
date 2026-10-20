@@ -97,6 +97,11 @@ a {
     background-color: var(--typo3-component-match-highlight-bg) !important;
 }
 
+// Search matches marked by @typo3/backend/utility/search-result-highlighter
+::highlight(typo3-search-result) {
+    background-color: var(--typo3-component-match-highlight-bg);
+}
+
 code,
 .text-code {
     color: var(--typo3-text-color-code) !important;

@@ -156,7 +156,8 @@ final readonly class ConfigurationController
         $dropDown = $this->componentFactory->createDropDownButton()
             ->setLabel($languageService->translate('moduleMenu.dropdown.label', 'lowlevel.messages'))
             ->setShowLabelText(true)
-            ->setShowActiveLabelText(true);
+            ->setShowActiveLabelText(true)
+            ->setSearchable(true);
         foreach ($groupedProviders as $group => $providers) {
             $dropDown->addItem(
                 $this->componentFactory->createDropDownHeader()

@@ -64,6 +64,7 @@ class DropDownButton implements ButtonInterface
     protected bool $showLabelText = false;
     protected bool $showActiveLabelText = false;
     protected bool $disabled = false;
+    protected bool $searchable = false;
     protected ButtonSize $size = ButtonSize::SMALL;
 
     public function getIcon(): ?Icon
@@ -130,6 +131,20 @@ class DropDownButton implements ButtonInterface
     public function setDisabled(bool $disabled): static
     {
         $this->disabled = $disabled;
+        return $this;
+    }
+
+    public function isSearchable(): bool
+    {
+        return $this->searchable;
+    }
+
+    /**
+     * Adds a search field to the menu, for menus with many entries.
+     */
+    public function setSearchable(bool $searchable): static
+    {
+        $this->searchable = $searchable;
         return $this;
     }
 
@@ -232,10 +247,16 @@ class DropDownButton implements ButtonInterface
         $icon = $activeItem?->getIcon()?->render() ?? $this->getIcon()?->render() ?? '';
         $buttonContent = $icon . ($icon !== '' && $buttonLabel !== '' ? ' ' : '') . $buttonLabel;
 
+        $menuAttributes = ['class' => 'dropdown-menu'];
+        if ($this->isSearchable()) {
+            $menuAttributes['data-dropdown-search'] = 'true';
+        }
+
         return sprintf(
-            '<div class="btn-group"><button %s>%s</button><ul class="dropdown-menu">%s</ul></div>',
+            '<div class="btn-group"><button %s>%s</button><ul %s>%s</ul></div>',
             GeneralUtility::implodeAttributes($attributes, true),
             $buttonContent,
+            GeneralUtility::implodeAttributes($menuAttributes, true),
             implode('', array_map(static fn(DropDownItemInterface $item) => '<li>' . $item->render() . '</li>', $items))
         );
     }

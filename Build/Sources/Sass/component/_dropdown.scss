@@ -417,3 +417,57 @@ button.dropdown-item,
     align-items: start;
     padding: calc(var(--typo3-dropdown-item-padding-y) / 2) var(--typo3-dropdown-item-padding-x) var(--typo3-dropdown-item-padding-y);
 }
+
+//
+// Dropdown Search
+//
+// Added by @typo3/backend/dropdown to top-level list menus.
+//
+.dropdown-menu {
+    > li[hidden] {
+        display: none;
+    }
+
+    > .dropdown-search {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1;
+        padding: var(--typo3-dropdown-item-padding-y) var(--typo3-dropdown-item-padding-x);
+        background: var(--typo3-dropdown-bg);
+    }
+
+    > .dropdown-search-status:not(.visually-hidden) {
+        padding: var(--typo3-dropdown-item-padding-y) var(--typo3-dropdown-item-padding-x);
+    }
+}
+
+.dropdown-search .form-control-clearable-wrapper .dropdown-search-clear {
+    justify-content: center;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    width: 2.3em;
+    height: 100%;
+    transform: none;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &:before {
+        content: "";
+        width: 16px;
+        height: 16px;
+        background-color: currentColor;
+        mask-image: var(--typo3-icons-close);
+    }
+}
+
+@media (pointer: coarse) {
+    .dropdown-search-input {
+        font-size: max(16px, var(--typo3-input-font-size));
+    }
+
+    .dropdown-menu:has(> .dropdown-search) .dropdown-item {
+        min-height: 44px;
+    }
+}

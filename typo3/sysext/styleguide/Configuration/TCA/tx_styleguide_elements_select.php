@@ -1328,6 +1328,147 @@ return [
                 ],
             ],
         ],
+        'select_single_27' => [
+            'label' => 'select_single_27 automatic search',
+            'description' => 'automatic search, itemGroups, icons',
+            'config' => [
+                'type' => 'select',
+                'renderType' => 'selectSingle',
+                'items' => [
+                    [
+                        'label' => 'Header',
+                        'value' => 'header',
+                        'icon' => 'content-header',
+                        'group' => 'text',
+                    ],
+                    [
+                        'label' => 'Text',
+                        'value' => 'text',
+                        'icon' => 'content-text',
+                        'group' => 'text',
+                    ],
+                    [
+                        'label' => 'Bullet list',
+                        'value' => 'bullets',
+                        'icon' => 'content-bullets',
+                        'group' => 'text',
+                    ],
+                    [
+                        'label' => 'Table',
+                        'value' => 'table',
+                        'icon' => 'content-table',
+                        'group' => 'text',
+                    ],
+                    [
+                        'label' => 'Images',
+                        'value' => 'image',
+                        'icon' => 'content-image',
+                        'group' => 'media',
+                    ],
+                    [
+                        'label' => 'Text & images',
+                        'value' => 'textpic',
+                        'icon' => 'content-textpic',
+                        'group' => 'media',
+                    ],
+                    [
+                        'label' => 'Text & media',
+                        'value' => 'textmedia',
+                        'icon' => 'content-textmedia',
+                        'group' => 'media',
+                    ],
+                    [
+                        'label' => 'File links',
+                        'value' => 'uploads',
+                        'icon' => 'content-special-uploads',
+                        'group' => 'media',
+                    ],
+                    [
+                        'label' => 'Menu of subpages',
+                        'value' => 'menu_subpages',
+                        'icon' => 'content-menu-pages',
+                        'group' => 'menu',
+                    ],
+                    [
+                        'label' => 'Sitemap',
+                        'value' => 'menu_sitemap',
+                        'icon' => 'content-menu-sitemap',
+                        'group' => 'menu',
+                    ],
+                    [
+                        'label' => 'Section index',
+                        'value' => 'menu_section',
+                        'icon' => 'content-menu-section',
+                        'group' => 'menu',
+                    ],
+                    [
+                        'label' => 'Divider',
+                        'value' => 'div',
+                        'icon' => 'content-special-div',
+                        'group' => 'special',
+                    ],
+                    [
+                        'label' => 'Plain HTML',
+                        'value' => 'html',
+                        'icon' => 'content-special-html',
+                        'group' => 'special',
+                    ],
+                    [
+                        'label' => 'Insert records',
+                        'value' => 'shortcut',
+                        'icon' => 'content-special-shortcut',
+                        'group' => 'special',
+                    ],
+                ],
+                'itemGroups' => [
+                    'text' => 'Text',
+                    'media' => 'Media',
+                    'menu' => 'Menus',
+                    'special' => 'Special elements',
+                ],
+            ],
+        ],
+        'select_single_28' => [
+            'label' => 'select_single_28 appearance searchable=false',
+            'description' => 'native select without search',
+            'config' => [
+                'type' => 'select',
+                'renderType' => 'selectSingle',
+                'items' => [
+                    [
+                        'label' => 'Header',
+                        'value' => 'header',
+                    ],
+                    [
+                        'label' => 'Text',
+                        'value' => 'text',
+                    ],
+                    [
+                        'label' => 'Bullet list',
+                        'value' => 'bullets',
+                    ],
+                    [
+                        'label' => 'Table',
+                        'value' => 'table',
+                    ],
+                    [
+                        'label' => 'Images',
+                        'value' => 'image',
+                    ],
+                    [
+                        'label' => 'Text & images',
+                        'value' => 'textpic',
+                    ],
+                    [
+                        'label' => 'Text & media',
+                        'value' => 'textmedia',
+                    ],
+                ],
+                'appearance' => [
+                    'searchable' => false,
+                ],
+            ],
+        ],
         'select_processors' => [
             'label' => 'select_processors ordered itemsProcessors',
             'description' => 'Processor 50 runs before 100; Page TSconfig overrides the label from processor 100',
@@ -1449,6 +1590,15 @@ return [
                 'labelField' => 'name',
             ],
         ],
+        'country_7' => [
+            'label' => 'Country searchable, prioritizedCountries=AT,CH,DE',
+            'description' => 'automatic search',
+            'config' => [
+                'type' => 'country',
+                'labelField' => 'localizedName',
+                'prioritizedCountries' => ['AT', 'CH', 'DE'],
+            ],
+        ],
     ],
 
     'types' => [
@@ -1459,7 +1609,8 @@ return [
                     select_single_7, select_single_12, select_single_8, select_single_13, select_single_10,
                     select_single_11, select_single_14, select_single_15,select_single_16,select_single_17,
                     select_single_18, select_single_19, select_single_20, select_single_21, select_single_22,
-                    select_single_23, select_single_24, select_single_25, select_single_26, select_processors,
+                    select_single_23, select_single_24, select_single_25, select_single_26, select_single_27, select_single_28,
+                    select_processors,
                 --div--;Empty items and showIfEmpty,
                     select_empty, select_empty_visible, select_empty_foreign, select_empty_foreign_visible,
                 --div--;renderType=selectSingleBox,
@@ -1488,7 +1639,7 @@ return [
                 --div--;requestUpdate,
                     select_requestUpdate_1,
                  --div--;type=country,
-                    country_1,country_2,country_3,country_4,country_5,country_6,
+                    country_1,country_2,country_3,country_4,country_5,country_6,country_7,
                 --div--;meta,
                     sys_language_uid, l10n_parent, l10n_source,
             ',

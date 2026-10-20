@@ -12,9 +12,25 @@
  */
 
 import DocumentService from '@typo3/core/document-service';
+import { DropdownSearch } from '@typo3/backend/dropdown-search';
 
 class Dropdown {
   constructor() {
+    // Prepare the menu search before a dropdown menu shows, reset it before it hides
+    document.addEventListener('beforetoggle', (e: ToggleEvent) => {
+      const menu = e.target as HTMLElement;
+      if (!menu.matches('.dropdown-menu[popover]')) {
+        return;
+      }
+
+      const search = DropdownSearch.for(menu);
+      if (e.newState === 'open') {
+        search?.prepare();
+      } else {
+        search?.reset();
+      }
+    }, true);
+
     // Add keyboard navigation bindings when a dropdown menu opens
     document.addEventListener('toggle', (e: ToggleEvent) => {
       const menu = e.target as HTMLElement;
@@ -25,9 +41,21 @@ class Dropdown {
       if (e.newState === 'open') {
         menu.addEventListener('keydown', this.handleKeydown);
         menu.addEventListener('focusout', this.handleFocusout);
+        menu.addEventListener('focusin', this.handleFocusin);
+
+        // Keep typing working after opening, without raising the on-screen keyboard on mobile devices
+        const search = DropdownSearch.for(menu);
+        if (search && !menu.contains(document.activeElement)) {
+          if (search.isSearchVisible && !window.matchMedia('(pointer: coarse) and (hover: none)').matches) {
+            search.focusInput();
+          } else {
+            this.getTrigger(menu)?.focus();
+          }
+        }
       } else {
         menu.removeEventListener('keydown', this.handleKeydown);
         menu.removeEventListener('focusout', this.handleFocusout);
+        menu.removeEventListener('focusin', this.handleFocusin);
       }
     }, true);
 
@@ -45,25 +73,46 @@ class Dropdown {
         return;
       }
 
+      const menuId = trigger.getAttribute('popovertarget');
+      const menu = menuId ? document.getElementById(menuId) : null;
+      if (!menu?.matches('[popover]')) {
+        return;
+      }
+
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const menuId = trigger.getAttribute('popovertarget');
-        const menu = menuId ? document.getElementById(menuId) : null;
-        if (!menu?.matches('[popover]')) {
+        e.preventDefault();
+        if (!menu.matches(':popover-open')) {
+          menu.showPopover();
+        }
+
+        const search = DropdownSearch.for(menu);
+        if (search?.isSearchVisible) {
+          search.focusInput();
           return;
         }
 
-        e.preventDefault();
-        menu.showPopover();
-
         const items = this.getFocusableItems(menu);
         if (items.length > 0) {
-          if (e.key === 'ArrowDown') {
-            items[0].focus();
-          } else {
-            items[items.length - 1].focus();
-          }
+          this.focusItem(menu, e.key === 'ArrowDown' ? items[0] : items[items.length - 1]);
         }
+        return;
       }
+
+      // Typing on the trigger opens the menu and starts searching
+      const search = DropdownSearch.for(menu);
+      if (search && this.isSearchCharacter(e)) {
+        e.preventDefault();
+        if (!menu.matches(':popover-open')) {
+          menu.showPopover();
+        }
+        search.type(e.key);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      document.querySelectorAll<HTMLElement>('.dropdown-menu[popover]:popover-open').forEach((menu) => {
+        DropdownSearch.for(menu)?.scrollToFocus();
+      });
     });
 
     // Close all open dropdowns when the window loses focus (e.g. user clicks into an iframe)
@@ -115,10 +164,73 @@ class Dropdown {
     menu.hidePopover();
   };
 
+  private readonly handleFocusin = (e: FocusEvent): void => {
+    DropdownSearch.for(e.currentTarget as HTMLElement)?.scrollToFocus();
+  };
+
   private getFocusableItems(menu: HTMLElement): HTMLElement[] {
     return Array.from(
-      menu.querySelectorAll<HTMLElement>('.dropdown-item:not(:disabled):not(.disabled)')
-    ).filter((item) => item.closest('.dropdown-menu') === menu);
+      menu.querySelectorAll<HTMLElement>('.dropdown-item:not(:disabled):not(.disabled):not([aria-disabled="true"])')
+    ).filter((item) => item.closest('.dropdown-menu') === menu && !item.closest('[hidden]'));
+  }
+
+  /**
+   * Focuses a menu item. Menus with search scroll the item into view
+   * themselves, so it is not covered by the sticky search field.
+   */
+  private focusItem(menu: HTMLElement, item: HTMLElement): void {
+    const search = DropdownSearch.for(menu);
+    if (search) {
+      item.focus({ preventScroll: true });
+      search.scrollToFocus();
+    } else {
+      item.focus();
+    }
+  }
+
+  private getTrigger(menu: HTMLElement): HTMLElement | null {
+    return document.querySelector<HTMLElement>(`[popovertarget="${CSS.escape(menu.id)}"]`);
+  }
+
+  private isSearchCharacter(e: KeyboardEvent): boolean {
+    return e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing;
+  }
+
+  /**
+   * Handles the keys of the menu search. Returns true when the key is
+   * consumed, including keys that edit the search field natively.
+   */
+  private handleSearchKeydown(e: KeyboardEvent, menu: HTMLElement, search: DropdownSearch): boolean {
+    const target = e.target as HTMLElement;
+    if (target === search.input) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        search.activateFirstMatch();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const first = this.getFocusableItems(menu)[0];
+        if (first) {
+          this.focusItem(menu, first);
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+      }
+      return true;
+    }
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.isContentEditable) {
+      return false;
+    }
+    if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
+      e.preventDefault();
+      search.deleteCharacter();
+      return true;
+    }
+    if (this.isSearchCharacter(e)) {
+      e.preventDefault();
+      search.type(e.key);
+      return true;
+    }
+    return false;
   }
 
   private isRtl(element: HTMLElement): boolean {
@@ -133,6 +245,25 @@ class Dropdown {
     // If the focused element's closest dropdown-menu is not this menu,
     // the event belongs to a nested submenu and should not be handled here.
     if (activeElement && activeElement.closest('.dropdown-menu') !== menu) {
+      return;
+    }
+
+    const search = DropdownSearch.for(menu);
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      // Clear the search term first, like a search field does
+      if (search?.clearQuery()) {
+        return;
+      }
+      // Close the current menu and return focus to its trigger
+      const trigger = this.getTrigger(menu);
+      menu.hidePopover();
+      trigger?.focus();
+      return;
+    }
+
+    if (search && this.handleSearchKeydown(e, menu, search)) {
       return;
     }
 
@@ -151,11 +282,20 @@ class Dropdown {
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
-        items[(currentIndex + 1) % items.length].focus();
+        this.focusItem(menu, items[(currentIndex + 1) % items.length]);
         break;
       case 'ArrowUp':
         e.preventDefault();
-        items[(currentIndex - 1 + items.length) % items.length].focus();
+        if (currentIndex === 0 && search?.isSearchVisible) {
+          search.focusInput();
+        } else {
+          this.focusItem(menu, items[(currentIndex - 1 + items.length) % items.length]);
+        }
+        break;
+      case 'PageDown':
+      case 'PageUp':
+        e.preventDefault();
+        this.focusItem(menu, items[Math.max(0, Math.min(items.length - 1, Math.max(0, currentIndex) + (e.key === 'PageDown' ? 10 : -10)))]);
         break;
       case 'ArrowRight':
       case 'ArrowLeft':
@@ -185,22 +325,13 @@ class Dropdown {
           }
         }
         break;
-      case 'Escape': {
-        // Close the current menu and return focus to its trigger
-        e.preventDefault();
-        e.stopPropagation();
-        const trigger = document.querySelector<HTMLElement>(`[popovertarget="${menu.id}"]`);
-        menu.hidePopover();
-        trigger?.focus();
-        break;
-      }
       case 'Home':
         e.preventDefault();
-        items[0].focus();
+        this.focusItem(menu, items[0]);
         break;
       case 'End':
         e.preventDefault();
-        items[items.length - 1].focus();
+        this.focusItem(menu, items[items.length - 1]);
         break;
       default:
         break;

@@ -1,0 +1,22 @@
+<html
+    xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+
+<div class="btn-group t3js-searchable-select-demo-menu">
+    <button type="button" class="btn btn-sm btn-default dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">{label}</button>
+    <ul class="dropdown-menu" data-dropdown-search="true">
+        <f:for each="{groups}" as="group">
+        <li><h6 class="dropdown-header">{group.label}</h6></li>
+        <f:for each="{group.options}" as="option">
+        <li><a class="dropdown-item dropdown-item-spaced" href="#{option.value}" title="{option.label}"{f:if(condition: '{option.value} == {selected}', then: ' aria-selected="true"')}>{option.label}</a></li>
+        </f:for>
+        </f:for>
+        <li><hr class="dropdown-divider"></li>
+        <li><h6 class="dropdown-header">Order</h6></li>
+        <li data-dropdown-search-always-visible><a class="dropdown-item dropdown-item-spaced" href="#ascending" title="Ascending">Ascending</a></li>
+        <li data-dropdown-search-always-visible><a class="dropdown-item dropdown-item-spaced" href="#descending" title="Descending">Descending</a></li>
+    </ul>
+</div>
+
+</html>
