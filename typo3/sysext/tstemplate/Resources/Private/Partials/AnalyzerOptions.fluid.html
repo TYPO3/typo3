@@ -24,7 +24,7 @@
                             value="{template.uid}"
                             {f:if(condition:'{selectedTemplateUid} == {template.uid}', then:'selected="selected"')}
                         >
-                        {template.title}
+                        {template.title}<f:if condition="{template.inactiveReason}"> [<f:translate key="tstemplate.messages:inactiveRecord.{template.inactiveReason}.label" />]</f:if>
                         </option>
                     </f:for>
                 </select>

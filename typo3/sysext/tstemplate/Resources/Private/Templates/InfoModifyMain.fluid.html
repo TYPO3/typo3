@@ -58,7 +58,7 @@
                                 {f:if(condition:'{templateRecord.uid} == {template.uid}', then:'selected="selected"')}
                             >
                             <f:if condition="{template.type} == 'sys_template'">
-                                {template.title}
+                                {template.title}<f:if condition="{template.inactiveReason}"> [<f:translate key="tstemplate.messages:inactiveRecord.{template.inactiveReason}.label" />]</f:if>
                             </f:if>
                             <f:if condition="{template.type} == 'site'">
                                 {template.site.configuration.websiteTitle}
@@ -70,6 +70,8 @@
             </div>
         </div>
     </f:if>
+
+    <f:render partial="InactiveTemplateRecord" arguments="{allTemplatesOnPage: allTemplatesOnPage, selectedTemplateUid: templateRecord.uid, context: 'edit'}" />
 
     <f:if condition="{templateRecord.type} == 'site'">
         <f:be.infobox

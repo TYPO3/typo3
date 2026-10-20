@@ -60,6 +60,30 @@
       <trans-unit id="noRecordFound.createAdditionalTypoScriptRecord.link.title">
         <source>Create an additional TypoScript record</source>
       </trans-unit>
+      <trans-unit id="inactiveRecord.hidden.label">
+        <source>disabled</source>
+      </trans-unit>
+      <trans-unit id="inactiveRecord.starttime.label">
+        <source>not active yet</source>
+      </trans-unit>
+      <trans-unit id="inactiveRecord.endtime.label">
+        <source>expired</source>
+      </trans-unit>
+      <trans-unit id="inactiveRecord.hidden.title">
+        <source>The selected TypoScript record is disabled</source>
+      </trans-unit>
+      <trans-unit id="inactiveRecord.starttime.title">
+        <source>The selected TypoScript record is not active yet</source>
+      </trans-unit>
+      <trans-unit id="inactiveRecord.endtime.title">
+        <source>The selected TypoScript record has expired</source>
+      </trans-unit>
+      <trans-unit id="inactiveRecord.edit.message">
+        <source>It is not used in the frontend.</source>
+      </trans-unit>
+      <trans-unit id="inactiveRecord.evaluated.message">
+        <source>Just like in the frontend, it is not taken into account for the TypoScript shown here.</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

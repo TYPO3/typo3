@@ -38,20 +38,25 @@
     </h1>
     <p><f:translate key="LLL:EXT:tstemplate/Resources/Private/Language/locallang_active.xlf:submodule.description" /></p>
 
+    <f:render partial="InactiveTemplateRecord" arguments="{allTemplatesOnPage: allTemplatesOnPage, selectedTemplateUid: selectedTemplateUid, context: 'evaluated'}" />
+
     <f:comment><!-- General options --></f:comment>
+    <f:variable name="hasTypoScript" value="0" />
     <f:if condition="{constantAst.children} || {setupAst.children}">
-        <f:render
-            partial="ActiveOptions"
-            arguments="{
-                allTemplatesOnPage: allTemplatesOnPage,
-                pageUid: pageUid,
-                selectedTemplateUid: selectedTemplateUid,
-                displayConstantSubstitutions: displayConstantSubstitutions,
-                displayComments: displayComments,
-                sortAlphabetically: sortAlphabetically
-            }"
-        />
+        <f:variable name="hasTypoScript" value="1" />
     </f:if>
+    <f:render
+        partial="ActiveOptions"
+        arguments="{
+            hasTypoScript: hasTypoScript,
+            allTemplatesOnPage: allTemplatesOnPage,
+            pageUid: pageUid,
+            selectedTemplateUid: selectedTemplateUid,
+            displayConstantSubstitutions: displayConstantSubstitutions,
+            displayComments: displayComments,
+            sortAlphabetically: sortAlphabetically
+        }"
+    />
 
     <f:comment><!-- Constants: Conditions and tree --></f:comment>
     <f:if condition="{constantAst.children}">

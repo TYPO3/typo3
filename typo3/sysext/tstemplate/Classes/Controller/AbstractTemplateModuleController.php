@@ -26,6 +26,7 @@ use TYPO3\CMS\Backend\Template\Components\ComponentFactory;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\VisibilityAspect;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -57,6 +58,7 @@ abstract class AbstractTemplateModuleController
     protected ComponentFactory $componentFactory;
     private DataHandler $dataHandler;
     private TcaSchemaFactory $tcaSchemaFactory;
+    private Context $context;
 
     public function injectIconFactory(IconFactory $iconFactory): void
     {
@@ -91,6 +93,11 @@ abstract class AbstractTemplateModuleController
     public function injectComponentFactory(ComponentFactory $componentFactory): void
     {
         $this->componentFactory = $componentFactory;
+    }
+
+    public function injectContext(Context $context): void
+    {
+        $this->context = $context;
     }
 
     /**
@@ -232,9 +239,39 @@ abstract class AbstractTemplateModuleController
 
         $result = $this->getTemplateQueryBuilder($pageId)->executeQuery();
         while ($row = $result->fetchAssociative()) {
-            $templateRecords[] = [...$row, 'type' => 'sys_template'];
+            $templateRecords[] = [...$row, 'type' => 'sys_template', 'inactiveReason' => $this->getInactiveReason($row)];
         }
         return $templateRecords;
+    }
+
+    /**
+     * Tells why a sys_template record is not taken into account in the
+     * frontend: 'hidden', 'starttime' or 'endtime', or an empty string if active.
+     */
+    protected function getInactiveReason(array $templateRow): string
+    {
+        if (!$this->tcaSchemaFactory->has('sys_template')) {
+            return '';
+        }
+        $schema = $this->tcaSchemaFactory->get('sys_template');
+        if ($schema->hasCapability(TcaSchemaCapability::RestrictionDisabledField)
+            && (int)($templateRow[$schema->getCapability(TcaSchemaCapability::RestrictionDisabledField)->getFieldName()] ?? 0) !== 0
+        ) {
+            return 'hidden';
+        }
+        $now = (int)$this->context->getPropertyFromAspect('date', 'timestamp');
+        if ($schema->hasCapability(TcaSchemaCapability::RestrictionStartTime)
+            && (int)($templateRow[$schema->getCapability(TcaSchemaCapability::RestrictionStartTime)->getFieldName()] ?? 0) > $now
+        ) {
+            return 'starttime';
+        }
+        if ($schema->hasCapability(TcaSchemaCapability::RestrictionEndTime)) {
+            $endTime = (int)($templateRow[$schema->getCapability(TcaSchemaCapability::RestrictionEndTime)->getFieldName()] ?? 0);
+            if ($endTime !== 0 && $endTime <= $now) {
+                return 'endtime';
+            }
+        }
+        return '';
     }
 
     /**

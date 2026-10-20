@@ -35,6 +35,8 @@
     </h1>
     <p><f:translate key="LLL:EXT:tstemplate/Resources/Private/Language/locallang_analyzer.xlf:submodule.description" /></p>
 
+    <f:render partial="InactiveTemplateRecord" arguments="{allTemplatesOnPage: allTemplatesOnPage, selectedTemplateUid: selectedTemplateUid, context: 'evaluated'}" />
+
     <f:comment><!-- General options --></f:comment>
     <f:render
         partial="AnalyzerOptions"
