@@ -74,28 +74,30 @@ readonly class SiteSettingsFactory
 
     /**
      * Load settings from config/sites/{$siteIdentifier}/settings.yaml.
+     *
+     * Placeholders like %env(...)% must only be resolved for runtime usage. Settings that are
+     * shown or persisted in the backend have to be loaded with $resolvePlaceholders = false,
+     * otherwise resolved values are revealed and written back to settings.yaml.
      */
-    public function loadLocalSettings(string $siteIdentifier): ?array
+    public function loadLocalSettings(string $siteIdentifier, bool $resolvePlaceholders = true): ?array
     {
         $fileName = $this->configPath . '/' . $siteIdentifier . '/' . $this->settingsFileName;
         if (!file_exists($fileName)) {
             return null;
         }
 
-        return $this->yamlFileLoader->load(
-            GeneralUtility::fixWindowsFilePath($fileName),
-            YamlFileLoader::PROCESS_PLACEHOLDERS | YamlFileLoader::PROCESS_IMPORTS | YamlFileLoader::ALLOW_EMPTY_FILE
-        );
+        $flags = YamlFileLoader::PROCESS_IMPORTS | YamlFileLoader::ALLOW_EMPTY_FILE;
+        if ($resolvePlaceholders) {
+            $flags |= YamlFileLoader::PROCESS_PLACEHOLDERS;
+        }
+        return $this->yamlFileLoader->load(GeneralUtility::fixWindowsFilePath($fileName), $flags);
     }
 
     /**
      * Fetch the settings for a specific site and return the parsed Site Settings object.
      *
-     * @todo This method resolves placeholders during the loading, which is okay as this is only used in context where
-     *       the replacement is needed. However, this may change in the future, for example if loading is needed for
-     *       implementing a GUI for the settings - which should either get a dedicated method or a flag to control if
-     *       placeholder should be resolved during yaml file loading or not. The SiteConfiguration save action currently
-     *       avoid calling this method.
+     * Placeholders are resolved, the settings must therefore only be used at runtime.
+     * The backend settings editor uses SiteSettingsService, which keeps placeholders unresolved.
      */
     public function createSettings(array $sets = [], ?string $siteIdentifier = null, array $inlineSettings = []): SiteSettings
     {
