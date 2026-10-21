@@ -84,20 +84,61 @@ readonly class SiteWriter
         $this->write($identifier, $configuration);
     }
 
-    public function writeSettings(string $siteIdentifier, array $settings): void
+    /**
+     * Write site settings to settings.yaml
+     *
+     * Similar to write(), $settings is compared with the current settings.yaml (imports
+     * processed, placeholders unresolved) and only modified keys are changed in the file.
+     * Imports and unchanged values, including their placeholders, are kept as they are.
+     *
+     * @param bool $protectPlaceholders whether to disallow introducing new placeholders
+     * @throws SiteConfigurationWriteException
+     */
+    public function writeSettings(string $siteIdentifier, array $settings, bool $protectPlaceholders = false): void
     {
         $fileName = $this->configPath . '/' . $siteIdentifier . '/' . self::SETTINGS_FILE_NAME;
-        if ($settings === []) {
+        if (is_file($fileName)) {
+            // load without any processing to have the unprocessed base to modify
+            $newSettings = $this->yamlFileLoader->load(GeneralUtility::fixWindowsFilePath($fileName), YamlFileLoader::ALLOW_EMPTY_FILE);
+            $processed = $this->yamlFileLoader->load(GeneralUtility::fixWindowsFilePath($fileName), YamlFileLoader::PROCESS_IMPORTS | YamlFileLoader::ALLOW_EMPTY_FILE);
+        } else {
+            // settings.yaml is about to be created and replaces settings inlined in config.yaml
+            $newSettings = $processed = $this->loadInlineSettings($siteIdentifier);
+        }
+        $newModified = array_replace_recursive(
+            self::findRemoved($processed, $settings),
+            self::findModified($processed, $settings)
+        );
+        if ($protectPlaceholders && $newModified !== []) {
+            // Settings are stored as tree (`foo: { bar: x }`) or with dotted keys (`foo.bar: x`),
+            // placeholders are therefore compared using the flattened setting paths
+            $this->protectPlaceholders(ArrayUtility::flatten($processed), ArrayUtility::flatten($newModified));
+        }
+        ArrayUtility::mergeRecursiveWithOverrule($newSettings, $newModified);
+
+        if ($newSettings === []) {
             if (!is_file($fileName)) {
                 return;
             }
             $yamlFileContents = '# No site specific settings defined';
         } else {
-            $yamlFileContents = Yaml::dump($settings, 99, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE | Yaml::DUMP_OBJECT_AS_MAP);
+            $yamlFileContents = Yaml::dump($newSettings, 99, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE | Yaml::DUMP_OBJECT_AS_MAP);
         }
         if (!GeneralUtility::writeFile($fileName, $yamlFileContents, true)) {
             throw new SiteConfigurationWriteException('Unable to write site settings in sites/' . $siteIdentifier . '/' . self::SETTINGS_FILE_NAME, 1590487411);
         }
+    }
+
+    /**
+     * Settings that are inlined in config.yaml (imports processed, placeholders unresolved)
+     */
+    private function loadInlineSettings(string $siteIdentifier): array
+    {
+        $fileName = $this->configPath . '/' . $siteIdentifier . '/' . self::CONFIG_FILE_NAME;
+        if (!is_file($fileName)) {
+            return [];
+        }
+        return $this->yamlFileLoader->load(GeneralUtility::fixWindowsFilePath($fileName), YamlFileLoader::PROCESS_IMPORTS)['settings'] ?? [];
     }
 
     /**

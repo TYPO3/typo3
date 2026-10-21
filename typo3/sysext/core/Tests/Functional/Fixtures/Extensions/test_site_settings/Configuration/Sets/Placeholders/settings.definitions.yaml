@@ -1,0 +1,28 @@
+settings:
+  placeholder.string:
+    type: string
+    default: ''
+    label: String
+  placeholder.other:
+    type: string
+    default: ''
+    label: Other string
+  placeholder.int:
+    type: int
+    default: 0
+    label: Int
+  placeholder.enum:
+    type: string
+    default: 'a'
+    label: Enum
+    enum:
+      a: A
+      b: B
+  placeholder.list:
+    type: stringlist
+    default: []
+    label: String list
+  placeholder.fromSet:
+    type: string
+    default: ''
+    label: String with placeholder in settings.yaml of the set
