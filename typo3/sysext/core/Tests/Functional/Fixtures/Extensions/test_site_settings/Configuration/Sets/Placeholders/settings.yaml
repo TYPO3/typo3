@@ -1,0 +1,1 @@
+placeholder.fromSet: '%env(SITE_SETTINGS_PLACEHOLDER_TEST)%'

@@ -20,6 +20,8 @@ namespace TYPO3\CMS\Core\Site;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use TYPO3\CMS\Core\Cache\Frontend\PhpFrontend;
 use TYPO3\CMS\Core\Configuration\Exception\SiteConfigurationWriteException;
+use TYPO3\CMS\Core\Configuration\Loader\YamlFileLoader;
+use TYPO3\CMS\Core\Configuration\SiteConfiguration;
 use TYPO3\CMS\Core\Configuration\SiteWriter;
 use TYPO3\CMS\Core\Settings\SettingDefinition;
 use TYPO3\CMS\Core\Settings\Settings;
@@ -44,6 +46,7 @@ readonly class SiteSettingsService
         protected SiteSettingsFactory $siteSettingsFactory,
         protected SettingsFactory $settingsFactory,
         protected SettingsTypeRegistry $settingsTypeRegistry,
+        protected SiteConfiguration $siteConfiguration,
     ) {}
 
     public function hasSettingsDefinitions(Site $site): bool
@@ -51,15 +54,23 @@ readonly class SiteSettingsService
         return count($this->getDefinitions($site)) > 0;
     }
 
+    /**
+     * Settings as shown in the backend. Placeholders like %env(...)% are not resolved,
+     * use $site->getSettings() for the resolved settings at runtime.
+     */
     public function getUncachedSettings(Site $site): SiteSettings
     {
         // create a fresh Settings instance instead of using
         // $site->getSettings() which may have been loaded from cache
-        return $this->siteSettingsFactory->createSettings(
-            $site->getSets(),
-            $site->getIdentifier(),
-            $site->getRawConfiguration()['settings'] ?? [],
-        );
+        $localSettings = $this->loadUnresolvedLocalSettings($site);
+        $settings = $this->siteSettingsFactory->composeSettings($localSettings, $site->getSets());
+        $placeholderSettings = $this->getPlaceholderSettings($site, $localSettings);
+        if ($placeholderSettings === []) {
+            return $settings;
+        }
+        // Placeholders are not necessarily valid for their settings type (e.g. "%env(PORT)%" for an int
+        // setting) and are dropped by composeSettings(), they are shown as written in settings.yaml instead
+        return SiteSettings::create(new Settings([...$settings->getMap(), ...$placeholderSettings]));
     }
 
     public function getSetSettings(Site $site): SettingsInterface
@@ -69,11 +80,7 @@ readonly class SiteSettingsService
 
     public function getLocalSettings(Site $site): SiteSettings
     {
-        $settings = $this->siteSettingsFactory->createSettings(
-            $site->getSets(),
-            $site->getIdentifier(),
-            $site->getRawConfiguration()['settings'] ?? [],
-        );
+        $settings = $this->getUncachedSettings($site);
         $setSettings = $this->getSetSettings($site);
         $localSettings = [];
         foreach ($settings->getIdentifiers() as $key) {
@@ -92,8 +99,7 @@ readonly class SiteSettingsService
         $defaultSettings = $minify ? $this->siteSettingsFactory->createSettings($site->getSets(), null) : null;
 
         // Settings from config/sites/*/settings.yaml only (our persistence target)
-        $localSettings = $this->siteSettingsFactory->loadLocalSettings($site->getIdentifier())
-            ?? $site->getRawConfiguration()['settings'] ?? [];
+        $localSettings = $this->loadUnresolvedLocalSettings($site);
 
         return SettingsDiff::create(
             $localSettings,
@@ -104,10 +110,11 @@ readonly class SiteSettingsService
 
     /**
      * @throws SiteConfigurationWriteException when the settings file cannot be written
+     *         or new placeholders would be introduced
      */
     public function writeSettings(Site $site, array $settings): void
     {
-        $this->siteWriter->writeSettings($site->getIdentifier(), $settings);
+        $this->siteWriter->writeSettings($site->getIdentifier(), $settings, true);
         // SiteWriter currently does not invalidate the code cache, see #103804
         $this->codeCache->flush();
     }
@@ -127,8 +134,70 @@ readonly class SiteSettingsService
         return $definitions;
     }
 
+    /**
+     * Settings with a placeholder that can not be represented by their settings type, e.g.
+     * "%env(PORT)%" for an int setting or for a setting with predefined options (enum).
+     * They are read-only in the settings editor and stay untouched in settings.yaml.
+     *
+     * @return list<string>
+     */
+    public function getReadonlyPlaceholderSettingKeys(Site $site): array
+    {
+        $localSettings = $this->loadUnresolvedLocalSettings($site);
+        $settings = $this->siteSettingsFactory->composeSettings($localSettings, $site->getSets());
+        $definitions = $this->getDefinitions($site);
+        $keys = [];
+        foreach ($this->getPlaceholderSettings($site, $localSettings) as $key => $value) {
+            if ($definitions[$key]->enum !== [] || $settings->get($key) !== $value) {
+                $keys[] = $key;
+            }
+        }
+        return $keys;
+    }
+
     public function createSettingsFromFormData(Site $site, array $settingsMap): SettingsInterface
     {
-        return $this->settingsFactory->createSettingsFromFormData($settingsMap, $this->getDefinitions($site));
+        $definitions = $this->getDefinitions($site);
+        foreach ($this->getReadonlyPlaceholderSettingKeys($site) as $key) {
+            $definitions[$key] = new SettingDefinition(...[
+                ...get_object_vars($definitions[$key]),
+                'readonly' => true,
+            ]);
+        }
+        return $this->settingsFactory->createSettingsFromFormData($settingsMap, $definitions);
+    }
+
+    /**
+     * Settings from config/sites/<identifier>/settings.yaml, or inlined in config.yaml
+     * as fallback, with imports processed but placeholders unresolved.
+     */
+    private function loadUnresolvedLocalSettings(Site $site): array
+    {
+        return $this->siteSettingsFactory->loadLocalSettings($site->getIdentifier(), false)
+            ?? $this->siteConfiguration->load($site->getIdentifier())['settings']
+            ?? [];
+    }
+
+    /**
+     * @return array<string, mixed> unresolved values of defined settings that contain a placeholder
+     */
+    private function getPlaceholderSettings(Site $site, array $localSettings): array
+    {
+        $placeholderSettings = [];
+        $settingsProvider = new SiteSettingsProvider($localSettings);
+        foreach ($settingsProvider->getProvidedSettings($this->getDefinitions($site)) as $setting) {
+            if ($setting->definition !== null && $this->containsPlaceholder($setting->value)) {
+                $placeholderSettings[$setting->key] = $setting->value;
+            }
+        }
+        return $placeholderSettings;
+    }
+
+    private function containsPlaceholder(mixed $value): bool
+    {
+        if (is_array($value)) {
+            return array_filter($value, $this->containsPlaceholder(...)) !== [];
+        }
+        return is_string($value) && preg_match('/' . YamlFileLoader::PATTERN_PARTS . '/', $value) === 1;
     }
 }

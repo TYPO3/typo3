@@ -46,6 +46,7 @@ use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Settings\Category;
 use TYPO3\CMS\Core\Settings\SettingDefinition;
+use TYPO3\CMS\Core\Settings\SettingsInterface;
 use TYPO3\CMS\Core\Settings\SettingsTypeRegistry;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Set\CategoryRegistry;
@@ -102,20 +103,23 @@ readonly class SiteSettingsController
 
         $settings = $this->siteSettingsService->getUncachedSettings($site);
         $setSettings = $this->siteSettingsService->getSetSettings($site);
+        $readonlyPlaceholderSettingKeys = $this->siteSettingsService->getReadonlyPlaceholderSettingKeys($site);
 
-        $categoryEnhancer = function (Category $category) use (&$categoryEnhancer, $settings, $setSettings): Category {
+        $categoryEnhancer = function (Category $category) use (&$categoryEnhancer, $settings, $setSettings, $readonlyPlaceholderSettingKeys): Category {
             return new Category(...[
                 ...get_object_vars($category),
                 'label' => $this->getLanguageService()->sL($category->label),
                 'description' => $category->description !== null ? $this->getLanguageService()->sL($category->description) : $category->description,
                 'categories' => array_map($categoryEnhancer, $category->categories),
                 'settings' => array_map(
-                    fn(SettingDefinition $definition): EditableSetting => new EditableSetting(
-                        definition: $this->resolveSettingLabels($definition),
-                        value: $settings->get($definition->key),
-                        systemDefault: $setSettings->get($definition->key),
-                        typeImplementation: $this->settingsTypeRegistry->get($definition->type)->getJavaScriptModule(),
-                    ),
+                    fn(SettingDefinition $definition): EditableSetting => in_array($definition->key, $readonlyPlaceholderSettingKeys, true)
+                        ? $this->createReadonlyPlaceholderSetting($definition, $settings, $setSettings)
+                        : new EditableSetting(
+                            definition: $this->resolveSettingLabels($definition),
+                            value: $settings->get($definition->key),
+                            systemDefault: $setSettings->get($definition->key),
+                            typeImplementation: $this->settingsTypeRegistry->get($definition->type)->getJavaScriptModule(),
+                        ),
                     $category->settings
                 ),
             ]);
@@ -159,6 +163,25 @@ readonly class SiteSettingsController
         $view->assign('formToken', $formProtection->generateToken('site_configuration', 'saveSettings'));
 
         return $view->renderResponse('SiteSettings/Edit');
+    }
+
+    /**
+     * A placeholder like "%env(PORT)%" can not be shown by type specific
+     * editors (e.g. a number input), it is shown as read-only text instead.
+     */
+    private function createReadonlyPlaceholderSetting(SettingDefinition $definition, SettingsInterface $settings, SettingsInterface $setSettings): EditableSetting
+    {
+        return new EditableSetting(
+            definition: $this->resolveSettingLabels(new SettingDefinition(...[
+                ...get_object_vars($definition),
+                'readonly' => true,
+                'enum' => [],
+                'options' => [],
+            ])),
+            value: $settings->get($definition->key),
+            systemDefault: $setSettings->get($definition->key),
+            typeImplementation: $this->settingsTypeRegistry->get('string')->getJavaScriptModule(),
+        );
     }
 
     private function resolveSettingLabels(SettingDefinition $definition): SettingDefinition
@@ -224,6 +247,10 @@ readonly class SiteSettingsController
                 $this->getLanguageService()->sL('LLL:EXT:backend/Resources/Private/Language/locallang_sitesettings.xlf:save.error.writeSettings'),
                 $site->getIdentifier()
             );
+            // see SiteWriter::protectPlaceholders()
+            if ($e->getCode() === 1670361271) {
+                $message .= ' ' . $e->getMessage();
+            }
             $flashMessage = new FlashMessage($message, '', ContextualFeedbackSeverity::ERROR, true);
             $this->flashMessageService->getMessageQueueByIdentifier()->enqueue($flashMessage);
             $editRoute = $this->uriBuilder->buildUriFromRoute('site_configuration.editSettings', array_filter([
