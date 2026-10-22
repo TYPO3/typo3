@@ -247,8 +247,8 @@ class Package implements PackageInterface
             $this->getPackagePath() . 'Configuration/Resources.php'
         );
         $resourceDefinitions = array_merge(
-            $resourceDefinitionClosure($this),
             $customResourceDefinitionClosure === null ? [] : $customResourceDefinitionClosure($this),
+            $resourceDefinitionClosure($this),
         );
         $this->resources = new ResourceCollection(
             $resourceDefinitions,

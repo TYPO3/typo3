@@ -9,6 +9,12 @@ use TYPO3\CMS\Core\Package\Resource\Definition\PublicResourceDefinition;
 return static function (Package $package) {
     return [
         new PublicResourceDefinition(
+            relativePath: 'Resources/Private/PublicAssets',
+        ),
+        new PublicFileDefinition(
+            relativePath: 'Resources/Private/public-file.txt',
+        ),
+        new PublicResourceDefinition(
             relativePath: 'Resources/Public2',
             publicPrefix: 'custom2',
         ),
