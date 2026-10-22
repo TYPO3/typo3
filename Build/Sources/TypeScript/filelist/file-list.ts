@@ -101,7 +101,7 @@ export default class Filelist {
           formEngineUrl.searchParams.set('defVals[sys_file_metadata][file]', String(resource.uid));
         }
         formEngineUrl.searchParams.set('module', topWindow.TYPO3.ModuleMenu.App.getCurrentModule() ?? '');
-        formEngineUrl.searchParams.set('returnUrl', Filelist.getReturnUrl(''));
+        formEngineUrl.searchParams.set('returnUrl', Filelist.getReturnUrl('', resource.uid));
         window.location.href = formEngineUrl.toString();
       }
       if (resource.type === 'folder') {
@@ -218,7 +218,7 @@ export default class Filelist {
     return Object.fromEntries(searchParams.entries());
   }
 
-  private static getReturnUrl(returnUrl: string): string {
+  private static getReturnUrl(returnUrl: string, fileUid: number | null = null): string {
     if (returnUrl === '') {
       const form = topWindow.list_frame.document.forms.namedItem('fileListForm');
       if (form !== null) {
@@ -227,6 +227,9 @@ export default class Filelist {
       } else {
         returnUrl = topWindow.list_frame.document.location.pathname + topWindow.list_frame.document.location.search;
       }
+    }
+    if (fileUid) {
+      returnUrl += '#filelist-element-' + fileUid;
     }
     return returnUrl;
   }
@@ -266,17 +269,24 @@ export default class Filelist {
       return;
     }
     const list: Array<string> = [];
+    let anchorUid: number | null = null;
     eventDetails.checkboxes.forEach((checkbox) => {
       const checkboxContainer = checkbox.closest<HTMLElement>(MultiRecordSelectionSelectors.elementSelector);
       if (checkboxContainer !== null && checkboxContainer.dataset[configuration.idField]) {
         list.push(checkboxContainer.dataset[configuration.idField]!);
+        if (anchorUid === null) {
+          const fileUid = parseInt(checkboxContainer.dataset.filelistUid ?? '', 10);
+          if (fileUid > 0) {
+            anchorUid = fileUid;
+          }
+        }
       }
     });
 
     if (list.length) {
       const url = new URL(topWindow.TYPO3.settings.FormEngine.moduleUrl, window.location.origin);
       url.searchParams.set('edit[' + configuration.table + '][' + list.join(',') + ']', 'edit');
-      url.searchParams.set('returnUrl', Filelist.getReturnUrl(configuration.returnUrl || ''));
+      url.searchParams.set('returnUrl', Filelist.getReturnUrl(configuration.returnUrl || '', anchorUid));
       const columnsOnly = configuration.columnsOnly || [];
       columnsOnly.forEach((column, i): void => {
         url.searchParams.set('columnsOnly[' + configuration.table + '][' + i + ']', column);

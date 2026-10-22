@@ -115,6 +115,20 @@ final class FileListTest extends FunctionalTestCase
         );
     }
 
+    #[Test]
+    public function listElementIdIsSetForFilesOnly(): void
+    {
+        $storage = $this->get(StorageRepository::class)->findByUid(1);
+        self::assertNotNull($storage);
+        $storage->createFolder('folder-one');
+        $file = $storage->getFile('/textfile.txt');
+
+        $listHtml = $this->renderListView($this->createFileList());
+
+        self::assertStringContainsString('id="filelist-element-' . $file->getUid() . '"', $listHtml);
+        self::assertStringNotContainsString('id="filelist-element-"', $listHtml);
+    }
+
     private function createFileList(): FileList
     {
         $request = new ServerRequest('http://localhost/');

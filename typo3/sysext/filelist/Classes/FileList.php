@@ -545,6 +545,7 @@ class FileList
         $output = '';
         foreach ($resourceViews as $resourceView) {
             $data = [];
+            $elementUid = $resourceView->getUid();
             $attributes = [
                 'class' => $resourceView->isSelected ? 'selected' : '',
                 'data-filelist-element' => 'true',
@@ -553,7 +554,7 @@ class FileList
                 'data-filelist-name' => htmlspecialchars($resourceView->getName()),
                 'data-filelist-icon' => $resourceView->getIconIdentifier(),
                 'data-filelist-preview' => $resourceView->getPreview() !== null ? 'true' : 'false',
-                'data-filelist-uid' => $resourceView->getUid(),
+                'data-filelist-uid' => $elementUid,
                 'data-filelist-meta-uid' => $resourceView->getMetaDataUid(),
                 'data-filelist-url' => $resourceView->getPublicUrl(),
                 'data-filelist-selectable' => $resourceView->isSelectable ? 'true' : 'false',
@@ -561,6 +562,9 @@ class FileList
                 'data-multi-record-selection-element' => 'true',
                 'draggable' => $resourceView->canMove() ? 'true' : 'false',
             ];
+            if ($elementUid !== null) {
+                $attributes['id'] = 'filelist-element-' . $elementUid;
+            }
             if ($this->getBackendUser()->checkLanguageAccess(LanguageMarker::DEFAULT_LANGUAGE)) {
                 $attributes['data-default-language-access'] = 'true';
             }
@@ -1276,7 +1280,7 @@ class FileList
                             ],
                         ],
                         'module' => 'media_management',
-                        'returnUrl' => $this->createModuleUri(),
+                        'returnUrl' => $this->createModuleUriForElement($resourceView->resource->getUid()),
                     ]
                 );
             } else {
@@ -1555,6 +1559,12 @@ class FileList
         return $this->createListUri($params, $this->createBaseParams());
     }
 
+    protected function createModuleUriForElement(int $fileUid): ?string
+    {
+        $moduleUri = $this->createModuleUri();
+        return $moduleUri === null ? null : $moduleUri . '#filelist-element-' . $fileUid;
+    }
+
     /**
      * Returns the list URL used as action of the search form. The search term is sent
      * with the form itself, keeping it in the action would restore a cleared term from
@@ -1596,7 +1606,7 @@ class FileList
             $parameter = [
                 'edit' => ['sys_file_metadata' => [$metaDataUid => 'edit']],
                 'module' => 'media_management',
-                'returnUrl' => $this->createModuleUri(),
+                'returnUrl' => $this->createModuleUriForElement($resource->getUid()),
             ];
             return (string)$this->uriBuilder->buildUriFromRoute('record_edit', $parameter);
         }

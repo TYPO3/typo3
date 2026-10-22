@@ -23,6 +23,7 @@
 <f:section name="ResourceTile">
     <div
         class="resource-tile{f:if(condition: resource.isSelected, then: ' selected')}"
+        {f:if(condition: resource.uid, then: 'id="filelist-element-{resource.uid}"')}
         aria-labelledby="resource-tile-label-{resource.uid}"
         data-filelist-element="true"
         data-filelist-type="{resource.type}"
