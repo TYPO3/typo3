@@ -1,0 +1,1 @@
+Public asset below a private folder.

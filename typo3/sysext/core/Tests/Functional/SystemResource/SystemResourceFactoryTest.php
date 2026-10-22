@@ -25,6 +25,7 @@ use TYPO3\CMS\Core\SystemResource\Exception\CanNotResolvePublicResourceException
 use TYPO3\CMS\Core\SystemResource\Exception\CanNotResolveSystemResourceException;
 use TYPO3\CMS\Core\SystemResource\Exception\InvalidSystemResourceIdentifierException;
 use TYPO3\CMS\Core\SystemResource\Exception\SystemResourceDefinitionNotFoundException;
+use TYPO3\CMS\Core\SystemResource\Publishing\DefaultSystemResourcePublisher;
 use TYPO3\CMS\Core\SystemResource\Publishing\SystemResourceUriGeneratorInterface;
 use TYPO3\CMS\Core\SystemResource\SystemResourceFactory;
 use TYPO3\CMS\Core\SystemResource\Type\PublicResourceInterface;
@@ -251,6 +252,36 @@ final class SystemResourceFactoryTest extends FunctionalTestCase
         $this->expectException(CanNotResolveSystemResourceException::class);
         $resourceFactory = $this->get(SystemResourceFactory::class);
         $resourceFactory->createResource($resourceString);
+    }
+
+    public static function createPublicResourceResolvesPublicDeclarationsOverridingDefaultsDataProvider(): \Generator
+    {
+        yield 'public folder via EXT' => [
+            'EXT:test_system_resources/Resources/Private/PublicAssets/example.txt',
+            '/typo3conf/ext/test_system_resources/Resources/Private/PublicAssets/example.txt',
+        ];
+        yield 'public folder via PKG' => [
+            'PKG:typo3tests/test-system-resources:Resources/Private/PublicAssets/example.txt',
+            '/typo3conf/ext/test_system_resources/Resources/Private/PublicAssets/example.txt',
+        ];
+        yield 'public file via EXT' => [
+            'EXT:test_system_resources/Resources/Private/public-file.txt',
+            '/typo3conf/ext/test_system_resources/Resources/Private/public-file.txt',
+        ];
+        yield 'public file via PKG' => [
+            'PKG:typo3tests/test-system-resources:Resources/Private/public-file.txt',
+            '/typo3conf/ext/test_system_resources/Resources/Private/public-file.txt',
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('createPublicResourceResolvesPublicDeclarationsOverridingDefaultsDataProvider')]
+    public function createPublicResourceResolvesPublicDeclarationsOverridingDefaults(string $resourceString, string $expectedUriPath): void
+    {
+        $resource = $this->get(SystemResourceFactory::class)->createPublicResource($resourceString);
+        $uri = $this->get(DefaultSystemResourcePublisher::class)->generateUri($resource, null);
+
+        self::assertSame($expectedUriPath, $uri->getPath());
     }
 
     public static function createPublicResourceThrowsWhenResolvingPrivateResourcesDataProvider(): \Generator
