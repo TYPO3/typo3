@@ -29,8 +29,12 @@ import coreCommonLabels from '~labels/core.common';
  * @exports @typo3/filelist/context-menu-actions
  */
 class ContextMenuActions {
-  public static getReturnUrl(): string {
-    return encodeURIComponent(topWindow.list_frame.document.location.pathname + topWindow.list_frame.document.location.search);
+  public static getReturnUrl(fileUid: number | null = null): string {
+    let returnUrl = topWindow.list_frame.document.location.pathname + topWindow.list_frame.document.location.search;
+    if (fileUid) {
+      returnUrl += '#filelist-element-' + fileUid;
+    }
+    return encodeURIComponent(returnUrl);
   }
 
   public static triggerFileDownload(downloadUrl: string, fileName: string, revokeObjectURL: boolean = false): void {
@@ -95,7 +99,7 @@ class ContextMenuActions {
       topWindow.TYPO3.settings.FormEngine.moduleUrl
       + '&edit[sys_file_metadata][' + resource.metaUid + ']=edit'
       + '&module=' + encodeURIComponent(topWindow.TYPO3.ModuleMenu.App.getCurrentModule() ?? '')
-      + '&returnUrl=' + ContextMenuActions.getReturnUrl()
+      + '&returnUrl=' + ContextMenuActions.getReturnUrl(resource.uid)
     );
   }
 
