@@ -119,7 +119,13 @@ readonly class MetaDataRepository
         return $this->eventDispatcher->dispatch(new EnrichFileMetaDataEvent($uid, (int)$record['uid'], $record))->getRecord();
     }
 
-    private function findDefaultLanguageRecordByFileUid(int $uid): array
+    /**
+     * Retrieves the stored metadata record of a file in the default language, without resolving
+     * its workspace or language version.
+     *
+     * @internal
+     */
+    public function findDefaultLanguageRecordByFileUid(int $uid): array
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_file_metadata');
         $queryBuilder->getRestrictions()

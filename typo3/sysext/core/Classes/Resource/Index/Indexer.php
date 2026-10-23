@@ -80,7 +80,7 @@ class Indexer implements LoggerAwareInterface
     }
 
     /**
-     * Update index entry
+     * Update index entry and extract the metadata again
      *
      * With $preserveCreationDate the stored creation date is kept, as the file system
      * changes its ctime when a file is moved or renamed without changing its content.
@@ -91,19 +91,98 @@ class Indexer implements LoggerAwareInterface
         if ($preserveCreationDate && $fileObject->getCreationTime() > 0) {
             unset($updatedInformation['creation_date']);
         }
-        $fileObject->updateProperties($updatedInformation);
+        $this->updateIndexEntryWithChangedContent($fileObject, $updatedInformation);
+        return $fileObject;
+    }
 
-        $fileIndexRepository = $this->getFileIndexRepository();
-        $fileIndexRepository->update($fileObject);
-        $fileIndexRepository->updateIndexingTime($fileObject->getUid());
+    /**
+     * Update the index entry of a file that was moved or renamed without changing
+     * its contents. The stored creation date and metadata are kept, as the file
+     * system changes the ctime on both operations and metadata may have been edited.
+     * Metadata the core requires, such as image dimensions, is filled in when it is
+     * still empty. When the file was moved from another storage, the same applies
+     * to metadata the extractors of the target storage provide.
+     *
+     * @internal only to be used by ResourceStorage and the Indexer itself
+     */
+    public function updateIndexEntryOfRelocatedFile(File $fileObject, bool $storageChanged = false): File
+    {
+        $this->updateIndexEntryWithUnchangedContent($fileObject, $this->gatherFileInformationArray($fileObject->getIdentifier()), $storageChanged);
+        return $fileObject;
+    }
+
+    protected function updateIndexEntryWithChangedContent(File $fileObject, array $updatedInformation): void
+    {
+        $fileObject->updateProperties($updatedInformation);
+        $this->persistIndexEntry($fileObject);
 
         $metaData = $this->extractRequiredMetaData($fileObject);
         if ($this->storage->autoExtractMetadataEnabled()) {
             $metaData = array_merge($metaData, $this->getExtractorService()->extractMetaData($fileObject));
         }
         $fileObject->getMetaData()->add($metaData)->save();
+    }
 
-        return $fileObject;
+    protected function updateIndexEntryWithUnchangedContent(File $fileObject, array $updatedInformation, bool $storageChanged): void
+    {
+        if ($fileObject->getCreationTime() > 0) {
+            unset($updatedInformation['creation_date']);
+        }
+        $fileObject->updateProperties($updatedInformation);
+        $this->persistIndexEntry($fileObject);
+
+        $metaDataRepository = $this->getMetaDataRepository();
+        $storedMetaData = $metaDataRepository->findDefaultLanguageRecordByFileUid($fileObject->getUid());
+        $metaData = $this->extractRequiredMetaData($fileObject);
+        if (($storageChanged || $storedMetaData === []) && $this->storage->autoExtractMetadataEnabled()) {
+            $metaData = array_merge($metaData, $this->getExtractorService()->extractMetaData($fileObject));
+        }
+        if ($storedMetaData === []) {
+            $fileObject->getMetaData()->add($metaDataRepository->createMetaDataRecord($fileObject->getUid(), $metaData));
+            return;
+        }
+        $missingMetaData = array_filter(
+            $metaData,
+            fn(mixed $value, string $key): bool => $this->isEmptyMetaDataValue($storedMetaData[$key] ?? null),
+            ARRAY_FILTER_USE_BOTH
+        );
+        if ($missingMetaData !== []) {
+            $updatedMetaData = $metaDataRepository->update($fileObject->getUid(), $missingMetaData, $storedMetaData);
+            $this->addWrittenMetaDataToFileObject($fileObject, array_intersect_key($updatedMetaData, $missingMetaData));
+        }
+    }
+
+    /**
+     * The file object may have loaded its metadata before it was written. Without the
+     * written values, it would reset them in the database when it is saved later on.
+     * Other values of the file object are kept, as they may not have been saved yet.
+     */
+    protected function addWrittenMetaDataToFileObject(File $fileObject, array $writtenMetaData): void
+    {
+        $metaDataOfFileObject = $fileObject->getMetaData()->get();
+        $outdatedMetaData = array_filter(
+            $writtenMetaData,
+            fn(string $key): bool => $this->isEmptyMetaDataValue($metaDataOfFileObject[$key] ?? null),
+            ARRAY_FILTER_USE_KEY
+        );
+        if ($outdatedMetaData !== []) {
+            $fileObject->getMetaData()->add($outdatedMetaData);
+        }
+    }
+
+    /**
+     * Numeric columns such as width or latitude store zero, in any notation, when no value is set
+     */
+    protected function isEmptyMetaDataValue(mixed $value): bool
+    {
+        return $value === null || $value === '' || (is_numeric($value) && (float)$value === 0.0);
+    }
+
+    protected function persistIndexEntry(File $fileObject): void
+    {
+        $fileIndexRepository = $this->getFileIndexRepository();
+        $fileIndexRepository->update($fileObject);
+        $fileIndexRepository->updateIndexingTime($fileObject->getUid());
     }
 
     public function processChangesInStorages(): void
@@ -213,6 +292,30 @@ class Indexer implements LoggerAwareInterface
     }
 
     /**
+     * A file is assumed to be moved or renamed when an index entry of this storage
+     * with the same content hash points to a file that no longer exists. If several
+     * entries qualify, the one with the same file name is the most likely origin.
+     */
+    protected function findIndexEntryOfMovedFile(string $identifier): ?array
+    {
+        $fileHash = $this->storage->hashFileByIdentifier($identifier, 'sha1');
+        $fileName = basename($identifier);
+        $candidate = null;
+        foreach ($this->getFileIndexRepository()->findByContentHash($fileHash) as $fileIndexEntry) {
+            if ((int)$fileIndexEntry['storage'] !== $this->storage->getUid()
+                || $this->storage->hasFile($fileIndexEntry['identifier'])
+            ) {
+                continue;
+            }
+            if (basename($fileIndexEntry['identifier']) === $fileName) {
+                return $fileIndexEntry;
+            }
+            $candidate ??= $fileIndexEntry;
+        }
+        return $candidate;
+    }
+
+    /**
      * Processes the Files which have been detected as "changed or new"
      * in the storage
      */
@@ -221,38 +324,23 @@ class Indexer implements LoggerAwareInterface
         foreach ($this->filesToUpdate as $identifier => $data) {
             try {
                 if ($data === null) {
-                    // search for files with same content hash in indexed storage
-                    $fileHash = $this->storage->hashFileByIdentifier($identifier, 'sha1');
-                    $files = $this->getFileIndexRepository()->findByContentHash($fileHash);
-                    $fileObject = null;
-                    if (!empty($files)) {
-                        foreach ($files as $fileIndexEntry) {
-                            // check if file is missing then we assume it's moved/renamed
-                            if (!$this->storage->hasFile($fileIndexEntry['identifier'])) {
-                                $fileObject = $this->getResourceFactory()->getFileObject(
-                                    $fileIndexEntry['uid'],
-                                    $fileIndexEntry
-                                );
-                                $fileObject->updateProperties(
-                                    [
-                                        'identifier' => $identifier,
-                                    ]
-                                );
-                                $this->updateIndexEntry($fileObject);
-                                $this->identifiedFileUids[$fileObject->getUid()] = $fileObject->getUid();
-                                break;
-                            }
-                        }
-                    }
-                    // create new index when no missing file with same content hash is found
-                    if ($fileObject === null) {
+                    $fileIndexEntry = $this->findIndexEntryOfMovedFile($identifier);
+                    if ($fileIndexEntry !== null) {
+                        $fileObject = $this->getResourceFactory()->getFileObject((int)$fileIndexEntry['uid'], $fileIndexEntry);
+                        $fileObject->updateProperties(['identifier' => $identifier]);
+                        $this->updateIndexEntryOfRelocatedFile($fileObject);
+                    } else {
                         $fileObject = $this->createIndexEntry($identifier);
-                        $this->identifiedFileUids[$fileObject->getUid()] = $fileObject->getUid();
                     }
+                    $this->identifiedFileUids[$fileObject->getUid()] = $fileObject->getUid();
                 } else {
-                    // update existing file
                     $fileObject = $this->getResourceFactory()->getFileObject($data['uid'], $data);
-                    $this->updateIndexEntry($fileObject);
+                    $updatedInformation = $this->gatherFileInformationArray($identifier);
+                    if ($updatedInformation['sha1'] === $data['sha1']) {
+                        $this->updateIndexEntryWithUnchangedContent($fileObject, $updatedInformation, false);
+                    } else {
+                        $this->updateIndexEntryWithChangedContent($fileObject, $updatedInformation);
+                    }
                 }
             } catch (InvalidHashException $e) {
                 $this->logger->error('Unable to create hash for file: {identifier}', ['identifier' => $identifier]);
@@ -344,6 +432,11 @@ class Indexer implements LoggerAwareInterface
     protected function getFileIndexRepository(): FileIndexRepository
     {
         return GeneralUtility::makeInstance(FileIndexRepository::class);
+    }
+
+    protected function getMetaDataRepository(): MetaDataRepository
+    {
+        return GeneralUtility::makeInstance(MetaDataRepository::class);
     }
 
     protected function getResourceFactory(): ResourceFactory
