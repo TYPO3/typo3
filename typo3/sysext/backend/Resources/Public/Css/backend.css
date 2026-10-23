@@ -2148,6 +2148,7 @@ to{transform:rotate(1turn)}}
 .form-check-card-container-headline{font-size:.8125rem;font-weight:700;grid-column:1/-1;margin-bottom:-3px}
 *+.form-check-card-container-headline{margin-top:calc(var(--typo3-form-check-card-grid-gap)*.5)}
 .form-check.form-check-size-input{margin-bottom:calc(var(--typo3-spacing)/2);margin-top:calc(var(--typo3-spacing)/2)}
+.label-block .inline-icon img{height:16px;-o-object-fit:contain;object-fit:contain;vertical-align:text-bottom;width:16px}
 .form-text{margin-top:calc(var(--typo3-spacing)*.25)}
 .form-description{color:var(--typo3-text-color-variant);margin-bottom:calc(var(--typo3-spacing)*.25)}
 .has-change{--typo3-input-color:var(--typo3-surface-container-info-text);--typo3-input-bg:var(--typo3-surface-container-info);--typo3-input-group-addon-bg:color-mix(in srgb,var(--typo3-input-bg),var(--typo3-input-color) 10%);--typo3-input-border-color:var(--typo3-state-info-border-color);--typo3-input-hover-color:var(--typo3-input-color);--typo3-input-hover-bg:var(--typo3-input-bg);--typo3-input-hover-border-color:var(--typo3-state-info-hover-border-color);--typo3-input-focus-color:var(--typo3-input-color);--typo3-input-focus-bg:var(--typo3-input-bg);--typo3-input-focus-border-color:var(--typo3-state-info-focus-border-color)}

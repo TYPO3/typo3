@@ -512,3 +512,13 @@
     margin-top: calc(var(--typo3-spacing) / 2);
     margin-bottom: calc(var(--typo3-spacing) / 2);
 }
+
+//
+// Icons given as file path in FormEngine checkbox lists
+//
+.label-block .inline-icon img {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    vertical-align: text-bottom;
+}
