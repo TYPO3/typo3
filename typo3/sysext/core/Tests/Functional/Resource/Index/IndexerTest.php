@@ -29,6 +29,8 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class IndexerTest extends FunctionalTestCase
 {
+    protected array $testExtensionsToLoad = ['typo3/sysext/core/Tests/Functional/Fixtures/Extensions/test_metadata_extraction'];
+
     private string $basePath;
     private ResourceStorage $storage;
 
@@ -130,6 +132,23 @@ final class IndexerTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function processChangesInStoragesKeepsEditedMetaDataOfMovedFile(): void
+    {
+        file_put_contents($this->basePath . '/a.txt', 'moved content');
+        $this->runIndexer();
+        $uid = (int)$this->getFileRecordsByIdentifier()['/a.txt']['uid'];
+        $metaDataConnection = $this->get(ConnectionPool::class)->getConnectionForTable('sys_file_metadata');
+        self::assertSame('aStaticTitle', $metaDataConnection->select(['title'], 'sys_file_metadata', ['file' => $uid])->fetchOne());
+        $metaDataConnection->update('sys_file_metadata', ['title' => 'Edited title'], ['file' => $uid]);
+
+        mkdir($this->basePath . '/sub');
+        rename($this->basePath . '/a.txt', $this->basePath . '/sub/a.txt');
+        $this->runIndexer();
+
+        self::assertSame('Edited title', $metaDataConnection->select(['title'], 'sys_file_metadata', ['file' => $uid])->fetchOne());
+    }
+
+    #[Test]
     public function processChangesInStoragesDoesNotTouchRecordsOfOtherStorages(): void
     {
         $connection = $this->get(ConnectionPool::class)->getConnectionForTable('sys_file');
@@ -145,6 +164,64 @@ final class IndexerTest extends FunctionalTestCase
 
         $missing = $connection->select(['missing'], 'sys_file', ['storage' => $this->storage->getUid() + 1])->fetchOne();
         self::assertSame(0, (int)$missing);
+    }
+
+    #[Test]
+    public function processChangesInStoragesKeepsEditedMetaDataOfTouchedFile(): void
+    {
+        file_put_contents($this->basePath . '/a.txt', 'content');
+        touch($this->basePath . '/a.txt', time() - 100);
+        $this->runIndexer();
+        $uid = (int)$this->getFileRecordsByIdentifier()['/a.txt']['uid'];
+        $metaDataConnection = $this->get(ConnectionPool::class)->getConnectionForTable('sys_file_metadata');
+        $metaDataConnection->update('sys_file_metadata', ['title' => 'Edited title'], ['file' => $uid]);
+
+        touch($this->basePath . '/a.txt', time());
+        $this->runIndexer();
+
+        self::assertSame('Edited title', $metaDataConnection->select(['title'], 'sys_file_metadata', ['file' => $uid])->fetchOne());
+    }
+
+    #[Test]
+    public function processChangesInStoragesPrefersRecordWithSameFileNameForMovedFile(): void
+    {
+        mkdir($this->basePath . '/one');
+        mkdir($this->basePath . '/two');
+        file_put_contents($this->basePath . '/one/a.txt', 'same content');
+        file_put_contents($this->basePath . '/two/b.txt', 'same content');
+        $this->runIndexer();
+        $uidOfB = (int)$this->getFileRecordsByIdentifier()['/two/b.txt']['uid'];
+
+        unlink($this->basePath . '/one/a.txt');
+        mkdir($this->basePath . '/three');
+        rename($this->basePath . '/two/b.txt', $this->basePath . '/three/b.txt');
+        $this->runIndexer();
+
+        $records = $this->getFileRecordsByIdentifier();
+        self::assertSame($uidOfB, (int)$records['/three/b.txt']['uid']);
+        self::assertSame(1, (int)$records['/one/a.txt']['missing']);
+    }
+
+    #[Test]
+    public function processChangesInStoragesDoesNotTakeOverRecordOfOtherStorageWithSameContent(): void
+    {
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('sys_file');
+        $connection->insert('sys_file', [
+            'storage' => $this->storage->getUid() + 1,
+            'identifier' => '/elsewhere.txt',
+            'identifier_hash' => sha1('/elsewhere.txt'),
+            'sha1' => sha1('content'),
+            'missing' => 0,
+        ]);
+        $otherUid = (int)$connection->lastInsertId();
+        file_put_contents($this->basePath . '/a.txt', 'content');
+
+        $this->runIndexer();
+
+        self::assertNotSame($otherUid, (int)$this->getFileRecordsByIdentifier()['/a.txt']['uid']);
+        $otherRecord = $connection->select(['storage', 'identifier'], 'sys_file', ['uid' => $otherUid])->fetchAssociative();
+        self::assertSame($this->storage->getUid() + 1, (int)$otherRecord['storage']);
+        self::assertSame('/elsewhere.txt', $otherRecord['identifier']);
     }
 
     private function runIndexer(): void

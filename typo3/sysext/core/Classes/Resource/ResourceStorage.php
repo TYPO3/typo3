@@ -2141,7 +2141,7 @@ class ResourceStorage implements ResourceStorageInterface
                 }
             }
             if ($file instanceof File) {
-                $this->getIndexer()->updateIndexEntry($file, true);
+                $this->getIndexer()->updateIndexEntryOfRelocatedFile($file, $sourceStorage !== $this);
             }
         } catch (\TYPO3\CMS\Core\Exception $e) {
             echo $e->getMessage();
@@ -2189,7 +2189,7 @@ class ResourceStorage implements ResourceStorageInterface
             $newIdentifier = $this->driver->renameFile($file->getIdentifier(), $targetFileName);
             if ($file instanceof File) {
                 $file->updateProperties(['identifier' => $newIdentifier]);
-                $this->getIndexer()->updateIndexEntry($file, true);
+                $this->getIndexer()->updateIndexEntryOfRelocatedFile($file);
             }
         } catch (ExistingTargetFileNameException $exception) {
             if ($conflictMode === DuplicationBehavior::RENAME) {
@@ -2392,7 +2392,7 @@ class ResourceStorage implements ResourceStorageInterface
         foreach ($fileObjects as $oldIdentifier => $fileObject) {
             $newIdentifier = $fileMappings[$oldIdentifier];
             $fileObject->updateProperties(['storage' => $this->getUid(), 'identifier' => $newIdentifier]);
-            $this->getIndexer()->updateIndexEntry($fileObject);
+            $this->getIndexer()->updateIndexEntryOfRelocatedFile($fileObject, $sourceStorage !== $this);
         }
         $returnObject = $this->getFolder($fileMappings[$folderToMove->getIdentifier()]);
 
@@ -2528,7 +2528,7 @@ class ResourceStorage implements ResourceStorageInterface
         foreach ($fileObjects as $oldIdentifier => $fileObject) {
             $newIdentifier = $fileMappings[$oldIdentifier];
             $fileObject->updateProperties(['identifier' => $newIdentifier]);
-            $this->getIndexer()->updateIndexEntry($fileObject);
+            $this->getIndexer()->updateIndexEntryOfRelocatedFile($fileObject);
         }
         $returnObject = $this->getFolder($fileMappings[$folderObject->getIdentifier()]);
 

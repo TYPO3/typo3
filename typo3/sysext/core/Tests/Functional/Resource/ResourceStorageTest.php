@@ -457,7 +457,7 @@ final class ResourceStorageTest extends FunctionalTestCase
             ->method('renameFile')
             ->with('/a b.jpg', 'a_b.jpg');
         $indexerMock = $this->getMockBuilder(Indexer::class)
-            ->onlyMethods(['updateIndexEntry'])
+            ->onlyMethods(['updateIndexEntryOfRelocatedFile'])
             ->disableOriginalConstructor()
             ->getMock();
 
