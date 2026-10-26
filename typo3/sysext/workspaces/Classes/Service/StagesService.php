@@ -199,6 +199,12 @@ readonly class StagesService
         foreach ($stages as $stage) {
             if ($stage->isAllowed) {
                 // Only use stages that are allowed for current backend user
+                if ($stage->isExecuteStage) {
+                    // Being allowed to publish does not allow to send records to the "ready to publish"
+                    // stage, which would skip the stages before it.
+                    $allowedStages[$stage->uid] = $stage;
+                    continue;
+                }
                 try {
                     $previousStage = $this->getPreviousStage($stages, $stage->uid);
                     if (!isset($allowedStages[$previousStage->uid])) {

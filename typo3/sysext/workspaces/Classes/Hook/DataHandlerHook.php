@@ -64,6 +64,13 @@ class DataHandlerHook
      */
     protected array $remappedIds = [];
 
+    /**
+     * Ordered stage ids per workspace, for the current command map.
+     *
+     * @var array<int, list<int>>
+     */
+    private array $workspaceStageIds = [];
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly WorkspacePublishGate $workspacePublishGate,
@@ -83,6 +90,7 @@ class DataHandlerHook
     {
         // Reset notification array
         $this->notificationInfo = [];
+        $this->workspaceStageIds = [];
         $commandMap = $this->addMovesOutOfDeletedPages($dataHandler->cmdmap, $dataHandler);
         // Resolve dependencies of version/workspaces actions:
         $dataHandler->cmdmap = $this->commandMap->process($commandMap, $dataHandler->BE_USER->workspace);
@@ -307,6 +315,7 @@ class DataHandlerHook
         $this->notificationInfo = [];
         // Reset remapped IDs
         $this->remappedIds = [];
+        $this->workspaceStageIds = [];
     }
 
     /**
@@ -350,6 +359,13 @@ class DataHandlerHook
             $dataHandler->log($table, $id, DatabaseAction::VERSIONIZE, null, SystemLogErrorClassification::USER_ERROR, 'The member user tried to set a stage value "{stage}" that was not allowed', null, ['stage' => $stageId]);
             return;
         }
+        $stageId = (int)$stageId;
+        if (!$dataHandler->BE_USER->isAdmin()
+            && !in_array($stageId, $this->getAllowedTargetStageIds((int)$record['t3ver_wsid'], $currentStage, $dataHandler->BE_USER), true)
+        ) {
+            $dataHandler->log($table, $id, DatabaseAction::VERSIONIZE, null, SystemLogErrorClassification::USER_ERROR, 'The user tried to send a record from stage "{current}" to stage "{stage}", which is not allowed', null, ['current' => $currentStage, 'stage' => $stageId]);
+            return;
+        }
         $this->connectionPool->getConnectionForTable($table)->update(
             $table,
             [
@@ -366,6 +382,57 @@ class DataHandlerHook
         if ((int)$workspaceInfo['stagechg_notification'] > 0) {
             $this->notificationInfo = $this->createNotificationInformation($this->notificationInfo, $workspaceInfo, $table, $id, $stageId, $comment, $notificationAlternativeRecipients);
         }
+    }
+
+    /**
+     * Returns the stages a non-admin user may send a record of the given workspace and stage to.
+     * Stages can only be changed for records of the workspace the user is currently in. Owners may
+     * use any stage of the workspace, other users the current stage, any stage before it and the
+     * stage directly after it, so review stages cannot be skipped.
+     *
+     * @return list<int>
+     */
+    private function getAllowedTargetStageIds(int $workspaceId, int $currentStage, BackendUserAuthentication $backendUser): array
+    {
+        if ($workspaceId <= 0 || $backendUser->workspace !== $workspaceId) {
+            return [];
+        }
+        $stageIds = $this->getStageIdsOfWorkspace($workspaceId);
+        if (($backendUser->checkWorkspace($workspaceId)['_ACCESS'] ?? '') === 'owner') {
+            return $stageIds;
+        }
+        $position = array_search($currentStage, $stageIds, true);
+        if ($position === false) {
+            return [];
+        }
+        return array_slice($stageIds, 0, $position + 2);
+    }
+
+    /**
+     * Returns the stage ids of a workspace in workflow order. Records are published by the
+     * "publish" command, so the execute stage is never stored and not part of the list.
+     *
+     * @return list<int>
+     */
+    private function getStageIdsOfWorkspace(int $workspaceId): array
+    {
+        if (isset($this->workspaceStageIds[$workspaceId])) {
+            return $this->workspaceStageIds[$workspaceId];
+        }
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_workspace_stage');
+        $customStageIds = $queryBuilder
+            ->select('uid')
+            ->from('sys_workspace_stage')
+            ->where($queryBuilder->expr()->eq('parentid', $queryBuilder->createNamedParameter($workspaceId, Connection::PARAM_INT)))
+            ->orderBy('sorting')
+            ->addOrderBy('uid')
+            ->executeQuery()
+            ->fetchFirstColumn();
+        return $this->workspaceStageIds[$workspaceId] = [
+            StagesService::STAGE_EDIT_ID,
+            ...array_map(intval(...), $customStageIds),
+            StagesService::STAGE_PUBLISH_ID,
+        ];
     }
 
     /**
