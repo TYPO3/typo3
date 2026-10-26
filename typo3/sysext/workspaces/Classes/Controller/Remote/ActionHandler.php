@@ -436,9 +436,8 @@ readonly class ActionHandler
                 }
             }
         }
-        $this->processTcaCmd($cmdMapArray);
         return [
-            'success' => true,
+            ...$this->processStageChange($cmdMapArray),
             // force refresh after publishing changes
             'refreshLivePanel' => (int)$parameters->stageId === StagesService::STAGE_PUBLISH_EXECUTE_ID,
         ];
@@ -467,6 +466,26 @@ readonly class ActionHandler
         }
 
         return $result;
+    }
+
+    /**
+     * Processes stage changes. Stage changes the user is not allowed to do are skipped
+     * by the DataHandler, which must be reported instead of claiming success.
+     */
+    private function processStageChange(array $cmdMapArray): array
+    {
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], $cmdMapArray);
+        $dataHandler->process_cmdmap();
+        if ($dataHandler->errorLog === []) {
+            return [
+                'success' => true,
+            ];
+        }
+        return [
+            'success' => false,
+            'error' => implode(' ', array_unique($dataHandler->errorLog)),
+        ];
     }
 
     /**
@@ -505,12 +524,7 @@ readonly class ActionHandler
             $cmdArray[$table][$uid]['version']['comment'] = $comments;
             $cmdArray[$table][$uid]['version']['notificationAlternativeRecipients'] = $recipients;
         }
-        $this->processTcaCmd($cmdArray);
-        $result = [
-            'success' => true,
-        ];
-
-        return $result;
+        return $this->processStageChange($cmdArray);
     }
 
     /**
@@ -540,12 +554,7 @@ readonly class ActionHandler
         $cmdArray[$table][$uid]['version']['stageId'] = $setStageId;
         $cmdArray[$table][$uid]['version']['comment'] = $comments;
         $cmdArray[$table][$uid]['version']['notificationAlternativeRecipients'] = $recipients;
-        $this->processTcaCmd($cmdArray);
-        $result = [
-            'success' => true,
-        ];
-
-        return $result;
+        return $this->processStageChange($cmdArray);
     }
 
     /**
@@ -595,10 +604,7 @@ readonly class ActionHandler
                 $cmdArray[$element->table][$element->uid]['version']['notificationAlternativeRecipients'] = $recipients;
             }
         }
-        $this->processTcaCmd($cmdArray);
-        return [
-            'success' => true,
-        ];
+        return $this->processStageChange($cmdArray);
     }
 
     /**

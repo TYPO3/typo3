@@ -73,6 +73,7 @@ readonly class WorkspaceStageRepository
             ->from('sys_workspace_stage')
             ->where($queryBuilder->expr()->eq('parentid', $queryBuilder->createNamedParameter($workspaceRecord->uid, Connection::PARAM_INT)))
             ->orderBy('sorting')
+            ->addOrderBy('uid')
             ->executeQuery();
         while ($record = $result->fetchAssociative()) {
             $stages[] = new WorkspaceStage(

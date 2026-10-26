@@ -15,6 +15,7 @@ import type { AjaxResponse } from '@typo3/core/ajax/ajax-response';
 import AjaxRequest from '@typo3/core/ajax/ajax-request';
 import { SeverityEnum } from '@typo3/backend/enum/severity';
 import NProgress from 'nprogress';
+import Notification from '@typo3/backend/notification';
 import { default as Modal, type ModalElement } from '@typo3/backend/modal';
 import { html } from 'lit';
 
@@ -79,7 +80,10 @@ export default class Workspaces {
           'Content-Type': 'application/json; charset=utf-8'
         }
       }
-    ).finally(() => NProgress.done());
+    ).then(async (response: AjaxResponse): Promise<AjaxResponse> => {
+      await this.notifyRejectedActions(response);
+      return response;
+    }).finally(() => NProgress.done());
   }
 
   /**
@@ -113,6 +117,28 @@ export default class Workspaces {
    */
   protected generateRemoteActionsPayload(method: string, data: object = {}): object {
     return this.generateRemotePayloadBody('Actions', method, data);
+  }
+
+  /**
+   * Reports actions the server skipped in parts, for example stage changes the user
+   * is not allowed to do, which are answered with `success: false` and an error.
+   */
+  private async notifyRejectedActions(response: AjaxResponse): Promise<void> {
+    let results: unknown;
+    try {
+      results = await response.resolve('json');
+    } catch {
+      return;
+    }
+    if (!Array.isArray(results)) {
+      return;
+    }
+    for (const item of results) {
+      const result = item?.result as { success?: boolean, error?: unknown } | undefined;
+      if (result?.success === false && typeof result.error === 'string' && result.error !== '') {
+        Notification.error(TYPO3.lang['error.dispatch.title'], result.error);
+      }
+    }
   }
 
   /**
