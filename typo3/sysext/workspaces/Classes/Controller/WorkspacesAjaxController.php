@@ -467,9 +467,7 @@ final readonly class WorkspacesAjaxController
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([], $cmdArray);
         $dataHandler->process_cmdmap();
-        return [
-            'success' => true,
-        ];
+        return $this->createStageChangeResult($dataHandler);
     }
 
     private function sendToPrevStageExecute(\stdClass $parameters): array
@@ -488,9 +486,7 @@ final readonly class WorkspacesAjaxController
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([], $cmdArray);
         $dataHandler->process_cmdmap();
-        return [
-            'success' => true,
-        ];
+        return $this->createStageChangeResult($dataHandler);
     }
 
     /**
@@ -635,9 +631,7 @@ final readonly class WorkspacesAjaxController
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([], $cmdArray);
         $dataHandler->process_cmdmap();
-        return [
-            'success' => true,
-        ];
+        return $this->createStageChangeResult($dataHandler);
     }
 
     /**
@@ -688,9 +682,7 @@ final readonly class WorkspacesAjaxController
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([], $cmdMapArray);
         $dataHandler->process_cmdmap();
-        return [
-            'success' => true,
-        ];
+        return $this->createStageChangeResult($dataHandler);
     }
 
     private function sendPageToNextStage(int $id): array
@@ -809,7 +801,7 @@ final readonly class WorkspacesAjaxController
         $dataHandler->process_cmdmap();
         if ($dataHandler->errorLog) {
             $result['success'] = false;
-            $result['error'] = implode('<br/>', $dataHandler->errorLog);
+            $result['error'] = implode(' ', array_unique($dataHandler->errorLog));
         }
         return $result;
     }
@@ -1099,6 +1091,23 @@ final readonly class WorkspacesAjaxController
         $backendUser->setAndSaveSessionData('workspaceMassAction', null);
         $backendUser->setAndSaveSessionData('workspaceMassAction_total', 0);
         $backendUser->setAndSaveSessionData('workspaceMassAction_processed', 0);
+    }
+
+    /**
+     * Stage changes the user is not allowed to do are skipped by the DataHandler,
+     * which must be reported instead of claiming success.
+     */
+    private function createStageChangeResult(DataHandler $dataHandler): array
+    {
+        if ($dataHandler->errorLog === []) {
+            return [
+                'success' => true,
+            ];
+        }
+        return [
+            'success' => false,
+            'error' => implode(' ', array_unique($dataHandler->errorLog)),
+        ];
     }
 
     private function getBackendUser(): BackendUserAuthentication
