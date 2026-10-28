@@ -73,6 +73,13 @@ class SuggestWizardDefaultReceiver
     protected int $maxItems = 10;
     protected array $params = [];
 
+    /**
+     * Page access per page ID, as the access check runs for every fetched record
+     *
+     * @var array<int, bool>
+     */
+    private array $pageAccessByPid = [];
+
     protected IconFactory $iconFactory;
     protected QueryBuilder $queryBuilder;
     protected TcaSchema $tcaSchema;
@@ -128,8 +135,8 @@ class SuggestWizardDefaultReceiver
      * this function itself
      *
      * @param array $params
-     * @param int $recursionCounter The parent object
-     * @return array Array of rows or FALSE if nothing found
+     * @param int $recursionCounter Number of result pages to skip
+     * @return array Array of rows
      */
     public function queryTable(array &$params, int $recursionCounter = 0): array
     {
@@ -141,24 +148,22 @@ class SuggestWizardDefaultReceiver
 
         $selectQueryBuilder = clone $this->queryBuilder;
         $selectQueryBuilder = $this->prepareOrderByStatement($selectQueryBuilder);
-        $result = $selectQueryBuilder->select($this->table . '.*')
+        $selectQueryBuilder->select($this->table . '.*')
             ->from($this->table)
-            ->setFirstResult($start)
-            ->setMaxResults($maxQueryResults)
-            ->executeQuery();
+            ->setMaxResults($maxQueryResults);
 
-        $countQueryBuilder = clone $this->queryBuilder;
-        $allRowsCount = $countQueryBuilder
-            ->count($this->table . '.uid')
-            ->from($this->table)
-            ->executeQuery()
-            ->fetchOne();
-        if ($allRowsCount) {
+        // Records may be dropped by the access check, so further pages are fetched
+        // until enough records are collected or the matching records run out.
+        // The number of pages is capped as well, because the access check runs per
+        // record in PHP: a user without access to most matches would otherwise page
+        // through all matching records of the table.
+        $maxPagesCount = $this->maxItems + 1;
+        $fetchedPagesCount = 0;
+        do {
+            $result = $selectQueryBuilder->setFirstResult($start)->executeQuery();
+            $fetchedRowsCount = 0;
             while ($row = $result->fetchAssociative()) {
-                // check if we already have collected the maximum number of records
-                if (count($rows) > $this->maxItems) {
-                    break;
-                }
+                $fetchedRowsCount++;
                 $this->manipulateRecord($row);
                 $this->makeWorkspaceOverlay($row);
                 // check if the user has access to the record
@@ -180,14 +185,16 @@ class SuggestWizardDefaultReceiver
                     ],
                 ];
                 $rows[$this->table . '_' . $uid] = $this->renderRecord($row, $entry);
+                if (count($rows) >= $this->maxItems) {
+                    return $rows;
+                }
             }
+            $fetchedPagesCount++;
+            $start += $maxQueryResults;
+            // Fewer rows than requested means the matching records are used up
+            $matchesExhausted = $fetchedRowsCount < $maxQueryResults;
+        } while (!$matchesExhausted && $fetchedPagesCount < $maxPagesCount);
 
-            // if there are less records than we need, call this function again to get more records
-            if (count($rows) < $this->maxItems && $allRowsCount >= $maxQueryResults && $recursionCounter < $this->maxItems) {
-                $tmp = self::queryTable($params, ++$recursionCounter);
-                $rows = array_merge($tmp, $rows);
-            }
-        }
         return $rows;
     }
 
@@ -296,6 +303,8 @@ class SuggestWizardDefaultReceiver
                 $queryBuilder->addOrderBy($fieldName, $order);
             }
         }
+        // Records are fetched page by page, which needs a unique sort order
+        $queryBuilder->addOrderBy('uid');
         return $queryBuilder;
     }
 
@@ -318,8 +327,10 @@ class SuggestWizardDefaultReceiver
             if (!BackendUtility::readPageAccess($uid, $backendUser->getPagePermsClause(Permission::PAGE_SHOW))) {
                 $retValue = false;
             }
-        } elseif (!is_array(BackendUtility::readPageAccess($row['pid'], $backendUser->getPagePermsClause(Permission::PAGE_SHOW)))) {
-            $retValue = false;
+        } else {
+            $pid = (int)$row['pid'];
+            $this->pageAccessByPid[$pid] ??= is_array(BackendUtility::readPageAccess($pid, $backendUser->getPagePermsClause(Permission::PAGE_SHOW)));
+            $retValue = $this->pageAccessByPid[$pid];
         }
         return $retValue;
     }
