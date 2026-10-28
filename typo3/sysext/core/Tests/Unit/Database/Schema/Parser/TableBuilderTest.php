@@ -19,6 +19,8 @@ namespace TYPO3\CMS\Core\Tests\Unit\Database\Schema\Parser;
 
 use Doctrine\DBAL\Schema\Index;
 use Doctrine\DBAL\Schema\Table;
+use Doctrine\DBAL\Types\DecimalType;
+use Doctrine\DBAL\Types\FloatType;
 use Doctrine\DBAL\Types\GuidType;
 use Doctrine\DBAL\Types\IntegerType;
 use Doctrine\DBAL\Types\SmallIntType;
@@ -168,6 +170,40 @@ final class TableBuilderTest extends UnitTestCase
         self::assertTrue($subject->getUnsigned());
         self::assertTrue($subject->getNotnull());
         self::assertFalse($subject->getAutoincrement());
+        self::assertSame('0', $subject->getDefault());
+    }
+
+    #[Test]
+    public function isExpectedUnsignedDecimalColumn(): void
+    {
+        $subject = $this->table->getColumn('unsigned_decimal');
+        self::assertInstanceOf(DecimalType::class, $subject->getType());
+        self::assertSame(10, $subject->getPrecision());
+        self::assertSame(2, $subject->getScale());
+        self::assertTrue($subject->getUnsigned());
+        self::assertTrue($subject->getNotnull());
+        self::assertSame('0.00', $subject->getDefault());
+    }
+
+    #[Test]
+    public function isExpectedSignedDecimalColumn(): void
+    {
+        $subject = $this->table->getColumn('signed_decimal');
+        self::assertInstanceOf(DecimalType::class, $subject->getType());
+        self::assertSame(10, $subject->getPrecision());
+        self::assertSame(2, $subject->getScale());
+        self::assertFalse($subject->getUnsigned());
+        self::assertTrue($subject->getNotnull());
+        self::assertSame('0.00', $subject->getDefault());
+    }
+
+    #[Test]
+    public function isExpectedUnsignedDoubleColumn(): void
+    {
+        $subject = $this->table->getColumn('unsigned_double');
+        self::assertInstanceOf(FloatType::class, $subject->getType());
+        self::assertTrue($subject->getUnsigned());
+        self::assertTrue($subject->getNotnull());
         self::assertSame('0', $subject->getDefault());
     }
 

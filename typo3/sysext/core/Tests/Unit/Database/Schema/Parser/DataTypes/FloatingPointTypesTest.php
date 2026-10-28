@@ -53,6 +53,20 @@ final class FloatingPointTypesTest extends AbstractDataTypeBaseTestCase
                 44,
                 5,
             ],
+            'FLOAT without precision, UNSIGNED' => [
+                'FLOAT UNSIGNED',
+                FloatDataType::class,
+                -1,
+                -1,
+                true,
+            ],
+            'FLOAT with precision and decimals, UNSIGNED' => [
+                'FLOAT(44,5) UNSIGNED',
+                FloatDataType::class,
+                44,
+                5,
+                true,
+            ],
             'REAL without precision' => [
                 'REAL',
                 RealDataType::class,
@@ -70,6 +84,20 @@ final class FloatingPointTypesTest extends AbstractDataTypeBaseTestCase
                 RealDataType::class,
                 44,
                 5,
+            ],
+            'REAL with precision and decimals, UNSIGNED' => [
+                'REAL(44,5) UNSIGNED',
+                RealDataType::class,
+                44,
+                5,
+                true,
+            ],
+            'REAL without precision, ZEROFILL UNSIGNED' => [
+                'REAL ZEROFILL UNSIGNED',
+                RealDataType::class,
+                -1,
+                -1,
+                true,
             ],
             'DOUBLE without precision' => [
                 'DOUBLE',
@@ -89,6 +117,26 @@ final class FloatingPointTypesTest extends AbstractDataTypeBaseTestCase
                 44,
                 5,
             ],
+            'DOUBLE with precision and decimals, UNSIGNED' => [
+                'DOUBLE(44,5) UNSIGNED',
+                DoubleDataType::class,
+                44,
+                5,
+                true,
+            ],
+            'DOUBLE PRECISION without precision' => [
+                'DOUBLE PRECISION',
+                DoubleDataType::class,
+                -1,
+                -1,
+            ],
+            'DOUBLE PRECISION without precision, UNSIGNED' => [
+                'DOUBLE PRECISION UNSIGNED',
+                DoubleDataType::class,
+                -1,
+                -1,
+                true,
+            ],
         ];
     }
 
@@ -98,12 +146,14 @@ final class FloatingPointTypesTest extends AbstractDataTypeBaseTestCase
         string $columnDefinition,
         string $className,
         ?int $precision = null,
-        ?int $scale = null
+        ?int $scale = null,
+        bool $isUnsigned = false,
     ): void {
         $subject = $this->createSubject($columnDefinition);
 
         self::assertInstanceOf($className, $subject->dataType);
         self::assertSame($precision, $subject->dataType->getPrecision());
         self::assertSame($scale, $subject->dataType->getScale());
+        self::assertSame($isUnsigned, $subject->dataType->isUnsigned());
     }
 }
