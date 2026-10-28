@@ -29,5 +29,8 @@ class DecimalDataType extends AbstractDataType
         $this->precision = $dataTypeDecimals['length'] ?? -1;
         $this->scale = $dataTypeDecimals['decimals'] ?? -1;
         $this->options = $dataTypeOptions;
+        if (array_key_exists('unsigned', $dataTypeOptions) && $dataTypeOptions['unsigned']) {
+            $this->setUnsigned(true);
+        }
     }
 }

@@ -1036,7 +1036,7 @@ final class Parser
                     $options['zerofill'] = true;
                     break;
                 default:
-                    $this->syntaxError('USIGNED or ZEROFILL');
+                    $this->syntaxError('UNSIGNED or ZEROFILL');
             }
         }
 

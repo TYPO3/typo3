@@ -52,6 +52,34 @@ final class FixedPointTypesTest extends AbstractDataTypeBaseTestCase
                 5,
                 2,
             ],
+            'DECIMAL without precision and scale, UNSIGNED' => [
+                'DECIMAL UNSIGNED',
+                DecimalDataType::class,
+                -1,
+                -1,
+                true,
+            ],
+            'DECIMAL with precision and scale, UNSIGNED' => [
+                'DECIMAL(5,2) UNSIGNED',
+                DecimalDataType::class,
+                5,
+                2,
+                true,
+            ],
+            'DECIMAL with precision and scale, UNSIGNED ZEROFILL' => [
+                'DECIMAL(5,2) UNSIGNED ZEROFILL',
+                DecimalDataType::class,
+                5,
+                2,
+                true,
+            ],
+            'DECIMAL with precision and scale, ZEROFILL' => [
+                'DECIMAL(5,2) ZEROFILL',
+                DecimalDataType::class,
+                5,
+                2,
+                false,
+            ],
             'NUMERIC without length' => [
                 'NUMERIC',
                 NumericDataType::class,
@@ -70,6 +98,13 @@ final class FixedPointTypesTest extends AbstractDataTypeBaseTestCase
                 5,
                 2,
             ],
+            'NUMERIC with length and precision, UNSIGNED' => [
+                'NUMERIC(5,2) UNSIGNED',
+                NumericDataType::class,
+                5,
+                2,
+                true,
+            ],
         ];
     }
 
@@ -79,12 +114,14 @@ final class FixedPointTypesTest extends AbstractDataTypeBaseTestCase
         string $columnDefinition,
         string $className,
         ?int $precision = null,
-        ?int $scale = null
+        ?int $scale = null,
+        bool $isUnsigned = false,
     ): void {
         $subject = $this->createSubject($columnDefinition);
 
         self::assertInstanceOf($className, $subject->dataType);
         self::assertSame($precision, $subject->dataType->getPrecision());
         self::assertSame($scale, $subject->dataType->getScale());
+        self::assertSame($isUnsigned, $subject->dataType->isUnsigned());
     }
 }
