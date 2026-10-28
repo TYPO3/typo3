@@ -92,4 +92,74 @@ final class SuggestWizardDefaultReceiverTest extends FunctionalTestCase
         $result = $subject->queryTable($parameters);
         self::assertSame('[No title]', $result['pages_202']['label']);
     }
+
+    #[Test]
+    public function allMatchesAreReturnedIfMaxItemsExceedsMatches(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/pages_suggest.csv');
+        $subject = new SuggestWizardDefaultReceiver('pages', [
+            'maxItemsInResultList' => 9999,
+        ]);
+        $parameters = ['value' => 'Suggest'];
+        $result = $subject->queryTable($parameters);
+        self::assertCount(122, $result);
+    }
+
+    #[Test]
+    public function resultIsLimitedToMaxItemsInSortOrder(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/pages_suggest.csv');
+        $subject = new SuggestWizardDefaultReceiver('pages', [
+            'maxItemsInResultList' => 60,
+        ]);
+        $parameters = ['value' => 'Suggest'];
+        $result = $subject->queryTable($parameters);
+        self::assertSame(range(1001, 1060), array_column(array_values($result), 'uid'));
+    }
+
+    #[Test]
+    public function recordsWithEqualLabelsAreReturnedOnceAcrossResultPages(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/pages_suggest_equal_titles.csv');
+        $subject = new SuggestWizardDefaultReceiver('pages', [
+            'maxItemsInResultList' => 60,
+        ]);
+        $parameters = ['value' => 'Equal title'];
+        $result = $subject->queryTable($parameters);
+        self::assertSame(range(3001, 3060), array_column(array_values($result), 'uid'));
+    }
+
+    #[Test]
+    public function accessibleMatchesAfterInaccessibleOnesAreReturned(): void
+    {
+        $this->setUpRestrictedBackendUser();
+        $subject = new SuggestWizardDefaultReceiver('tt_content', [
+            'maxItemsInResultList' => 10,
+        ]);
+        $parameters = ['value' => 'Suggest'];
+        $result = $subject->queryTable($parameters);
+        // The first 120 matches are on a page the user cannot read
+        self::assertSame(range(2121, 2130), array_column(array_values($result), 'uid'));
+    }
+
+    #[Test]
+    public function fetchingStopsAfterMaxItemsPlusOnePagesIfMatchesAreInaccessible(): void
+    {
+        $this->setUpRestrictedBackendUser();
+        $subject = new SuggestWizardDefaultReceiver('tt_content', [
+            'maxItemsInResultList' => 1,
+        ]);
+        $parameters = ['value' => 'Suggest'];
+        $result = $subject->queryTable($parameters);
+        // Two pages of 50 records cover only inaccessible matches, the first
+        // accessible match is record 121
+        self::assertSame([], $result);
+    }
+
+    private function setUpRestrictedBackendUser(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/tt_content_suggest_access.csv');
+        $backendUser = $this->setUpBackendUser(2);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+    }
 }
