@@ -94,6 +94,18 @@ final class ActionTest extends AbstractActionTestCase
     }
 
     #[Test]
+    public function createElementWithUsedValuesAndSubmittedVersionPointer(): void
+    {
+        parent::createElementWithUsedValuesAndSubmittedVersionPointer();
+
+        self::assertSame([
+            'input unique' => 'alpha0',
+            'input uniqueInPid' => 'delta0',
+            'input unique (l10n excluded)' => 'omega0',
+        ], array_slice($this->getUniqueValues($this->recordIds['newElementId']), 0, 3));
+    }
+
+    #[Test]
     public function createElementInOtherSiteWithUsedValues(): void
     {
         parent::createElementInOtherSiteWithUsedValues();

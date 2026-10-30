@@ -128,6 +128,11 @@ class DataHandler
     protected const CACHE_IDENTIFIER_ELEMENTS_TO_BE_DELETED = 'core-datahandler-elementsToBeDeleted';
 
     /**
+     * DataHandler sets these fields of workspace versions itself and ignores submitted values.
+     */
+    private const VERSION_FIELDS = ['t3ver_oid', 't3ver_wsid', 't3ver_state', 't3ver_stage'];
+
+    /**
      * If TRUE, actions are logged to sys_log.
      */
     public bool $enableLogging = true;
@@ -1119,9 +1124,13 @@ class DataHandler
         $isNewRecord = str_contains((string)$id, 'NEW');
         // Setting 'currentRecord' and 'checkValueRecord':
         if ($isNewRecord) {
-            // Overlay default values with incoming values.
+            // Overlay default values with incoming values. DataHandler sets the version fields of a
+            // new record itself and ignores submitted ones, so checkValue() must not see them either.
             $checkValueRecord = $fieldArray;
-            ArrayUtility::mergeRecursiveWithOverrule($checkValueRecord, $incomingFieldArray);
+            ArrayUtility::mergeRecursiveWithOverrule(
+                $checkValueRecord,
+                array_diff_key($incomingFieldArray, array_flip(self::VERSION_FIELDS))
+            );
             $currentRecord = $checkValueRecord;
         } else {
             $id = (int)$id;
@@ -1182,6 +1191,9 @@ class DataHandler
             ) {
                 continue;
             }
+            if (in_array($field, self::VERSION_FIELDS, true)) {
+                continue;
+            }
 
             switch ($field) {
                 case 'uid':
@@ -1207,11 +1219,6 @@ class DataHandler
                                 }
                         }
                     }
-                    break;
-                case 't3ver_oid':
-                case 't3ver_wsid':
-                case 't3ver_state':
-                case 't3ver_stage':
                     break;
                 case 'l10n_state':
                     $fieldArray[$field] = $fieldValue;
@@ -2764,18 +2771,21 @@ class DataHandler
                 $queryBuilder->expr()->eq($field, $queryBuilder->createPositionalParameter($value)),
                 $queryBuilder->expr()->neq('uid', $queryBuilder->createPositionalParameter($uid, Connection::PARAM_INT))
             );
-        // Editing in a workspace writes to a versioned record, which lives on the same pid as its
-        // live counterpart and starts out with the very same values. Ignore that live record, it is
-        // the record being edited and must not be treated as a collision with its own version.
-        $liveId = $this->BE_USER->workspace > 0 ? $this->resolveLiveVersionId($table, $uid) : 0;
-        if ($liveId > 0) {
-            $queryBuilder->andWhere(
-                $queryBuilder->expr()->neq('uid', $queryBuilder->createPositionalParameter($liveId, Connection::PARAM_INT))
-            );
+        // A version starts out with the very same values as its live record. The live record and its
+        // versions in all workspaces are the same record, and must not be treated as collisions.
+        $schema = $this->tcaSchemaFactory->get($table);
+        $liveId = $uid;
+        if ($schema->isWorkspaceAware()) {
+            $liveId = $this->resolveLiveVersionId($table, $uid) ?: $uid;
+            if ($liveId > 0) {
+                $queryBuilder->andWhere(
+                    $queryBuilder->expr()->neq('uid', $queryBuilder->createPositionalParameter($liveId, Connection::PARAM_INT)),
+                    $queryBuilder->expr()->neq('t3ver_oid', $queryBuilder->createPositionalParameter($liveId, Connection::PARAM_INT))
+                );
+            }
         }
         // ignore translations of current record if field is configured with l10n_mode = "exclude"
         // translations always point to the live record, also when a workspace version is checked
-        $schema = $this->tcaSchemaFactory->get($table);
         $tcaField = $schema->getField($field);
         if ($schema->isLanguageAware() && $tcaField->getTranslationBehaviour() === FieldTranslationBehaviour::Excluded) {
             /** @var LanguageAwareSchemaCapability $languageCapability */
@@ -2791,7 +2801,7 @@ class DataHandler
                         // translations of other records must be taken into account
                         $queryBuilder->expr()->neq(
                             $languageCapability->getTranslationOriginPointerField()->getName(),
-                            $queryBuilder->createPositionalParameter($liveId ?: $uid, Connection::PARAM_INT)
+                            $queryBuilder->createPositionalParameter($liveId, Connection::PARAM_INT)
                         )
                     )
                 );
@@ -2808,17 +2818,22 @@ class DataHandler
     /**
      * Uid of the live record a workspace version belongs to, or 0 if there is none.
      *
-     * For an existing record the database is authoritative. A record that is about to be
-     * inserted has no uid yet: creating a workspace version runs the whole field array
-     * through checkValue() from insertNewCopyVersion(), and only the "t3ver_oid" of that
-     * field array tells which live record is being versionized.
+     * For an existing record the database is authoritative, and $this->checkValue_currentRecord
+     * usually is its database row already. A record that is about to be inserted has no uid yet:
+     * creating a workspace version runs the whole field array through checkValue() from
+     * insertNewCopyVersion(), and only the "t3ver_oid" of that field array tells which live
+     * record is being versionized. A new record of the data map has no "t3ver_oid", because
+     * fillInFieldArray() ignores the version fields of the submitted data.
      */
     protected function resolveLiveVersionId(string $table, int $uid): int
     {
-        if ($uid > 0) {
-            return (int)(BackendUtility::getLiveVersionIdOfRecord($table, $uid) ?? 0);
+        if ($uid <= 0) {
+            return (int)($this->checkValue_currentRecord['t3ver_oid'] ?? 0);
         }
-        return (int)($this->checkValue_currentRecord['t3ver_oid'] ?? 0);
+        if ((int)($this->checkValue_currentRecord['uid'] ?? 0) === $uid && isset($this->checkValue_currentRecord['t3ver_oid'])) {
+            return (int)$this->checkValue_currentRecord['t3ver_oid'];
+        }
+        return (int)(BackendUtility::getLiveVersionIdOfRecord($table, $uid) ?? 0);
     }
 
     /**

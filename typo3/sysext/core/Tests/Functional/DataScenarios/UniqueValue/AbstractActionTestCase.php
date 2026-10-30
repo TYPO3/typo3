@@ -201,6 +201,23 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
     }
 
     /**
+     * Create an element on the page of element 1, using its input values, with submitted
+     * data claiming the new element is a version of element 1. DataHandler sets the version
+     * fields itself, so the claim must not exempt the new element from the unique check.
+     */
+    public function createElementWithUsedValuesAndSubmittedVersionPointer(): void
+    {
+        $newTableIds = $this->actionService->createNewRecord(self::TABLE_Element, self::VALUE_PageId, [
+            'title' => 'Created',
+            't3ver_oid' => self::VALUE_ElementIdFirst,
+            self::FIELD_UniqueInput => 'alpha',
+            self::FIELD_UniqueInPidInput => 'delta',
+            self::FIELD_UniqueExcludedInput => 'omega',
+        ]);
+        $this->recordIds['newElementId'] = $newTableIds[self::TABLE_Element][0];
+    }
+
+    /**
      * Create an element in the second site, using the values of element 1. Only the
      * globally unique values collide, the page and site scoped ones do not.
      */
