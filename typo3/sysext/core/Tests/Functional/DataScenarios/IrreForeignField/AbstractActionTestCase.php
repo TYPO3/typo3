@@ -682,6 +682,23 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
         $this->recordIds['localizedPageId'] = $localizedTableIds[self::TABLE_Page][self::VALUE_PageId];
     }
 
+    public function localizePageAndModifyMonoglotHotelChildWithLocalizationExclude(): void
+    {
+        unset($GLOBALS['TCA'][self::TABLE_Hotel]['ctrl']['languageField']);
+        unset($GLOBALS['TCA'][self::TABLE_Hotel]['ctrl']['transOrigPointerField']);
+        $GLOBALS['TCA'][self::TABLE_Page]['columns'][self::FIELD_PageHotel]['l10n_mode'] = 'exclude';
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        $localizedTableIds = $this->actionService->localizeRecord(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageId);
+        $this->recordIds['localizedPageId'] = $localizedTableIds[self::TABLE_Page][self::VALUE_PageId];
+        $this->actionService->modifyRecords(
+            self::VALUE_PageId,
+            [
+                self::TABLE_Page => ['uid' => self::VALUE_PageId, self::FIELD_PageHotel => '2'],
+                self::TABLE_Hotel => ['uid' => 2, 'title' => 'Hotel #0 modified'],
+            ]
+        );
+    }
+
     public function localizePageTwiceWithLocalizationExclude(): void
     {
         $GLOBALS['TCA'][self::TABLE_Page]['columns'][self::FIELD_PageHotel]['l10n_mode'] = 'exclude';
@@ -743,6 +760,23 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
             [
                 self::TABLE_Page => ['uid' => self::VALUE_PageId, self::FIELD_PageHotel => '2,__nextUid'],
                 self::TABLE_Hotel => ['uid' => '__NEW', 'title' => 'Hotel #007'],
+            ]
+        );
+    }
+
+    public function localizePageAndModifyMonoglotHotelChildWithLanguageSynchronization(): void
+    {
+        unset($GLOBALS['TCA'][self::TABLE_Hotel]['ctrl']['languageField']);
+        unset($GLOBALS['TCA'][self::TABLE_Hotel]['ctrl']['transOrigPointerField']);
+        $GLOBALS['TCA'][self::TABLE_Page]['columns'][self::FIELD_PageHotel]['config']['behaviour']['allowLanguageSynchronization'] = true;
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        $localizedTableIds = $this->actionService->localizeRecord(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageId);
+        $this->recordIds['localizedPageId'] = $localizedTableIds[self::TABLE_Page][self::VALUE_PageId];
+        $this->actionService->modifyRecords(
+            self::VALUE_PageId,
+            [
+                self::TABLE_Page => ['uid' => self::VALUE_PageId, self::FIELD_PageHotel => '2'],
+                self::TABLE_Hotel => ['uid' => 2, 'title' => 'Hotel #0 modified'],
             ]
         );
     }
@@ -894,10 +928,8 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
 
     /**
      * Page 89 is localized into two languages, which copies its hotel, then the
-     * hotel of the default language page is renamed and hidden.
-     *
-     * @todo The copies keep their title and visibility, both should be taken from
-     * the default language hotel.
+     * hotel of the default language page is renamed and hidden. The copies in both
+     * translations take over the title and the visibility.
      */
     public function localizePageTwiceAndModifyMonoglotHotelChildWithLanguageSynchronization(): void
     {
@@ -981,10 +1013,8 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
 
     /**
      * Page 89 is localized into two languages, which copies its hotel, then the
-     * hotel of the default language page is renamed and hidden.
-     *
-     * @todo The copies keep their title and visibility, both should be taken from
-     * the default language hotel.
+     * hotel of the default language page is renamed and hidden. The copies in both
+     * translations take over the title and the visibility.
      */
     public function localizePageTwiceAndModifyMonoglotHotelChildWithLocalizationExclude(): void
     {

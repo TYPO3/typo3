@@ -615,6 +615,13 @@ class DataMapProcessor
         // localization, thus keys: parents/sources & values: localizations
         $dependentIdMap = $this->fetchDependentIdMap($foreignTableName, $suggestedAncestorIds, (int)$item->getLanguage(), $backendUser, $isTranslatable ? null : $persistedIds)
             + $this->resolveSuggestedDependentIdMap($foreignTableName, $suggestedAncestorIds, (int)$item->getLanguage(), $backendUser);
+        if (!$isTranslatable
+            && $this->synchronizeMonoglotChildValues($foreignTableName, $configuration, $dependentIdMap, $backendUser)
+            && MathUtility::canBeInterpretedAsInteger($item->getId())
+        ) {
+            // references of the translation point to the copies, e.g. their visibility
+            $referenceIndexUpdater->registerForUpdate($item->getTableName(), (int)$item->getId(), $backendUser->workspace);
+        }
         // filter incomplete structures - this is a drawback of DataHandler's remap stack, since
         // just created IRRE translations still belong to the language parent - filter them out
         $suggestedAncestorIds = array_diff($suggestedAncestorIds, array_values($dependentIdMap));
@@ -750,6 +757,73 @@ class DataMapProcessor
             $item->getId(),
             [$fieldName => implode(',', array_values($desiredIdMap))]
         );
+    }
+
+    /**
+     * Children of a table without language support are copied to the translation
+     * of their parent and keep a reference to their origin. Values submitted for
+     * the origin are applied to these copies, otherwise they would only be updated
+     * once they are removed and copied again.
+     *
+     * Fields pointing to the inline parent, ordering the children and holding
+     * nested references are skipped, they belong to the respective copy.
+     *
+     * @param array<int|string, int|string> $dependentIdMap origin id => copy id
+     * @return bool Whether values were applied to any copy
+     */
+    private function synchronizeMonoglotChildValues(string $foreignTableName, array $configuration, array $dependentIdMap, BackendUserAuthentication $backendUser): bool
+    {
+        $foreignSchema = $this->getSchema($foreignTableName);
+        if ($dependentIdMap === [] || $foreignSchema === null || empty($this->allDataMap[$foreignTableName])) {
+            return false;
+        }
+        $synchronized = false;
+        $skippedFieldNames = array_filter([
+            'uid',
+            'pid',
+            $configuration['foreign_field'] ?? null,
+            $configuration['foreign_table_field'] ?? null,
+            $configuration['foreign_sortby'] ?? null,
+            $foreignSchema->hasCapability(TcaSchemaCapability::SortByField) ? $foreignSchema->getCapability(TcaSchemaCapability::SortByField)->getFieldName() : null,
+            $foreignSchema->hasCapability(TcaSchemaCapability::AncestorReferenceField) ? $foreignSchema->getCapability(TcaSchemaCapability::AncestorReferenceField)->getFieldName() : null,
+            ...array_keys($configuration['foreign_match_fields'] ?? []),
+        ]);
+        $submittedIds = $this->filterNumericIds(array_keys($this->allDataMap[$foreignTableName]));
+        $submittedLiveIds = array_combine($submittedIds, $this->mapToLiveIds($foreignTableName, $submittedIds, $backendUser));
+        foreach ($submittedLiveIds as $submittedId => $liveId) {
+            $copyId = $dependentIdMap[$liveId] ?? null;
+            if ($copyId === null) {
+                continue;
+            }
+            $copyValues = $this->allDataMap[$foreignTableName][$copyId] ?? [];
+            $values = array_filter(
+                $this->allDataMap[$foreignTableName][$submittedId],
+                fn(mixed $value, string $fieldName): bool => $foreignSchema->hasField($fieldName)
+                    && !in_array($fieldName, $skippedFieldNames, true)
+                    && !$this->isReferenceField($foreignTableName, $fieldName)
+                    && !$this->isSameDataMapValue($copyValues, $fieldName, $value),
+                ARRAY_FILTER_USE_BOTH
+            );
+            if ($values !== []) {
+                $this->modifyDataMap($foreignTableName, $copyId, $values);
+                $synchronized = true;
+            }
+        }
+        return $synchronized;
+    }
+
+    /**
+     * Compares like modifyDataMap() does, which rejects values being equal as string.
+     */
+    private function isSameDataMapValue(array $values, string $fieldName, mixed $value): bool
+    {
+        if (!array_key_exists($fieldName, $values)) {
+            return false;
+        }
+        if (is_array($values[$fieldName]) || is_array($value)) {
+            return $values[$fieldName] === $value;
+        }
+        return (string)$values[$fieldName] === (string)$value;
     }
 
     /**

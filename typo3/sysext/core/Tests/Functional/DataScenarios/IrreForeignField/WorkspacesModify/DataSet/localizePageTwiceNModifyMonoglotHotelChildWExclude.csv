@@ -13,8 +13,8 @@
 ,3,89,1,0,0,0,0,0,0,0,0,0,"Hotel #1",297,"tt_content","1nff.hotels",2
 ,4,89,1026,0,0,0,0,0,0,0,0,0,"Hotel #2",297,"tt_content","1nff.hotels",1
 ,5,89,1,0,0,0,0,0,0,0,0,0,"Hotel #1",298,"tt_content","1nff.hotels",1
-,6,89,1,0,0,0,0,2,1,1,0,0,"Hotel #0",91,"pages",,0
-,7,89,1,0,0,0,0,2,1,1,0,0,"Hotel #0",92,"pages",,0
+,6,89,1,0,1,0,0,2,1,1,0,0,"Hotel #0 modified",91,"pages",,0
+,7,89,1,0,1,0,0,2,1,1,0,0,"Hotel #0 modified",92,"pages",,0
 ,8,89,1,0,1,0,0,2,1,0,0,2,"Hotel #0 modified",89,"pages",,0
 "sys_refindex"
 ,"hash","tablename","recuid","field","hidden","starttime","endtime","t3ver_state","flexpointer","softref_key","softref_id","sorting","workspace","ref_table","ref_uid","ref_field","ref_hidden","ref_starttime","ref_endtime","ref_t3ver_state","ref_sorting","ref_string"
@@ -36,7 +36,7 @@
 ,"8d807bac697427ba7fb0b2f0e1f12493","tx_testirreforeignfield_offer",7,"prices",0,0,2147483647,0,,,,0,0,"tx_testirreforeignfield_price",12,,0,0,2147483647,0,0,
 ,"15dfcd32a2cd2a07f68a7a87902bee5a","tx_testirreforeignfield_offer",8,"prices",0,0,2147483647,0,,,,0,0,"tx_testirreforeignfield_price",13,,0,0,2147483647,0,0,
 ,"79e5bfab2b9a97a7621d1db143a461fc","pages",91,"l10n_parent",0,0,2147483647,1,,,,0,1,"pages",89,,0,0,2147483647,0,0,
-,"ff0b11cf4476736bd0c5b081c228e152","pages",91,"tx_testirreforeignfield_hotels",0,0,2147483647,1,,,,0,1,"tx_testirreforeignfield_hotel",6,,0,0,2147483647,1,0,
 ,"680b3f137f86fb31cb8f936a6daa2329","pages",92,"l10n_parent",0,0,2147483647,1,,,,0,1,"pages",89,,0,0,2147483647,0,0,
-,"b54b39fac771b6a2ee281eb5c8359fec","pages",92,"tx_testirreforeignfield_hotels",0,0,2147483647,1,,,,0,1,"tx_testirreforeignfield_hotel",7,,0,0,2147483647,1,0,
+,"0e5f8f5a9653078de3ec67f9990c097a","pages",91,"tx_testirreforeignfield_hotels",0,0,2147483647,1,,,,0,1,"tx_testirreforeignfield_hotel",6,,1,0,2147483647,1,0,
+,"9cfaaab1ecc13ecaef4e1712de22a7fc","pages",92,"tx_testirreforeignfield_hotels",0,0,2147483647,1,,,,0,1,"tx_testirreforeignfield_hotel",7,,1,0,2147483647,1,0,
 ,"18fd1bca29865a805b393e11d031fe6f","pages",93,"tx_testirreforeignfield_hotels",0,0,2147483647,0,,,,0,1,"tx_testirreforeignfield_hotel",8,,1,0,2147483647,0,0,
