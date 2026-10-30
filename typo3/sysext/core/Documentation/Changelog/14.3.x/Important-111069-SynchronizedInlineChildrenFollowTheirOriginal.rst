@@ -46,13 +46,26 @@ Without synchronization, translations and their children are independent of
 the default language. Children of a table without language support are not
 copied to the translations then.
 
+Values of the children
+----------------------
+
+Values submitted for a child of a table without language support together with
+its parent record are applied to its copies in all translations. This includes
+the visibility: hiding or showing the child in the default language hides or
+shows its copies as well. The pointer to the parent, the sorting and nested
+inline relations are kept, they belong to each copy.
+
 What is not covered
 -------------------
 
-*   Changes to a child in the default language after it has been copied, to its
-    title, the crop of a file reference or its visibility for example, are not
-    applied to its copies and localizations in the translations. They keep the
-    values the child had when it was copied.
+*   Values are only applied to the copies when the child is submitted together
+    with its parent, as the backend form of the parent does. Changing the child
+    on its own, for example in the list module, does not change its copies.
+
+*   Changes to a child of a table with language support are not applied to its
+    copies and localizations in the translations, the crop of a file reference
+    or its visibility for example. They keep the values the child had when it
+    was copied.
 
 *   Children that are copied or localized when their parent is localized are
     hidden if the child table uses :php:`ctrl['hideAtCopy']`. Children added
