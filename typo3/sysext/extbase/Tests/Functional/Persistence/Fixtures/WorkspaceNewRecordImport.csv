@@ -1,0 +1,8 @@
+tx_blogexample_domain_model_blog
+,uid,pid,sys_language_uid,l18n_parent,title,description,logo,deleted,posts,administrator,categories,t3ver_oid,t3ver_state,t3ver_wsid,hidden
+,105,0,0,0,"Blog new in workspace 1","Blog new in workspace 1 Description",0,0,0,0,0,0,1,1,0
+,106,0,0,0,"Blog with translation new in workspace 1","Blog with translation new in workspace 1 Description",0,0,0,0,0,0,0,0,0
+,107,0,1,106,"Blog translated in workspace 1","Blog translated in workspace 1 Description",0,0,0,0,0,0,1,1,0
+tx_blogexample_domain_model_post
+,uid,pid,blog,title,content,sorting,deleted,hidden,t3ver_oid,t3ver_state,t3ver_wsid
+,110,0,1,"Post new in workspace 2","Lorem ipsum...",20,0,0,0,1,2

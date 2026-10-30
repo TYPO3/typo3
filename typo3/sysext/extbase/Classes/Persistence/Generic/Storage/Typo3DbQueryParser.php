@@ -31,6 +31,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression;
 use TYPO3\CMS\Core\Database\Query\Expression\ExpressionBuilder;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
+use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Schema\Capability\RootLevelCapability;
@@ -164,7 +165,7 @@ class Typo3DbQueryParser
             $className = $source->getNodeTypeName();
             $tableName = $this->dataMapper->getDataMap($className)->tableName;
             $this->queryBuilder = $this->connectionPool->getQueryBuilderForTable($tableName);
-            $this->queryBuilder->getRestrictions()->removeAll();
+            $this->queryBuilder->getRestrictions()->removeAll()->add($this->createWorkspaceRestriction());
             $tableAlias = $this->getUniqueAlias($tableName);
             $this->queryBuilder
                 ->select($tableAlias . '.*')
@@ -174,7 +175,7 @@ class Typo3DbQueryParser
             $leftSource = $source->getLeft();
             $leftTableName = $leftSource->getSelectorName();
             $this->queryBuilder = $this->connectionPool->getQueryBuilderForTable($leftTableName);
-            $this->queryBuilder->getRestrictions()->removeAll();
+            $this->queryBuilder->getRestrictions()->removeAll()->add($this->createWorkspaceRestriction());
             $leftTableAlias = $this->getUniqueAlias($leftTableName);
             $this->queryBuilder
                 ->select($leftTableAlias . '.*')
@@ -642,7 +643,7 @@ class Typo3DbQueryParser
             }
         }
         if ($this->tcaSchemaFactory->has($tableName) && $this->tcaSchemaFactory->get($tableName)->isWorkspaceAware()) {
-            // Always prevent workspace records from being returned (except for newly created records)
+            // Versions are overlaid after fetching, records new in another workspace are excluded by the WorkspaceRestriction
             $whereClause[] = $this->queryBuilder->expr()->eq($tableAlias . '.t3ver_oid', 0);
         }
 
@@ -778,7 +779,7 @@ class Typo3DbQueryParser
 
         $defLangTableAlias = $tableAlias . '_dl';
         $defaultLanguageRecordsSubSelect = $this->queryBuilder->getConnection()->createQueryBuilder();
-        $defaultLanguageRecordsSubSelect->getRestrictions()->removeAll();
+        $defaultLanguageRecordsSubSelect->getRestrictions()->removeAll()->add($this->createWorkspaceRestriction());
         $defaultLanguageRecordsSubSelect
             ->select($defLangTableAlias . '.uid')
             ->from($tableName, $defLangTableAlias)
@@ -811,7 +812,7 @@ class Typo3DbQueryParser
             // together with not translated default language records
             $translatedOnlyTableAlias = $tableAlias . '_to';
             $queryBuilderForSubselect = $this->queryBuilder->getConnection()->createQueryBuilder();
-            $queryBuilderForSubselect->getRestrictions()->removeAll();
+            $queryBuilderForSubselect->getRestrictions()->removeAll()->add($this->createWorkspaceRestriction());
             $queryBuilderForSubselect
                 ->select($translatedOnlyTableAlias . '.' . $transOrigPointerField)
                 ->from($tableName, $translatedOnlyTableAlias)
@@ -1070,6 +1071,18 @@ class Typo3DbQueryParser
             return '';
         }
         return $this->getVisibilityConstraintStatement($this->querySettings, $tableName, $tableAlias);
+    }
+
+    /**
+     * Limits all queried tables, joined ones included, to live records and records of the current
+     * workspace. Versions of the current workspace are kept for joined tables, so a constraint on a
+     * relation also matches a value changed in the workspace. The queried table itself is additionally
+     * limited to "t3ver_oid = 0", its versions are overlaid after fetching.
+     */
+    private function createWorkspaceRestriction(): WorkspaceRestriction
+    {
+        $workspaceId = (int)GeneralUtility::makeInstance(Context::class)->getPropertyFromAspect('workspace', 'id');
+        return GeneralUtility::makeInstance(WorkspaceRestriction::class, $workspaceId, true);
     }
 
     /**

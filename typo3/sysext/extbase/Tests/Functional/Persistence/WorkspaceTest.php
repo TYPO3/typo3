@@ -21,6 +21,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
@@ -261,6 +262,111 @@ final class WorkspaceTest extends FunctionalTestCase
         $blog = $query->execute()->getFirst();
         self::assertEquals('WorkspaceOverlay Blog1', $blog->getTitle());
         self::assertCount(2, $blog->getCategories());
+    }
+
+    public static function recordNewInWorkspaceDataProvider(): array
+    {
+        return [
+            'frontend, live workspace' => ['FE', 0, false, false],
+            'frontend, live workspace, ignoring enable fields' => ['FE', 0, true, false],
+            'frontend, same workspace' => ['FE', 1, false, true],
+            'frontend, other workspace' => ['FE', 2, false, false],
+            'frontend, other workspace, ignoring enable fields' => ['FE', 2, true, false],
+            'backend, live workspace' => ['BE', 0, false, false],
+            'backend, live workspace, ignoring enable fields' => ['BE', 0, true, false],
+            'backend, same workspace' => ['BE', 1, false, true],
+            'backend, other workspace' => ['BE', 2, false, false],
+            'backend, other workspace, ignoring enable fields' => ['BE', 2, true, false],
+        ];
+    }
+
+    #[DataProvider('recordNewInWorkspaceDataProvider')]
+    #[Test]
+    public function recordNewInWorkspaceIsOnlyReturnedInThatWorkspace(string $context, int $workspaceId, bool $ignoreEnableFields, bool $expected): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/WorkspaceNewRecordImport.csv');
+        if ($context === 'FE') {
+            $this->setupSubjectInFrontend($workspaceId);
+            $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest())->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE);
+        } else {
+            $this->setupSubjectInBackend($workspaceId);
+            $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest())->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        }
+        $this->get(Context::class)->setAspect('workspace', new WorkspaceAspect($workspaceId));
+
+        $query = $this->blogRepository->createQuery();
+        $querySettings = $query->getQuerySettings();
+        $querySettings->setRespectStoragePage(false);
+        $querySettings->setIgnoreEnableFields($ignoreEnableFields);
+        $query->matching($query->equals('uid', 105));
+        $titles = [];
+        foreach ($query->execute()->toArray() as $blog) {
+            $titles[] = $blog->getTitle();
+        }
+        self::assertSame($expected ? ['Blog new in workspace 1'] : [], $titles);
+        self::assertSame(count($titles), $query->count());
+    }
+
+    public static function translationNewInOtherWorkspaceDataProvider(): array
+    {
+        return [
+            'live workspace' => [0],
+            'other workspace' => [2],
+        ];
+    }
+
+    #[DataProvider('translationNewInOtherWorkspaceDataProvider')]
+    #[Test]
+    public function defaultRecordIsReturnedWithOverlaysMixedIfItsTranslationIsNewInOtherWorkspace(int $workspaceId): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/WorkspaceNewRecordImport.csv');
+        $this->setupSubjectInBackend($workspaceId);
+        $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest())->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $this->get(Context::class)->setAspect('workspace', new WorkspaceAspect($workspaceId));
+
+        $query = $this->blogRepository->createQuery();
+        $querySettings = $query->getQuerySettings();
+        $querySettings->setRespectStoragePage(false);
+        $querySettings->setLanguageAspect(new LanguageAspect(1, 1, LanguageAspect::OVERLAYS_MIXED));
+        $titles = [];
+        foreach ($query->execute()->toArray() as $blog) {
+            $titles[] = $blog->getTitle();
+        }
+        self::assertContains('Blog with translation new in workspace 1', $titles);
+        self::assertNotContains('Blog translated in workspace 1', $titles);
+    }
+
+    public static function relationConstraintOnWorkspaceRecordsDataProvider(): array
+    {
+        return [
+            'child new in workspace 2, live workspace' => [0, 'Post new in workspace 2', []],
+            'child new in workspace 2, workspace 1' => [1, 'Post new in workspace 2', []],
+            'child new in workspace 2, workspace 2' => [2, 'Post new in workspace 2', ['Blog1']],
+            'child changed in workspace 1, live workspace' => [0, 'WorkspaceOverlay Post2', []],
+            'child changed in workspace 1, workspace 1' => [1, 'WorkspaceOverlay Post2', ['WorkspaceOverlay Blog1']],
+            'child changed in workspace 1, workspace 2' => [2, 'WorkspaceOverlay Post2', []],
+        ];
+    }
+
+    #[DataProvider('relationConstraintOnWorkspaceRecordsDataProvider')]
+    #[Test]
+    public function relationConstraintOnlyMatchesChildrenOfLiveAndCurrentWorkspace(int $workspaceId, string $postTitle, array $expectedTitles): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/WorkspaceNewRecordImport.csv');
+        $this->setupSubjectInBackend($workspaceId);
+        $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest())->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $this->get(Context::class)->setAspect('workspace', new WorkspaceAspect($workspaceId));
+
+        $query = $this->blogRepository->createQuery();
+        $querySettings = $query->getQuerySettings();
+        $querySettings->setRespectStoragePage(false);
+        $query->matching($query->equals('posts.title', $postTitle));
+        $titles = [];
+        foreach ($query->execute()->toArray() as $blog) {
+            $titles[] = $blog->getTitle();
+        }
+        self::assertSame($expectedTitles, $titles);
+        self::assertSame(count($expectedTitles), $query->count());
     }
 
     #[Test]
