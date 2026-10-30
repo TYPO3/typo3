@@ -100,6 +100,18 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
     }
 
     #[Test]
+    public function createElementWithUsedValuesAndSubmittedVersionPointer(): void
+    {
+        parent::createElementWithUsedValuesAndSubmittedVersionPointer();
+
+        self::assertSame([
+            'input unique' => 'alpha0',
+            'input uniqueInPid' => 'delta0',
+            'input unique (l10n excluded)' => 'omega0',
+        ], array_slice($this->getUniqueValues($this->recordIds['newElementId'], true), 0, 3));
+    }
+
+    #[Test]
     public function copyElement(): void
     {
         parent::copyElement();
@@ -165,5 +177,26 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
             ['default' => 'kappa', 'localization' => 'kappa'],
             $this->getUniqueInPidExcludedValues(self::VALUE_ElementIdFirst, $this->recordIds['localizedElementId'], true)
         );
+    }
+
+    #[Test]
+    public function modifyElementAndModifyLiveElementWithItsOwnValues(): void
+    {
+        parent::modifyElementAndModifyLiveElementWithItsOwnValues();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyElementAndModifyLiveElementWithItsOwnValues.csv');
+    }
+
+    #[Test]
+    public function modifyElementInSecondWorkspaceAndModifyElementWithItsOwnValues(): void
+    {
+        parent::modifyElementInSecondWorkspaceAndModifyElementWithItsOwnValues();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyElementInSecondWorkspaceAndModifyElementWithItsOwnValues.csv');
+    }
+
+    #[Test]
+    public function modifyElementAndModifyOtherLiveElementWithValuesOfVersion(): void
+    {
+        parent::modifyElementAndModifyOtherLiveElementWithValuesOfVersion();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyElementAndModifyOtherLiveElementWithValuesOfVersion.csv');
     }
 }
