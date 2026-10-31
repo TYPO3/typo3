@@ -480,6 +480,11 @@ readonly class GridDataService
                 $versionArray['value_nextStage'] = $nextStage->uid ?? 0;
                 $versionArray['value_prevStage'] = $previousStage->uid ?? 0;
                 $versionArray['path_Workspace'] = BackendUtility::getRecordPath((int)$record['wspid'], '', 0);
+                // Page tree order: `sorting` is only comparable among siblings, so combine it along the rootline
+                $versionArray['pageTreeSorting_Workspace'] = implode('.', array_map(
+                    static fn(array $page): string => sprintf('%010d', $page['sorting'] ?? 0),
+                    array_reverse(BackendUtility::BEgetRootLine((int)$record['wspid'], '', false, ['sorting']))
+                ));
                 $versionArray['lastChanged'] = '';
                 if (array_key_exists('tstamp', $versionRecord)) {
                     // @todo: Avoid hard coded access to 'tstamp' and use table TCA 'ctrl' 'tstamp' value instead, if set.
@@ -567,6 +572,8 @@ readonly class GridDataService
         $event = new AfterDataGeneratedForWorkspaceEvent($this, $dataArray, $versions);
         $this->eventDispatcher->dispatch($event);
         $dataArray = $event->getData();
+        uasort($dataArray, static fn(array $a, array $b): int => strcmp((string)($a['pageTreeSorting_Workspace'] ?? ''), (string)($b['pageTreeSorting_Workspace'] ?? ''))
+            ?: strcasecmp((string)($a['label_Workspace'] ?? ''), (string)($b['label_Workspace'] ?? '')));
         $event = new SortVersionedDataEvent($this, $dataArray, 'label_Workspace', 'ASC');
         $this->eventDispatcher->dispatch($event);
         $dataArray = $event->getData();

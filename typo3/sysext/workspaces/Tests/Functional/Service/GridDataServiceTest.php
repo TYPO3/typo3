@@ -121,6 +121,20 @@ final class GridDataServiceTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function generateGridListFromVersionsSortsRecordsByPageTreeAndLabel(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/GridData/tt_content-sorting.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/GridData/pages-sorting.csv');
+
+        $result = $this->generateGridList();
+
+        self::assertSame(
+            ['tt_content:301', 'tt_content:101', 'pages:102', 'tt_content:201', 'tt_content:401'],
+            array_column($result['data'], 'id')
+        );
+    }
+
+    #[Test]
     public function generateGridListFromVersionsReturnsNoAdditionalColumnsWithoutListener(): void
     {
         $result = $this->generateGridList();
@@ -182,7 +196,7 @@ final class GridDataServiceTest extends FunctionalTestCase
     public function additionalColumnsAreDeterminedFromAllRowsAndNotOnlyFromTheCurrentPage(): void
     {
         $this->registerAdditionalColumnListener(static function (array $row): ?array {
-            if ($row['table'] !== 'tt_content') {
+            if ($row['table'] !== 'pages') {
                 return null;
             }
             return ['label' => 'Scheduled', 'value' => '2026-03-01'];
@@ -192,7 +206,7 @@ final class GridDataServiceTest extends FunctionalTestCase
 
         // The only row carrying a value is not part of the first page, the column is rendered nevertheless
         self::assertCount(1, $firstPage['data']);
-        self::assertSame('pages:102', $firstPage['data'][0]['id']);
+        self::assertSame('tt_content:101', $firstPage['data'][0]['id']);
         self::assertArrayNotHasKey('additional', $firstPage['data'][0]);
         self::assertSame(['scheduled' => 'Scheduled'], $firstPage['additionalColumns']);
     }
