@@ -29,6 +29,7 @@ final class AbstractFinisherFixture extends AbstractFinisher
     public $options = [];
     public $defaultOptions = [];
     public $finisherContext;
+    public ?string $translatedOptionValue = null;
 
     protected function executeInternal()
     {
@@ -47,7 +48,7 @@ final class AbstractFinisherFixture extends AbstractFinisher
         $optionValue,
         array $translationOptions
     ) {
-        return $subject;
+        return $this->translatedOptionValue ?? $subject;
     }
 
     public function substituteRuntimeReferences($needle, FormRuntime $formRuntime)

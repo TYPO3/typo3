@@ -297,4 +297,47 @@ final class AbstractFinisherTest extends UnitTestCase
         $subject = new AbstractFinisherFixture();
         $subject->substituteRuntimeReferences($input, $formRuntimeMock);
     }
+
+    #[Test]
+    public function parseOptionDoesNotResolveReferencesWithinSubmittedValues(): void
+    {
+        $formValues = ['name' => '{secret}', 'secret' => 'leaked'];
+        $formRuntimeStub = self::createStub(FormRuntime::class);
+        $formRuntimeStub->method('offsetExists')
+            ->willReturnCallback(static fn(string $identifier): bool => isset($formValues[$identifier]));
+        $formRuntimeStub->method('offsetGet')
+            ->willReturnCallback(static fn(string $identifier): ?string => $formValues[$identifier] ?? null);
+        $formRuntimeStub->method('getFormDefinition')->willReturn(new FormDefinition('form'));
+
+        $finisherContextStub = self::createStub(FinisherContext::class);
+        $finisherContextStub->method('getFormRuntime')->willReturn($formRuntimeStub);
+        $finisherContextStub->method('getFinisherVariableProvider')->willReturn(new FinisherVariableProvider());
+
+        $subject = new AbstractFinisherFixture();
+        $subject->finisherContext = $finisherContextStub;
+        $subject->options = ['subject' => 'Hello {name}'];
+        self::assertSame('Hello {secret}', $subject->parseOption('subject'));
+    }
+
+    #[Test]
+    public function parseOptionResolvesReferencesOfTranslationOnlyOnce(): void
+    {
+        $formValues = ['name' => '{secret}', 'secret' => 'leaked'];
+        $formRuntimeStub = self::createStub(FormRuntime::class);
+        $formRuntimeStub->method('offsetExists')
+            ->willReturnCallback(static fn(string $identifier): bool => isset($formValues[$identifier]));
+        $formRuntimeStub->method('offsetGet')
+            ->willReturnCallback(static fn(string $identifier): ?string => $formValues[$identifier] ?? null);
+        $formRuntimeStub->method('getFormDefinition')->willReturn(new FormDefinition('form'));
+
+        $finisherContextStub = self::createStub(FinisherContext::class);
+        $finisherContextStub->method('getFormRuntime')->willReturn($formRuntimeStub);
+        $finisherContextStub->method('getFinisherVariableProvider')->willReturn(new FinisherVariableProvider());
+
+        $subject = new AbstractFinisherFixture();
+        $subject->finisherContext = $finisherContextStub;
+        $subject->options = ['subject' => 'Hello {name}'];
+        $subject->translatedOptionValue = 'Hallo {name}';
+        self::assertSame('Hallo {secret}', $subject->parseOption('subject'));
+    }
 }

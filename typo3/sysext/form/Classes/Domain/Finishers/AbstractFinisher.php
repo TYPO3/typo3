@@ -178,7 +178,7 @@ abstract class AbstractFinisher implements FinisherInterface
                                 ? $this->options['translation']
                                 : [];
 
-            $optionValue = $this->translateFinisherOption(
+            $translatedValue = $this->translateFinisherOption(
                 $optionValue,
                 $formRuntime,
                 $optionName,
@@ -186,7 +186,11 @@ abstract class AbstractFinisher implements FinisherInterface
                 $translationOptions
             );
 
-            $optionValue = $this->substituteRuntimeReferences($optionValue, $formRuntime);
+            // Only substitute references of a translation, never of the already
+            // substituted (and possibly submitted) option value
+            if ($translatedValue !== $optionValue) {
+                $optionValue = $this->substituteRuntimeReferences($translatedValue, $formRuntime);
+            }
         }
 
         if (empty($optionValue)) {
