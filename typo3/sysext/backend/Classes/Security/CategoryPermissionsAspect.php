@@ -64,44 +64,60 @@ final class CategoryPermissionsAspect
             // Get User permissions related to category
             $categoryMountPoints = $GLOBALS['BE_USER']->getCategoryMountPoints();
 
-            // Backup child nodes to be processed.
-            $treeNodeCollection = $treeData->getChildNodes();
-
             if (!empty($categoryMountPoints) && $treeData->hasChildNodes()) {
-                $shallRepopulateTree = false;
-
-                // Check the rootline against categoryMountPoints when tree was filtered
-                foreach ($dataProvider->getStartingPoints() as $startingPoint) {
-                    if (in_array($startingPoint, $categoryMountPoints)) {
-                        continue;
-                    }
-                    $uidsInRootline = $this->findUidsInRootline($startingPoint);
-                    if (empty(array_intersect($categoryMountPoints, $uidsInRootline))) {
-                        $shallRepopulateTree = true;
-                        break;
-                    }
-                }
-
-                if ($shallRepopulateTree) {
-                    // First, remove all child nodes which must be analyzed to be considered as "secure".
-                    // The nodes were backed up in variable $treeNodeCollection beforehand.
-                    $treeData->removeChildNodes();
-
-                    // Create an empty tree node collection to receive the secured nodes.
-                    $securedTreeNodeCollection = GeneralUtility::makeInstance(TreeNodeCollection::class);
-
-                    foreach ($categoryMountPoints as $categoryMountPoint) {
-                        $treeNode = $this->lookUpCategoryMountPointInTreeNodes((int)$categoryMountPoint, $treeNodeCollection);
-                        if ($treeNode !== null) {
-                            $securedTreeNodeCollection->append($treeNode);
+                if (count($dataProvider->getStartingPoints()) > 1) {
+                    // Multiple starting points are attached to a virtual root node, each one is secured on its own
+                    $securedTreeNodes = [];
+                    foreach ($treeData->getChildNodes() as $startingPointNode) {
+                        // A category is loaded with its children only once, at its first occurrence in the tree.
+                        // Overlapping starting points therefore keep the first node found for each category.
+                        if ($this->isWithinCategoryMountPoints((int)$startingPointNode->getId(), $categoryMountPoints)) {
+                            $securedTreeNodes[(int)$startingPointNode->getId()] ??= $startingPointNode;
+                            continue;
+                        }
+                        foreach ($this->findCategoryMountPointNodes($categoryMountPoints, $startingPointNode) as $treeNode) {
+                            $securedTreeNodes[(int)$treeNode->getId()] ??= $treeNode;
                         }
                     }
-
-                    // Reset child nodes.
+                    $securedTreeNodeCollection = GeneralUtility::makeInstance(TreeNodeCollection::class);
+                    foreach ($securedTreeNodes as $treeNode) {
+                        $securedTreeNodeCollection->append($treeNode);
+                    }
                     $treeData->setChildNodes($securedTreeNodeCollection);
+                } elseif (!$this->isWithinCategoryMountPoints((int)$treeData->getId(), $categoryMountPoints)) {
+                    $treeData->setChildNodes($this->findCategoryMountPointNodes($categoryMountPoints, $treeData));
                 }
             }
         }
+    }
+
+    /**
+     * Whether the category is a category mount point or located below one
+     */
+    private function isWithinCategoryMountPoints(int $uid, array $categoryMountPoints): bool
+    {
+        if (in_array($uid, $categoryMountPoints)) {
+            return true;
+        }
+        return array_intersect($categoryMountPoints, $this->findUidsInRootline($uid)) !== [];
+    }
+
+    /**
+     * Collects the nodes of all category mount points found below the given node
+     */
+    private function findCategoryMountPointNodes(array $categoryMountPoints, TreeNode $treeNode): TreeNodeCollection
+    {
+        $securedTreeNodeCollection = GeneralUtility::makeInstance(TreeNodeCollection::class);
+        if (!$treeNode->hasChildNodes()) {
+            return $securedTreeNodeCollection;
+        }
+        foreach ($categoryMountPoints as $categoryMountPoint) {
+            $mountPointNode = $this->lookUpCategoryMountPointInTreeNodes((int)$categoryMountPoint, $treeNode->getChildNodes());
+            if ($mountPointNode !== null) {
+                $securedTreeNodeCollection->append($mountPointNode);
+            }
+        }
+        return $securedTreeNodeCollection;
     }
 
     /**
