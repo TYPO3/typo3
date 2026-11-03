@@ -321,6 +321,13 @@ class DataHandler
     public array $registerDBList = [];
 
     /**
+     * Uids of workspace versions created by copyRecord_raw() in this instance, by table
+     *
+     * @var array<string, array<int, true>>
+     */
+    private array $recordsCopiedAsVersion = [];
+
+    /**
      * Used for tracking references that might need correction in pid field after operations (e.g. IRRE)
      *
      * @internal
@@ -3894,6 +3901,9 @@ class DataHandler
             $this->dbAnalysisStoreExec();
             $this->dbAnalysisStore = [];
             $this->copyMappingArray[$table][$uid] = $theNewSQLID;
+            if ((int)($overrideArray['t3ver_oid'] ?? 0) > 0) {
+                $this->recordsCopiedAsVersion[$table][(int)$theNewSQLID] = true;
+            }
             return $theNewSQLID;
         }
         return null;
@@ -6956,12 +6966,19 @@ class DataHandler
                     $newData = [];
                     $theUidToUpdate = $this->copyMappingArray_merged[$table][$uid] ?? null;
                     $theUidToUpdate_saveTo = BackendUtility::wsMapId($table, $theUidToUpdate);
+                    $schema = $this->tcaSchemaFactory->get($table);
                     $newRecord = [];
                     if ($theUidToUpdate
-                        && ($this->tcaSchemaFactory->get($table)->supportsSubSchema() || in_array('FlexForm_reference', $fields, true))
+                        && ($schema->supportsSubSchema() || in_array('FlexForm_reference', $fields, true))
                     ) {
                         $newRecord = BackendUtility::getRecord($table, $theUidToUpdate, '*', '', false) ?? [];
                     }
+                    // References of a workspace version are resolved by overlays when reading and must keep
+                    // the live uids. The translation origin pointer is still remapped as before, see #106915.
+                    $isWorkspaceVersion = isset($this->recordsCopiedAsVersion[$table][(int)$theUidToUpdate]);
+                    $transOrigPointerField = $schema->isLanguageAware()
+                        ? $schema->getCapability(TcaSchemaCapability::Language)->getTranslationOriginPointerField()->getName()
+                        : '';
                     foreach ($fields as $fieldName => $value) {
                         $fieldType = $this->resolveFieldAndRespectColumnsOverrides($table, $fieldName, $newRecord);
                         if ($fieldType === null) {
@@ -6971,7 +6988,8 @@ class DataHandler
                             case 'group':
                             case 'select':
                             case 'category':
-                                $vArray = $this->remapListedDBRecords_procDBRefs($fieldType->getConfiguration(), $value, $theUidToUpdate, $table);
+                                $remapCopiedUids = !$isWorkspaceVersion || $fieldName === $transOrigPointerField;
+                                $vArray = $this->remapDBRefs($fieldType->getConfiguration(), $value, $theUidToUpdate, $table, $remapCopiedUids);
                                 if (is_array($vArray)) {
                                     $newData[$fieldName] = implode(',', $vArray);
                                 }
@@ -6982,7 +7000,6 @@ class DataHandler
                                     if ($origRecordRow !== []) {
                                         BackendUtility::workspaceOL($table, $origRecordRow, $this->BE_USER->workspace);
                                         // Get current data structure and value array:
-                                        $schema = $this->tcaSchemaFactory->get($table);
                                         $dataStructureIdentifier = $this->flexFormTools->getDataStructureIdentifier(
                                             ['config' => $fieldType->getConfiguration()],
                                             $table,
@@ -6993,7 +7010,7 @@ class DataHandler
                                         $dataStructureArray = $this->flexFormTools->parseDataStructureByIdentifier($dataStructureIdentifier, $schema);
                                         $currentValueArray = GeneralUtility::xml2array($origRecordRow[$fieldName]);
                                         // Do recursive processing of the XML data:
-                                        $currentValueArray['data'] = $this->remapFlexFormDBRelations($currentValueArray['data'], $dataStructureArray, $table, $theUidToUpdate);
+                                        $currentValueArray['data'] = $this->remapFlexFormDBRelations($currentValueArray['data'], $dataStructureArray, $table, $theUidToUpdate, !$isWorkspaceVersion);
                                         // The return value should be compiled back into XML, ready to insert directly in the field (as we call updateDB() directly later):
                                         if (is_array($currentValueArray['data'])) {
                                             $newData[$fieldName] = $this->flexFormTools->flexArray2Xml($currentValueArray);
@@ -7030,7 +7047,7 @@ class DataHandler
     /**
      * Remap old copied UIDs to new UIDs for DB reference fields inside a FlexForm data array.
      */
-    private function remapFlexFormDBRelations(array $data, array $dataStructure, string $table, mixed $uid): array
+    private function remapFlexFormDBRelations(array $data, array $dataStructure, string $table, mixed $uid, bool $remapCopiedUids): array
     {
         foreach ($dataStructure['sheets'] as $sheetKey => $sheetData) {
             foreach (($sheetData['ROOT']['el'] ?? []) as $sheetElementKey => $sheetElementTca) {
@@ -7054,7 +7071,7 @@ class DataHandler
                                 $fieldConfig = $containerElementTca['config'] ?? [];
                                 $fieldValue = $data[$sheetKey]['lDEF'][$sheetElementKey]['el'][$valueSectionContainerKey][$valueContainerType]['el'][$containerElement]['vDEF'];
                                 if ($this->isReferenceField($fieldConfig) && (string)$fieldValue !== '') {
-                                    $vArray = $this->remapListedDBRecords_procDBRefs($fieldConfig, $fieldValue, $uid, $table);
+                                    $vArray = $this->remapDBRefs($fieldConfig, $fieldValue, $uid, $table, $remapCopiedUids);
                                     if (is_array($vArray)) {
                                         $data[$sheetKey]['lDEF'][$sheetElementKey]['el'][$valueSectionContainerKey][$valueContainerType]['el'][$containerElement]['vDEF']
                                             = implode(',', $vArray);
@@ -7068,7 +7085,7 @@ class DataHandler
                     $fieldConfig = $sheetElementTca['config'] ?? [];
                     $fieldValue = $data[$sheetKey]['lDEF'][$sheetElementKey]['vDEF'];
                     if ($this->isReferenceField($fieldConfig) && (string)$fieldValue !== '') {
-                        $vArray = $this->remapListedDBRecords_procDBRefs($fieldConfig, $fieldValue, $uid, $table);
+                        $vArray = $this->remapDBRefs($fieldConfig, $fieldValue, $uid, $table, $remapCopiedUids);
                         if (is_array($vArray)) {
                             $data[$sheetKey]['lDEF'][$sheetElementKey]['vDEF'] = implode(',', $vArray);
                         }
@@ -7092,6 +7109,14 @@ class DataHandler
      */
     public function remapListedDBRecords_procDBRefs($conf, $value, $MM_localUid, $table)
     {
+        return $this->remapDBRefs($conf, $value, $MM_localUid, $table, true);
+    }
+
+    /**
+     * @param bool $remapCopiedUids Whether references to records copied in this process are replaced by the uids of their copies
+     */
+    private function remapDBRefs(array $conf, $value, $MM_localUid, string $table, bool $remapCopiedUids): array|int|null
+    {
         // Initialize variables
         // Will be set TRUE if an upgrade should be done...
         $set = false;
@@ -7109,7 +7134,7 @@ class DataHandler
         $staleItemsRemoved = false;
         // Traverse those references and map IDs:
         foreach ($dbAnalysis->itemArray as $k => $v) {
-            $mapID = $this->copyMappingArray_merged[$v['table']][$v['id']] ?? 0;
+            $mapID = $remapCopiedUids ? ($this->copyMappingArray_merged[$v['table']][$v['id']] ?? 0) : 0;
             if ($mapID && !in_array($v['table'], $dontRemapTables, true)) {
                 if (!empty($conf['MM']) && !($conf['multiple'] ?? false) && isset($existingItems[$v['table'] . ':' . $mapID])) {
                     // Both sides of a bidirectional MM relation were copied: the relation to the

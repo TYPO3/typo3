@@ -41,6 +41,14 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
     }
 
     #[Test]
+    public function moveRecordReferencingItselfInFlexForm(): void
+    {
+        parent::moveRecordReferencingItselfInFlexForm();
+        $this->actionService->publishRecord(self::TABLE_Element, self::VALUE_ElementIdFirst);
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/moveRecordReferencingItselfInFlexForm.csv');
+    }
+
+    #[Test]
     public function moveRecordToDifferentPageMovesFlexChildren(): void
     {
         parent::moveRecordToDifferentPageMovesFlexChildren();

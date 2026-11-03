@@ -334,6 +334,20 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
     }
 
     #[Test]
+    public function modifyHiddenOfSelfReferencingPage(): void
+    {
+        parent::modifyHiddenOfSelfReferencingPage();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyHiddenOfSelfReferencingPage.csv');
+    }
+
+    #[Test]
+    public function moveContentAndElementOfRelationToDifferentPage(): void
+    {
+        parent::moveContentAndElementOfRelationToDifferentPage();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/moveContentAndElementOfRelationToDifferentPage.csv');
+    }
+
+    #[Test]
     public function moveContentOfRelationToDifferentPage(): void
     {
         parent::moveContentOfRelationToDifferentPage();
