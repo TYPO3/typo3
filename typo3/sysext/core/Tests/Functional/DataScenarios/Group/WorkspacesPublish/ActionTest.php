@@ -57,6 +57,25 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
     }
 
     #[Test]
+    public function modifyHiddenOfSelfReferencingPage(): void
+    {
+        parent::modifyHiddenOfSelfReferencingPage();
+        $this->actionService->publishRecord('pages', self::VALUE_PageId);
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyHiddenOfSelfReferencingPage.csv');
+    }
+
+    #[Test]
+    public function moveContentAndElementOfRelationToDifferentPage(): void
+    {
+        parent::moveContentAndElementOfRelationToDifferentPage();
+        $this->actionService->publishRecords([
+            self::TABLE_Content => [self::VALUE_ContentIdFirst],
+            self::TABLE_Element => [self::VALUE_ElementIdFirst],
+        ]);
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/moveContentAndElementOfRelationToDifferentPage.csv');
+    }
+
+    #[Test]
     public function deleteElementRelation(): void
     {
         parent::deleteElementRelation();

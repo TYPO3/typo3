@@ -57,6 +57,13 @@ return [
                                                 </foreign_match_fields>
                                             </config>
                                         </irre_foreignfield_1>
+                                        <group_1>
+                                            <label>group_1</label>
+                                            <config>
+                                                <type>group</type>
+                                                <allowed>tx_testflex</allowed>
+                                            </config>
+                                        </group_1>
                                     </el>
                                 </ROOT>
                             </sInline>

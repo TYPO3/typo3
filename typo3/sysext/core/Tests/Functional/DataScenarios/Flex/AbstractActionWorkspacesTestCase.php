@@ -35,4 +35,16 @@ abstract class AbstractActionWorkspacesTestCase extends AbstractActionTestCase
         $newTableIds = $this->actionService->localizeRecord(self::TABLE_Element, self::VALUE_ElementIdFirst, self::VALUE_LanguageId);
         $this->recordIds['localizedElementId'] = $newTableIds[self::TABLE_Element][self::VALUE_ElementIdFirst];
     }
+
+    public function moveRecordReferencingItselfInFlexForm(): void
+    {
+        $this->setWorkspaceId(0);
+        $this->actionService->modifyRecord(
+            self::TABLE_Element,
+            self::VALUE_ElementIdFirst,
+            [self::FIELD_Flex => ['data' => ['sInline' => ['lDEF' => ['group_1' => ['vDEF' => (string)self::VALUE_ElementIdFirst]]]]]]
+        );
+        $this->setWorkspaceId(self::VALUE_WorkspaceId);
+        $this->actionService->moveRecord(self::TABLE_Element, self::VALUE_ElementIdFirst, -2);
+    }
 }

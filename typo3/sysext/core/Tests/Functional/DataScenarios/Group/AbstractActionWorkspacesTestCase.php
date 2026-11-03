@@ -24,4 +24,31 @@ abstract class AbstractActionWorkspacesTestCase extends AbstractActionTestCase
     protected const SCENARIO_DataSet = __DIR__ . '/DataSet/ImportDefaultWorkspaces.csv';
 
     protected array $coreExtensionsToLoad = ['workspaces'];
+
+    /**
+     * Page with a type=group field (pages.shortcut) pointing to the page itself,
+     * then only a single unrelated field is changed (like "Enable/Disable" in the page tree context menu).
+     */
+    public function modifyHiddenOfSelfReferencingPage(): void
+    {
+        // Prepare the self reference in live
+        $this->setWorkspaceId(0);
+        $this->actionService->modifyRecord('pages', self::VALUE_PageId, ['shortcut' => self::VALUE_PageId]);
+        $this->setWorkspaceId(static::VALUE_WorkspaceId);
+        $this->actionService->modifyRecord('pages', self::VALUE_PageId, ['hidden' => 1]);
+    }
+
+    /**
+     * Content and its related element are versioned in one DataHandler run
+     */
+    public function moveContentAndElementOfRelationToDifferentPage(): void
+    {
+        $this->actionService->invoke(
+            [],
+            [
+                self::TABLE_Content => [self::VALUE_ContentIdFirst => ['move' => self::VALUE_PageIdTarget]],
+                self::TABLE_Element => [self::VALUE_ElementIdFirst => ['move' => self::VALUE_PageIdTarget]],
+            ]
+        );
+    }
 }

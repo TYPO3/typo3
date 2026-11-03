@@ -40,6 +40,13 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
     }
 
     #[Test]
+    public function moveRecordReferencingItselfInFlexForm(): void
+    {
+        parent::moveRecordReferencingItselfInFlexForm();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/moveRecordReferencingItselfInFlexForm.csv');
+    }
+
+    #[Test]
     public function moveRecordToDifferentPageMovesFlexChildren(): void
     {
         parent::moveRecordToDifferentPageMovesFlexChildren();
