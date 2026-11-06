@@ -60,7 +60,6 @@ export default class FormEngineValidation {
   public static changeClass: string = 'has-change';
   public static validationErrorClass: string = 'has-validation-error';
   public static validationHintClass: string = 't3js-validation-hint';
-  public static passwordDummy: string = '********';
 
   /**
    * Initialize validation for the first time
@@ -167,8 +166,6 @@ export default class FormEngineValidation {
           throw new Error('Invalid ISO8601 DateTime string: ' + value);
         }
         return isoDt.toISO({ suppressMilliseconds: true, includeOffset: false });
-      case 'password':
-        return (value) ? FormEngineValidation.passwordDummy : '';
       default:
         return value.toString();
     }
