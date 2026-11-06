@@ -92,6 +92,9 @@ class DriverResult extends AbstractResultMiddleware
      */
     protected function mapResourceToString($record)
     {
+        if (is_resource($record)) {
+            return stream_get_contents($record);
+        }
         if (is_array($record)) {
             foreach ($record as $k => $value) {
                 if (is_resource($value)) {
