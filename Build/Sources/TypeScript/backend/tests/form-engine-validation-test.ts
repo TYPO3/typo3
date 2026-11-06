@@ -125,6 +125,18 @@ describe('TYPO3/CMS/Backend/FormEngineValidationTest:', () => {
       'value': '',
       'result': ''
     },
+    {
+      'description': 'keeps the value for type password',
+      'type': 'password',
+      'value': 'secret-Passw0rd',
+      'result': 'secret-Passw0rd'
+    },
+    {
+      'description': 'works for type password with empty value',
+      'type': 'password',
+      'value': '',
+      'result': ''
+    },
   ];
 
   describe('tests for formatValue', () => {

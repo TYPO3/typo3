@@ -292,10 +292,6 @@ class PasswordElement extends AbstractFormElement
 
     /**
      * Obfuscated a (hashed) password secret with a static string.
-     *
-     * @todo
-     * + server-side password obfuscation value is `*********` (9 chars)
-     * + client-side password obfuscation value is `********` (8 chars)
      */
     protected function getObfuscatedSecretValue(?string $value): string
     {

@@ -25,7 +25,6 @@ import type { AjaxResponse } from '@typo3/core/ajax/ajax-response';
 class PasswordGenerator {
   private controlElement: HTMLAnchorElement | null = null;
   private humanReadableField: HTMLInputElement | null = null;
-  private hiddenField: HTMLInputElement | null = null;
   private passwordPolicy: string | null = null;
 
   constructor(controlElementId: string) {
@@ -34,9 +33,6 @@ class PasswordGenerator {
       this.humanReadableField = document.querySelector<HTMLInputElement>(
         'input[data-formengine-input-name="' + this.controlElement.dataset.itemName + '"]',
       )!;
-      this.hiddenField = document.querySelector<HTMLInputElement>(
-        'input[name="' + this.controlElement.dataset.itemName + '"]',
-      );
       this.passwordPolicy = this.controlElement.dataset.passwordPolicy || null;
 
       // Set human-readable field to disable and readonly in case edit is disallowed in the field control settings
@@ -77,10 +73,6 @@ class PasswordGenerator {
           // Manually dispatch "change" to enable FormEngine handling (instead of manually calling "updateInputField()").
           // This way custom modules are also triggered when listening on this event.
           this.humanReadableField!.dispatchEvent(new Event('change'));
-          // Due to formatting and processing done by FormEngine, we need to set the value again (allow to copy)
-          if (this.hiddenField) {
-            this.humanReadableField!.value = this.hiddenField.value;
-          }
           // Finally validate and mark the field as changed
           FormEngineValidation.validateField(this.humanReadableField!);
           FormEngine.markFieldAsChanged(this.humanReadableField);
