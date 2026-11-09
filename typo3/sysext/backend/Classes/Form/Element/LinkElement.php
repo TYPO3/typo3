@@ -228,6 +228,7 @@ class LinkElement extends AbstractFormElement
             $expansionHtml[] =      '</div>';
         }
         $expansionHtml[] =  '</div>';
+        $expansionHtml[] =  $this->renderAllowedFileExtensions($config);
         $expansionHtml[] = '</div>';
         $expansionHtml = implode(LF, $expansionHtml);
 
@@ -442,6 +443,34 @@ class LinkElement extends AbstractFormElement
         return $this->eventDispatcher->dispatch(
             new ModifyLinkExplanationEvent($data, $linkData, $linkParts, $this->data)
         )->getLinkExplanation();
+    }
+
+    /**
+     * Lists the file extensions a file link may point to, as done for fields of type "file"
+     */
+    protected function renderAllowedFileExtensions(array $fieldConfig): string
+    {
+        $allowedFileExtensions = $fieldConfig['appearance']['allowedFileExtensions'] ?? null;
+        if (!is_array($allowedFileExtensions)
+            || $allowedFileExtensions === []
+            || ($allowedFileExtensions[0] ?? '') === '*'
+        ) {
+            return '';
+        }
+        $allowedTypes = $fieldConfig['allowedTypes'] ?? ['*'];
+        if (is_array($allowedTypes) && ($allowedTypes[0] ?? '') !== '*' && !in_array('file', $allowedTypes, true)) {
+            return '';
+        }
+        $html = [];
+        $html[] = '<div class="form-text mt-2">';
+        $html[] =     htmlspecialchars($this->getLanguageService()->sL('core.core:cm.allowedFileExtensions'));
+        $html[] =     '<ul class="badge-list">';
+        foreach ($allowedFileExtensions as $allowedFileExtension) {
+            $html[] =     '<li><span class="badge badge-secondary">' . htmlspecialchars((string)$allowedFileExtension) . '</span></li>';
+        }
+        $html[] =     '</ul>';
+        $html[] = '</div>';
+        return implode(LF, $html);
     }
 
     /**
