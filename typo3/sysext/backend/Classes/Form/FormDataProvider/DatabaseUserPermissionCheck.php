@@ -90,6 +90,14 @@ readonly class DatabaseUserPermissionCheck implements FormDataProviderInterface
                             1437745640
                         );
                     }
+                } elseif ($this->isFileReferenceOfPage($result)) {
+                    // File references of page properties (e.g. "media") are part of the page, user needs PAGE_EDIT
+                    if (!$userPermissionOnPage->editPagePermissionIsGranted()) {
+                        $exception = new AccessDeniedPageEditException(
+                            'No page edit permission for user ' . $backendUser->user['uid'] . ' on page ' . $result['parentPageRow']['uid'],
+                            1794231376
+                        );
+                    }
                 } elseif (!$userPermissionOnPage->editContentPermissionIsGranted()) {
                     // A regular record is added, not a page. User needs CONTENT_EDIT permission
                     $exception = new AccessDeniedContentEditException(
@@ -124,7 +132,15 @@ readonly class DatabaseUserPermissionCheck implements FormDataProviderInterface
                 // A non page record is edited.
                 // If there is a parent page row, check content edit right of user
                 $userPermissionOnPage = new Permission($backendUser->calcPerms($result['parentPageRow']));
-                if (!$userPermissionOnPage->editContentPermissionIsGranted()) {
+                if ($this->isFileReferenceOfPage($result)) {
+                    // File references of page properties (e.g. "media") are part of the page, user needs PAGE_EDIT
+                    if (!$userPermissionOnPage->editPagePermissionIsGranted()) {
+                        $exception = new AccessDeniedPageEditException(
+                            'No page edit permission for user ' . $backendUser->user['uid'] . ' on page ' . $result['parentPageRow']['uid'],
+                            1794231377
+                        );
+                    }
+                } elseif (!$userPermissionOnPage->editContentPermissionIsGranted()) {
                     $exception = new AccessDeniedContentEditException(
                         'No content edit permission for user ' . $backendUser->user['uid'] . ' on page ' . $result['parentPageRow']['uid'],
                         1437679657
@@ -181,6 +197,17 @@ readonly class DatabaseUserPermissionCheck implements FormDataProviderInterface
         $result['userPermissionOnPage'] = $userPermissionOnPage->__toInt();
 
         return $result;
+    }
+
+    /**
+     * Mirrors the DataHandler, which requires PAGE_EDIT instead of CONTENT_EDIT
+     * for file references saved together with their page.
+     */
+    private function isFileReferenceOfPage(array $result): bool
+    {
+        return $result['tableName'] === 'sys_file_reference'
+            && ($result['isInlineChild'] ?? false)
+            && ($result['inlineParentTableName'] ?? '') === 'pages';
     }
 
     protected function getBackendUser(): BackendUserAuthentication

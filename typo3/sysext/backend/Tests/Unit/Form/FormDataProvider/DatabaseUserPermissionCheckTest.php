@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Backend\Tests\Unit\Form\FormDataProvider;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\BackupGlobals;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -518,6 +519,93 @@ final class DatabaseUserPermissionCheckTest extends UnitTestCase
 
         $this->expectException(AccessDeniedRootNodeException::class);
         $this->expectExceptionCode(1437745221);
+
+        new DatabaseUserPermissionCheck(new NoopEventDispatcher())->addData($input);
+    }
+
+    public static function inlineFileReferenceCommandDataProvider(): array
+    {
+        return [
+            'new' => ['new'],
+            'edit' => ['edit'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('inlineFileReferenceCommandDataProvider')]
+    public function addDataAllowsFileReferenceOfPageWithPageEditPermission(string $command): void
+    {
+        $input = [
+            'tableName' => 'sys_file_reference',
+            'command' => $command,
+            'vanillaUid' => 123,
+            'databaseRow' => [],
+            'parentPageRow' => [
+                'uid' => 42,
+                'pid' => 321,
+            ],
+            'isInlineChild' => true,
+            'inlineParentTableName' => 'pages',
+            'tcaSchemata' => new SchemaCollection(['sys_file_reference' => new TcaSchema('sys_file_reference', new FieldCollection([]), [])]),
+        ];
+        $this->beUserMock->method('isAdmin')->willReturn(false);
+        $this->beUserMock->expects($this->atMost(PHP_INT_MAX))->method('check')->with('tables_modify', $input['tableName'])->willReturn(true);
+        $this->beUserMock->expects($this->atMost(PHP_INT_MAX))->method('calcPerms')->with($input['parentPageRow'])->willReturn(Permission::PAGE_SHOW | Permission::PAGE_EDIT);
+        $this->beUserMock->expects($this->atMost(PHP_INT_MAX))->method('checkRecordEditAccess')->with($input['tableName'], self::anything())->willReturn(new AccessCheckResult(true));
+
+        $result = new DatabaseUserPermissionCheck(new NoopEventDispatcher())->addData($input);
+
+        self::assertSame(Permission::PAGE_SHOW | Permission::PAGE_EDIT, $result['userPermissionOnPage']);
+    }
+
+    #[Test]
+    #[DataProvider('inlineFileReferenceCommandDataProvider')]
+    public function addDataThrowsExceptionForFileReferenceOfPageWithoutPageEditPermission(string $command): void
+    {
+        $input = [
+            'tableName' => 'sys_file_reference',
+            'command' => $command,
+            'vanillaUid' => 123,
+            'databaseRow' => [],
+            'parentPageRow' => [
+                'uid' => 42,
+                'pid' => 321,
+            ],
+            'isInlineChild' => true,
+            'inlineParentTableName' => 'pages',
+            'tcaSchemata' => new SchemaCollection(['sys_file_reference' => new TcaSchema('sys_file_reference', new FieldCollection([]), [])]),
+        ];
+        $this->beUserMock->method('isAdmin')->willReturn(false);
+        $this->beUserMock->expects($this->atMost(PHP_INT_MAX))->method('check')->with('tables_modify', $input['tableName'])->willReturn(true);
+        $this->beUserMock->expects($this->atMost(PHP_INT_MAX))->method('calcPerms')->with($input['parentPageRow'])->willReturn(Permission::PAGE_SHOW | Permission::CONTENT_EDIT);
+
+        $this->expectException(AccessDeniedPageEditException::class);
+
+        new DatabaseUserPermissionCheck(new NoopEventDispatcher())->addData($input);
+    }
+
+    #[Test]
+    #[DataProvider('inlineFileReferenceCommandDataProvider')]
+    public function addDataThrowsExceptionForFileReferenceOfContentWithPageEditPermissionOnly(string $command): void
+    {
+        $input = [
+            'tableName' => 'sys_file_reference',
+            'command' => $command,
+            'vanillaUid' => 123,
+            'databaseRow' => [],
+            'parentPageRow' => [
+                'uid' => 42,
+                'pid' => 321,
+            ],
+            'isInlineChild' => true,
+            'inlineParentTableName' => 'tt_content',
+            'tcaSchemata' => new SchemaCollection(['sys_file_reference' => new TcaSchema('sys_file_reference', new FieldCollection([]), [])]),
+        ];
+        $this->beUserMock->method('isAdmin')->willReturn(false);
+        $this->beUserMock->expects($this->atMost(PHP_INT_MAX))->method('check')->with('tables_modify', $input['tableName'])->willReturn(true);
+        $this->beUserMock->expects($this->atMost(PHP_INT_MAX))->method('calcPerms')->with($input['parentPageRow'])->willReturn(Permission::PAGE_SHOW | Permission::PAGE_EDIT);
+
+        $this->expectException(AccessDeniedContentEditException::class);
 
         new DatabaseUserPermissionCheck(new NoopEventDispatcher())->addData($input);
     }
