@@ -154,6 +154,17 @@ final class TreeRendererTest extends UnitTestCase
     }
 
     #[Test]
+    public function previewUsesTheGivenBudgetAndHasNoHint(): void
+    {
+        $data = [...$this->scalars(3), 'x' => ['a' => 1, 'b' => 2]];
+        self::assertSame(
+            ['k0 = 0', 'k1 = 1', 'k2 = 2', 'x = {"a":1,"b":2}'],
+            array_map(static fn(StyledText $line): string => $line->plain(), new TreeRenderer(new ValueFormatter())->renderPreview($data, 120, 5))
+        );
+        self::assertSame(['k0 = 0', 'k1 = 1', 'k2 = 2', 'x', '  a = 1', '  b = 2'], $this->render($data));
+    }
+
+    #[Test]
     public function resolvedLabelsCarryTheirReferenceOrACount(): void
     {
         $header = new ResolvedLabel('Header', 'LLL:EXT:a/b.xlf:header');

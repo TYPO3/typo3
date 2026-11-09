@@ -18,6 +18,8 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Lowlevel\Inspector;
 
 use Symfony\Component\Console\Formatter\OutputFormatter;
+use Symfony\Component\Console\Formatter\OutputFormatterInterface;
+use Symfony\Component\Console\Formatter\OutputFormatterStyle;
 use Symfony\Component\Console\Helper\Helper;
 
 /**
@@ -35,6 +37,27 @@ final readonly class StyledText
     public const string STYLE_ELLIPSIS = 'inspect_ellipsis';
     public const string STYLE_SECRET = 'inspect_secret';
     public const string STYLE_MARKER = 'inspect_marker';
+    public const string STYLE_SELECTED = 'inspect_selected';
+    public const string STYLE_HEADING = 'inspect_heading';
+    public const string STYLE_MESSAGE = 'inspect_message';
+
+    /**
+     * Defines the look of the styles on a console formatter, in a terminal only.
+     */
+    public static function registerStyles(OutputFormatterInterface $formatter): void
+    {
+        $formatter->setStyle(self::STYLE_KEY, new OutputFormatterStyle('blue', null, ['bold']));
+        $formatter->setStyle(self::STYLE_STRING, new OutputFormatterStyle('green'));
+        $formatter->setStyle(self::STYLE_NUMBER, new OutputFormatterStyle('yellow'));
+        $formatter->setStyle(self::STYLE_NULL, new OutputFormatterStyle('gray'));
+        $formatter->setStyle(self::STYLE_DIM, new OutputFormatterStyle('gray'));
+        $formatter->setStyle(self::STYLE_ELLIPSIS, new OutputFormatterStyle('yellow', null, ['bold']));
+        $formatter->setStyle(self::STYLE_SECRET, new OutputFormatterStyle('red'));
+        $formatter->setStyle(self::STYLE_MARKER, new OutputFormatterStyle('magenta'));
+        $formatter->setStyle(self::STYLE_SELECTED, new OutputFormatterStyle(null, null, ['reverse']));
+        $formatter->setStyle(self::STYLE_HEADING, new OutputFormatterStyle(null, null, ['bold']));
+        $formatter->setStyle(self::STYLE_MESSAGE, new OutputFormatterStyle('yellow'));
+    }
 
     /**
      * @param list<array{string, ?string}> $segments

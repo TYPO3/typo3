@@ -42,21 +42,8 @@ final readonly class TreeRenderer
      */
     public function render(mixed $data, int $width, ?int $depth): array
     {
-        if ($this->formatter->isLeaf($data)) {
-            return [$this->appendComment($this->formatter->value($data), $this->labelComment($data), PHP_INT_MAX)];
-        }
-        $nodes = [];
-        foreach ($data as $key => $value) {
-            $nodes[] = TreeNode::create($key, $value, 1);
-        }
-        if ($depth === null) {
-            $this->layoutWithBudget($nodes, $width);
-        } else {
-            $this->expandToDepth($nodes, $depth);
-        }
-        $lines = [];
         $counts = ['collapsed' => 0, 'shortened' => 0];
-        $this->renderNodes($nodes, $width, $lines, $counts);
+        $lines = $this->renderTree($data, $width, $depth, self::BUDGET, $counts);
         $hint = $this->hint($counts);
         if ($hint !== null) {
             $lines[] = $hint;
@@ -65,9 +52,43 @@ final readonly class TreeRenderer
     }
 
     /**
+     * The adaptive tree for a smaller budget, without the closing hint.
+     *
+     * @return list<StyledText>
+     */
+    public function renderPreview(mixed $data, int $width, int $budget): array
+    {
+        $counts = ['collapsed' => 0, 'shortened' => 0];
+        return $this->renderTree($data, $width, null, $budget, $counts);
+    }
+
+    /**
+     * @param array{collapsed: int, shortened: int} $counts
+     * @return list<StyledText>
+     */
+    private function renderTree(mixed $data, int $width, ?int $depth, int $budget, array &$counts): array
+    {
+        if ($this->formatter->isLeaf($data)) {
+            return [$this->appendComment($this->formatter->value($data), $this->labelComment($data), PHP_INT_MAX)];
+        }
+        $nodes = [];
+        foreach ($data as $key => $value) {
+            $nodes[] = TreeNode::create($key, $value, 1);
+        }
+        if ($depth === null) {
+            $this->layoutWithBudget($nodes, $width, $budget);
+        } else {
+            $this->expandToDepth($nodes, $depth);
+        }
+        $lines = [];
+        $this->renderNodes($nodes, $width, $lines, $counts);
+        return $lines;
+    }
+
+    /**
      * @param list<TreeNode> $nodes
      */
-    private function layoutWithBudget(array $nodes, int $width): void
+    private function layoutWithBudget(array $nodes, int $width, int $budget): void
     {
         $used = count($nodes);
         $queue = array_values(array_filter($nodes, static fn(TreeNode $node): bool => $node->isBranch()));
@@ -75,7 +96,7 @@ final readonly class TreeRenderer
             $nextLevel = [];
             foreach ($queue as $node) {
                 $children = $node->children();
-                if ($used + count($children) > self::BUDGET) {
+                if ($used + count($children) > $budget) {
                     continue;
                 }
                 $node->expanded = true;
@@ -88,7 +109,7 @@ final readonly class TreeRenderer
             }
             $queue = $nextLevel;
         }
-        $this->useFoldedLines($nodes, $width, $used);
+        $this->useFoldedLines($nodes, $width, $budget, $used);
     }
 
     /**
@@ -97,13 +118,13 @@ final readonly class TreeRenderer
      *
      * @param list<TreeNode> $nodes
      */
-    private function useFoldedLines(array $nodes, int $width, int $used): void
+    private function useFoldedLines(array $nodes, int $width, int $budget, int $used): void
     {
         do {
             $changed = false;
             foreach ($this->previews($nodes, $width) as $target) {
                 $cost = count($target->children());
-                $free = self::BUDGET - $used;
+                $free = $budget - $used;
                 $folds = [];
                 foreach ($cost > $free ? $this->foldCandidates($nodes, $width) : [] as $candidate) {
                     if ($free >= $cost) {

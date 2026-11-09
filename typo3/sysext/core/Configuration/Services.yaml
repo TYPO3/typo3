@@ -9,6 +9,10 @@ services:
 
   TYPO3\CMS\Core\Http\Application:
 
+  # EXT:lowlevel replaces the stub with the interactive browser
+  TYPO3\CMS\Core\Console\TreeBrowser\TreeBrowserInterface:
+    alias: TYPO3\CMS\Core\Console\TreeBrowser\UnavailableTreeBrowser
+
   core.middlewares:
     class: ArrayObject
     factory: ['@TYPO3\CMS\Core\Http\MiddlewareStackResolver', 'resolve']

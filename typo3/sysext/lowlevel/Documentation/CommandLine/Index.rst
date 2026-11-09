@@ -201,6 +201,21 @@ the command line or the output is too large.
 Place `--resolve-labels` after the path segments or write
 `--resolve-labels=<lang>`, as a following argument is taken as the language.
 
+`--interactive`, short `-i`, browses the data in the terminal, one level per
+screen: the keys of the level on the left, the selected entry on the right.
+The arrow keys move and go in and out, `/` searches keys and values below the
+current level, `L` switches between raw and translated labels and `?` lists
+all keys. The path arguments set the level to start on. Leaving with `q`
+prints the `lowlevel:inspect` call for the selected entry, so it can be run
+again with `--json` or captured with `$(…)`. The browser needs a terminal
+on stdin and stderr and does not combine with `--flat`, `--json`, `--depth`,
+`--no-size-limit` or `--no-interaction`.
+
+..  code-block:: bash
+
+    vendor/bin/typo3 lowlevel:inspect -i
+    vendor/bin/typo3 lowlevel:inspect -i tca tt_content
+
 For filtered or tabular views of single providers there are dedicated
 commands, for example `configuration:show`, `site:sets:list` and
 `site:show`.

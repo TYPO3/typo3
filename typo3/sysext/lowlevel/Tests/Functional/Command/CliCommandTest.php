@@ -41,6 +41,8 @@ final class CliCommandTest extends AbstractCommandTestCase
             ['command' => 'lowlevel:inspect %s', 'args' => ['beUserUc'], 'expectedExitCode' => 0],
             ['command' => 'lowlevel:inspect %s', 'args' => ['toolbaritems'], 'expectedExitCode' => 0],
             ['command' => 'lowlevel:inspect %s %s', 'args' => ['tca', '--flat'], 'expectedExitCode' => 0],
+            ['command' => 'lowlevel:inspect %s', 'args' => ['--interactive'], 'expectedExitCode' => 2],
+            ['command' => 'lowlevel:inspect %s %s', 'args' => ['-i', '-n'], 'expectedExitCode' => 2],
         ];
     }
 

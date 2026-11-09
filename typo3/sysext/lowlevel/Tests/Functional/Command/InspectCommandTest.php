@@ -22,8 +22,10 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandCompletionTester;
 use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\CMS\Core\Console\TreeBrowser\TreeBrowserInterface;
 use TYPO3\CMS\Lowlevel\Command\InspectCommand;
 use TYPO3\CMS\Lowlevel\ConfigurationModuleProvider\ProviderRegistry;
+use TYPO3\CMS\Lowlevel\Inspector\Tui\Browser;
 use TYPO3\CMS\Lowlevel\Tests\Functional\Command\Fixtures\InspectFixtureProvider;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -228,6 +230,11 @@ final class InspectCommandTest extends FunctionalTestCase
             'depth not a number' => [['provider' => 'fixture', '--depth' => 'x'], '--depth expects a number'],
             'no size limit with tree' => [['provider' => 'fixture', '--no-size-limit' => true], '--no-size-limit only applies'],
             'invalid language' => [['provider' => 'fixture', '--resolve-labels' => 'german'], 'Unknown language "german"'],
+            'interactive with flat' => [['--interactive' => true, '--flat' => true], '--flat does not apply to --interactive'],
+            'interactive with json' => [['--interactive' => true, '--json' => true], '--json does not apply to --interactive'],
+            'interactive with depth' => [['provider' => 'fixture', '--interactive' => true, '--depth' => '1'], '--depth does not apply to --interactive'],
+            'interactive with no size limit' => [['provider' => 'fixture', '--interactive' => true, '--no-size-limit' => true], '--no-size-limit does not apply to --interactive'],
+            'interactive without a terminal' => [['provider' => 'fixture', '--interactive' => true], '--interactive needs a terminal on stdin and stderr'],
         ];
     }
 
@@ -310,5 +317,11 @@ final class InspectCommandTest extends FunctionalTestCase
         self::assertSame(['site', 'stack', 'labels'], $tester->complete(['fixture', '']));
         self::assertSame(['name', 'port', 'secure'], $tester->complete(['fixture', 'site', '']));
         self::assertContains('en', $tester->complete(['--resolve-labels=']));
+    }
+
+    #[Test]
+    public function browserOfLowlevelReplacesTheStubOfTheCore(): void
+    {
+        self::assertInstanceOf(Browser::class, $this->get(TreeBrowserInterface::class));
     }
 }

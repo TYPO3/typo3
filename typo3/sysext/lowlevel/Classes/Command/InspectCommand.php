@@ -22,7 +22,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Completion\CompletionInput;
 use Symfony\Component\Console\Completion\CompletionSuggestions;
 use Symfony\Component\Console\Formatter\OutputFormatter;
-use Symfony\Component\Console\Formatter\OutputFormatterStyle;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Helper\TableCell;
 use Symfony\Component\Console\Helper\TableSeparator;
@@ -36,6 +35,7 @@ use Symfony\Component\Console\Terminal;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use TYPO3\CMS\Core\Attribute\AsNonSchedulableCommand;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
+use TYPO3\CMS\Core\Console\TreeBrowser\TreeBrowserInterface;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
@@ -44,6 +44,7 @@ use TYPO3\CMS\Lowlevel\ConfigurationModuleProvider\ProviderRegistry;
 use TYPO3\CMS\Lowlevel\Inspector\DataNormalizer;
 use TYPO3\CMS\Lowlevel\Inspector\FlatRenderer;
 use TYPO3\CMS\Lowlevel\Inspector\LabelResolver;
+use TYPO3\CMS\Lowlevel\Inspector\ProviderTree;
 use TYPO3\CMS\Lowlevel\Inspector\StyledText;
 use TYPO3\CMS\Lowlevel\Inspector\TreeRenderer;
 use TYPO3\CMS\Lowlevel\Inspector\ValueFormatter;
@@ -70,6 +71,7 @@ final class InspectCommand extends Command
         private readonly TreeRenderer $treeRenderer,
         private readonly FlatRenderer $flatRenderer,
         private readonly ValueFormatter $valueFormatter,
+        private readonly TreeBrowserInterface $browser,
         private readonly LanguageServiceFactory $languageServiceFactory,
         private readonly Locales $locales,
         #[Autowire(service: 'cache.lowlevel_inspect')]
@@ -89,7 +91,10 @@ final class InspectCommand extends Command
             . '  <info>bin/typo3 lowlevel:inspect tca tt_content columns header</info>' . LF
             . '  <info>bin/typo3 lowlevel:inspect confVars SYS sitename</info>' . LF
             . '  <info>bin/typo3 lowlevel:inspect httpMiddlewareStacks frontend --json</info>' . LF
-            . '  <info>bin/typo3 lowlevel:inspect tca --flat | grep renderType</info>' . LF . LF
+            . '  <info>bin/typo3 lowlevel:inspect tca --flat | grep renderType</info>' . LF
+            . '  <info>bin/typo3 lowlevel:inspect -i tca</info>' . LF . LF
+            . 'With --interactive, browse the data level by level in the terminal; press ? for the keys.' . LF
+            . 'Leaving with q prints the command for the selected entry.' . LF . LF
             . 'Place --resolve-labels after the path segments or write --resolve-labels=<lang>:' . LF
             . 'a following argument without "-" is taken as the language.' . LF . LF
             . 'For filtered or tabular views of single providers see configuration:show, debug:backend:routes,' . LF
@@ -102,12 +107,13 @@ final class InspectCommand extends Command
         $this->addOption('depth', 'd', InputOption::VALUE_REQUIRED, 'Tree only: levels to show instead of the line budget, 0 for everything');
         $this->addOption('no-size-limit', null, InputOption::VALUE_NONE, 'flat and json only: allow output above 1 MB');
         $this->addOption('resolve-labels', null, InputOption::VALUE_OPTIONAL, 'Translate label references, in English or the given language', false);
+        $this->addOption('interactive', 'i', InputOption::VALUE_NONE, 'Browse the data in the terminal');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $errorIo = new SymfonyStyle($input, $output)->getErrorStyle();
-        $this->registerStyles($output);
+        StyledText::registerStyles($output->getFormatter());
 
         $flat = (bool)$input->getOption('flat');
         $json = (bool)$input->getOption('json');
@@ -122,9 +128,13 @@ final class InspectCommand extends Command
         $languageOption = $input->getOption('resolve-labels');
         $resolveLabels = $languageOption !== false;
         $language = is_string($languageOption) && $languageOption !== '' ? $languageOption : 'en';
+        $interactive = (bool)$input->getOption('interactive');
 
         $invalidInput = match (true) {
             $flat && $json => '--flat and --json cannot be combined.',
+            $interactive && $format !== 'tree' => sprintf('--%s does not apply to --interactive. Leave out one of them.', $format),
+            $interactive && $depth !== null => '--depth does not apply to --interactive. Leave out one of them.',
+            $interactive && $noSizeLimit => '--no-size-limit does not apply to --interactive. Leave out one of them.',
             $depth !== null && $format !== 'tree' => '--depth only applies to the tree. --flat and --json are always complete; narrow them with path segments.',
             $depth !== null && $provider === null => '--depth needs a provider. The provider list has no depth.',
             $depth !== null && !preg_match('/^\d+$/', (string)$depth) => '--depth expects a number of levels, 0 for everything.',
@@ -136,20 +146,28 @@ final class InspectCommand extends Command
             $errorIo->error($invalidInput);
             return Command::INVALID;
         }
+        $terminalProblem = $interactive ? $this->browser->problem($input, $output, 'Leave it out for the tree, or use --flat or --json.') : null;
+        if ($terminalProblem !== null) {
+            $errorIo->error($terminalProblem);
+            return Command::INVALID;
+        }
 
         $languageService = $this->languageServiceFactory->create($language);
         // Provider and group labels are always translated, in English unless another language is requested.
         $GLOBALS['LANG'] = $languageService;
 
         if ($provider === null) {
-            return $this->listProviders($format, $languageService, $output);
+            return $interactive
+                ? $this->browse([], [], $resolveLabels, $language, $languageService, $input, $output)
+                : $this->listProviders($format, $languageService, $output);
         }
         if (!$this->providerRegistry->hasProvider($provider)) {
             $errorIo->error(sprintf('No provider "%s". Run "lowlevel:inspect" to list all providers.', $provider));
             return Command::INVALID;
         }
         try {
-            $data = $this->dataNormalizer->normalize($this->providerRegistry->getProvider($provider)->getConfiguration());
+            $configuration = $this->providerRegistry->getProvider($provider)->getConfiguration();
+            $data = $this->dataNormalizer->normalize($configuration);
         } catch (\Throwable $e) {
             $errorIo->error(sprintf('Provider "%s" cannot be shown on the command line: %s', $provider, $e->getMessage()));
             return Command::FAILURE;
@@ -167,6 +185,9 @@ final class InspectCommand extends Command
             }
             $data = $data[$segment];
             $selected[] = $segment;
+        }
+        if ($interactive) {
+            return $this->browse($selected, [$provider => $configuration], $resolveLabels, $language, $languageService, $input, $output);
         }
         if ($resolveLabels) {
             $data = $this->labelResolver->resolve($data, $languageService);
@@ -194,7 +215,10 @@ final class InspectCommand extends Command
         }
     }
 
-    private function listProviders(string $format, LanguageService $languageService, OutputInterface $output): int
+    /**
+     * @return list<array{identifier: string, label: string, group: string, groupLabel: string}>
+     */
+    private function providerEntries(LanguageService $languageService): array
     {
         $entries = [];
         foreach ($this->providerRegistry->getGroupedProviders() as $group => $providers) {
@@ -208,6 +232,12 @@ final class InspectCommand extends Command
                 ];
             }
         }
+        return $entries;
+    }
+
+    private function listProviders(string $format, LanguageService $languageService, OutputInterface $output): int
+    {
+        $entries = $this->providerEntries($languageService);
         if ($format === 'json') {
             $output->writeln($this->valueFormatter->json($entries), OutputInterface::OUTPUT_RAW);
             return Command::SUCCESS;
@@ -238,6 +268,29 @@ final class InspectCommand extends Command
             ]);
         }
         $table->render();
+        return Command::SUCCESS;
+    }
+
+    /**
+     * Runs the interactive browser until it is left, then prints the command for the selection.
+     *
+     * @param list<string> $start provider identifier and keys to open, empty for the provider list
+     * @param array<string, mixed> $configurations provider data already read, by identifier
+     */
+    private function browse(array $start, array $configurations, bool $resolveLabels, string $language, LanguageService $languageService, InputInterface $input, OutputInterface $output): int
+    {
+        $tree = new ProviderTree($this->providerRegistry, $this->providerEntries($languageService), $configurations);
+        $result = $this->browser->run($tree, $input, $output, $start, $resolveLabels, $language);
+        if ($result === null) {
+            return TreeBrowserInterface::EXIT_INTERRUPTED;
+        }
+
+        $command = [$_SERVER['argv'][0] ?? 'typo3', (string)$this->getName(), ...$result->path];
+        $line = implode(' ', array_map($this->valueFormatter->quote(...), $command));
+        if ($result->labels) {
+            $line .= ' --resolve-labels' . ($language === 'en' ? '' : '=' . $language);
+        }
+        $output->writeln($line, OutputInterface::OUTPUT_RAW);
         return Command::SUCCESS;
     }
 
@@ -299,19 +352,6 @@ final class InspectCommand extends Command
         $isTerminal = $output instanceof StreamOutput && stream_isatty($output->getStream());
         $width = getenv('COLUMNS') !== false || $isTerminal ? new Terminal()->getWidth() : self::WIDTH_WITHOUT_TERMINAL;
         return max(self::MIN_WIDTH, $width);
-    }
-
-    private function registerStyles(OutputInterface $output): void
-    {
-        $formatter = $output->getFormatter();
-        $formatter->setStyle(StyledText::STYLE_KEY, new OutputFormatterStyle('blue', null, ['bold']));
-        $formatter->setStyle(StyledText::STYLE_STRING, new OutputFormatterStyle('green'));
-        $formatter->setStyle(StyledText::STYLE_NUMBER, new OutputFormatterStyle('yellow'));
-        $formatter->setStyle(StyledText::STYLE_NULL, new OutputFormatterStyle('gray'));
-        $formatter->setStyle(StyledText::STYLE_DIM, new OutputFormatterStyle('gray'));
-        $formatter->setStyle(StyledText::STYLE_ELLIPSIS, new OutputFormatterStyle('yellow', null, ['bold']));
-        $formatter->setStyle(StyledText::STYLE_SECRET, new OutputFormatterStyle('red'));
-        $formatter->setStyle(StyledText::STYLE_MARKER, new OutputFormatterStyle('magenta'));
     }
 
     /**
