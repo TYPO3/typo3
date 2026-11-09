@@ -7209,7 +7209,6 @@ class DataHandler
         $remapFlexForms = [];
         $hookPayload = [];
 
-        $newValue = null;
         foreach ($this->remapStack as $remapAction) {
             // If no position index for the arguments was set, skip this remap action:
             if (!is_array($remapAction['pos'])) {
@@ -7264,11 +7263,16 @@ class DataHandler
                 $remapAction['args'][$remapAction['pos']['valueArray']] = $valueArray;
             }
             // Process the arguments with the defined function:
+            $newValue = null;
             if (!empty($remapAction['func'])) {
                 $callable = [$this, $remapAction['func']];
                 if (is_callable($callable)) {
                     $newValue = $callable(...$remapAction['args']);
                 }
+            } elseif (is_array($valueArray)) {
+                // Actions without a function, such as the ones of passthrough translation
+                // pointer fields, store the remapped uids as they are.
+                $newValue = implode(',', $valueArray);
             }
             // If array is returned, check for maxitems condition, if string is returned this was already done:
             if (is_array($newValue)) {
