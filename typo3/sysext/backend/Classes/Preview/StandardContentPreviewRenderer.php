@@ -173,10 +173,10 @@ class StandardContentPreviewRenderer implements PreviewRendererInterface, Logger
                     $shortcutRecords = $records instanceof \Traversable ? $records : [$records];
                     foreach ($shortcutRecords as $shortcutRecord) {
                         $shortcutTableName = $shortcutRecord->getMainType();
-                        $row = $shortcutRecord->getRawRecord()?->toArray() ?? [];
                         if ($recordObj instanceof Record) {
                             $shortcutRecord = $this->translateShortcutRecord($recordObj, $shortcutRecord, $shortcutTableName);
                         }
+                        $row = $shortcutRecord->getRawRecord()?->toArray() ?? [];
                         $icon = $iconFactory->getIconForRecord($shortcutTableName, $row, IconSize::SMALL)->render();
                         $icon = BackendUtility::wrapClickMenuOnIcon(
                             $icon,
@@ -186,7 +186,7 @@ class StandardContentPreviewRenderer implements PreviewRendererInterface, Logger
                         );
                         $pathToContainingPage = BackendUtility::getRecordPath($row['pid'], $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW), 0);
                         $title = BackendUtility::getRecordTitle($shortcutTableName, $row);
-                        $itemContent = htmlspecialchars($title) . ' <span class="text-variant">[' . $recordObj->getUid() . '] ' . htmlspecialchars($pathToContainingPage) . '</span>';
+                        $itemContent = htmlspecialchars($title) . ' <span class="text-variant">[' . $shortcutRecord->getUid() . '] ' . htmlspecialchars($pathToContainingPage) . '</span>';
                         $shortcutContent .= '<li class="list-group-item">'
                             . $icon
                             . ' '
