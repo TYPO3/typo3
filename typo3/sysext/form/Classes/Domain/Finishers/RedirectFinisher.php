@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Form\Domain\Finishers;
 use TYPO3\CMS\Core\Http\PropagateResponseException;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\MathUtility;
 
 /**
  * This finisher redirects to another Controller.
@@ -51,9 +52,26 @@ class RedirectFinisher extends AbstractFinisher
         $additionalParameters = '&' . ltrim($additionalParameters, '&');
         $statusCode = (int)$this->parseOption('statusCode');
         $fragment = (string)$this->parseOption('fragment');
+        // The fragment option holds the uid of a content element, see "browsableType: tt_content"
+        if (MathUtility::canBeInterpretedAsInteger($fragment)) {
+            $fragment = $this->getFragmentOfRecordLink((int)$fragment);
+        }
 
         $this->finisherContext->cancel();
         $this->redirect($pageUid, $additionalParameters, $fragment, $statusCode);
+    }
+
+    /**
+     * The anchor of a content element is configured for its record link, see TypoScript
+     * config.recordLinks.content. Only the fragment is used, the page is the one of the
+     * "pageUid" option. A content element that can not be linked results in no fragment.
+     */
+    protected function getFragmentOfRecordLink(int $uid): string
+    {
+        $url = $this->finisherContext->getRequest()->getAttribute('currentContentObject')->createUrl([
+            'parameter' => 't3://record?identifier=content&uid=' . $uid,
+        ]);
+        return (string)parse_url($url, PHP_URL_FRAGMENT);
     }
 
     /**

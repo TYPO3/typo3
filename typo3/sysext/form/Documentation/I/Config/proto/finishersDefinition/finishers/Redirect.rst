@@ -126,8 +126,10 @@ options.fragment
     -   :ref:`"Accessing form runtime values"<concepts-finishers-customfinisherimplementations-accessingoptions-formruntimeaccessor>`
 
 :aspect:`Description`
-    Add a fragment (e.g. :html:`#c9` or :html:`#foo`) to the redirect link.
-    The :html:`#` character can be omitted.
+    Add a fragment (e.g. :html:`#foo`) to the redirect link. The :html:`#`
+    character can be omitted. The uid of a content element is replaced by the
+    fragment of its record link, configured with TypoScript
+    :typoscript:`config.recordLinks.content`.
 
 
 ..  _prototypes.prototypeIdentifier.finishersdefinition.redirect.options.delay:

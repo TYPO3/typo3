@@ -1,0 +1,10 @@
+"pages"
+,"uid","pid","title","perms_everybody"
+,1,0,"Root",15
+"tt_content"
+,"uid","pid","CType","header","header_link","bodytext","hidden","deleted"
+,1,1,"text","rte link to hidden content element","","<p><a href=""t3://record?identifier=content&amp;uid=4"">Link</a></p>",0,0
+,2,1,"text","header link to deleted content element","t3://record?identifier=content&uid=5","",0,0
+,3,1,"text","valid links","t3://record?identifier=content&uid=1","<p><a href=""t3://record?identifier=content&amp;uid=2"">Link</a></p>",0,0
+,4,1,"text","hidden","","",1,0
+,5,1,"text","deleted","","",0,1

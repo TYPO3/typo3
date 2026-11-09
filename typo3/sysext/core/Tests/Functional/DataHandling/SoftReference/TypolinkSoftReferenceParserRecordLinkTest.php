@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Core\Tests\Functional\DataHandling\SoftReference;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\DataHandling\SoftReference\TokenizedContent;
 use TYPO3\CMS\Core\DataHandling\SoftReference\TypolinkSoftReferenceParser;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -36,6 +37,16 @@ final class TypolinkSoftReferenceParserRecordLinkTest extends FunctionalTestCase
                 1,
                 't3://record?identifier=tx_other&uid=5',
                 'tx_other:5',
+            ],
+            'identifier of content elements for reference record on a page' => [
+                1,
+                't3://record?identifier=content&uid=5',
+                'tt_content:5',
+            ],
+            'identifier of content elements for reference record on root level' => [
+                2,
+                't3://record?identifier=content&uid=5',
+                'tt_content:5',
             ],
             'identifier used as table for unknown reference record' => [
                 999,
@@ -58,6 +69,19 @@ final class TypolinkSoftReferenceParserRecordLinkTest extends FunctionalTestCase
         self::assertCount(1, $elements);
         self::assertSame('db', $elements[0]['subst']['type']);
         self::assertSame($expectedRecordReference, $elements[0]['subst']['recordRef']);
+    }
+
+    #[Test]
+    public function targetPageOfRecordLinkIsReferenced(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/RecordLinkPages.csv');
+        $link = 't3://record?identifier=content&uid=5&pageUid=20#top';
+
+        $result = $this->get(TypolinkSoftReferenceParser::class)->parse('tt_content', 'header_link', 1, $link);
+
+        $substitutions = array_column($result->toArray(), 'subst');
+        self::assertEqualsCanonicalizing(['tt_content:5', 'pages:20'], array_column($substitutions, 'recordRef'));
+        self::assertSame($link, new TokenizedContent($result->getContent(), $result->getSoftReferences())->substitute());
     }
 
     #[Test]

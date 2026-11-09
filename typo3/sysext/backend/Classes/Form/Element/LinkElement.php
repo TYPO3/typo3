@@ -342,18 +342,9 @@ class LinkElement extends AbstractFormElement
                 $pageRecord = BackendUtility::readPageAccess($linkData['pageuid'] ?? null, $pagePermissionClause);
                 // Is this a real page
                 if ($pageRecord['uid'] ?? 0) {
-                    $fragmentTitle = '';
-                    if (isset($linkData['fragment'])) {
-                        if (MathUtility::canBeInterpretedAsInteger($linkData['fragment'])) {
-                            $contentElement = BackendUtility::getRecord('tt_content', (int)$linkData['fragment'], '*', 'pid=' . $pageRecord['uid']);
-                            if ($contentElement) {
-                                $fragmentTitle = BackendUtility::getRecordTitle('tt_content', $contentElement, false, false);
-                            }
-                        }
-                        $fragmentTitle = ' #' . ($fragmentTitle ?: $linkData['fragment']);
-                    }
+                    $fragment = (string)($linkData['fragment'] ?? '');
                     $data = [
-                        'text' => $pageRecord['_thePathFull'] . '[' . $pageRecord['uid'] . ']' . $fragmentTitle,
+                        'text' => $pageRecord['_thePathFull'] . '[' . $pageRecord['uid'] . ']' . ($fragment !== '' ? ' #' . $fragment : ''),
                         'icon' => $this->iconFactory->getIconForRecord('pages', $pageRecord, IconSize::SMALL)->render(),
                     ];
                 }

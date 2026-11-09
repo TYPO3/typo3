@@ -7,3 +7,14 @@ TCEFORM.tt_content {
     }
   }
 }
+
+# Content elements are linked as records: t3://record?identifier=content&uid=<uid>
+TCEMAIN.linkHandler.content {
+  handler = TYPO3\CMS\Backend\LinkHandler\RecordLinkHandler
+  label = backend.browse_links:contentElements
+  displayIn = page
+  displayAfter = page
+  configuration {
+    table = tt_content
+  }
+}

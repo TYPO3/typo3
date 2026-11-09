@@ -90,7 +90,7 @@ return [
             'config' => [
                 'type' => 'link',
                 'required' => true,
-                'allowedTypes' => ['page', 'url', 'record'],
+                'allowedTypes' => ['page', 'url'],
             ],
         ],
         'errorPhpClassFQCN' => [

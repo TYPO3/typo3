@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Linkvalidator\Linktype;
 
-use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Domain\PageAncestryResolver;
@@ -25,15 +24,15 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Linkvalidator\LinkAnalyzer;
 
 /**
- * This class checks internal links (links to database records), but only links to pages
- * (including links to content elements in the URL fragment).
+ * This class checks internal links (links to database records), but only links to pages.
+ * Links to content elements are record links, see RecordLinktype.
  *
  * The actual format of the link is irrelevant, checked is the result returned by the configured softref parsers, but
  * typically, the link target look like this:
  *
  * - t3://page?uid=123
  * - t3://page?uid=123&_language=1
- * - t3://page?uid=123#c43
+ * - t3://page?uid=123#c43 (the fragment is not checked)
  *
  * @todo Makes sense to rename this to PageLinktype for more clarity
  */
@@ -52,11 +51,6 @@ class InternalLinktype extends AbstractLinktype
     /**
      * @var string
      */
-    public const MOVED = 'moved';
-
-    /**
-     * @var string
-     */
     public const NOTEXISTING = 'notExisting';
 
     /**
@@ -65,13 +59,6 @@ class InternalLinktype extends AbstractLinktype
      * @var bool
      */
     protected $responsePage = true;
-
-    /**
-     * Result of the check, if the current content uid is valid or not
-     *
-     * @var bool
-     */
-    protected $responseContent = true;
 
     protected string $identifier = 'db';
 
@@ -86,7 +73,7 @@ class InternalLinktype extends AbstractLinktype
     public function fetchType(array $value, string $type, string $key): string
     {
         [$table] = explode(':', $value['recordRef'] ?? '');
-        if (($value['type'] ?? false) === $key && in_array($table, ['pages', 'tt_content'], true)) {
+        if (($value['type'] ?? false) === $key && $table === 'pages') {
             $type = 'db';
         }
         return $type;
@@ -95,52 +82,20 @@ class InternalLinktype extends AbstractLinktype
     /**
      * Checks a given URL + /path/filename.ext for validity
      *
-     * @param string $url Url to check as page-id or page-id#anchor (if anchor is present)
+     * @param string $url Url to check as page-id
      * @param array $softRefEntry The soft reference entry which builds the context of that url
      * @param \TYPO3\CMS\Linkvalidator\LinkAnalyzer $reference Parent instance
      * @return bool TRUE on success or FALSE on error
      */
     public function checkLink(string $url, array $softRefEntry, LinkAnalyzer $reference): bool
     {
-        $page = null;
-        $anchor = '';
-        $this->responseContent = true;
         // Might already contain values - empty it
         $this->errorParams = [];
-        // Only check pages records. Content elements will also be checked
-        // as we extract the anchor in the next step.
         [$table] = explode(':', $softRefEntry['substr']['recordRef']);
-        if (!in_array($table, ['pages', 'tt_content'], true)) {
+        if ($table !== 'pages') {
             return true;
         }
-        // Defines the linked page and anchor (if any).
-        if (str_contains($url, '#c')) {
-            $parts = explode('#c', $url);
-            $page = $parts[0];
-            $anchor = $parts[1];
-        } elseif (
-            $table === 'tt_content'
-            && str_starts_with($softRefEntry['row'][$softRefEntry['field']], 't3://')
-        ) {
-            $parsedTypoLinkUrl = @parse_url($softRefEntry['row'][$softRefEntry['field']]);
-            if ($parsedTypoLinkUrl['host'] === 'page') {
-                parse_str($parsedTypoLinkUrl['query'], $query);
-                if (isset($query['uid'])) {
-                    $page = (int)$query['uid'];
-                    $anchor = (int)$url;
-                }
-            }
-        } else {
-            $page = $url;
-        }
-        // Check if the linked page is OK
-        $this->responsePage = $this->checkPage((int)$page);
-        // Check if the linked content element is OK
-        if ($anchor) {
-            // Check if the content element is OK
-            $this->responseContent = $this->checkContent((int)$page, (int)$anchor);
-        }
-        return $this->responsePage && $this->responseContent;
+        return $this->checkPage((int)$url);
     }
 
     /**
@@ -151,7 +106,6 @@ class InternalLinktype extends AbstractLinktype
      */
     protected function checkPage($page)
     {
-        // Get page ID on which the content element in fact is located
         $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable('pages');
         $queryBuilder->getRestrictions()->removeAll();
         $row = $queryBuilder
@@ -218,67 +172,6 @@ class InternalLinktype extends AbstractLinktype
     }
 
     /**
-     * Checks a given content uid for validity
-     *
-     * @param int $page Uid of the page to which the link is pointing
-     * @param int $anchor Uid of the content element to check
-     * @return bool TRUE on success or FALSE on error
-     */
-    protected function checkContent($page, $anchor)
-    {
-        // Get page ID on which the content element in fact is located
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable('tt_content');
-        $queryBuilder->getRestrictions()->removeAll();
-        $row = $queryBuilder
-            ->select('uid', 'pid', 'header', 'deleted', 'hidden', 'starttime', 'endtime')
-            ->from('tt_content')
-            ->where(
-                $queryBuilder->expr()->eq(
-                    'uid',
-                    $queryBuilder->createNamedParameter($anchor, Connection::PARAM_INT)
-                )
-            )
-            ->executeQuery()
-            ->fetchAssociative();
-        $this->responseContent = true;
-        // this content element exists
-        if ($row) {
-            $page = (int)$page;
-            // page ID on which this CE is in fact located.
-            $correctPageID = (int)$row['pid'];
-            // Check if the element is on the linked page
-            // (The element might have been moved to another page)
-            if ($correctPageID !== $page) {
-                $this->errorParams['errorType']['content'] = self::MOVED;
-                $this->errorParams['content']['title'] = BackendUtility::getRecordTitle('tt_content', $row);
-                $this->errorParams['content']['uid'] = $row['uid'];
-                $this->errorParams['content']['wrongPage'] = $page;
-                $this->errorParams['content']['rightPage'] = $correctPageID;
-                $this->responseContent = false;
-            } else {
-                // The element is located on the page to which the link is pointing
-                if ($row['deleted'] == '1') {
-                    $this->errorParams['errorType']['content'] = self::DELETED;
-                    $this->errorParams['content']['title'] = BackendUtility::getRecordTitle('tt_content', $row);
-                    $this->errorParams['content']['uid'] = $row['uid'];
-                    $this->responseContent = false;
-                } elseif ($row['hidden'] == '1' || $GLOBALS['EXEC_TIME'] < (int)$row['starttime'] || $row['endtime'] && (int)$row['endtime'] < $GLOBALS['EXEC_TIME']) {
-                    $this->errorParams['errorType']['content'] = self::HIDDEN;
-                    $this->errorParams['content']['title'] = BackendUtility::getRecordTitle('tt_content', $row);
-                    $this->errorParams['content']['uid'] = $row['uid'];
-                    $this->responseContent = false;
-                }
-            }
-        } else {
-            // The content element does not exist
-            $this->errorParams['errorType']['content'] = self::NOTEXISTING;
-            $this->errorParams['content']['uid'] = (int)$anchor;
-            $this->responseContent = false;
-        }
-        return $this->responseContent;
-    }
-
-    /**
      * Generates the localized error message from the error params saved from the parsing
      *
      * @param array $errorParams All parameters needed for the rendering of the error message
@@ -293,7 +186,6 @@ class InternalLinktype extends AbstractLinktype
         }
 
         $errorPage = null;
-        $errorContent = null;
         if (is_array($errorParams['page'] ?? false)) {
             switch ($errorType['page']) {
                 case self::DELETED:
@@ -348,61 +240,8 @@ class InternalLinktype extends AbstractLinktype
                     );
             }
         }
-        if (is_array($errorParams['content'] ?? false)) {
-            switch ($errorType['content']) {
-                case self::DELETED:
-                    $errorContent = str_replace(
-                        [
-                            '###title###',
-                            '###uid###',
-                        ],
-                        [
-                            $errorParams['content']['title'],
-                            (string)$errorParams['content']['uid'],
-                        ],
-                        $lang->sL('LLL:EXT:linkvalidator/Resources/Private/Language/Module/locallang.xlf:list.report.contentdeleted')
-                    );
-                    break;
-                case self::HIDDEN:
-                    $errorContent = str_replace(
-                        [
-                            '###title###',
-                            '###uid###',
-                        ],
-                        [
-                            $errorParams['content']['title'],
-                            (string)$errorParams['content']['uid'],
-                        ],
-                        $lang->sL('LLL:EXT:linkvalidator/Resources/Private/Language/Module/locallang.xlf:list.report.contentnotvisible')
-                    );
-                    break;
-                case self::MOVED:
-                    $errorContent = str_replace(
-                        [
-                            '###title###',
-                            '###uid###',
-                            '###wrongpage###',
-                            '###rightpage###',
-                        ],
-                        [
-                            $errorParams['content']['title'],
-                            (string)$errorParams['content']['uid'],
-                            (string)$errorParams['content']['wrongPage'],
-                            (string)$errorParams['content']['rightPage'],
-                        ],
-                        $lang->sL('LLL:EXT:linkvalidator/Resources/Private/Language/Module/locallang.xlf:list.report.contentmoved')
-                    );
-                    break;
-                default:
-                    $errorContent = str_replace('###uid###', (string)$errorParams['content']['uid'], $lang->sL('LLL:EXT:linkvalidator/Resources/Private/Language/Module/locallang.xlf:list.report.contentnotexisting'));
-            }
-        }
-        if (isset($errorPage) && isset($errorContent)) {
-            $response = $errorPage . LF . $errorContent;
-        } elseif (isset($errorPage)) {
+        if (isset($errorPage)) {
             $response = $errorPage;
-        } elseif (isset($errorContent)) {
-            $response = $errorContent;
         } else {
             // This should not happen
             $response = $lang->sL('LLL:EXT:linkvalidator/Resources/Private/Language/Module/locallang.xlf:list.report.noinformation');

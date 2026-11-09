@@ -18,9 +18,9 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Frontend\Tests\Functional\SiteHandling;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
-use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Resource\Index\Indexer;
 use TYPO3\CMS\Core\Resource\StorageRepository;
@@ -62,16 +62,6 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
             $writer = DataHandlerWriter::withBackendUser($backendUser);
             $writer->invokeFactory($factory);
             static::failIfArrayIsNotEmpty($writer->getErrors());
-            $connection = $this->get(ConnectionPool::class)->getConnectionForTable('pages');
-            $connection->update(
-                'pages',
-                ['TSconfig' => implode(chr(10), [
-                    'TCEMAIN.linkHandler.content {',
-                    '   configuration.table = tt_content',
-                    '}',
-                ])],
-                ['uid' => 1000]
-            );
             $this->setUpFileStorage();
             $this->setUpFrontendRootPage(1000, ['EXT:frontend/Tests/Functional/SiteHandling/Fixtures/LinkGenerator.typoscript'], ['title' => 'ACME Root']);
         });
@@ -122,6 +112,10 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
                 't3://page?uid=1300&additional=1&param-a=a#fragment',
                 '<a href="http://typo3.org">Go to TYPO3.org</a>',
             ],
+            'Content element with default record link configuration' => [
+                't3://record?identifier=content&uid=400',
+                '<a href="/features#c400">EN: Features</a>',
+            ],
             [
                 't3://record?identifier=content&uid=400&other=other#fragment',
                 '<a href="/features?other=other&amp;cHash=1e58668aa1b9e051aa34fb1270cf54019e43b1797ca3d06295b108217bdc24bb#c400">EN: Features</a>',
@@ -141,6 +135,18 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
             'Record falling back to the default language of the modern language parameter' => [
                 't3://record?identifier=content&uid=310&_language=1',
                 '<a href="https://acme.fr/bienvenue#c310">FR: Bienvenue</a>',
+            ],
+            'Content element displayed on another page' => [
+                't3://record?identifier=content&uid=400&pageUid=1100',
+                '<a href="/welcome#c400">EN: Welcome</a>',
+            ],
+            'Content element displayed on another page in another language' => [
+                't3://record?identifier=content&uid=400&pageUid=1100&_language=1',
+                '<a href="https://acme.fr/bienvenue#c400">FR: Bienvenue</a>',
+            ],
+            'Content element displayed on a non-existent page' => [
+                't3://record?identifier=content&uid=400&pageUid=999999',
+                '',
             ],
             'Non-existent record' => [
                 't3://record?identifier=content&uid=400000',
@@ -296,22 +302,19 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
         $request = new InternalRequest('https://acme.fr/')
             ->withPageId(1100)
             ->withInstructions([
-                new TypoScriptInstruction()->withTypoScript([
-                    'config.' => [
-                        'recordLinks.' => [
-                            'content.' => [
-                                'typolink.' => [
-                                    'parameter.' => ['field' => 'pid'],
-                                    'section.' => ['field' => 'uid', 'wrap' => 'c|'],
-                                ],
-                            ],
-                        ],
-                    ],
-                ]),
                 $this->createTypoLinkInstruction(['parameter' => $parameter]),
             ]);
         $response = $this->executeFrontendSubRequest($request);
         self::assertSame($expectation, (string)$response->getBody());
+    }
+
+    #[IgnoreDeprecations]
+    #[Test]
+    public function numericFragmentOfPageLinkIsPrefixedWithDeprecation(): void
+    {
+        $this->expectUserDeprecationMessageMatches('/numeric fragment or section "400" is deprecated/');
+        $response = $this->invokeTypoLink('t3://page?uid=1200#400');
+        self::assertSame('<a href="/features#c400">EN: Features</a>', (string)$response->getBody());
     }
 
     public static function ATagParamsAreAddedInOrderDataProvider(): array
@@ -760,15 +763,6 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
             ->withPageId($sourcePageId)
             ->withInstructions(
                 [
-                    $this->createRecordLinksInstruction([
-                        'parameter.' => [
-                            'data' => 'field:pid',
-                        ],
-                        'section.' => [
-                            'data' => 'field:uid',
-                            'wrap' => 'c|',
-                        ],
-                    ]),
                     $this->createTypoLinkInstruction([
                         'parameter' => $parameter,
                     ]),
@@ -788,20 +782,6 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
                 '10.' => array_merge([
                     'typolink.' => $typoLink,
                 ], ($linkText ? ['value' => $linkText] : [])),
-            ]);
-    }
-
-    private function createRecordLinksInstruction(array $typoLink): TypoScriptInstruction
-    {
-        return new TypoScriptInstruction()
-            ->withTypoScript([
-                'config.' => [
-                    'recordLinks.' => [
-                        'content.' => [
-                            'typolink.' => $typoLink,
-                        ],
-                    ],
-                ],
             ]);
     }
 

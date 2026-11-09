@@ -1688,7 +1688,7 @@ abstract class AbstractMenuContentObject
             $conf['ATagParams.'] = $this->I['val']['ATagParams.'] ?? [];
         }
         if ($page['sectionIndex_uid'] ?? false) {
-            $conf['section'] = $page['sectionIndex_uid'];
+            $conf['section'] = 'c' . $page['sectionIndex_uid'];
         }
         $conf['page'] = $this->createPageObject($page);
 

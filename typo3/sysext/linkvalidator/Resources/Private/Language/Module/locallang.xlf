@@ -111,9 +111,6 @@
       <trans-unit id="list.report.pagenotexisting">
         <source>Page (id=###uid###) does not exist.</source>
       </trans-unit>
-      <trans-unit id="list.report.contentmoved">
-        <source>Record '###title###' (id=###uid###) is not located on page ###wrongpage###, but on page ###rightpage###.</source>
-      </trans-unit>
       <trans-unit id="list.report.contentdeleted">
         <source>Record '###title###' (id=###uid###) is deleted.</source>
       </trans-unit>

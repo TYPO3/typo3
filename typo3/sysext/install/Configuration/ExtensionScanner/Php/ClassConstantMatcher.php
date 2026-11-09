@@ -679,4 +679,9 @@ return [
             'Deprecation-111336-LegacyLanguageModeAndOverlayTypeOfLanguageAspect.rst',
         ],
     ],
+    'TYPO3\CMS\Linkvalidator\Linktype\InternalLinktype::MOVED' => [
+        'restFiles' => [
+            'Breaking-111379-LinksToContentElementsAreRecordLinks.rst',
+        ],
+    ],
 ];

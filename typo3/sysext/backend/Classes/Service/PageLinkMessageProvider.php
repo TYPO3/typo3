@@ -34,7 +34,6 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\Utility\MathUtility;
 
 /**
  * @internal To be used in the Content > Layout module and not part of public API.
@@ -90,38 +89,6 @@ readonly class PageLinkMessageProvider
     }
 
     /**
-     * Generates a link to the page module containing the content element and
-     * displays information about the content element.
-     */
-    protected function generateLinkToContentElement(int $fragment, ServerRequestInterface $request, string $linkedPage): string
-    {
-        $languageService = $this->getLanguageService();
-        $record = $this->findRecord('tt_content', $fragment);
-        if ($record === null) {
-            return '';
-        }
-        $params = [
-            'edit' => [$record->getMainType() => [$record->getUid() => 'edit']],
-            'module' => '',
-            'returnUrl' => (string)$request->getAttribute('normalizedParams')->getRequestUri(),
-        ];
-        $uri = (string)$this->uriBuilder->buildUriFromRoute('record_edit', $params);
-        $recordLabel = BackendUtility::getRecordTitle('tt_content', $record);
-        $recordLabel = htmlspecialchars($recordLabel);
-
-        if (empty($recordLabel)) {
-            $recordLabel = '<em>[' . htmlspecialchars($languageService->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.no_title')) . ']</em>';
-        }
-        $linkToContentElement = sprintf('<a href="%s">%s</a>', htmlspecialchars($uri), $recordLabel);
-        return sprintf(
-            $languageService->translate('link_destination_content_element', 'backend.pages.messages'),
-            $languageService->translate('doktype.link', 'core.db.pages'),
-            $linkToContentElement,
-            $linkedPage
-        );
-    }
-
-    /**
      * @return array{
      *     message: string,
      *     state: ContextualFeedbackSeverity,
@@ -164,12 +131,6 @@ readonly class PageLinkMessageProvider
             $this->pageAncestryResolver->resolveShownPath($backendUser, (int)$linkInfo['pageuid'])
         );
         $linkedPath = '<a href="' . htmlspecialchars((string)$linkToPid) . '">' . $path . '</a>';
-        if (MathUtility::canBeInterpretedAsInteger($linkInfo['fragment'] ?? false)) {
-            return [
-                'message' => $this->generateLinkToContentElement((int)$linkInfo['fragment'], $request, $linkedPath),
-                'state' => ContextualFeedbackSeverity::INFO,
-            ];
-        }
         $message = sprintf(
             $languageService->translate('link_destination', 'backend.pages.messages'),
             $languageService->translate('doktype.link', 'core.db.pages'),

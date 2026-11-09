@@ -6,7 +6,7 @@
         <ul>
             <f:for each="{content}" as="element">
                 <li>
-                    <f:link.page pageUid="{element.data.pid}" section="{element.data.uid}" title="{element.data.header}">
+                    <f:link.page pageUid="{element.data.pid}" section="c{element.data.uid}" title="{element.data.header}">
                         <span>{element.data.header}</span>
                     </f:link.page>
                 </li>

@@ -24,3 +24,4 @@
 ,4,0,301,0,0,"non-configured.domain.tld","/record-in-other-site-than-mapping","t3://record?identifier=content&uid=103",
 ,5,0,301,0,0,"non-configured.domain.tld","/detail-record-outside-of-sites","t3://record?identifier=detail&uid=101",
 ,6,0,301,0,0,"non-configured.domain.tld","/unmapped-identifier","t3://record?identifier=unmapped&uid=100",
+,7,0,301,0,0,"non-configured.domain.tld","/record-displayed-in-site-a","t3://record?identifier=content&uid=100&pageUid=10",

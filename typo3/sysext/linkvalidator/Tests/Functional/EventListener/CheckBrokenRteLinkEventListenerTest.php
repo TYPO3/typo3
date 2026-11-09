@@ -84,6 +84,29 @@ final class CheckBrokenRteLinkEventListenerTest extends FunctionalTestCase
         ];
     }
 
+    public static function checkRecordLinkTestDataProvider(): \Generator
+    {
+        yield 'broken link found in rich text field' => [['type' => 'record', 'identifier' => 'content', 'uid' => '99'], true];
+        yield 'broken link with fragment found in link field' => [['type' => 'record', 'identifier' => 'news', 'uid' => '98', 'fragment' => 'top'], true];
+        yield 'broken link with target page' => [['type' => 'record', 'identifier' => 'content', 'uid' => '97', 'pageUid' => 20], true];
+        yield 'link with another target page not reported as broken' => [['type' => 'record', 'identifier' => 'content', 'uid' => '97'], false];
+        yield 'link not reported as broken' => [['type' => 'record', 'identifier' => 'content', 'uid' => '1'], false];
+        yield 'link of another identifier not reported as broken' => [['type' => 'record', 'identifier' => 'news', 'uid' => '99'], false];
+    }
+
+    #[DataProvider('checkRecordLinkTestDataProvider')]
+    #[Test]
+    public function checkRecordLinkTest(array $linkData, bool $isMarkedAsBroken): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/broken_record_links.csv');
+
+        $event = new BrokenLinkAnalysisEvent('record', $linkData);
+
+        $this->subject->checkRecordLink($event);
+        self::assertTrue($event->isPropagationStopped());
+        self::assertSame($isMarkedAsBroken, $event->isBrokenLink());
+    }
+
     public static function checkFileLinkTestDataProvider(): \Generator
     {
         yield 'File link of a rich text field is broken' => [88, true];

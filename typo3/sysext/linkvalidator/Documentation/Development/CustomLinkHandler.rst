@@ -65,7 +65,7 @@ Register and activate the linktype as described in
 ..  code-block:: typoscript
     :caption: packages/my_extension/Configuration/page.tsconfig
 
-    mod.linkvalidator.linktypes = db,file,external,shop
+    mod.linkvalidator.linktypes = db,file,record,external,shop
 
 ..  _linktype-custom-linkhandler-other-fields:
 

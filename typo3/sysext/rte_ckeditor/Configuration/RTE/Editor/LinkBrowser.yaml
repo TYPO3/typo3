@@ -12,13 +12,14 @@ allowedOptions: 'target,title,class,params,rel'
 
 # Comma-separated list of allowed Link Types
 # Valid LinkTypes:
-# - page:   Internal TYPO3 page
-# - url:    External URL
-# - file:   TYPO3 file relation
-# - folder: TYPO3 folder relation
-# - email:  Mail address
-# - ...:    Custom Link Types, when implemented, with their name.
-allowedTypes: 'page,url,file,folder,telephone,email'
+# - page:    Internal TYPO3 page
+# - content: Content element, listed below the page in the "Page" tab
+# - url:     External URL
+# - file:    TYPO3 file relation
+# - folder:  TYPO3 folder relation
+# - email:   Mail address
+# - ...:     Custom Link Types, when implemented, with their name.
+allowedTypes: 'page,content,url,file,folder,telephone,email'
 
 # Which class definitions and targets are allowed per LinkType (array)
 # Each array element has attributes:

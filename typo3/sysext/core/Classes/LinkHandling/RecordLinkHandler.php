@@ -17,8 +17,14 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\LinkHandling;
 
+use TYPO3\CMS\Core\Utility\MathUtility;
+
 /**
  * Resolves links to records and the parameters given
+ *
+ * The optional parameter "pageUid" is the page the record is displayed on, for example a
+ * content element inserted on another page than the one it is stored on. Without it, the
+ * page is determined when the link is rendered.
  */
 class RecordLinkHandler implements LinkHandlingInterface
 {
@@ -41,6 +47,9 @@ class RecordLinkHandler implements LinkHandlingInterface
         }
         $urn = $this->baseUrn;
         $urn .= sprintf('?identifier=%s&uid=%s', $parameters['identifier'], $parameters['uid']);
+        if (!empty($parameters['pageUid'])) {
+            $urn .= '&pageUid=' . (int)$parameters['pageUid'];
+        }
         if (!empty($parameters['parameters'])) {
             $urn .= '&' . ltrim($parameters['parameters'], '?&');
         }
@@ -63,7 +72,12 @@ class RecordLinkHandler implements LinkHandlingInterface
             throw new \InvalidArgumentException('The RecordLinkHandler expects identifier, uid as $data configuration', 1486155151);
         }
 
+        $pageUid = $data['pageUid'] ?? null;
+        unset($data['pageUid']);
         $result = $data;
+        if (MathUtility::canBeInterpretedAsInteger($pageUid) && (int)$pageUid > 0) {
+            $result['pageUid'] = (int)$pageUid;
+        }
         unset($data['identifier'], $data['uid']);
         if (!empty($data)) {
             $result['parameters'] = http_build_query($data, '', '&', PHP_QUERY_RFC3986);

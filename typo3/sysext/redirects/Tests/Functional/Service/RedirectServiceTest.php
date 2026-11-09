@@ -606,7 +606,7 @@ final class RedirectServiceTest extends FunctionalTestCase
 
         self::assertEquals(301, $response->getStatusCode());
         self::assertEquals('TYPO3 Redirect ' . $expectedRedirectUid, $response->getHeader('X-Redirect-By')[0]);
-        self::assertEquals('https://acme.com/target-page', $response->getHeader('location')[0]);
+        self::assertEquals('https://acme.com/target-page#c100', $response->getHeader('location')[0]);
     }
 
     public static function targetOfRecordLinkTypeIsResolvedFromHostWithoutSiteAndMultipleSitesDataProvider(): \Generator
@@ -615,13 +615,19 @@ final class RedirectServiceTest extends FunctionalTestCase
             'url' => 'https://non-configured.domain.tld/record-in-site-b',
             'siteARootTsConfig' => '',
             'expectedStatusCode' => 301,
-            'expectedLocation' => 'https://b.com/b-page',
+            'expectedLocation' => 'https://b.com/b-page#c100',
+        ];
+        yield 'record in site B displayed on a page in site A' => [
+            'url' => 'https://non-configured.domain.tld/record-displayed-in-site-a',
+            'siteARootTsConfig' => 'TCEMAIN.linkHandler.content.configuration.table = tt_content',
+            'expectedStatusCode' => 301,
+            'expectedLocation' => 'https://a.com/a-page#c100',
         ];
         yield 'record in site B, site A maps the identifier to another table' => [
             'url' => 'https://non-configured.domain.tld/record-in-site-b',
             'siteARootTsConfig' => 'TCEMAIN.linkHandler.content.configuration.table = sys_category',
             'expectedStatusCode' => 301,
-            'expectedLocation' => 'https://b.com/b-page',
+            'expectedLocation' => 'https://b.com/b-page#c100',
         ];
         yield 'record outside of any site, only site A maps the identifier' => [
             'url' => 'https://non-configured.domain.tld/detail-record-outside-of-sites',

@@ -6,5 +6,5 @@
 
    mod.linkvalidator {
       # specify link types to be crawled
-      linktypes = db,file,external,example
+      linktypes = db,file,record,external,example
    }

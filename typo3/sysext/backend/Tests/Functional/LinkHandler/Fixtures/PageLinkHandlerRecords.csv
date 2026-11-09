@@ -1,0 +1,13 @@
+"pages"
+,"uid","pid","sorting","title","deleted","perms_groupid","perms_group","perms_everybody","sys_language_uid","l10n_parent"
+,1,0,128,"Root",0,9,27,15,0,0
+,2,1,128,"Other page",0,9,27,15,0,0
+"tt_content"
+,"uid","pid","colPos","sorting","header","CType","sys_language_uid","deleted"
+,11,1,0,256,"Second in main column","text",0,0
+,12,1,0,128,"First in main column","text",0,0
+,13,1,1,128,"In unused column","text",0,0
+,14,1,0,512,"Deleted element","text",0,1
+,15,1,0,1024,"French element","text",1,0
+,16,2,0,128,"Element on other page","text",0,0
+,17,1,0,2048,"Element for all languages","text",-1,0

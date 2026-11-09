@@ -52,11 +52,15 @@ Redirect finisher options
     :required: false
     :default: `''`
 
-    ID of a content element identifier or a custom fragment
-    identifier. This will be appended to the URL and used as section anchor.
+    The uid of a content element or a custom fragment identifier, which is
+    appended to the URL and used as section anchor.
 
-    Adds a fragment (e.g. :html:`#c9` or :html:`#foo`) to the redirect link.
-    The :html:`#` character can be omitted.
+    Adds a fragment (e.g. :html:`#foo`) to the redirect link. The :html:`#`
+    character can be omitted. For the uid of a content element, the fragment
+    of its record link is used, configured with TypoScript
+    :typoscript:`config.recordLinks.content`: :html:`#c9` with the default
+    configuration. No fragment is added if the content element
+    cannot be linked, for example because it is hidden.
 
 ..  _apireference-finisheroptions-redirectfinisher-options-additional:
 

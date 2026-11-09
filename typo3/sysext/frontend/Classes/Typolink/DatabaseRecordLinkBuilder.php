@@ -148,6 +148,11 @@ readonly class DatabaseRecordLinkBuilder implements TypolinkBuilderInterface
         unset($parameterFromDb['url']);
         $parameterFromTypoScript = $this->typoLinkCodecService->decode((string)($typoScriptConfiguration['parameter'] ?? ''));
         $parameter = array_replace_recursive($parameterFromTypoScript, array_filter($parameterFromDb));
+        if (!empty($linkDetails['pageUid'])) {
+            // The link defines the page the record is displayed on
+            $parameter['url'] = 't3://page?uid=' . (int)$linkDetails['pageUid'];
+            unset($typoScriptConfiguration['parameter.']);
+        }
         $typoScriptConfiguration['parameter'] = $this->typoLinkCodecService->encode($parameter);
 
         $typoScriptConfiguration = array_replace_recursive($configuration, $typoScriptConfiguration);

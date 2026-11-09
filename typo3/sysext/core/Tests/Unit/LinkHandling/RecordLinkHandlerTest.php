@@ -71,6 +71,35 @@ final class RecordLinkHandlerTest extends UnitTestCase
                 ],
                 't3://record?identifier=tx_identifier&uid=123&L=1&tx_ext%5Bfoo%5D=bar%20baz',
             ],
+            'record with target page' => [
+                [
+                    'identifier' => 'tx_identifier',
+                    'uid' => '123',
+                    'pageUid' => '20',
+                ],
+                [
+                    'identifier' => 'tx_identifier',
+                    'uid' => '123',
+                    'pageUid' => 20,
+                ],
+                't3://record?identifier=tx_identifier&uid=123&pageUid=20',
+            ],
+            'record with target page and additional parameters' => [
+                [
+                    'identifier' => 'tx_identifier',
+                    'uid' => '123',
+                    'pageUid' => '20',
+                    'L' => '1',
+                ],
+                [
+                    'identifier' => 'tx_identifier',
+                    'uid' => '123',
+                    'L' => '1',
+                    'pageUid' => 20,
+                    'parameters' => 'L=1',
+                ],
+                't3://record?identifier=tx_identifier&uid=123&pageUid=20&L=1',
+            ],
         ];
     }
 
@@ -88,6 +117,15 @@ final class RecordLinkHandlerTest extends UnitTestCase
     {
         $subject = new RecordLinkHandler();
         self::assertSame($expected, $subject->asString($parameters));
+    }
+
+    #[Test]
+    public function resolveHandlerDataIgnoresInvalidTargetPage(): void
+    {
+        self::assertSame(
+            ['identifier' => 'tx_identifier', 'uid' => '123'],
+            new RecordLinkHandler()->resolveHandlerData(['identifier' => 'tx_identifier', 'uid' => '123', 'pageUid' => 'foo'])
+        );
     }
 
     public static function missingParameterDataProvider(): array

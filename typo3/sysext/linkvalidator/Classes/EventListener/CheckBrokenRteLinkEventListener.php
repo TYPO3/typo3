@@ -25,7 +25,7 @@ use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Linkvalidator\Repository\BrokenLinkRepository;
 
 /**
- * Event listeners to identify if a link is broken. For external URLs, the linkvalidator
+ * Event listeners to identify if a link is broken. For external URLs and records, the linkvalidator
  * is used (not in real-time but from the database), for pages this is handled via a check to the database
  * record.
  */
@@ -70,14 +70,32 @@ final readonly class CheckBrokenRteLinkEventListener
         }
         if (($pageRecord['hidden'] ?? 0) === 1) {
             $event->markAsBrokenLink('Page with ID ' . $pageUid . ' is hidden');
-        } else {
-            $fragment = $hrefInformation['fragment'] ?? '';
-            if ($fragment !== '') {
-                $url = $hrefInformation['pageuid'] . '#c' . $fragment;
-                if ($this->brokenLinkRepository->isLinkTargetBrokenLink($url, 'db')) {
-                    $event->markAsBrokenLink('Page with ID ' . $pageUid
-                        . ' exists, but fragment ' . htmlspecialchars($fragment) . ' does not');
-                }
+        }
+    }
+
+    #[AsEventListener('rte-check-link-to-record')]
+    public function checkRecordLink(BrokenLinkAnalysisEvent $event): void
+    {
+        if ($event->getLinkType() !== LinkService::TYPE_RECORD) {
+            return;
+        }
+        $event->markAsCheckedLink();
+        $linkData = $event->getLinkData();
+        $identifier = (string)($linkData['identifier'] ?? '');
+        $uid = (string)($linkData['uid'] ?? '');
+        if ($identifier === '' || $uid === '') {
+            return;
+        }
+        $pageUid = (int)($linkData['pageUid'] ?? 0);
+        $fragment = (string)($linkData['fragment'] ?? '');
+        // The link validator stores the link as found in the field, encoded in HTML for rich text fields
+        foreach (['&', '&amp;'] as $separator) {
+            $url = 't3://record?identifier=' . $identifier . $separator . 'uid=' . $uid
+                . ($pageUid > 0 ? $separator . 'pageUid=' . $pageUid : '')
+                . ($fragment !== '' ? '#' . $fragment : '');
+            if ($this->brokenLinkRepository->isLinkTargetBrokenLink($url, 'record')) {
+                $event->markAsBrokenLink('Record link "' . $identifier . '" with ID ' . $uid . ' is broken');
+                return;
             }
         }
     }

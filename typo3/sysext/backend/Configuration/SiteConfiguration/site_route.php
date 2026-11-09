@@ -65,7 +65,7 @@ Disallow: /fileadmin/user_upload/_temp_/importexport
             'config' => [
                 'type' => 'link',
                 'required' => true,
-                'allowedTypes' => ['page', 'url', 'record', 'file'],
+                'allowedTypes' => ['page', 'url', 'file'],
             ],
         ],
         'asset' => [

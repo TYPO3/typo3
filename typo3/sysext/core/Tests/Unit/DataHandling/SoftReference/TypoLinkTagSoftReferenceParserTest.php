@@ -98,7 +98,6 @@ final class TypoLinkTagSoftReferenceParserTest extends AbstractSoftReferencePars
                         'tokenValue' => '42',
                     ],
                 ],
-                'amountOfMatches' => 2,
             ],
             'link to external URL without scheme' => [
                 'softrefConfiguration' => [
@@ -237,6 +236,10 @@ final class TypoLinkTagSoftReferenceParserTest extends AbstractSoftReferencePars
             '<p><a href="t3://page?my-uid=5&amp;uid=42">Click here</a></p>',
             '<p><a href="t3://page?my-uid=5&amp;uid={softref:###TOKEN###}">Click here</a></p>',
         ];
+        yield 'page uid of a page link with numeric fragment' => [
+            '<p><a href="t3://page?uid=42#953">Click here</a></p>',
+            '<p><a href="t3://page?uid={softref:###TOKEN###}#953">Click here</a></p>',
+        ];
         yield 'page uid of a page link with a parameter ending in uid after the uid' => [
             '<p><a href="t3://page?uid=42&amp;my-uid=5">Click here</a></p>',
             '<p><a href="t3://page?uid={softref:###TOKEN###}&amp;my-uid=5">Click here</a></p>',
@@ -245,23 +248,6 @@ final class TypoLinkTagSoftReferenceParserTest extends AbstractSoftReferencePars
             '<p><a href="https://example.org/foo">Click here</a></p>',
             '<p><a href="{softref:###TOKEN###}">Click here</a></p>',
         ];
-    }
-
-    #[Test]
-    public function findRefTokenizesPageUidAndContentElementOfPageLinkWithNumericFragment(): void
-    {
-        $this->container->set(LinkService::class, new LinkService(new NoopEventDispatcher()));
-        $result = $this->getParserByKey('typolink_tag')->parse('tt_content', 'bodytext', 1, '<p><a href="t3://page?uid=42&amp;L=1#953">Click here</a></p>');
-
-        $matchedElements = $result->toArray();
-        $pageToken = $matchedElements[1]['subst']['tokenID'];
-        unset($matchedElements[1]);
-        $contentElement = reset($matchedElements);
-        self::assertSame('tt_content:953', $contentElement['subst']['recordRef']);
-        self::assertSame(
-            '<p><a href="t3://page?uid={softref:' . $pageToken . '}&amp;L=1#{softref:' . $contentElement['subst']['tokenID'] . '}">Click here</a></p>',
-            $result->getContent()
-        );
     }
 
     #[DataProvider('findRefKeepsLinkSchemeOutsideOfTokenDataProvider')]

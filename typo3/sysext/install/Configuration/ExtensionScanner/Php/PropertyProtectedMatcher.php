@@ -1442,4 +1442,9 @@ return [
             'Breaking-111189-V5SharpenSharpensOnTheScaleOfGd.rst',
         ],
     ],
+    'TYPO3\CMS\Linkvalidator\Linktype\InternalLinktype->responseContent' => [
+        'restFiles' => [
+            'Breaking-111379-LinksToContentElementsAreRecordLinks.rst',
+        ],
+    ],
 ];

@@ -193,6 +193,21 @@ final class TypoLinkSoftReferenceParserTest extends AbstractSoftReferenceParserT
         self::assertEquals($expectedElement, $matchedElements[$softrefConfiguration['elementKey']]);
     }
 
+    #[Test]
+    public function numericFragmentOfPageLinkIsKeptAsPlainFragment(): void
+    {
+        $linkService = new LinkService(new NoopEventDispatcher());
+        $this->container->set(LinkService::class, $linkService);
+        $subject = $this->getParserByKey('typolink');
+        $subject->setParserKey('typolink', []);
+        $result = $subject->parse('tt_content', 'header_link', 1, 't3://page?uid=42#953');
+
+        $matchedElements = array_values($result->toArray());
+        self::assertCount(1, $matchedElements);
+        self::assertSame('pages:42', $matchedElements[0]['subst']['recordRef']);
+        self::assertSame('{softref:' . $matchedElements[0]['subst']['tokenID'] . '}#953', $result->getContent());
+    }
+
     public static function findRefReturnsParsedElementsWithFileDataProvider(): array
     {
         return [

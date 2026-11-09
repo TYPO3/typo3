@@ -240,11 +240,7 @@ class PageLinkBuilder extends AbstractTypolinkBuilder implements TypolinkBuilder
                 $configuration['additionalParams'] = $typolinkParts['additionalParams'];
                 $queryParameters = $this->calculateQueryParameters($configuration, $typolinkParts);
                 $target = $typolinkParts['target'];
-                if (MathUtility::canBeInterpretedAsInteger($typolinkTargetLinkParts['fragment'] ?? false)) {
-                    $fragment = 'c' . $typolinkTargetLinkParts['fragment'];
-                } else {
-                    $fragment = $typolinkTargetLinkParts['fragment'] ?? '';
-                }
+                $fragment = $this->prefixNumericFragment((string)($typolinkTargetLinkParts['fragment'] ?? ''));
                 if ($typolinkTargetLinkParts['pageuid'] === 'current') {
                     // "current" is always resolved from the immutable frontend.page.information
                     // request attribute (see the top of this method), so if the page whose link we
@@ -328,14 +324,28 @@ class PageLinkBuilder extends AbstractTypolinkBuilder implements TypolinkBuilder
 
     /**
      * Checks for the stdWrap "section" which returns the fragment for the generated URL.
-     *
-     * Detail: When using a section as an integer, a "c" is added, which referes to a tt_content element.
-     * see https://forge.typo3.org/issues/19832 for further work on this limitation.
      */
     protected function calculateUrlFragment(array $conf, array $linkDetails): string
     {
-        $fragment = trim((string)$this->contentObjectRenderer->stdWrapValue('section', $conf, $linkDetails['fragment'] ?? ''));
-        return ($fragment && MathUtility::canBeInterpretedAsInteger($fragment) ? 'c' : '') . $fragment;
+        return $this->prefixNumericFragment(trim((string)$this->contentObjectRenderer->stdWrapValue('section', $conf, $linkDetails['fragment'] ?? '')));
+    }
+
+    /**
+     * @deprecated since v15, will be removed in v16. A numeric fragment will then be used as is.
+     */
+    private function prefixNumericFragment(string $fragment): string
+    {
+        if ($fragment === '' || $fragment === '0' || !MathUtility::canBeInterpretedAsInteger($fragment)) {
+            return $fragment;
+        }
+        trigger_error(
+            'Linking to a page with the numeric fragment or section "' . $fragment . '" is deprecated'
+            . ' and will render "#' . $fragment . '" instead of "#c' . $fragment . '" in TYPO3 v16.'
+            . ' Link content elements as record ("t3://record?identifier=content&uid=' . $fragment . '")'
+            . ' or use the section "c' . $fragment . '".',
+            E_USER_DEPRECATED
+        );
+        return 'c' . $fragment;
     }
 
     /**

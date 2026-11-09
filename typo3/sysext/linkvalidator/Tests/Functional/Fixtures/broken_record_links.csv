@@ -1,0 +1,5 @@
+"tx_linkvalidator_link",,,,,,,
+,"record_uid","record_pid","field","table_name","link_title","url","link_type"
+,1,1,"bodytext","tt_content","broken link","t3://record?identifier=content&amp;uid=99","record"
+,2,1,"header_link","tt_content","","t3://record?identifier=news&uid=98#top","record"
+,3,1,"bodytext","tt_content","broken link","t3://record?identifier=content&amp;uid=97&amp;pageUid=20","record"

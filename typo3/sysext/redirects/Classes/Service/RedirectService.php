@@ -338,6 +338,13 @@ readonly class RedirectService
             }
         }
         if ($linkType === LinkService::TYPE_RECORD) {
+            if (!empty($linkDetails['pageUid'])) {
+                try {
+                    return $this->siteFinder->getSiteByPageId((int)$linkDetails['pageUid']);
+                } catch (SiteNotFoundException) {
+                    return new NullSite();
+                }
+            }
             return $this->resolveSiteOfRecord((string)($linkDetails['identifier'] ?? ''), (int)($linkDetails['uid'] ?? 0));
         }
         return $site;

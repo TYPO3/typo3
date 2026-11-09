@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Linkvalidator\Linktype;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
@@ -33,7 +34,7 @@ use TYPO3\CMS\Linkvalidator\LinkAnalyzer;
  * The table of the record is taken from the result of the configured soft reference parsers,
  * which resolve the link identifier via the "TCEMAIN.linkHandler" page TSconfig.
  *
- * Only the database record is checked. It is neither verified that a public URL can be
+ * Only the database record and the page given by the optional parameter "pageUid" are checked. It is neither verified that a public URL can be
  * generated for it, for example via a detail page, nor that this URL can be fetched.
  *
  * @internal
@@ -50,6 +51,7 @@ final class RecordLinktype extends AbstractLinktype
     public function __construct(
         private readonly TcaSchemaFactory $tcaSchemaFactory,
         private readonly ConnectionPool $connectionPool,
+        private readonly LinkService $linkService,
     ) {}
 
     /**
@@ -97,7 +99,11 @@ final class RecordLinktype extends AbstractLinktype
         }
         $reportHiddenRecords = (bool)($reference->getTSConfig()['reportHiddenRecords'] ?? true);
 
-        return $this->checkRecord($table, (int)$uid, $reportHiddenRecords);
+        if (!$this->checkRecord($table, (int)$uid, $reportHiddenRecords)) {
+            return false;
+        }
+        $pageUid = (int)($this->linkService->resolve($url)['pageUid'] ?? 0);
+        return $pageUid === 0 || $this->checkRecord('pages', $pageUid, $reportHiddenRecords);
     }
 
     /**

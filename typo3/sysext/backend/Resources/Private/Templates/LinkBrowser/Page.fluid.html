@@ -28,16 +28,21 @@
             </f:else>
         </f:if>
 
-        <f:if condition="{contentElements}">
-            <h4 class="mt-4 mb-3"><f:translate key="LLL:EXT:backend/Resources/Private/Language/locallang_browse_links.xlf:contentElements" /></h4>
-            <div class="list-group">
-                <f:for each="{contentElements}" as="content">
-                    <a href="{content.url}"  class="t3js-pageLink list-group-item list-group-item-action {f:if(condition: content.isSelected, then: ' active')}">
-                        {content.icon -> f:format.raw()} {content.title -> f:format.raw()}
-                    </a>
-                </f:for>
-            </div>
-        </f:if>
+        <f:for each="{linkableRecords}" as="linkHandler">
+            <h4 class="mt-4 mb-3">{linkHandler.label}</h4>
+            <f:for each="{linkHandler.groups}" as="group">
+                <f:if condition="{group.label}">
+                    <h5 class="mt-3 mb-2">{group.label}</h5>
+                </f:if>
+                <div class="list-group">
+                    <f:for each="{group.items}" as="item">
+                        <a href="{item.url}" class="t3js-pageLink list-group-item list-group-item-action{f:if(condition: item.isSelected, then: ' active')}">
+                            {item.icon -> f:format.raw()} {item.title -> f:format.raw()}
+                        </a>
+                    </f:for>
+                </div>
+            </f:for>
+        </f:for>
     </f:if>
 </f:section>
 

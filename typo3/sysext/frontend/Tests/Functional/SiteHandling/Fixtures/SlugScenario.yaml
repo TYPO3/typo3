@@ -169,7 +169,7 @@ entities:
                 - self: {id: 2132, title: 'Malloys History - Hidden', hidden: 1, 'slug': '/malloy/history'}
         - self: {id: 2700, title: 'Announcements & News', type: *pageMount, mount: 7100, slug: '/news'}
         - self: {id: 2740, title: 'Read about Jane ', type: *pageExternalUrl, link: 't3://page?uid=2120', slug: '/read-about-jane'}
-        - self: {id: 2750, title: 'More about Jane ', type: *pageExternalUrl, link: 't3://page?uid=2120#33 _blank - - &my-parameter=123', slug: '/more-about-jane'}
+        - self: {id: 2750, title: 'More about Jane ', type: *pageExternalUrl, link: 't3://page?uid=2120#c33 _blank - - &my-parameter=123', slug: '/more-about-jane'}
         - self: {id: 2760, title: 'Email to Jane ', type: *pageExternalUrl, link: 'mailto:jane@example.org', slug: '/email-to-jane'}
         - self: {id: 2800, title: 'What is a blog on Wikipedia ', type: *pageExternalUrl, link: 'https://en.wikipedia.org/wiki/Blog a_new_tab', slug: '/what-is-a-blog'}
         - self: {id: 2810, title: 'Link to a query parameter', type: *pageExternalUrl, link: '?showOption=1', slug: '/query-parameter' }

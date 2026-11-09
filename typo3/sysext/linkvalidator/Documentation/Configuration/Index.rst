@@ -105,12 +105,12 @@ You must prefix them with `mod.linkvalidator`, for example
     **Possible values:**
 
     db
-        Check links to pages and content elements.
+        Check links to pages.
 
     record
         ..  versionadded:: 15.0
 
-        Check links to records of custom tables (for example news) using
+        Check links to records, for example content elements or news, using
         the record link handler (`t3://record?identifier=...`).
 
         Links to hidden records are reported unless

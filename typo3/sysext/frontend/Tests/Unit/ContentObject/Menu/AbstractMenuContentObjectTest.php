@@ -439,14 +439,14 @@ final class AbstractMenuContentObjectTest extends UnitTestCase
                 [
                     'parameter' => 10,
                     'target' => '_blank',
-                    'section' => 'section-name',
+                    'section' => 'c42',
                 ],
                 [
                     'showAccessRestrictedPages' => false,
                 ],
                 [
                     'uid' => 10,
-                    'sectionIndex_uid' => 'section-name',
+                    'sectionIndex_uid' => 42,
                 ],
                 '_blank',
                 '',
@@ -455,7 +455,7 @@ final class AbstractMenuContentObjectTest extends UnitTestCase
             'standard parameter with additional parameters' => [
                 [
                     'parameter' => 10,
-                    'section' => 'section-name',
+                    'section' => 'c42',
                     'additionalParams' => '&test=foobar',
                 ],
                 [
@@ -463,7 +463,7 @@ final class AbstractMenuContentObjectTest extends UnitTestCase
                 ],
                 [
                     'uid' => 10,
-                    'sectionIndex_uid' => 'section-name',
+                    'sectionIndex_uid' => 42,
                 ],
                 '',
                 '&test=foobar',
@@ -472,14 +472,14 @@ final class AbstractMenuContentObjectTest extends UnitTestCase
             'overridden page array uid value gets used as parameter' => [
                 [
                     'parameter' => 99,
-                    'section' => 'section-name',
+                    'section' => 'c42',
                 ],
                 [
                     'showAccessRestrictedPages' => false,
                 ],
                 [
                     'uid' => 10,
-                    'sectionIndex_uid' => 'section-name',
+                    'sectionIndex_uid' => 42,
                 ],
                 '',
                 '',

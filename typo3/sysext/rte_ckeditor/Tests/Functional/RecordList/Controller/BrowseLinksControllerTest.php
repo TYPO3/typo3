@@ -181,4 +181,37 @@ final class BrowseLinksControllerTest extends FunctionalTestCase
             ]);
         return $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
     }
+
+    #[Test]
+    public function contentElementsAreListedAsRecordLinksInPageTab(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/pages_with_content.csv');
+        $request = new ServerRequest('https://www.example.com/typo3/rte/wizard/browselinks', 'GET')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
+            ->withAttribute('route', new Route('/main', [
+                'packageName' => 'typo3/cms-rte-ckeditor',
+                '_identifier' => 'main',
+            ]))
+            ->withQueryParams([
+                'act' => 'page',
+                'expandPage' => 1,
+                'editorId' => 'cke_1',
+                'contentsLanguage' => 'en',
+                'P' => [
+                    'table' => 'tt_content',
+                    'uid' => '11',
+                    'fieldName' => 'bodytext',
+                    'recordType' => 'text',
+                    'pid' => '1',
+                    'richtextConfigurationName' => '',
+                ],
+            ]);
+        $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+
+        $content = (string)$this->get(BrowseLinksController::class)->mainAction($request)->getBody();
+
+        self::assertStringContainsString('<typo3-backend-component-page-browser', $content);
+        self::assertStringContainsString('href="t3://record?identifier=content&amp;uid=11"', $content);
+    }
 }

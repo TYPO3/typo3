@@ -1,6 +1,13 @@
 <?php
 
 return [
+    'TYPO3\CMS\Linkvalidator\Linktype\InternalLinktype->checkContent' => [
+        'numberOfMandatoryArguments' => 2,
+        'maximumNumberOfArguments' => 2,
+        'restFiles' => [
+            'Breaking-111379-LinksToContentElementsAreRecordLinks.rst',
+        ],
+    ],
     'TYPO3\CMS\Core\Site\Set\SetRegistry->hasDependency' => [
         'numberOfMandatoryArguments' => 2,
         'maximumNumberOfArguments' => 2,

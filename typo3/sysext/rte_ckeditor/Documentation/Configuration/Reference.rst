@@ -295,16 +295,21 @@ This string contains a comma-separated list of all allowed Link Types
 for the Link Browser. These are currently:
 
 *   `page`
+*   `content` (content elements, listed below the page in the "Page" tab)
 *   `url`
 *   `file`
 *   `folder`
 *   `email`
 *   `...` any custom Link Type
 
+Record link handlers, such as `content`, are allowed by their identifier.
+A list with `page` but without `content` does not allow to link content
+elements.
+
 ..  code-block:: yaml
     :caption: MyCKPreset.yaml
 
-    allowedTypes: 'page,url,file,folder,email,customType'
+    allowedTypes: 'page,content,url,file,folder,email,customType'
 
 To remove all types you can use an empty string:
 

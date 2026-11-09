@@ -15,6 +15,7 @@
 
 namespace TYPO3\CMS\Impexp\Tests\Functional;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Resource\Configuration\FileStorageConfigurationWriter;
@@ -284,19 +285,74 @@ final class ImportExportTest extends AbstractImportExportTestCase
             ->getConnectionForTable('pages')
             ->executeQuery('SELECT uid FROM pages WHERE uid > 2 AND title = \'Target\'')
             ->fetchOne();
+        $importedBodytext = $this->getConnectionPool()
+            ->getConnectionForTable('tt_content')
+            ->executeQuery('SELECT bodytext FROM tt_content WHERE uid > 2 AND header = \'Links\'')
+            ->fetchOne();
+
+        self::assertSame(
+            '<p><a href="t3://page?uid=' . $importedPageUid . '&amp;L=1#top">Read more</a>'
+            . ' <a href="t3://page?uid=' . $importedPageUid . '&amp;L=1#2">Target element</a></p>',
+            $importedBodytext
+        );
+    }
+
+    public static function importExportUpdatesRecordLinksToContentElementsDataProvider(): array
+    {
+        return [
+            'page the content element is stored on' => [null],
+            'target page' => [2],
+        ];
+    }
+
+    #[DataProvider('importExportUpdatesRecordLinksToContentElementsDataProvider')]
+    #[Test]
+    public function importExportUpdatesRecordLinksToContentElements(?int $targetPageUid): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/DatabaseImports/tt_content-with-content-element-links.csv');
+        if ($targetPageUid !== null) {
+            $this->getConnectionPool()->getConnectionForTable('tt_content')->update('tt_content', [
+                'header_link' => 't3://record?identifier=content&uid=2&pageUid=' . $targetPageUid,
+                'bodytext' => '<p><a href="t3://record?identifier=content&amp;uid=2&amp;pageUid=' . $targetPageUid . '">Target element</a></p>',
+            ], ['uid' => 1]);
+        }
+
+        $export = $this->get(Export::class);
+        $export->setPid(1);
+        $export->setLevels(1);
+        $export->setTables(['_ALL']);
+        $export->process();
+
+        $exportFile = Environment::getPublicPath() . '/fileadmin/xml_exports/content-element-links.xml';
+        GeneralUtility::mkdir_deep(dirname($exportFile));
+        GeneralUtility::writeFile($exportFile, $export->render(), true);
+        $this->testFilesToDelete[] = $exportFile;
+
+        $import = $this->get(Import::class);
+        $import->setPid(0);
+        $import->loadFile('fileadmin/xml_exports/content-element-links.xml');
+        $import->importData();
+
         $importedRecords = array_column(
             $this->getConnectionPool()
                 ->getConnectionForTable('tt_content')
-                ->executeQuery('SELECT uid, header, bodytext FROM tt_content WHERE uid > 2')
+                ->executeQuery('SELECT uid, pid, header, header_link, bodytext FROM tt_content WHERE uid > 2')
                 ->fetchAllAssociative(),
             null,
             'header'
         );
         $importedContentElementUid = $importedRecords['Target element']['uid'];
+        $importedPageUid = $importedRecords['Target element']['pid'];
+        self::assertNotSame(2, $importedPageUid);
 
         self::assertSame(
-            '<p><a href="t3://page?uid=' . $importedPageUid . '&amp;L=1#top">Read more</a>'
-            . ' <a href="t3://page?uid=' . $importedPageUid . '&amp;L=1#' . $importedContentElementUid . '">Target element</a></p>',
+            't3://record?identifier=content&uid=' . $importedContentElementUid
+                . ($targetPageUid !== null ? '&pageUid=' . $importedPageUid : ''),
+            $importedRecords['Links']['header_link']
+        );
+        self::assertSame(
+            '<p><a href="t3://record?identifier=content&amp;uid=' . $importedContentElementUid
+                . ($targetPageUid !== null ? '&amp;pageUid=' . $importedPageUid : '') . '">Target element</a></p>',
             $importedRecords['Links']['bodytext']
         );
     }

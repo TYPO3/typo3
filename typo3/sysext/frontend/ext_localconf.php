@@ -12,6 +12,14 @@ $GLOBALS['TYPO3_CONF_VARS']['FE']['eID_include']['tx_cms_showpic'] = ShowImageCo
 
 ExtensionManagementUtility::addTypoScriptSetup(
     '
+# Links to content elements (t3://record?identifier=content&uid=<uid>) point to
+# the anchor "c<uid>" on the page the content element is stored on.
+config.recordLinks.content.typolink {
+    parameter.field = pid
+    section.field = uid
+    section.wrap = c|
+}
+
 # Creates persistent ParseFunc setup for non-HTML content.
 lib.parseFunc {
     makelinks = 1

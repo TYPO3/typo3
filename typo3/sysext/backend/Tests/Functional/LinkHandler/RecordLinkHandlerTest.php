@@ -62,9 +62,9 @@ final class RecordLinkHandlerTest extends FunctionalTestCase
                     'pages',
                     [
                         'TSconfig' => implode("\n", [
-                            'TCEMAIN.linkHandler.content.handler = ' . RecordLinkHandler::class,
-                            'TCEMAIN.linkHandler.content.label = Content',
-                            'TCEMAIN.linkHandler.content.configuration.table = tt_content',
+                            'TCEMAIN.linkHandler.contentRecords.handler = ' . RecordLinkHandler::class,
+                            'TCEMAIN.linkHandler.contentRecords.label = Content',
+                            'TCEMAIN.linkHandler.contentRecords.configuration.table = tt_content',
                         ]),
                     ],
                     ['uid' => 1000]
@@ -103,7 +103,7 @@ final class RecordLinkHandlerTest extends FunctionalTestCase
             ->withAttribute('normalizedParams', new NormalizedParams([], [], '', ''))
             ->withAttribute('route', new Route('/wizard/link/browse', ['_identifier' => 'wizard_link']))
             ->withQueryParams([
-                'act' => 'content',
+                'act' => 'contentRecords',
                 'expandPage' => 1100,
                 'P' => [
                     'table' => 'tt_content',

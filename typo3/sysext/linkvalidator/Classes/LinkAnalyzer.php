@@ -230,12 +230,7 @@ class LinkAnalyzer
                 } else {
                     $record['language'] = LanguageMarker::ALL_LANGUAGES;
                 }
-                if (!empty($entryValue['pageAndAnchor'] ?? '')) {
-                    // Page with anchor, e.g. 18#1580
-                    $url = $entryValue['pageAndAnchor'];
-                } else {
-                    $url = $entryValue['substr']['tokenValue'];
-                }
+                $url = $entryValue['substr']['tokenValue'];
                 $record['url'] = $url;
 
                 if (!($this->linkCounts[$table] ?? false)) {
@@ -473,11 +468,7 @@ class LinkAnalyzer
      * (e.g. TCA type "link" fields such as tt_content.header_link).
      *
      * Reuses the "typolink" soft reference parser to resolve the link (page, file,
-     * external URL, ...), instead of re-implementing that resolution here. That parser
-     * returns a page reference and a content element reference as two separate matches
-     * for a link to a content element (e.g. t3://page?uid=1#20), which are merged into
-     * a single "pageAndAnchor" entry here, the same way analyzeTypoLinks() merges them
-     * for typolink_tag matches.
+     * external URL, ...), instead of re-implementing that resolution here.
      *
      * @param array $results Array of broken links
      * @param array $record The current record
@@ -494,22 +485,8 @@ class LinkAnalyzer
             }
 
             $currentR = [];
-            $wasPage = false;
-            $pageAndAnchor = '';
             foreach ($this->getSubstitutions($parserResult) as $r) {
-                if (empty($r)) {
-                    continue;
-                }
-                // Merge a page reference and an immediately following content element
-                // reference into one combined "pageAndAnchor" value (see method docblock).
-                if (str_contains($r['recordRef'] ?? '', 'pages')) {
-                    $currentR = $r;
-                    $pageAndAnchor = $r['tokenValue'];
-                    $wasPage = true;
-                } elseif ($wasPage && str_contains($r['recordRef'] ?? '', 'tt_content')) {
-                    $pageAndAnchor .= '#c' . $r['tokenValue'];
-                    $wasPage = false;
-                } else {
+                if (!empty($r)) {
                     $currentR = $r;
                 }
             }
@@ -532,9 +509,6 @@ class LinkAnalyzer
             $results[$type][$key]['table'] = $table;
             $results[$type][$key]['field'] = $field;
             $results[$type][$key]['uid'] = $idRecord;
-            if (str_contains($pageAndAnchor, '#c')) {
-                $results[$type][$key]['pageAndAnchor'] = $pageAndAnchor;
-            }
         }
     }
 
@@ -561,25 +535,13 @@ class LinkAnalyzer
         $substitutions = $this->getSubstitutions($parserResult);
         for ($i = 1; $i < $countLinkTags; $i += 2) {
             $currentR = [];
-            $referencedRecordType = '';
             foreach ($substitutions as $r) {
                 $type = '';
                 if (empty($r['tokenID']) || substr_count($linkTags[$i], $r['tokenID']) === 0) {
                     continue;
                 }
 
-                // Type of referenced record
-                if (str_contains($r['recordRef'] ?? '', 'pages')) {
-                    $currentR = $r;
-                    // Contains number of the page
-                    $referencedRecordType = $r['tokenValue'];
-                    $wasPage = true;
-                } elseif (str_contains($r['recordRef'] ?? '', 'tt_content') && (isset($wasPage) && $wasPage === true)) {
-                    $referencedRecordType = $referencedRecordType . '#c' . $r['tokenValue'];
-                    $wasPage = false;
-                } else {
-                    $currentR = $r;
-                }
+                $currentR = $r;
                 $title = strip_tags($linkTags[$i]);
             }
             // @todo Should be checked why it could be that $currentR stays empty which breaks further processing with
@@ -606,7 +568,6 @@ class LinkAnalyzer
             $results[$type][$table . ':' . $field . ':' . $idRecord . ':' . $currentR['tokenID']]['field'] = $field;
             $results[$type][$table . ':' . $field . ':' . $idRecord . ':' . $currentR['tokenID']]['uid'] = $idRecord;
             $results[$type][$table . ':' . $field . ':' . $idRecord . ':' . $currentR['tokenID']]['link_title'] = $title;
-            $results[$type][$table . ':' . $field . ':' . $idRecord . ':' . $currentR['tokenID']]['pageAndAnchor'] = $referencedRecordType;
             if ($tokenValue !== '') {
                 $foundTokenValues[$tokenValue] = true;
             }

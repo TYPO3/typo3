@@ -87,6 +87,56 @@ final class RecordLinktypeTest extends FunctionalTestCase
         self::assertSame($expectedErrorType, $subject->getErrorParams()['errorType'] ?? null);
     }
 
+    public static function targetPageOfRecordLinkIsCheckedDataProvider(): array
+    {
+        return [
+            'page exists' => [1, null],
+            'page is hidden' => [2, RecordLinktype::HIDDEN],
+            'page is deleted' => [3, RecordLinktype::DELETED],
+            'page does not exist' => [4, RecordLinktype::NOTEXISTING],
+        ];
+    }
+
+    #[DataProvider('targetPageOfRecordLinkIsCheckedDataProvider')]
+    #[Test]
+    public function targetPageOfRecordLinkIsChecked(int $pageUid, ?string $expectedErrorType): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable('pages');
+        $connection->insert('pages', ['uid' => 1, 'pid' => 0, 'title' => 'Root']);
+        $connection->insert('pages', ['uid' => 2, 'pid' => 1, 'title' => 'Hidden', 'hidden' => 1]);
+        $connection->insert('pages', ['uid' => 3, 'pid' => 1, 'title' => 'Deleted', 'deleted' => 1]);
+        $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
+        $connection->insert('tt_content', ['uid' => 1, 'pid' => 1, 'header' => 'Target', 'header_link' => '', 'bodytext' => '']);
+        $connection->insert('tt_content', [
+            'uid' => 2,
+            'pid' => 1,
+            'header' => 'Links',
+            'header_link' => 't3://record?identifier=content&uid=1&pageUid=' . $pageUid,
+            'bodytext' => '<p><a href="t3://record?identifier=content&amp;uid=1&amp;pageUid=' . $pageUid . '">Link</a></p>',
+        ]);
+        $tsConfig = [
+            'searchFields' => ['tt_content' => ['bodytext', 'header_link']],
+            'linktypes' => 'db,record',
+            'checkhidden' => '0',
+        ];
+        $linkAnalyzer = $this->get(LinkAnalyzer::class);
+        $linkAnalyzer->init($tsConfig['searchFields'], [1], $tsConfig);
+
+        $linkAnalyzer->getLinkStatistics(['db', 'record']);
+
+        $rows = $this->getConnectionPool()->getConnectionForTable('tx_linkvalidator_link')
+            ->select(['field', 'link_type', 'url_response'], 'tx_linkvalidator_link', [], [], ['field' => 'ASC'])
+            ->fetchAllAssociative();
+        $errors = array_map(
+            static fn(array $row): array => [$row['field'], $row['link_type'], json_decode($row['url_response'], true)['errorParams']['errorType'] ?? null],
+            $rows
+        );
+        self::assertSame(
+            $expectedErrorType === null ? [] : [['bodytext', 'record', $expectedErrorType], ['header_link', 'record', $expectedErrorType]],
+            $errors
+        );
+    }
+
     #[Test]
     public function getLinkStatisticsFindsBrokenRecordLinksInRteAndLinkFields(): void
     {
@@ -117,6 +167,41 @@ final class RecordLinktypeTest extends FunctionalTestCase
             [
                 ['record_uid' => 1, 'field' => 'bodytext', 'link_type' => 'record', 'errorType' => RecordLinktype::DELETED],
                 ['record_uid' => 2, 'field' => 'header_link', 'link_type' => 'record', 'errorType' => RecordLinktype::NOTEXISTING],
+            ],
+            $rows
+        );
+    }
+
+    #[Test]
+    public function getLinkStatisticsFindsBrokenLinksToContentElements(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/tt_content_with_content_element_links.csv');
+        $tsConfig = [
+            'searchFields' => ['tt_content' => ['bodytext', 'header_link']],
+            'linktypes' => 'db,record',
+            'checkhidden' => '0',
+        ];
+        $linkAnalyzer = $this->get(LinkAnalyzer::class);
+        $linkAnalyzer->init($tsConfig['searchFields'], [1], $tsConfig);
+
+        $linkAnalyzer->getLinkStatistics(['db', 'record']);
+
+        $rows = $this->getConnectionPool()->getConnectionForTable('tx_linkvalidator_link')
+            ->select(['record_uid', 'field', 'link_type', 'url_response'], 'tx_linkvalidator_link', [], [], ['record_uid' => 'ASC'])
+            ->fetchAllAssociative();
+        $rows = array_map(
+            static fn(array $row): array => [
+                'record_uid' => $row['record_uid'],
+                'field' => $row['field'],
+                'link_type' => $row['link_type'],
+                'errorType' => json_decode($row['url_response'], true)['errorParams']['errorType'] ?? null,
+            ],
+            $rows
+        );
+        self::assertSame(
+            [
+                ['record_uid' => 1, 'field' => 'bodytext', 'link_type' => 'record', 'errorType' => RecordLinktype::HIDDEN],
+                ['record_uid' => 2, 'field' => 'header_link', 'link_type' => 'record', 'errorType' => RecordLinktype::DELETED],
             ],
             $rows
         );

@@ -36,10 +36,5 @@
         <source>Additional parameters: "%s".</source>
       </segment>
     </unit>
-    <unit id="link_destination_content_element">
-      <segment>
-        <source>Page of type "%1$s" links to content element %2$s on page %3$s.</source>
-      </segment>
-    </unit>
   </file>
 </xliff>

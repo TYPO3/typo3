@@ -71,7 +71,7 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
      * Analyze content as a TypoLink value and return an array with properties.
      * TypoLinks format is: <link [typolink] [browser target] [css class] [title attribute] [additionalParams]>.
      * See TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer::typolink()
-     * The syntax of the [typolink] part is: [typolink] = [page id][,[type value]][#[anchor, if integer = tt_content uid]]
+     * The syntax of the [typolink] part is: [typolink] = [page id][,[type value]][#[anchor]]
      * The extraction is based on how \TYPO3\CMS\Frontend\ContentObject::typolink() behaves.
      *
      * @param string $typolinkValue TypoLink value.
@@ -220,24 +220,19 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
                 if ((string)($tLP['pagetype'] ?? '') !== '') {
                     $content .= ',' . $tLP['pagetype'];
                 }
-                // Add anchor if applicable
                 if ((string)($tLP['anchor'] ?? '') !== '') {
-                    // Anchor is assumed to point to a content elements:
-                    if (MathUtility::canBeInterpretedAsInteger($tLP['anchor'])) {
-                        // Initialize a new entry because we have a new relation:
-                        $newTokenID = $this->makeTokenID('setTypoLinkPartsElement:anchor:' . $idx);
-                        $content .= '#{softref:' . $newTokenID . '}';
-                        $elements[$newTokenID . ':' . $idx] = new SoftReference(
-                            'Anchor Content Element: ' . $tLP['anchor'],
-                            SoftReferenceSubstitution::forRecord($newTokenID, (string)$tLP['anchor'], 'tt_content', (int)$tLP['anchor'], $linkType)
-                        );
-                    } else {
-                        // Anchor is a hardcoded string
-                        $content .= '#' . $tLP['anchor'];
-                    }
+                    $content .= '#' . $tLP['anchor'];
                 }
                 break;
             case LinkService::TYPE_RECORD:
+                if ($tLP['pageUid'] ?? false) {
+                    // The page the record is displayed on is a relation of its own without a token in the
+                    // content, as the link is replaced as a whole by the token of the record. It is added
+                    // first, the last soft reference of a link is the one of its target.
+                    $pageTokenID = $this->makeTokenID('setTypoLinkPartsElement:pageUid:' . $idx);
+                    unset($elements[$key]);
+                    $elements[$pageTokenID . ':' . $idx] = new SoftReference($matchString, SoftReferenceSubstitution::forRecord($pageTokenID, (string)$tLP['pageUid'], 'pages', (int)$tLP['pageUid'], $linkType));
+                }
                 $elements[$key] = new SoftReference($matchString, SoftReferenceSubstitution::forRecord($tokenID, (string)$tLP['recordLink'], (string)$tLP['table'], (int)$tLP['uid'], $linkType));
                 $content = '{softref:' . $tokenID . '}';
                 break;

@@ -146,6 +146,66 @@ final class RedirectFinisherTest extends UnitTestCase
         }
     }
 
+    public static function contentElementUidAsFragmentUsesFragmentOfRecordLinkDataProvider(): \Generator
+    {
+        yield 'fragment of the record link to the content element' => [
+            ['pageUid' => '3', 'fragment' => '42'],
+            ['t3://record?identifier=content&uid=42' => 'https://site.test/?id=7#c42'],
+            'https://site.test/?id=3#c42',
+        ];
+        yield 'fragment configured by the record link configuration' => [
+            ['pageUid' => '3', 'fragment' => '42'],
+            ['t3://record?identifier=content&uid=42' => 'https://site.test/?id=7#my-section'],
+            'https://site.test/?id=3#my-section',
+        ];
+        yield 'no fragment if the content element can not be linked' => [
+            ['pageUid' => '3', 'fragment' => '42'],
+            [],
+            'https://site.test/?id=3',
+        ];
+        yield 'fragment which is no uid is kept' => [
+            ['pageUid' => '3', 'fragment' => 'contact'],
+            [],
+            'https://site.test/?id=3#contact',
+        ];
+    }
+
+    /**
+     * @param array<string, string> $recordLinkUrls
+     */
+    #[DataProvider('contentElementUidAsFragmentUsesFragmentOfRecordLinkDataProvider')]
+    #[Test]
+    public function contentElementUidAsFragmentUsesFragmentOfRecordLink(array $options, array $recordLinkUrls, string $expectedLocation): void
+    {
+        $contentObjectRendererStub = self::createStub(ContentObjectRenderer::class);
+        $contentObjectRendererStub->method('createUrl')->willReturnCallback(static function (array $conf) use ($recordLinkUrls): string {
+            if (str_starts_with((string)$conf['parameter'], 't3://record')) {
+                return $recordLinkUrls[$conf['parameter']] ?? '';
+            }
+            return 'https://site.test/?id=' . $conf['parameter'] . ($conf['section'] !== '' ? '#' . $conf['section'] : '');
+        });
+        $serverRequest = new ServerRequest()
+            ->withAttribute('extbase', new ExtbaseRequestParameters())
+            ->withAttribute('currentContentObject', $contentObjectRendererStub);
+        $finisherContextStub = self::createStub(FinisherContext::class);
+        $finisherContextStub->method('getRequest')->willReturn(new Request($serverRequest));
+        $finisherContextStub->method('getFormRuntime')->willReturn($this->buildFormRuntimeWithOptionableElement());
+        $translationServiceStub = self::createStub(TranslationService::class);
+        $translationServiceStub->method('translateFinisherOption')->willReturnArgument(3);
+
+        $subject = new RedirectFinisher();
+        $subject->setOptions($options);
+        $subject->injectTranslationService($translationServiceStub);
+        $subject->injectFormValueResolver(new FormValueResolver($translationServiceStub));
+
+        try {
+            $subject->execute($finisherContextStub);
+            self::fail('RedirectFinisher did not throw expected exception.');
+        } /** @noinspection PhpRedundantCatchClauseInspection */ catch (PropagateResponseException $e) {
+            self::assertSame($expectedLocation, $e->getResponse()->getHeader('Location')[0]);
+        }
+    }
+
     private function buildFormRuntimeWithOptionableElement(): FormRuntime
     {
         // A page uid and a mail alias picked from a select, both of which lose

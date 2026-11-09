@@ -17,24 +17,31 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\LinkHandler;
 
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
+use TYPO3\CMS\Backend\Controller\AbstractLinkBrowserController;
+use TYPO3\CMS\Backend\LinkHandler\Event\ModifyLinkableRecordsOfPageEvent;
 use TYPO3\CMS\Backend\Tree\View\LinkParameterProviderInterface;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\DataHandling\PageDoktypeRegistry;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
+use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\Utility\MathUtility;
 
 /**
  * Link to a page record.
+ *
+ * Records of link handlers configured with "displayIn = page", for example content elements,
+ * are listed below the selected page and can be linked from this tab as well.
  *
  * @internal This class is a specific LinkHandler implementation and is not part of the TYPO3's Core API.
  */
@@ -53,12 +60,29 @@ class PageLinkHandler extends AbstractLinkHandler implements LinkHandlerInterfac
      */
     protected $linkParts = [];
 
-    protected PageDoktypeRegistry $pageDoktypeRegistry;
+    protected string $identifier = '';
 
-    public function __construct()
-    {
+    /**
+     * The linked record, if the current link is handled by a link handler displayed in this tab
+     *
+     * @var array{identifier: string, table: string, uid: int, pid: int, handler: LinkHandlerInterface}|null
+     */
+    protected ?array $linkedRecord = null;
+
+    public function __construct(
+        protected readonly PageDoktypeRegistry $pageDoktypeRegistry,
+        protected readonly TcaSchemaFactory $tcaSchemaFactory,
+        protected readonly ConnectionPool $connectionPool,
+        protected readonly EventDispatcherInterface $eventDispatcher,
+        protected readonly LinkService $linkService,
+    ) {
         parent::__construct();
-        $this->pageDoktypeRegistry = GeneralUtility::makeInstance(PageDoktypeRegistry::class);
+    }
+
+    public function initialize(AbstractLinkBrowserController $linkBrowser, $identifier, array $configuration)
+    {
+        parent::initialize($linkBrowser, $identifier, $configuration);
+        $this->identifier = (string)$identifier;
     }
 
     /**
@@ -74,6 +98,9 @@ class PageLinkHandler extends AbstractLinkHandler implements LinkHandlerInterfac
     {
         if (empty($linkParts['url'] ?? '')) {
             return false;
+        }
+        if (isset($linkParts['url']['identifier'])) {
+            return $this->canHandleRecordLink($linkParts);
         }
         $data = $linkParts['url'];
         // Resolve "current" to the actual page ID from the link browser context
@@ -99,12 +126,40 @@ class PageLinkHandler extends AbstractLinkHandler implements LinkHandlerInterfac
     }
 
     /**
+     * Links of a link handler displayed in this tab are edited here: the page of the
+     * linked record is expanded and the record is selected.
+     */
+    protected function canHandleRecordLink(array $linkParts): bool
+    {
+        $identifier = (string)$linkParts['url']['identifier'];
+        $linkHandler = $this->linkBrowser->getLinkHandlersDisplayedIn($this->identifier)[$identifier] ?? null;
+        $table = (string)($linkHandler['configuration']['table'] ?? '');
+        if ($linkHandler === null || $table === '' || !$linkHandler['handlerInstance']->canHandleLink($linkParts)) {
+            return false;
+        }
+        $uid = (int)($linkParts['url']['uid'] ?? 0);
+        $record = BackendUtility::getRecordWSOL($table, $uid, 'uid,pid');
+        $this->linkedRecord = [
+            'identifier' => $identifier,
+            'table' => $table,
+            'uid' => $uid,
+            'pid' => (int)($record['pid'] ?? 0),
+            'handler' => $linkHandler['handlerInstance'],
+        ];
+        $this->linkParts = $linkParts;
+        return true;
+    }
+
+    /**
      * Format the current link for HTML output
      *
      * @return string
      */
     public function formatCurrentUrl()
     {
+        if ($this->linkedRecord !== null) {
+            return $this->linkedRecord['handler']->formatCurrentUrl();
+        }
         $lang = $this->getLanguageService();
 
         $id = (int)$this->linkParts['url']['pageuid'];
@@ -136,89 +191,135 @@ class PageLinkHandler extends AbstractLinkHandler implements LinkHandlerInterfac
 
         $this->view->assign('initialNavigationWidth', $this->getBackendUser()->uc['selector']['navigation']['width'] ?? 250);
         $this->view->assign('treeActions', ['link']);
-        $this->getRecordsOnExpandedPage($this->expandPage);
+        $this->assignExpandedPage($this->expandPage, $request);
         return $this->view->render('LinkBrowser/Page');
     }
 
     /**
-     * This adds all content elements on a page to the view and lets you create a link to the element.
-     *
-     * @param int $pageId Page uid to expand
+     * Adds the expanded page to the view, so it can be linked.
      */
-    protected function getRecordsOnExpandedPage($pageId)
+    protected function assignExpandedPage(int $pageId, ServerRequestInterface $request): void
     {
-        // If there is an anchor value (content element reference) in the element reference, then force an ID to expand:
+        // Editing a link with a fragment expands the linked page, so its anchor is shown in context
         if (!$pageId && isset($this->linkParts['url']['fragment'])) {
-            // Set to the current link page id.
-            $pageId = $this->linkParts['url']['pageuid'];
+            $pageId = (int)($this->linkParts['url']['pageuid'] ?? 0);
         }
-        $linkService = GeneralUtility::makeInstance(LinkService::class);
+        // Editing a link to a record displayed in this tab expands the page of the record
+        if (!$pageId && $this->linkedRecord !== null) {
+            $pageId = $this->linkedRecord['pid'];
+        }
         $this->view->assign('expandedPage', $pageId ?: $this->linkParts['url']['pageuid'] ?? 0);
-        // Draw the record list IF there is a page id to expand:
-        if ($pageId && MathUtility::canBeInterpretedAsInteger($pageId) && $this->getBackendUser()->isInWebMount($pageId)) {
-            $pageId = (int)$pageId;
+        if (!$pageId || !$this->getBackendUser()->isInWebMount($pageId)) {
+            return;
+        }
+        $activePageRecord = BackendUtility::getRecordWSOL('pages', $pageId);
+        if (!is_array($activePageRecord)) {
+            return;
+        }
+        $this->view->assign('expandActivePage', true);
+        $this->view->assign('activePage', $activePageRecord);
+        $this->view->assign('activePageTitle', BackendUtility::getRecordTitle('pages', $activePageRecord, true));
+        $this->view->assign('activePageIcon', $this->iconFactory->getIconForRecord('pages', $activePageRecord, IconSize::SMALL)->render());
+        if ($this->isPageLinkable($activePageRecord)) {
+            $this->view->assign('activePageLink', $this->linkService->asString(['type' => LinkService::TYPE_PAGE, 'pageuid' => $pageId]));
+        }
+        $this->view->assign('linkableRecords', $this->getLinkableRecords($activePageRecord, $request));
+    }
 
-            $activePageRecord = BackendUtility::getRecordWSOL('pages', $pageId);
-            $this->view->assign('expandActivePage', true);
-
-            // Create header for listing, showing the page title/icon
-            $this->view->assign('activePage', $activePageRecord);
-            $this->view->assign('activePageTitle', BackendUtility::getRecordTitle('pages', $activePageRecord, true));
-            $this->view->assign('activePageIcon', $this->iconFactory->getIconForRecord('pages', $activePageRecord, IconSize::SMALL)->render());
-            if ($this->isPageLinkable($activePageRecord)) {
-                $this->view->assign('activePageLink', $linkService->asString(['type' => LinkService::TYPE_PAGE, 'pageuid' => $pageId]));
+    /**
+     * Lists the records of the given page for every link handler displayed in this tab.
+     *
+     * @return list<array{label: string, groups: list<array{label: string, items: list<array<string, mixed>>}>}>
+     */
+    protected function getLinkableRecords(array $pageRecord, ServerRequestInterface $request): array
+    {
+        $backendUser = $this->getBackendUser();
+        $linkableRecords = [];
+        foreach ($this->linkBrowser->getLinkHandlersDisplayedIn($this->identifier) as $identifier => $linkHandler) {
+            $table = (string)($linkHandler['configuration']['table'] ?? '');
+            if ($table === '' || !$this->tcaSchemaFactory->has($table) || !$backendUser->check('tables_select', $table)) {
+                continue;
             }
-
-            // Look up tt_content elements from the expanded page
-            // @todo: this should be grouped by colPos and use the layout from the page module
-            $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)
-                ->getQueryBuilderForTable('tt_content');
-
-            $queryBuilder->getRestrictions()
-                ->removeAll()
-                ->add(GeneralUtility::makeInstance(DeletedRestriction::class))
-                ->add(GeneralUtility::makeInstance(WorkspaceRestriction::class, $this->getBackendUser()->workspace));
-
-            $contentElements = $queryBuilder
-                ->select('*')
-                ->from('tt_content')
-                ->where(
-                    $queryBuilder->expr()->and(
-                        $queryBuilder->expr()->eq(
-                            'pid',
-                            $queryBuilder->createNamedParameter($pageId, Connection::PARAM_INT)
-                        ),
-                        $queryBuilder->expr()->in(
-                            'sys_language_uid',
-                            $queryBuilder->createNamedParameter([$activePageRecord['sys_language_uid'], LanguageMarker::ALL_LANGUAGES], Connection::PARAM_INT_ARRAY)
-                        )
-                    )
-                )
-                ->orderBy('colPos')
-                ->addOrderBy('sorting')
-                ->executeQuery()
-                ->fetchAllAssociative();
-
-            // Enrich list of records
-            $items = [];
-            foreach ($contentElements as $contentElement) {
-                BackendUtility::workspaceOL('tt_content', $contentElement, $this->getBackendUser()->workspace, true);
-                if (is_array($contentElement)) {
-                    // Ensure to always link to the live version of the record
-                    if ((int)$contentElement['t3ver_oid'] > 0) {
-                        $contentElementId = (int)$contentElement['t3ver_oid'];
-                    } else {
-                        $contentElementId = (int)$contentElement['uid'];
-                    }
-                    $contentElement['url'] = $linkService->asString(['type' => LinkService::TYPE_PAGE, 'pageuid' => $pageId, 'fragment' => $contentElementId]);
-                    $contentElement['isSelected'] = (int)($this->linkParts['url']['fragment'] ?? 0) === $contentElementId;
-                    $contentElement['icon'] = $this->iconFactory->getIconForRecord('tt_content', $contentElement, IconSize::SMALL)->render();
-                    $contentElement['title'] = BackendUtility::getRecordTitle('tt_content', $contentElement, true);
-                    $items[] = $contentElement;
+            $event = $this->eventDispatcher->dispatch(new ModifyLinkableRecordsOfPageEvent(
+                $identifier,
+                $table,
+                $pageRecord,
+                [['label' => '', 'records' => $this->getRecordsOfPage($table, $pageRecord)]],
+                $request,
+            ));
+            $groups = [];
+            foreach ($event->getGroups() as $group) {
+                $items = [];
+                foreach ($group['records'] as $record) {
+                    $items[] = $this->buildLinkableRecordItem($identifier, $table, $record);
+                }
+                if ($items !== []) {
+                    $groups[] = ['label' => (string)($group['label'] ?? ''), 'items' => $items];
                 }
             }
-            $this->view->assign('contentElements', $items);
+            if ($groups !== []) {
+                $linkableRecords[] = ['label' => $linkHandler['label'], 'groups' => $groups];
+            }
         }
+        return $linkableRecords;
+    }
+
+    /**
+     * Fetches the records of the table stored on the page, in the language of the page and
+     * for all languages, overlaid with the current workspace and sorted as configured in TCA.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function getRecordsOfPage(string $table, array $pageRecord): array
+    {
+        $schema = $this->tcaSchemaFactory->get($table);
+        $workspaceId = $this->getBackendUser()->workspace;
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
+        $queryBuilder->getRestrictions()
+            ->removeAll()
+            ->add(new DeletedRestriction())
+            ->add(new WorkspaceRestriction($workspaceId));
+        $queryBuilder
+            ->select('*')
+            ->from($table)
+            ->where($queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter((int)$pageRecord['uid'], Connection::PARAM_INT)));
+        if ($schema->isLanguageAware()) {
+            $languageField = $schema->getCapability(TcaSchemaCapability::Language)->getLanguageField()->getName();
+            $queryBuilder->andWhere($queryBuilder->expr()->in(
+                $languageField,
+                $queryBuilder->createNamedParameter([(int)($pageRecord['sys_language_uid'] ?? 0), LanguageMarker::ALL_LANGUAGES], Connection::PARAM_INT_ARRAY)
+            ));
+        }
+        if ($schema->hasCapability(TcaSchemaCapability::SortByField)) {
+            $queryBuilder->orderBy($schema->getCapability(TcaSchemaCapability::SortByField)->getFieldName());
+        } elseif ($schema->hasCapability(TcaSchemaCapability::DefaultSorting)) {
+            foreach (QueryHelper::parseOrderBy((string)$schema->getCapability(TcaSchemaCapability::DefaultSorting)->getValue()) as [$fieldName, $order]) {
+                $queryBuilder->addOrderBy($fieldName, $order);
+            }
+        }
+        $records = [];
+        foreach ($queryBuilder->executeQuery()->fetchAllAssociative() as $record) {
+            BackendUtility::workspaceOL($table, $record, $workspaceId, true);
+            if (is_array($record)) {
+                $records[] = $record;
+            }
+        }
+        return $records;
+    }
+
+    protected function buildLinkableRecordItem(string $identifier, string $table, array $record): array
+    {
+        // Always link the live version of the record
+        $uid = (int)(($record['t3ver_oid'] ?? 0) ?: $record['uid']);
+        return [
+            'uid' => $uid,
+            'url' => $this->linkService->asString(['type' => LinkService::TYPE_RECORD, 'identifier' => $identifier, 'uid' => $uid]),
+            'isSelected' => $this->linkedRecord !== null
+                && $this->linkedRecord['identifier'] === $identifier
+                && $this->linkedRecord['uid'] === $uid,
+            'icon' => $this->iconFactory->getIconForRecord($table, $record, IconSize::SMALL)->render(),
+            'title' => BackendUtility::getRecordTitle($table, $record, true),
+        ];
     }
 
     /**
@@ -226,11 +327,16 @@ class PageLinkHandler extends AbstractLinkHandler implements LinkHandlerInterfac
      */
     public function getBodyTagAttributes()
     {
+        if ($this->linkedRecord !== null) {
+            // The link handler of the record knows its link best, e.g. including a fragment
+            $currentLink = $this->linkedRecord['handler']->getBodyTagAttributes()['data-linkbrowser-current-link'] ?? null;
+            return $currentLink === null ? [] : ['data-linkbrowser-current-link' => $currentLink];
+        }
         if (count($this->linkParts) === 0 || empty($this->linkParts['url']['pageuid'])) {
             return [];
         }
         return [
-            'data-linkbrowser-current-link' => GeneralUtility::makeInstance(LinkService::class)->asString([
+            'data-linkbrowser-current-link' => $this->linkService->asString([
                 'type' => LinkService::TYPE_PAGE,
                 'pageuid' => (int)$this->linkParts['url']['pageuid'],
                 'fragment' => $this->linkParts['url']['fragment'] ?? '',

@@ -89,7 +89,7 @@ Use the new linktype:
 ..  code-block:: typoscript
     :caption: packages/my_extension/Configuration/page.tsconfig
 
-    mod.linkvalidator.linktypes = db,file,custom_external
+    mod.linkvalidator.linktypes = db,file,record,custom_external
 
 Since the identifier changes, the configuration should be copied to
 :typoscript:`mod.linkvalidator.linktypesConfig.custom_external`, so that it will be

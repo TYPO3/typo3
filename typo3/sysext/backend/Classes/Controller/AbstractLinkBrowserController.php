@@ -25,6 +25,8 @@ use TYPO3\CMS\Backend\Controller\Event\ModifyLinkHandlersEvent;
 use TYPO3\CMS\Backend\LinkHandler\LinkHandlerInterface;
 use TYPO3\CMS\Backend\LinkHandler\LinkHandlerVariableProviderInterface;
 use TYPO3\CMS\Backend\LinkHandler\LinkHandlerViewProviderInterface;
+use TYPO3\CMS\Backend\LinkHandler\PageLinkHandler;
+use TYPO3\CMS\Backend\LinkHandler\RecordLinkHandler;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\PageRendererBackendSetupTrait;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -284,13 +286,21 @@ abstract class AbstractLinkBrowserController
 
             $label = !empty($configuration['label']) ? $lang->sL($configuration['label']) : '';
             $label = $label ?: $lang->sL('LLL:EXT:backend/Resources/Private/Language/locallang.xlf:error.linkHandlerTitleMissing');
+            $displayIn = trim((string)($configuration['displayIn'] ?? ''));
+            $scanAfter = isset($configuration['scanAfter']) ? GeneralUtility::trimExplode(',', $configuration['scanAfter']) : [];
+            // The tab displaying a link handler has to recognize its links first
+            if ($displayIn !== '' && $displayIn !== $identifier && !in_array($displayIn, $scanAfter, true)) {
+                $scanAfter[] = $displayIn;
+            }
             $this->linkHandlers[$identifier] = [
                 'handlerInstance' => $handler,
                 'label' => $label,
                 'displayBefore' => isset($configuration['displayBefore']) ? GeneralUtility::trimExplode(',', $configuration['displayBefore']) : [],
                 'displayAfter' => isset($configuration['displayAfter']) ? GeneralUtility::trimExplode(',', $configuration['displayAfter']) : [],
                 'scanBefore' => isset($configuration['scanBefore']) ? GeneralUtility::trimExplode(',', $configuration['scanBefore']) : [],
-                'scanAfter' => isset($configuration['scanAfter']) ? GeneralUtility::trimExplode(',', $configuration['scanAfter']) : [],
+                'scanAfter' => $scanAfter,
+                'displayIn' => $displayIn,
+                'configuration' => $configuration['configuration.'] ?? [],
                 'addParams' => $configuration['addParams'] ?? '',
             ];
         }
@@ -390,11 +400,14 @@ abstract class AbstractLinkBrowserController
         if ($this->displayedLinkHandlerId && !in_array($this->displayedLinkHandlerId, $allowedItems, true)) {
             $this->displayedLinkHandlerId = '';
         }
+        if ($this->displayedLinkHandlerId) {
+            $this->displayedLinkHandlerId = $this->getHostOfLinkHandler($this->displayedLinkHandlerId, $allowedItems) ?? $this->displayedLinkHandlerId;
+        }
 
         $allowedHandlers = array_flip($allowedItems);
         $menuDef = [];
         foreach ($this->linkHandlers as $identifier => $configuration) {
-            if (!isset($allowedHandlers[$identifier])) {
+            if (!isset($allowedHandlers[$identifier]) || $this->getHostOfLinkHandler($identifier, $allowedItems) !== null) {
                 continue;
             }
 
@@ -432,6 +445,52 @@ abstract class AbstractLinkBrowserController
         }
 
         return $menuDef;
+    }
+
+    /**
+     * Returns the allowed link handlers configured with "displayIn = <identifier>", which are
+     * displayed within the tab of the given link handler instead of a tab of their own.
+     *
+     * @return array<string, array{handlerInstance: LinkHandlerInterface, label: string, configuration: array}>
+     */
+    public function getLinkHandlersDisplayedIn(string $identifier): array
+    {
+        $allowedItems = $this->getAllowedItems();
+        $linkHandlers = [];
+        foreach ($this->linkHandlers as $linkHandlerIdentifier => $configuration) {
+            if ($this->getHostOfLinkHandler($linkHandlerIdentifier, $allowedItems) === $identifier
+                && in_array($linkHandlerIdentifier, $allowedItems, true)
+            ) {
+                $linkHandlers[$linkHandlerIdentifier] = [
+                    'handlerInstance' => $configuration['handlerInstance'],
+                    'label' => $configuration['label'],
+                    'configuration' => $configuration['configuration'],
+                ];
+            }
+        }
+        return $linkHandlers;
+    }
+
+    /**
+     * A record link handler configured with "displayIn" is displayed in the tab of that link
+     * handler, as long as it is available and lists records of pages (PageLinkHandler).
+     * Otherwise, it gets a tab of its own.
+     *
+     * @param string[] $allowedItems
+     */
+    protected function getHostOfLinkHandler(string $identifier, array $allowedItems): ?string
+    {
+        $host = $this->linkHandlers[$identifier]['displayIn'] ?? '';
+        if ($host === '' || $host === $identifier || !isset($this->linkHandlers[$host]) || !in_array($host, $allowedItems, true)) {
+            return null;
+        }
+        if (!$this->linkHandlers[$host]['handlerInstance'] instanceof PageLinkHandler
+            || !$this->linkHandlers[$identifier]['handlerInstance'] instanceof RecordLinkHandler
+            || (string)($this->linkHandlers[$identifier]['configuration']['table'] ?? '') === ''
+        ) {
+            return null;
+        }
+        return $host;
     }
 
     /**

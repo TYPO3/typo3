@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Core\Tests\Functional\DataHandling\SoftReference;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\DataHandling\SoftReference\TokenizedContent;
 use TYPO3\CMS\Core\DataHandling\SoftReference\TypolinkTagSoftReferenceParser;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -36,6 +37,16 @@ final class TypolinkTagSoftReferenceParserRecordLinkTest extends FunctionalTestC
                 1,
                 't3://record?identifier=tx_other&amp;uid=5',
                 'tx_other:5',
+            ],
+            'identifier of content elements for reference record on a page' => [
+                1,
+                't3://record?identifier=content&amp;uid=5',
+                'tt_content:5',
+            ],
+            'identifier of content elements for reference record on root level' => [
+                2,
+                't3://record?identifier=content&amp;uid=5',
+                'tt_content:5',
             ],
             'identifier used as table for unknown reference record' => [
                 999,
@@ -61,6 +72,19 @@ final class TypolinkTagSoftReferenceParserRecordLinkTest extends FunctionalTestC
         self::assertSame($expectedRecordReference, $elements[0]['subst']['recordRef']);
         self::assertSame(html_entity_decode($href), html_entity_decode($elements[0]['subst']['tokenValue']));
         self::assertStringContainsString('{softref:' . $elements[0]['subst']['tokenID'] . '}', $result->getContent());
+    }
+
+    #[Test]
+    public function targetPageOfRecordLinkIsReferenced(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/RecordLinkPages.csv');
+        $content = '<p><a href="t3://record?identifier=content&amp;uid=5&amp;pageUid=20">Link</a></p>';
+
+        $result = $this->get(TypolinkTagSoftReferenceParser::class)->parse('tt_content', 'bodytext', 1, $content);
+
+        $substitutions = array_column($result->toArray(), 'subst');
+        self::assertEqualsCanonicalizing(['tt_content:5', 'pages:20'], array_column($substitutions, 'recordRef'));
+        self::assertSame($content, new TokenizedContent($result->getContent(), $result->getSoftReferences())->substitute());
     }
 
     #[Test]

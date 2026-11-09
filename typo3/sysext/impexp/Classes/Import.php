@@ -1698,6 +1698,17 @@ class Import extends ImportExport
                             $insertValue = $tokenKey . ':' . $insertValue;
                         }
                     }
+                    if (str_starts_with((string)$insertValue, 't3://record?')) {
+                        // The page a linked record is displayed on, e.g. "t3://record?identifier=content&uid=42&pageUid=13"
+                        $insertValue = preg_replace_callback(
+                            '/([?&](?:amp;)?pageUid=)(\d+)/',
+                            fn(array $matches): string => $matches[1] . (isset($this->importMapId['pages'][$matches[2]])
+                                ? BackendUtility::wsMapId('pages', $this->importMapId['pages'][$matches[2]])
+                                : $matches[2]),
+                            (string)$insertValue,
+                            1
+                        );
+                    }
             }
             $values[(string)$tokenID] = (string)$insertValue;
         }

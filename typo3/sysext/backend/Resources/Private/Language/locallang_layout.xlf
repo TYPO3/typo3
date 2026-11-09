@@ -189,6 +189,9 @@
       <trans-unit id="unusedColPos">
         <source>Unused</source>
       </trans-unit>
+      <trans-unit id="otherColumns">
+        <source>Other columns</source>
+      </trans-unit>
       <trans-unit id="undoLastChange">
         <source>Undo/Redo last change (%s ago)</source>
       </trans-unit>
