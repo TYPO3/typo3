@@ -61,12 +61,8 @@ readonly class SiteFinder
      */
     public function getSiteByRootPageId(int $rootPageId): Site
     {
-        $mapping = $this->getRootPageIdToIdentifierMapping();
-        $sites = $this->siteConfiguration->getAllExistingSites();
-        if (isset($mapping[$rootPageId], $sites[$mapping[$rootPageId]])) {
-            return $sites[$mapping[$rootPageId]];
-        }
-        throw new SiteNotFoundException('No site found for root page id ' . $rootPageId, 1521668882);
+        return $this->findSiteByRootPageId($rootPageId)
+            ?? throw new SiteNotFoundException('No site found for root page id ' . $rootPageId, 1521668882);
     }
 
     /**
@@ -94,6 +90,13 @@ readonly class SiteFinder
         if ($pageId === 0) {
             // page uid 0 has no root line. We don't need to ask the root line resolver to know that.
             $rootLine = [];
+        }
+        if ($rootLine === null && ($mountPointParameter ?? '') === '') {
+            // The nearest site in the root line of a site root page is always the page itself
+            $site = $this->findSiteByRootPageId($pageId);
+            if ($site !== null) {
+                return $site;
+            }
         }
         if (!is_array($rootLine)) {
             try {
@@ -140,6 +143,10 @@ readonly class SiteFinder
         if ($mountPointParameter !== '') {
             return $this->getSiteByPageId($pageId, null, $mountPointParameter);
         }
+        $site = $this->findSiteByRootPageId($pageId);
+        if ($site !== null) {
+            return $site;
+        }
         $rootLine = [['uid' => $pageId]];
         if ($page->getPid() > 0) {
             try {
@@ -155,6 +162,15 @@ readonly class SiteFinder
     public function siteConfigurationChanged(): void
     {
         $this->runtimeCache->remove(self::CACHE_IDENTIFIER_ROOT_ID_TO_IDENTIFIER);
+    }
+
+    private function findSiteByRootPageId(int $pageId): ?Site
+    {
+        if ($pageId <= 0) {
+            return null;
+        }
+        $identifier = $this->getRootPageIdToIdentifierMapping()[$pageId] ?? null;
+        return $identifier === null ? null : ($this->siteConfiguration->getAllExistingSites()[$identifier] ?? null);
     }
 
     private function getRootPageIdToIdentifierMapping(): array

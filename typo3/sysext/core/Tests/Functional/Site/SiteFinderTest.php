@@ -52,6 +52,11 @@ final class SiteFinderTest extends FunctionalTestCase
             $this->buildSiteConfiguration(5, 'https:///'),
             [$this->buildDefaultLanguageConfiguration('EN', '/')]
         );
+        $this->writeSiteConfiguration(
+            'deleted-root',
+            $this->buildSiteConfiguration(10, 'https://deleted.example.com/'),
+            [$this->buildDefaultLanguageConfiguration('EN', '/')]
+        );
     }
 
     public static function getSiteByPageResolvesSiteDataProvider(): iterable
@@ -61,6 +66,7 @@ final class SiteFinderTest extends FunctionalTestCase
         yield 'nested site root page' => [['uid' => 3, 'pid' => 2], 'nested'];
         yield 'page below nested site root' => [['uid' => 4, 'pid' => 3], 'nested'];
         yield 'translated page' => [['uid' => 8, 'pid' => 1, 'sys_language_uid' => 1, 'l10n_parent' => 2], 'main'];
+        yield 'deleted site root page' => [['uid' => 10, 'pid' => 0], 'deleted-root'];
     }
 
     #[DataProvider('getSiteByPageResolvesSiteDataProvider')]
@@ -92,5 +98,84 @@ final class SiteFinderTest extends FunctionalTestCase
     {
         $this->expectException(SiteNotFoundException::class);
         $this->get(SiteFinder::class)->getSiteByPage(new Page($pageRecord));
+    }
+
+    public static function getSiteByPageIdResolvesSiteDataProvider(): iterable
+    {
+        yield 'site root page' => [1, 'main'];
+        yield 'page below site root' => [2, 'main'];
+        yield 'nested site root page' => [3, 'nested'];
+        yield 'page below nested site root' => [4, 'nested'];
+        yield 'translated page' => [8, 'main'];
+        yield 'deleted site root page' => [10, 'deleted-root'];
+    }
+
+    #[DataProvider('getSiteByPageIdResolvesSiteDataProvider')]
+    #[Test]
+    public function getSiteByPageIdResolvesSite(int $pageId, string $expectedSiteIdentifier): void
+    {
+        $site = $this->get(SiteFinder::class)->getSiteByPageId($pageId);
+        self::assertSame($expectedSiteIdentifier, $site->getIdentifier());
+    }
+
+    public static function getSiteByPageIdThrowsExceptionDataProvider(): iterable
+    {
+        yield 'invalid nested site root page' => [5];
+        yield 'page below invalid nested site root' => [6];
+        yield 'root level page without site' => [7];
+    }
+
+    #[DataProvider('getSiteByPageIdThrowsExceptionDataProvider')]
+    #[Test]
+    public function getSiteByPageIdThrowsExceptionIfNoValidSiteIsFound(int $pageId): void
+    {
+        $this->expectException(SiteNotFoundException::class);
+        $this->get(SiteFinder::class)->getSiteByPageId($pageId);
+    }
+
+    #[Test]
+    public function getSiteByPageIdUsesGivenRootLineForSiteRootPage(): void
+    {
+        // When the nested site root page is resolved with a root line leading to the main site
+        $site = $this->get(SiteFinder::class)->getSiteByPageId(3, [['uid' => 1]]);
+
+        // Then the given root line decides, not the site of the page itself
+        self::assertSame('main', $site->getIdentifier());
+    }
+
+    #[Test]
+    public function getSiteByPageIdWithoutMountPointParameterResolvesMountedSiteRoot(): void
+    {
+        // Given mount points are enabled and page 3 is mounted by page 9 below the main site
+        $GLOBALS['TYPO3_CONF_VARS']['FE']['enable_mount_pids'] = true;
+
+        // When the site root page 3 is resolved without its MP parameter
+        $site = $this->get(SiteFinder::class)->getSiteByPageId(3);
+
+        // Then its own site is found
+        self::assertSame('nested', $site->getIdentifier());
+    }
+
+    #[Test]
+    public function getSiteByPageIdWithMountPointParameterResolvesSiteOfMountPoint(): void
+    {
+        // Given mount points are enabled and page 3 is mounted by page 9 below the main site
+        $GLOBALS['TYPO3_CONF_VARS']['FE']['enable_mount_pids'] = true;
+
+        // When the site root page 3 is resolved with its MP parameter
+        $site = $this->get(SiteFinder::class)->getSiteByPageId(3, null, '3-9');
+
+        // Then the root line via the mount point decides, not the page itself
+        self::assertSame('main', $site->getIdentifier());
+    }
+
+    #[Test]
+    public function getSiteByPageWithMountPointParameterResolvesSiteOfMountPoint(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['FE']['enable_mount_pids'] = true;
+
+        $site = $this->get(SiteFinder::class)->getSiteByPage(new Page(['uid' => 3, 'pid' => 2]), '3-9');
+
+        self::assertSame('main', $site->getIdentifier());
     }
 }
