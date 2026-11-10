@@ -63,7 +63,9 @@ final readonly class StatusService
     }
 
     /**
-     * Runs through all status providers and returns all statuses collected, which are detailed.
+     * Runs through all status providers without a request, e.g. for the scheduler task, and returns
+     * all statuses collected. Providers offering a detailed status deliver that one instead.
+     * A provider that fails is reported as an error status, so it does not hide the other statuses.
      *
      * @return Status[][]
      */
@@ -72,10 +74,23 @@ final readonly class StatusService
         $status = [];
         foreach ($this->statusRegistry->getProviders() as $statusProvider) {
             $statusProviderId = $statusProvider->getLabel();
-            if ($statusProvider instanceof ExtendedStatusProviderInterface) {
-                $statuses = $statusProvider->getDetailedStatus();
-                $status[$statusProviderId] = array_merge($status[$statusProviderId] ?? [], $statuses);
+            try {
+                $statuses = match (true) {
+                    $statusProvider instanceof ExtendedStatusProviderInterface => $statusProvider->getDetailedStatus(),
+                    $statusProvider instanceof RequestAwareStatusProviderInterface => $statusProvider->getStatus(null),
+                    default => $statusProvider->getStatus(),
+                };
+            } catch (\Throwable $e) {
+                $statuses = [
+                    new Status(
+                        $statusProvider::class,
+                        $this->getLanguageService()->sL('reports.reports:status_providerFailed'),
+                        $e->getMessage() . ' (' . $e::class . ', code ' . $e->getCode() . ')',
+                        ContextualFeedbackSeverity::ERROR
+                    ),
+                ];
             }
+            $status[$statusProviderId] = array_merge($status[$statusProviderId] ?? [], $statuses);
         }
         return $status;
     }

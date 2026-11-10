@@ -37,9 +37,12 @@ final class SecurityStatusReport implements RequestAwareStatusProviderInterface
      */
     public function getStatus(?ServerRequestInterface $request = null): array
     {
-        if ($request !== null) {
-            $this->removeInstallToolEnableFilesIfRequested($request);
+        if ($request === null) {
+            return [
+                'installToolProtection' => $this->getInstallToolProtectionStatus(null),
+            ];
         }
+        $this->removeInstallToolEnableFilesIfRequested($request);
         return [
             'installToolProtection' => $this->getInstallToolProtectionStatus($request),
             'serverResponseStatus' => GeneralUtility::makeInstance(ServerResponseCheck::class)->asStatus($request),
