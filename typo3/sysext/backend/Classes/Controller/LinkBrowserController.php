@@ -67,13 +67,14 @@ class LinkBrowserController extends AbstractLinkBrowserController
 
     protected function initDocumentTemplate(): void
     {
-        if (!$this->areFieldChangeFunctionsValid() && !$this->areFieldChangeFunctionsValid(true)) {
-            $this->parameters['fieldChangeFunc'] = [];
+        $fieldChangeFunctions = [];
+        if ($this->areFieldChangeFunctionsValid()) {
+            $fieldChangeFunctions = json_decode($this->parameters['fieldChangeFunc'], true);
         }
         $this->pageRenderer->getJavaScriptRenderer()->addJavaScriptModuleInstruction(
             JavaScriptModuleInstruction::create('@typo3/backend/form-engine-link-browser-adapter.js')
                 // @todo use a proper constructor when migrating to TypeScript
-                ->invoke('setOnFieldChangeItems', $this->parameters['fieldChangeFunc'])
+                ->invoke('setOnFieldChangeItems', $fieldChangeFunctions)
         );
     }
 
@@ -126,41 +127,15 @@ class LinkBrowserController extends AbstractLinkBrowserController
      * Determines whether submitted field change functions are valid
      * and are coming from the system and not from an external abuse.
      *
-     * @param bool $handleFlexformSections Whether to handle flexform sections differently
      * @return bool Whether the submitted field change functions are valid
      */
-    protected function areFieldChangeFunctionsValid(bool $handleFlexformSections = false): bool
+    protected function areFieldChangeFunctionsValid(): bool
     {
-        $result = false;
-        if (isset($this->parameters['fieldChangeFunc']) && is_array($this->parameters['fieldChangeFunc']) && isset($this->parameters['fieldChangeFuncHash'])) {
-            $matches = [];
-            $pattern = '#\\[el\\]\\[(([^]-]+-[^]-]+-)(idx\\d+-)([^]]+))\\]#i';
-            $fieldChangeFunctions = $this->parameters['fieldChangeFunc'];
-            // Special handling of flexform sections:
-            // Field change functions are modified in JavaScript, thus the hash is always invalid
-            if ($handleFlexformSections && preg_match($pattern, $this->parameters['itemName'], $matches)) {
-                $originalName = $matches[1];
-                $cleanedName = $matches[2] . $matches[4];
-                $fieldChangeFunctions = $this->strReplaceRecursively(
-                    $originalName,
-                    $cleanedName,
-                    $fieldChangeFunctions
-                );
-            }
-            $result = hash_equals($this->hashService->hmac(serialize($fieldChangeFunctions), 'backend-link-browser'), $this->parameters['fieldChangeFuncHash']);
+        $fieldChangeFunctions = $this->parameters['fieldChangeFunc'] ?? null;
+        $fieldChangeFunctionsHash = $this->parameters['fieldChangeFuncHash'] ?? null;
+        if (!is_string($fieldChangeFunctions) || !is_string($fieldChangeFunctionsHash)) {
+            return false;
         }
-        return $result;
-    }
-
-    protected function strReplaceRecursively(string $search, string $replace, array $array): array
-    {
-        foreach ($array as &$item) {
-            if (is_array($item)) {
-                $item = $this->strReplaceRecursively($search, $replace, $item);
-            } else {
-                $item = str_replace($search, $replace, $item);
-            }
-        }
-        return $array;
+        return hash_equals($this->hashService->hmac($fieldChangeFunctions, 'backend-link-browser'), $fieldChangeFunctionsHash);
     }
 }

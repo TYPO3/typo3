@@ -80,15 +80,15 @@ trait OnFieldChangeTrait
     /**
      * Forwards URL query params for `LinkBrowserController`
      * @param list<OnFieldChangeInterface> $items `fieldChangeFunc` items
-     * @return array{fieldChangeFunc: array<int, array>, fieldChangeFuncHash: string} relevant URL query params for `LinkBrowserController`
+     * @return array{fieldChangeFunc: string, fieldChangeFuncHash: string} relevant URL query params for `LinkBrowserController`, items are JSON-encoded to keep their value types
      */
     protected function forwardOnFieldChangeQueryParams(array $items): array
     {
-        $func = $this->getOnFieldChangeItems($items);
+        $func = json_encode($this->getOnFieldChangeItems($items), JSON_THROW_ON_ERROR);
         $hashService = GeneralUtility::makeInstance(HashService::class);
         return [
             'fieldChangeFunc' => $func,
-            'fieldChangeFuncHash' => $hashService->hmac(serialize($func), 'backend-link-browser'),
+            'fieldChangeFuncHash' => $hashService->hmac($func, 'backend-link-browser'),
         ];
     }
 }

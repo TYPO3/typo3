@@ -20,6 +20,8 @@ namespace TYPO3\CMS\Backend\Tests\Functional\Controller;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Controller\LinkBrowserController;
+use TYPO3\CMS\Backend\Form\Behavior\OnFieldChangeTrait;
+use TYPO3\CMS\Backend\Form\Behavior\ReloadOnFieldChange;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
@@ -91,14 +93,42 @@ final class LinkBrowserControllerTest extends FunctionalTestCase
         self::assertMatchesRegularExpression('/name="lclass"[^>]*value=""/', $content);
     }
 
-    private function renderLinkBrowser(array $queryParams, array $fieldParams, string $currentValue): string
+    public static function fieldChangeFunctionsKeepTheirValueTypesAfterUrlRoundtripDataProvider(): \Generator
+    {
+        yield 'reload with confirmation' => [true, '"confirmation":true'];
+        yield 'reload without confirmation' => [false, '"confirmation":false'];
+    }
+
+    #[Test]
+    #[DataProvider('fieldChangeFunctionsKeepTheirValueTypesAfterUrlRoundtripDataProvider')]
+    public function fieldChangeFunctionsKeepTheirValueTypesAfterUrlRoundtrip(bool $confirmation, string $expectedData): void
+    {
+        $items = [new ReloadOnFieldChange($confirmation)];
+        $forwarded = new class {
+            use OnFieldChangeTrait;
+
+            public function forward(array $items): array
+            {
+                return $this->forwardOnFieldChangeQueryParams($items);
+            }
+        };
+        // Query parameters are strings again once they went through the URL
+        parse_str(http_build_query($forwarded->forward($items)), $roundtripped);
+
+        $content = $this->renderLinkBrowser([], [], 'https://typo3.org', $roundtripped);
+
+        self::assertMatchesRegularExpression('/setOnFieldChangeItems.{0,60}typo3-backend-form-reload/s', $content);
+        self::assertStringContainsString('"name":"typo3-backend-form-reload","data":{' . $expectedData . '}', $content);
+    }
+
+    private function renderLinkBrowser(array $queryParams, array $fieldParams, string $currentValue, array $additionalParams = []): string
     {
         $request = (new ServerRequest('https://www.example.com/typo3/wizard/link/browse', 'GET'))
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
             ->withAttribute('normalizedParams', new NormalizedParams([], [], '', ''))
             ->withAttribute('route', new Route('/wizard/link/browse', ['_identifier' => 'wizard_link']))
             ->withQueryParams(array_merge($queryParams, [
-                'P' => [
+                'P' => array_merge([
                     'table' => 'tt_content',
                     'uid' => 1,
                     'pid' => 1,
@@ -107,7 +137,7 @@ final class LinkBrowserControllerTest extends FunctionalTestCase
                     'itemName' => 'data[tt_content][1][header_link]',
                     'currentValue' => $currentValue,
                     'params' => $fieldParams,
-                ],
+                ], $additionalParams),
             ]));
         $GLOBALS['TYPO3_REQUEST'] = $request;
 

@@ -523,7 +523,8 @@ return [
 
         'link_1' => [
             'label' => 'link_1',
-            'description' => 'type=link',
+            'description' => 'type=link onchange=reload',
+            'onChange' => 'reload',
             'config' => [
                 'type' => 'link',
             ],

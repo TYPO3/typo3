@@ -22,3 +22,29 @@ test('link browser modal closes on Escape key', async ({ backend, page }) => {
 
   await expect(page.locator('.t3js-modal-iframe')).not.toBeAttached();
 });
+
+test('link_1 with onChange reload asks once to refresh after a link was set', async ({ backend, modal, page }) => {
+  const pageErrors: Error[] = [];
+  page.on('pageerror', (error: Error) => pageErrors.push(error));
+
+  const formSection = backend.formEngine.elementsBasicFormSection('link_1');
+  await formSection.locator('.form-wizards-item-aside--field-control').first().click();
+
+  // link_1 holds an external URL, so the link browser opens on that tab. Its
+  // submit handler is bound by a module that loads after the document itself.
+  const modalFrame = page.frameLocator('.t3js-modal-iframe');
+  const urlInput = modalFrame.locator('#lurl');
+  await expect(urlInput).toBeVisible();
+  const linkBrowserFrame = await (await page.locator('.t3js-modal-iframe').elementHandle())?.contentFrame();
+  await linkBrowserFrame?.waitForLoadState('networkidle');
+  await urlInput.fill('https://typo3.org/community');
+  await modalFrame.locator('#lurlform input[type="submit"]').click();
+
+  await expect(page.locator('.t3js-modal-iframe')).not.toBeAttached();
+  await expect(modal.element).toHaveCount(1);
+  await expect(modal.header).toContainText('Refresh required');
+
+  await modal.click({ name: 'cancel' });
+  await expect(modal.element).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
+});

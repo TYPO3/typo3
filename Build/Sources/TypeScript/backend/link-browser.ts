@@ -19,11 +19,6 @@ export interface LinkAttributes {
   [s: string]: any;
 }
 
-export interface LinkBrowserFieldChangeFunc {
-  name: string;
-  data: Record<string, string>;
-}
-
 export interface LinkBrowserParameters {
   table: string;
   uid: string;
@@ -35,7 +30,7 @@ export interface LinkBrowserParameters {
   hmac?: string;
   recordType?: string;
   richtextConfigurationName?: string;
-  fieldChangeFunc?:LinkBrowserFieldChangeFunc[];
+  fieldChangeFunc?: string;
   fieldChangeFuncHash?: string;
   curUrl?: Record<string, string>,
   currentValue?: string;
