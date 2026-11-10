@@ -381,7 +381,7 @@ export class PageTreeNavigationComponent extends TreeModuleState(LitElement) {
       <typo3-backend-navigation-component-pagetree-tree
           id="typo3-pagetree-tree"
           .setup=${configuration}
-          @tree:initialized=${() => { this.toolbar.tree = this.tree; this.fetchActiveNodeIfMissing(); }}
+          @tree:initialized=${() => { this.toolbar.tree = this.tree; this.revealActiveNode(); }}
           @typo3:tree:node-selected=${this.loadContent}
           @typo3:tree:node-context=${this.showContextMenu}
           @typo3:tree:nodes-prepared=${this.selectActiveNodeInLoadedNodes}

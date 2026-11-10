@@ -116,10 +116,14 @@ export const TreeModuleState = <T extends Constructor<LitElement>>(superClass: T
       if (!node || this.tree.searchTerm) {
         return;
       }
+      await this.revealNode(node);
+    };
+
+    protected async revealNode(node: TreeNodeInterface): Promise<void> {
       await this.tree.expandNodeParents(node);
       await this.tree.updateComplete;
       this.tree.scrollNodeIntoViewIfNeeded(node);
-    };
+    }
 
     private readonly moduleStateUpdated = async (e: CustomEvent<ModuleStateUpdateEvent>): Promise<void> => {
       const identifier = e.detail.state.identifier;
@@ -144,18 +148,21 @@ export const TreeModuleState = <T extends Constructor<LitElement>>(superClass: T
       const node = this.tree.nodes.find((node) => node.identifier === nodeIdentifier);
       const selectedNode = this.tree.nodes.find((node) => node.checked);
       if (node && node === selectedNode) {
-        // node is already selected, only ensure parents are expanded
-        await this.tree.expandNodeParents(node);
+        await this.revealNode(node);
         return;
       }
 
       const propagate = false;
       if (node) {
         await this.selectActiveNodeByParents(identifier, node.__parents, propagate);
-        return;
+      } else {
+        await this.selectActiveViaRootline(identifier);
       }
 
-      await this.selectActiveViaRootline(identifier);
+      const activeNode = this.tree.getSelectedNodes()[0];
+      if (activeNode) {
+        await this.revealNode(activeNode);
+      }
     };
 
     private async selectActiveNodeByParents(identifier: string, parents: string[], propagate: boolean = true) {

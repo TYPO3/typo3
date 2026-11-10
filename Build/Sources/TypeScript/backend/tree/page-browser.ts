@@ -165,13 +165,13 @@ export class PageBrowser extends LitElement {
   protected renderTree(): Promise<TemplateResult> {
     return this.getConfiguration()
       .then((configuration: Configuration): TemplateResult => {
-        const initialized = () => {
-          if (this.activePageId) {
-            this.tree.ensureActiveNodeLoaded(this.activePageId);
-          }
+        const initialized = async () => {
           // set up toolbar now with updated properties
           const toolbar = this.querySelector<TreeToolbar>('typo3-backend-tree-toolbar')!;
           toolbar.tree = this.tree;
+          if (this.activePageId) {
+            await this.revealActivePage();
+          }
         };
 
         return html`
@@ -190,6 +190,17 @@ export class PageBrowser extends LitElement {
           </typo3-backend-component-page-browser-tree>
         `;
       });
+  }
+
+  private async revealActivePage(): Promise<void> {
+    await this.tree.ensureActiveNodeLoaded(this.activePageId);
+    const activeNode = this.tree.getSelectedNodes()[0];
+    if (!activeNode) {
+      return;
+    }
+    await this.tree.expandNodeParents(activeNode);
+    await this.tree.updateComplete;
+    this.tree.scrollNodeIntoViewIfNeeded(activeNode);
   }
 
   private readonly selectActivePageInTree = (evt: CustomEvent): void => {

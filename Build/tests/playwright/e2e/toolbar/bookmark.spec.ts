@@ -106,3 +106,32 @@ async function clearAllBookmarks(page: any): Promise<void> {
   await modal.locator('button.t3js-modal-close').click();
 }
 
+
+test.describe('Bookmarked page', () => {
+  test.afterEach(async ({ page }) => {
+    await page.keyboard.press('Escape');
+    await clearAllBookmarks(page);
+  });
+
+  test('scrolls the bookmarked page into view in the page tree', async ({ page, backend }) => {
+    await backend.gotoModule('records');
+    await backend.pageTree.open('styleguide TCA demo', 'valuesdefault');
+    const shareButton = backend.contentFrame.locator('button[title="Share"]');
+    await shareButton.click();
+    await backend.contentFrame.locator('.module-docheader-column .dropdown-menu typo3-backend-bookmark-button').click();
+
+    const tree = backend.pageTree.tree;
+    await tree.evaluate((element) => element.querySelector('.nodes-root').scrollTop = 0);
+    await backend.pageTree.open('Root');
+    const bookmarkedNode = tree.locator('[role="treeitem"]', { hasText: /^\s*valuesdefault\s*$/ });
+    await expect(bookmarkedNode).not.toBeInViewport();
+
+    const dropdown = await openBookmarkDropdown(page);
+    await dropdown.getByText('valuesdefault').click();
+
+    const selectedNodes = tree.locator('[role="treeitem"].node-selected');
+    await expect(selectedNodes).toHaveCount(1);
+    await expect(selectedNodes).toHaveText(/^\s*valuesdefault\s*$/);
+    await expect(selectedNodes).toBeInViewport();
+  });
+});
