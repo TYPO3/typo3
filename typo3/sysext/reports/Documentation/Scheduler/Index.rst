@@ -20,6 +20,13 @@ and chose whether you want to be informed with each run.
 The remaining settings are standard task settings provided by the scheduler
 extension.
 
+The task collects the statuses of all registered status providers. A provider
+implementing :php:interface:`TYPO3\\CMS\\Reports\\ExtendedStatusProviderInterface`
+contributes its detailed status instead. The task runs without an HTTP request,
+so a :php:interface:`TYPO3\\CMS\\Reports\\RequestAwareStatusProviderInterface`
+receives `null` and should skip checks that need a request. A provider that
+throws an exception is reported as an error in the notification mail.
+
 .. figure:: /Images/SchedulerTask.png
    :alt: TYPO3 Backend module "Scheduler", "New task" popup, Category "Reports"
 

@@ -83,7 +83,7 @@ class SystemStatusUpdateTask extends AbstractTask
         foreach ($systemStatus as $statusProvider) {
             foreach ($statusProvider as $status) {
                 if ($this->notificationAll || ($status->getSeverity()->value > ContextualFeedbackSeverity::OK->value)) {
-                    $systemIssues[] = (string)$status . CRLF . $status->getMessage() . CRLF . CRLF;
+                    $systemIssues[] = (string)$status . CRLF . $this->convertToPlainText($status->getMessage()) . CRLF . CRLF;
                 }
             }
         }
@@ -122,6 +122,19 @@ class SystemStatusUpdateTask extends AbstractTask
 
         // @todo DI should be used to inject the MailerInterface in v15.0
         GeneralUtility::makeInstance(MailerInterface::class)->send($email);
+    }
+
+    /**
+     * Status messages are written for the reports module and may contain HTML,
+     * the notification email is sent as plain text.
+     */
+    private function convertToPlainText(string $message): string
+    {
+        $message = preg_replace('#<br\s*/?>|</?(?:p|div|ul|ol|h[1-6])(?:\s[^>]*)?>|</li>#i', CRLF, $message);
+        $message = preg_replace('#<li(?:\s[^>]*)?>#i', '- ', $message);
+        $message = html_entity_decode(strip_tags($message), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $message = preg_replace('#[ \t]*(\r\n|\r|\n)[ \t]*#', CRLF, $message);
+        return trim(preg_replace('#(\r\n){3,}#', CRLF . CRLF, $message));
     }
 
     public function getAdditionalInformation()

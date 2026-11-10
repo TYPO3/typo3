@@ -30,6 +30,7 @@ use TYPO3\CMS\Reports\RequestAwareStatusProviderInterface;
 use TYPO3\CMS\Reports\Service\StatusService;
 use TYPO3\CMS\Reports\Status as StatusValue;
 use TYPO3\CMS\Reports\StatusProviderInterface;
+use TYPO3\CMS\Reports\Tests\Unit\Service\Fixtures\DetailedStatusProvider;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[BackupGlobals(true)]
@@ -85,37 +86,57 @@ final class StatusServiceTest extends UnitTestCase
     }
 
     #[Test]
-    public function getDetailedSystemStatusReturnsOnlyExtendedStatuses(): void
+    public function getDetailedSystemStatusCollectsAllStatusProviders(): void
     {
-        $statusProviderArguments = [
-            [
-                [
-                    new StatusValue('Status 1', 'Value 1', 'Message 1'),
-                ],
-                'StatusProvider 1',
-            ],
-            [
-                [
-                    new StatusValue('Status 1', 'Value 1', 'Message 1'),
-                    new StatusValue('Status 2', 'Value 2', 'Message 2'),
-                ],
-                'StatusProvider 2',
-            ],
-            [
-                [
-                    new StatusValue('Status 1', 'Value 1', 'Message 1'),
-                ],
-                'StatusProvider 3',
-                false,
-                true,
-            ],
+        $plainStatuses = [
+            new StatusValue('Status 1', 'Value 1', 'Message 1'),
+            new StatusValue('Status 2', 'Value 2', 'Message 2'),
         ];
+        $detailedStatuses = [
+            new StatusValue('Detailed status', 'Detailed value', 'Detailed message'),
+        ];
+        $subject = $this->createSubjectWithProviders(
+            $this->createStatusProvider($plainStatuses, 'StatusProvider 1'),
+            $this->createStatusProvider([], 'StatusProvider 2', true),
+            new DetailedStatusProvider('StatusProvider 3', $detailedStatuses),
+        );
 
-        $subject = $this->createSubject($statusProviderArguments);
         $result = $subject->getDetailedSystemStatus();
 
-        self::assertCount(1, $result);
-        self::assertSame($statusProviderArguments[2][0], $result[$statusProviderArguments[2][1]]);
+        self::assertSame(['StatusProvider 1', 'StatusProvider 2', 'StatusProvider 3'], array_keys($result));
+        self::assertSame($plainStatuses, $result['StatusProvider 1']);
+        self::assertSame('No request', $result['StatusProvider 2'][0]->getTitle());
+        self::assertSame($detailedStatuses, $result['StatusProvider 3']);
+    }
+
+    #[Test]
+    public function getDetailedSystemStatusReportsFailingStatusProviderAsError(): void
+    {
+        $statuses = [new StatusValue('Status 1', 'Value 1', 'Message 1')];
+        $failingStatusProvider = new class implements StatusProviderInterface {
+            public function getStatus(): array
+            {
+                throw new \RuntimeException('Remote service unavailable', 1794290819);
+            }
+
+            public function getLabel(): string
+            {
+                return 'Failing provider';
+            }
+        };
+        $subject = $this->createSubjectWithProviders(
+            $failingStatusProvider,
+            $this->createStatusProvider($statuses, 'StatusProvider 2'),
+        );
+
+        $result = $subject->getDetailedSystemStatus();
+
+        self::assertCount(1, $result['Failing provider']);
+        $failedStatus = $result['Failing provider'][0];
+        self::assertSame(ContextualFeedbackSeverity::ERROR, $failedStatus->getSeverity());
+        self::assertSame($failingStatusProvider::class, $failedStatus->getTitle());
+        self::assertStringContainsString('Remote service unavailable', $failedStatus->getMessage());
+        self::assertSame($statuses, $result['StatusProvider 2']);
     }
 
     #[Test]
@@ -164,6 +185,11 @@ final class StatusServiceTest extends UnitTestCase
         return new StatusService($statusRegistry, $registry);
     }
 
+    private function createSubjectWithProviders(StatusProviderInterface ...$statusProviders): StatusService
+    {
+        return new StatusService(new StatusRegistry($statusProviders), self::createStub(Registry::class));
+    }
+
     /**
      * @param array<array{0: StatusValue[], 1: string, 2?: bool, 3?: bool}> $statusProviderArgumentsList
      */
@@ -187,6 +213,9 @@ final class StatusServiceTest extends UnitTestCase
 
                 public function getStatus(?ServerRequestInterface $request = null): array
                 {
+                    if ($request === null) {
+                        return [new StatusValue('No request', '')];
+                    }
                     $statuses = [];
                     foreach ($request->getHeaders() as $key => $header) {
                         $statuses[] = new StatusValue($key, $header[0], 'status from request');
