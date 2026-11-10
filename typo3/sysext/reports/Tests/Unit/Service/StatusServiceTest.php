@@ -23,6 +23,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Registry;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Reports\ExtendedStatusProviderInterface;
 use TYPO3\CMS\Reports\Registry\StatusRegistry;
 use TYPO3\CMS\Reports\RequestAwareStatusProviderInterface;
@@ -115,6 +116,41 @@ final class StatusServiceTest extends UnitTestCase
 
         self::assertCount(1, $result);
         self::assertSame($statusProviderArguments[2][0], $result[$statusProviderArguments[2][1]]);
+    }
+
+    #[Test]
+    public function storeHighestSeverityStoresSeverityOfGivenStatusesWithoutRunningProvidersAgain(): void
+    {
+        $provider = new class implements StatusProviderInterface {
+            public int $calls = 0;
+
+            public function getStatus(): array
+            {
+                $this->calls++;
+                return [];
+            }
+
+            public function getLabel(): string
+            {
+                return 'counting';
+            }
+        };
+        $registry = $this->createMock(Registry::class);
+        $registry->expects($this->once())->method('set')->with(
+            'tx_reports',
+            'status.highestSeverity',
+            ContextualFeedbackSeverity::WARNING->value
+        );
+        $subject = new StatusService(new StatusRegistry([$provider]), $registry);
+
+        $subject->storeHighestSeverity([
+            'provider' => [
+                'ok' => new StatusValue('OK', 'ok', 'ok', ContextualFeedbackSeverity::OK),
+                'warning' => new StatusValue('Warning', 'warn', 'warn', ContextualFeedbackSeverity::WARNING),
+            ],
+        ]);
+
+        self::assertSame(0, $provider->calls);
     }
 
     /**
