@@ -67,7 +67,7 @@ const enum FormAction {
   saveAndAddRecord = '_savedokaddrecord',
 }
 
-type OnChangeFieldHandlerCallback = (data: never, e: Event) => void;
+type OnChangeFieldHandlerCallback = (data: never, e?: Event) => void;
 type PreviewActionCallback = (targetName: string, previewUrl: string, actionElement: HTMLInputElement, modal: ModalElement) => void;
 type NewActionCallback = (targetName: string, actionElement: HTMLInputElement) => void;
 type DuplicateActionCallback = (targetName: string, actionElement: HTMLInputElement) => void;
@@ -103,7 +103,7 @@ export default (function() {
     }
   });
   // @see \TYPO3\CMS\Backend\Form\Behavior\ReloadOnFieldChange
-  onFieldChangeHandlers.set('typo3-backend-form-reload', (data: {confirmation: boolean}, evt: Event) => {
+  onFieldChangeHandlers.set('typo3-backend-form-reload', (data: {confirmation: boolean}, evt?: Event) => {
     const saveDocumentWithoutValidation = (): void => {
       // Shortcut method to suspend FormEngine validation on purpose as user attempts to switch to another document type
       // and fields may become irrelevant after switching the type (e.g. the "URL" field when switching a page's doktype from "External URL" to "Standard").
@@ -115,7 +115,7 @@ export default (function() {
 
     // Without a reload the form keeps its rendering, so a radio group must keep the option it was rendered with
     const restoreRenderedState = (): void => {
-      const field = evt.target as HTMLInputElement;
+      const field = evt?.target as HTMLInputElement | undefined;
       if (field?.type !== 'radio') {
         return;
       }
@@ -164,10 +164,13 @@ export default (function() {
     });
   });
   // @see \TYPO3\CMS\Backend\Form\Behavior\UpdateBitmaskOnFieldChange
-  onFieldChangeHandlers.set('typo3-backend-form-update-bitmask', (data: {position: number, total: number, invert: boolean, elementName: string }, evt: Event) => {
-    const targetRef = evt.target; // clicked element
+  onFieldChangeHandlers.set('typo3-backend-form-update-bitmask', (data: {position: number, total: number, invert: boolean, elementName: string }, evt?: Event) => {
+    const targetRef = evt?.target; // clicked element
+    if (!(targetRef instanceof HTMLInputElement)) {
+      return;
+    }
     const elementRef = FormEngine.formElement[data.elementName]; // (hidden) element holding value
-    const active = (targetRef as HTMLInputElement).checked !== data.invert; // `xor` either checked or inverted
+    const active = targetRef.checked !== data.invert; // `xor` either checked or inverted
     const mask = Math.pow(2, data.position);
     const unmask = Math.pow(2, data.total) - mask - 1;
     elementRef.value = active ? (elementRef.value | mask) : (elementRef.value & unmask);
@@ -1076,7 +1079,7 @@ export default (function() {
     items.forEach((item) => {
       const handler = onFieldChangeHandlers.get(item.name);
       if (handler instanceof Function) {
-        handler.call(null, (item.data || null) as never, evt!);
+        handler.call(null, (item.data || null) as never, evt ?? undefined);
       }
     });
   };
