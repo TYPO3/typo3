@@ -136,7 +136,7 @@ class PreviewModule extends AbstractModule implements RequestEnricherInterface, 
         $view = $this->viewFactory->create($viewFactoryData);
 
         $pageId = 0;
-        $pageArguments = $GLOBALS['TYPO3_REQUEST']->getAttribute('routing');
+        $pageArguments = ($GLOBALS['TYPO3_REQUEST'] ?? null)?->getAttribute('routing');
         if ($pageArguments instanceof PageArguments) {
             $pageId = $pageArguments->getPageId();
         }

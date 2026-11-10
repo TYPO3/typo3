@@ -84,7 +84,7 @@ readonly class MainController
             $frontendTypoScript = clone $frontendTypoScript;
             $frontendTypoScript->setSetupArray([]);
             $request = $request->withAttribute('frontend.typoscript', $frontendTypoScript);
-            $backupRequest = $GLOBALS['TYPO3_REQUEST'];
+            $backupRequest = $GLOBALS['TYPO3_REQUEST'] ?? null;
             $GLOBALS['TYPO3_REQUEST'] = $request;
         }
 
@@ -145,7 +145,7 @@ readonly class MainController
             ]);
         }
         $result = $view->render('Main');
-        if ($backupRequest) {
+        if ($backupRequest !== null) {
             $GLOBALS['TYPO3_REQUEST'] = $backupRequest;
         }
         return $result;
