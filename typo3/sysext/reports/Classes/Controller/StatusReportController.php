@@ -43,7 +43,7 @@ final readonly class StatusReportController
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
     {
         $statusCollection = $this->statusService->getSystemStatus($request);
-        $this->statusService->collectAndStoreSystemStatus($request);
+        $this->statusService->storeHighestSeverity($statusCollection);
 
         // Apply sorting to collection and the providers
         $statusCollection = $this->statusService->sortStatusProviders($statusCollection);

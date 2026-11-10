@@ -104,15 +104,13 @@ final readonly class StatusService
     }
 
     /**
-     * Collects system status and stores the highest severity in the registry.
-     * This is useful for displaying warnings at login or in the backend.
+     * Stores the highest severity of already collected statuses in the registry.
      *
-     * @param ServerRequestInterface|null $request
+     * @param array<string, array<string, Status>> $statusCollection
      */
-    public function collectAndStoreSystemStatus(?ServerRequestInterface $request = null): void
+    public function storeHighestSeverity(array $statusCollection): void
     {
-        $status = $this->getSystemStatus($request);
-        $this->registry->set('tx_reports', 'status.highestSeverity', $this->getHighestSeverity($status));
+        $this->registry->set('tx_reports', 'status.highestSeverity', $this->getHighestSeverity($statusCollection));
     }
 
     /**
