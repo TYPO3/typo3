@@ -191,12 +191,11 @@ class LanguageService implements TranslatorInterface
                 $fileReference = $extensionPrefix . $parts[0];
             }
             $result = (string)$this->translate($parts[1], $fileReference);
-            if ($hasLLLPrefix) {
+            if ($result !== '' || $hasLLLPrefix || $this->isExistingLabelResource($fileReference)) {
                 return $result;
             }
-            // If LLL: prefix was not used, we return the input as-is if no translation was found
-            return $result !== '' ? $result : $input;
-
+            // Without LLL: prefix, input not referencing a label resource is a constant label, e.g. "Note: …"
+            return $input;
         }
 
         // No colon found
@@ -395,6 +394,16 @@ class LanguageService implements TranslatorInterface
     {
         $value = $labels[$id] ?? null;
         return is_array($value) ? ($value[0] ?? null) : $value;
+    }
+
+    private function isExistingLabelResource(string $fileReferenceOrDomain): bool
+    {
+        foreach ($this->readLLfile($fileReferenceOrDomain) as $labels) {
+            if ($labels !== []) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

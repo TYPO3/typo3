@@ -451,7 +451,7 @@ final class LanguageServiceTest extends FunctionalTestCase
         // This would allow to "merge" both files, but that would not fit with the single-file resolution system
         // the TranslationDomainMapper follows at this time.
         // The expectatation would then be "Test Message" (as defined in locallang.xlf)
-        self::assertSame('test_translation_domain.messages:test.message', $subject->sL('test_translation_domain.messages:test.message'));
+        self::assertSame('', $subject->sL('test_translation_domain.messages:test.message'));
     }
 
     // ICU MessageFormat Tests
@@ -741,6 +741,37 @@ final class LanguageServiceTest extends FunctionalTestCase
         $subject = $this->get(LanguageServiceFactory::class)->create('default');
         $result = $subject->label('test_localization.icu:sprintf_style', [42]);
         self::assertSame('Downloaded 42 times', $result);
+    }
+
+    public static function missingLabelInExistingResourceReturnsEmptyStringDataProvider(): \Generator
+    {
+        yield 'file reference with LLL: prefix' => ['LLL:' . self::LANGUAGE_FILE . ':missing'];
+        yield 'file reference without LLL: prefix' => [self::LANGUAGE_FILE . ':missing'];
+        yield 'domain reference with LLL: prefix' => ['LLL:test_localization.messages:missing'];
+        yield 'domain reference without LLL: prefix' => ['test_localization.messages:missing'];
+    }
+
+    #[DataProvider('missingLabelInExistingResourceReturnsEmptyStringDataProvider')]
+    #[Test]
+    public function missingLabelInExistingResourceReturnsEmptyString(string $input): void
+    {
+        $subject = $this->get(LanguageServiceFactory::class)->create('default');
+        self::assertSame('', $subject->sL($input));
+    }
+
+    public static function stringWithColonNotReferencingAResourceIsReturnedAsIsDataProvider(): \Generator
+    {
+        yield 'sentence with colon' => ['Note: read this first'];
+        yield 'valid domain name of a non-existing resource' => ['test_localization.does_not_exist:label1'];
+        yield 'valid domain name of a non-existing extension' => ['no_such_extension.messages:label1'];
+    }
+
+    #[DataProvider('stringWithColonNotReferencingAResourceIsReturnedAsIsDataProvider')]
+    #[Test]
+    public function stringWithColonNotReferencingAResourceIsReturnedAsIs(string $input): void
+    {
+        $subject = $this->get(LanguageServiceFactory::class)->create('default');
+        self::assertSame($input, $subject->sL($input));
     }
 
     #[Test]
