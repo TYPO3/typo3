@@ -55,7 +55,7 @@ class CacheModule extends AbstractModule implements PageSettingsProviderInterfac
             || !empty($this->getBackendUser()->getTSConfig()['options.']['clearCache.']['pages']);
 
         $pageId = 0;
-        $pageArguments = $GLOBALS['TYPO3_REQUEST']->getAttribute('routing');
+        $pageArguments = ($GLOBALS['TYPO3_REQUEST'] ?? null)?->getAttribute('routing');
         if ($pageArguments instanceof PageArguments) {
             $pageId = $pageArguments->getPageId();
         }
