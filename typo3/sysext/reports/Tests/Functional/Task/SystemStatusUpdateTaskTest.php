@@ -84,7 +84,7 @@ final class SystemStatusUpdateTaskTest extends FunctionalTestCase
         self::assertStringNotContainsString('<', $textBody);
         self::assertSame(
             ContextualFeedbackSeverity::WARNING->value,
-            $this->get(Registry::class)->get('tx_reports', 'status.highestSeverity')
+            $this->get(StatusService::class)->getStoredHighestSeverity()
         );
     }
 }

@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Install\Tests\Unit\Report;
 
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Install\Report\SecurityStatusReport;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -31,7 +32,7 @@ final class SecurityStatusReportTest extends UnitTestCase
     {
         $GLOBALS['LANG'] = self::createStub(LanguageService::class);
 
-        $result = new SecurityStatusReport()->getStatus();
+        $result = new SecurityStatusReport(self::createStub(UriBuilder::class))->getStatus();
 
         self::assertSame(['installToolProtection'], array_keys($result));
     }

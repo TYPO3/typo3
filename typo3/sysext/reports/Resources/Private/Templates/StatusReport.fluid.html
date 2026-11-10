@@ -14,26 +14,20 @@
         <f:translate key="description" domain="reports.modules.status" />
     </p>
 
-    <f:for each="{statusCollection}" as="statuses" key="title">
+    <f:for each="{statusCollection}" as="group" key="title">
         <h2>{title}</h2>
-        <div class="statusreport-wrapper">
-            <f:for each="{statuses}" as="status">
-                <div class="statusreport" data-severity="{status.severity.cssClass}">
-                    <div class="statusreport-indicator">
-                        <div class="statusreport-indicator-icon">
-                            <core:icon identifier="{severityIconMapping.{status.severity.value}}" size="default" />
-                        </div>
-                    </div>
-                    <div class="statusreport-title">
-                        {status.title}
-                    </div>
-                    <div class="statusreport-body">
-                        <strong>{status.value}</strong><br>
-                        {status.message -> f:format.raw()}
-                    </div>
-                </div>
-            </f:for>
-        </div>
+        <f:if condition="{group}">
+            <div
+                class="statusreport-wrapper"
+                aria-busy="true"
+                data-status-provider-group="{group}"
+                data-status-provider-admin-cmd="{adminCmd}"
+                data-status-provider-error="{f:translate(key: 'reports.reports:status_providerFailed')}"
+            >
+                <core:icon identifier="spinner-circle" size="medium" />
+                <span class="visually-hidden"><f:translate key="reports.reports:status_loading" /></span>
+            </div>
+        </f:if>
     </f:for>
 </f:section>
 

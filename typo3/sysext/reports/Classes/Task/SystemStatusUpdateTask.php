@@ -24,7 +24,6 @@ use TYPO3\CMS\Core\Mail\MailerInterface;
 use TYPO3\CMS\Core\Mail\TemplatedEmailFactory;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
-use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Reports\Service\StatusService;
@@ -54,8 +53,8 @@ class SystemStatusUpdateTask extends AbstractTask
 
     /**
      * Executes the System Status Update task, determining the highest severity of
-     * status reports and saving that to the registry to be displayed at login
-     * if necessary.
+     * status reports. The status service remembers the severities, which are
+     * displayed at login if necessary.
      *
      * @see \TYPO3\CMS\Scheduler\Task\AbstractTask::execute()
      */
@@ -64,8 +63,6 @@ class SystemStatusUpdateTask extends AbstractTask
         $statusService = GeneralUtility::makeInstance(StatusService::class);
         $systemStatus = $statusService->getDetailedSystemStatus();
         $highestSeverity = $statusService->getHighestSeverity($systemStatus);
-        $registry = GeneralUtility::makeInstance(Registry::class);
-        $registry->set('tx_reports', 'status.highestSeverity', $highestSeverity);
         if (($highestSeverity > ContextualFeedbackSeverity::OK->value) || $this->notificationAll) {
             $this->sendNotificationEmail($systemStatus);
         }

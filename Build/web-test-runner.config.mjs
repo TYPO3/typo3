@@ -154,6 +154,7 @@ export default {
             '@typo3/reactions/': './typo3/sysext/reactions/Resources/Public/JavaScript/',
             '@typo3/redirects/': './typo3/sysext/redirects/Resources/Public/JavaScript/',
             '@typo3/recycler/': './typo3/sysext/recycler/Resources/Public/JavaScript/',
+            '@typo3/reports/': './typo3/sysext/reports/Resources/Public/JavaScript/',
 
             '@typo3/rte-ckeditor/': './typo3/sysext/rte_ckeditor/Resources/Public/JavaScript/',
             '@typo3/ckeditor5/translations/': './typo3/sysext/rte_ckeditor/Resources/Public/Contrib/translations/',

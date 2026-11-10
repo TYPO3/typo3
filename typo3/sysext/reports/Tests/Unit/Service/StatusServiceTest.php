@@ -24,7 +24,6 @@ use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
-use TYPO3\CMS\Reports\ExtendedStatusProviderInterface;
 use TYPO3\CMS\Reports\Registry\StatusRegistry;
 use TYPO3\CMS\Reports\RequestAwareStatusProviderInterface;
 use TYPO3\CMS\Reports\Service\StatusService;
@@ -41,48 +40,6 @@ final class StatusServiceTest extends UnitTestCase
         parent::setUp();
         $mockLanguageService = self::createStub(LanguageService::class);
         $GLOBALS['LANG'] = $mockLanguageService;
-    }
-
-    #[Test]
-    public function getSystemStatusCollectsAllStatusProvider(): void
-    {
-        $statusProviderArguments = [
-            [
-                [
-                    new StatusValue('Status 1', 'Value 1', 'Message 1'),
-                ],
-                'StatusProvider 1',
-                false,
-            ],
-            [
-                [
-                    new StatusValue('Status 1', 'Value 1', 'Message 1'),
-                    new StatusValue('Status 2', 'Value 2', 'Message 2'),
-                ],
-                'StatusProvider 2',
-                false,
-            ],
-            [
-                [],
-                'StatusProvider 3',
-                true,
-            ],
-        ];
-
-        $subject = $this->createSubject($statusProviderArguments);
-        $request = new ServerRequest();
-        $httpHeader = ['Test-Header', 'test'];
-        $request = $request->withHeader(...$httpHeader);
-        $result = $subject->getSystemStatus($request);
-
-        self::assertCount(count($statusProviderArguments), $result);
-        self::assertArrayHasKey($statusProviderArguments[0][1], $result);
-        self::assertArrayHasKey($statusProviderArguments[1][1], $result);
-        self::assertArrayHasKey($statusProviderArguments[2][1], $result);
-        self::assertSame($statusProviderArguments[0][0], $result[$statusProviderArguments[0][1]]);
-        self::assertSame($statusProviderArguments[1][0], $result[$statusProviderArguments[1][1]]);
-        self::assertSame($httpHeader[0], $result[$statusProviderArguments[2][1]][0]->getTitle());
-        self::assertSame($httpHeader[1], $result[$statusProviderArguments[2][1]][0]->getValue());
     }
 
     #[Test]
@@ -140,49 +97,67 @@ final class StatusServiceTest extends UnitTestCase
     }
 
     #[Test]
-    public function storeHighestSeverityStoresSeverityOfGivenStatusesWithoutRunningProvidersAgain(): void
+    public function getSystemStatusPassesRequestAndUsesRegularStatusOfDetailedProviders(): void
     {
-        $provider = new class implements StatusProviderInterface {
-            public int $calls = 0;
+        $plainStatuses = [new StatusValue('Status 1', 'Value 1', 'Message 1')];
+        $subject = $this->createSubjectWithProviders(
+            $this->createStatusProvider([], 'Request aware', true),
+            new DetailedStatusProvider('Detailed', [new StatusValue('Detailed status', '')]),
+            $this->createStatusProvider($plainStatuses, 'Detailed'),
+        );
+        $request = new ServerRequest()->withHeader('Test-Header', 'test');
 
+        $result = $subject->getSystemStatus($request);
+
+        self::assertSame(['Request aware', 'Detailed'], array_keys($result));
+        self::assertSame('Test-Header', $result['Request aware'][0]->getTitle());
+        self::assertSame('test', $result['Request aware'][0]->getValue());
+        self::assertCount(2, $result['Detailed']);
+        self::assertSame('Short status', $result['Detailed'][0]->getTitle());
+        self::assertSame($plainStatuses[0], $result['Detailed'][1]);
+    }
+
+    #[Test]
+    public function getSystemStatusRunsProvidersOfRequestedGroupOnly(): void
+    {
+        $statuses = [new StatusValue('Status 1', 'Value 1', 'Message 1')];
+        $otherProvider = new class implements StatusProviderInterface {
             public function getStatus(): array
             {
-                $this->calls++;
-                return [];
+                throw new \LogicException('Provider of another group must not run', 1797606583);
             }
 
             public function getLabel(): string
             {
-                return 'counting';
+                return 'Other';
             }
         };
-        $registry = $this->createMock(Registry::class);
-        $registry->expects($this->once())->method('set')->with(
-            'tx_reports',
-            'status.highestSeverity',
-            ContextualFeedbackSeverity::WARNING->value
+        $subject = $this->createSubjectWithProviders(
+            $this->createStatusProvider($statuses, 'Requested'),
+            $otherProvider,
         );
-        $subject = new StatusService(new StatusRegistry([$provider]), $registry);
 
-        $subject->storeHighestSeverity([
-            'provider' => [
-                'ok' => new StatusValue('OK', 'ok', 'ok', ContextualFeedbackSeverity::OK),
-                'warning' => new StatusValue('Warning', 'warn', 'warn', ContextualFeedbackSeverity::WARNING),
-            ],
-        ]);
-
-        self::assertSame(0, $provider->calls);
+        self::assertSame(['Requested' => $statuses], $subject->getSystemStatus(null, 'Requested'));
+        self::assertSame([], $subject->getSystemStatus(null, 'Unknown'));
     }
 
-    /**
-     * @param array<array{0: StatusValue[], 1: string, 2?: bool, 3?: bool}> $statusProviderArguments
-     */
-    private function createSubject(array $statusProviderArguments): StatusService
+    #[Test]
+    public function getSystemStatusStoresNoSeverity(): void
     {
-        $registry = self::createStub(Registry::class);
-        $statusRegistry = new StatusRegistry($this->generateStatusProviders($statusProviderArguments));
+        $registry = $this->createMock(Registry::class);
+        $registry->expects($this->never())->method('set');
+        $subject = new StatusService(
+            new StatusRegistry([
+                $this->createStatusProvider(
+                    [new StatusValue('Warning', 'Value', 'Message', ContextualFeedbackSeverity::WARNING)],
+                    'StatusProvider 1'
+                ),
+            ]),
+            $registry
+        );
 
-        return new StatusService($statusRegistry, $registry);
+        $subject->getSystemStatus();
+        $subject->getSystemStatus(new ServerRequest(), 'StatusProvider 1');
     }
 
     private function createSubjectWithProviders(StatusProviderInterface ...$statusProviders): StatusService
@@ -191,19 +166,9 @@ final class StatusServiceTest extends UnitTestCase
     }
 
     /**
-     * @param array<array{0: StatusValue[], 1: string, 2?: bool, 3?: bool}> $statusProviderArgumentsList
-     */
-    private function generateStatusProviders(array $statusProviderArgumentsList): \Generator
-    {
-        foreach ($statusProviderArgumentsList as $statusProviderArguments) {
-            yield $this->createStatusProvider(...$statusProviderArguments);
-        }
-    }
-
-    /**
      * @param StatusValue[] $statuses
      */
-    private function createStatusProvider(array $statuses, string $label, bool $requestAware = false, bool $extended = false): StatusProviderInterface
+    private function createStatusProvider(array $statuses, string $label, bool $requestAware = false): StatusProviderInterface
     {
         if ($requestAware) {
             return new class ($label) implements RequestAwareStatusProviderInterface {
@@ -226,30 +191,6 @@ final class StatusServiceTest extends UnitTestCase
                 public function getLabel(): string
                 {
                     return $this->label;
-                }
-            };
-        }
-
-        if ($extended) {
-            return new class ($statuses, $label) implements StatusProviderInterface, ExtendedStatusProviderInterface {
-                public function __construct(
-                    private readonly array $statuses,
-                    private readonly string $label,
-                ) {}
-
-                public function getStatus(): array
-                {
-                    return $this->statuses;
-                }
-
-                public function getLabel(): string
-                {
-                    return $this->label;
-                }
-
-                public function getDetailedStatus(): array
-                {
-                    return $this->statuses;
                 }
             };
         }

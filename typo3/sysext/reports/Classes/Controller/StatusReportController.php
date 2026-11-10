@@ -22,7 +22,11 @@ use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Template\Enum\ModuleLayout;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
+use TYPO3\CMS\Backend\View\BackendViewFactory;
+use TYPO3\CMS\Core\Http\JsonResponse;
+use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Reports\Service\StatusService;
 
@@ -35,6 +39,8 @@ final readonly class StatusReportController
     public function __construct(
         private ModuleTemplateFactory $moduleTemplateFactory,
         private StatusService $statusService,
+        private BackendViewFactory $backendViewFactory,
+        private PageRenderer $pageRenderer,
     ) {}
 
     /**
@@ -42,15 +48,11 @@ final readonly class StatusReportController
      */
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
     {
-        $statusCollection = $this->statusService->getSystemStatus($request);
-        $this->statusService->storeHighestSeverity($statusCollection);
+        // One asynchronous request per group label, keeping providers sharing a label merged and sorted together
+        $groups = $this->statusService->getStatusProviderGroups();
+        $statusCollection = $this->statusService->sortStatusProviders(array_combine($groups, $groups));
 
-        // Apply sorting to collection and the providers
-        $statusCollection = $this->statusService->sortStatusProviders($statusCollection);
-        foreach ($statusCollection as &$statuses) {
-            $statuses = $this->statusService->sortStatuses($statuses);
-        }
-        unset($statuses);
+        $this->pageRenderer->loadJavaScriptModule('@typo3/reports/status-report.js');
 
         $languageService = $this->getLanguageService();
         $view = $this->moduleTemplateFactory->create($request);
@@ -67,6 +69,27 @@ final readonly class StatusReportController
 
         return $view->assignMultiple([
             'statusCollection' => $statusCollection,
+            // Forwarded to the provider requests, e.g. "remove_ENABLE_INSTALL_TOOL" of the install tool security status
+            'adminCmd' => (string)($request->getQueryParams()['adminCmd'] ?? ''),
+        ])->renderResponse('StatusReport');
+    }
+
+    /**
+     * Ajax: runs all status providers of one group label and returns the rendered statuses
+     * together with the JavaScript items the providers registered.
+     */
+    public function providerAction(ServerRequestInterface $request): ResponseInterface
+    {
+        $group = (string)($request->getQueryParams()['group'] ?? '');
+        $statusCollection = $group === '' ? [] : $this->statusService->getSystemStatus($request, $group);
+        if ($statusCollection === []) {
+            return new Response()->withStatus(404);
+        }
+        $this->statusService->storeHighestSeverities($statusCollection);
+
+        $view = $this->backendViewFactory->create($request, ['typo3/cms-reports']);
+        $view->assignMultiple([
+            'statuses' => $this->statusService->sortStatuses($statusCollection[$group]),
             'severityIconMapping' => [
                 ContextualFeedbackSeverity::NOTICE->value => 'actions-info',
                 ContextualFeedbackSeverity::INFO->value => 'actions-info',
@@ -74,7 +97,13 @@ final readonly class StatusReportController
                 ContextualFeedbackSeverity::WARNING->value => 'actions-exclamation',
                 ContextualFeedbackSeverity::ERROR->value => 'actions-exclamation',
             ],
-        ])->renderResponse('StatusReport');
+        ]);
+        return new JsonResponse([
+            'html' => $view->render('StatusReportProvider'),
+            // JavaScript modules and global assignments registered by the providers, the PageRenderer of
+            // this AJAX request is never rendered
+            'javaScriptItems' => $this->pageRenderer->getJavaScriptRenderer()->toArray(),
+        ]);
     }
 
     private function getLanguageService(): LanguageService

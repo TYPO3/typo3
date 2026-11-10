@@ -26,6 +26,7 @@ use TYPO3\CMS\Reports\ExtendedStatusProviderInterface;
 use TYPO3\CMS\Reports\Registry\StatusRegistry;
 use TYPO3\CMS\Reports\RequestAwareStatusProviderInterface;
 use TYPO3\CMS\Reports\Status;
+use TYPO3\CMS\Reports\StatusProviderInterface;
 
 /**
  * Service for collecting and processing system status information
@@ -41,64 +42,67 @@ final readonly class StatusService
     ) {}
 
     /**
-     * Runs through all status providers and returns all statuses collected.
+     * Runs the status providers and returns their statuses grouped by provider label, without
+     * storing anything. Request-aware providers receive the given request. A provider that fails
+     * is reported as an error status, so it does not hide the other statuses.
      *
-     * @param ServerRequestInterface|null $request
-     * @return Status[][]
+     * Although this class is internal, this method has known consumers outside TYPO3 Core.
+     * It stays available as a convenience method to query all statuses, or the statuses of
+     * one group.
+     *
+     * @param string|null $group Only run the providers with this label
+     * @return array<string, Status[]>
      */
-    public function getSystemStatus(?ServerRequestInterface $request = null): array
+    public function getSystemStatus(?ServerRequestInterface $request = null, ?string $group = null): array
     {
-        $status = [];
-        foreach ($this->statusRegistry->getProviders() as $statusProvider) {
-            $statusProviderId = $statusProvider->getLabel();
-            $status[$statusProviderId] ??= [];
-            if ($statusProvider instanceof RequestAwareStatusProviderInterface) {
-                $statuses = $statusProvider->getStatus($request);
-            } else {
-                $statuses = $statusProvider->getStatus();
-            }
-            $status[$statusProviderId] = array_merge($status[$statusProviderId], $statuses);
-        }
-        return $status;
+        return $this->collectStatuses($request, $group, false);
     }
 
     /**
      * Runs through all status providers without a request, e.g. for the scheduler task, and returns
      * all statuses collected. Providers offering a detailed status deliver that one instead.
-     * A provider that fails is reported as an error status, so it does not hide the other statuses.
+     * The highest severity of each group is stored, see getStoredHighestSeverity().
      *
-     * @return Status[][]
+     * @return array<string, Status[]>
      */
     public function getDetailedSystemStatus(): array
     {
-        $status = [];
-        foreach ($this->statusRegistry->getProviders() as $statusProvider) {
-            $statusProviderId = $statusProvider->getLabel();
-            try {
-                $statuses = match (true) {
-                    $statusProvider instanceof ExtendedStatusProviderInterface => $statusProvider->getDetailedStatus(),
-                    $statusProvider instanceof RequestAwareStatusProviderInterface => $statusProvider->getStatus(null),
-                    default => $statusProvider->getStatus(),
-                };
-            } catch (\Throwable $e) {
-                $statuses = [
-                    new Status(
-                        $statusProvider::class,
-                        $this->getLanguageService()->sL('reports.reports:status_providerFailed'),
-                        $e->getMessage() . ' (' . $e::class . ', code ' . $e->getCode() . ')',
-                        ContextualFeedbackSeverity::ERROR
-                    ),
-                ];
-            }
-            $status[$statusProviderId] = array_merge($status[$statusProviderId] ?? [], $statuses);
+        $statusCollection = $this->collectStatuses(null, null, true);
+        $this->storeHighestSeverities($statusCollection);
+        return $statusCollection;
+    }
+
+    /**
+     * Returns the labels of all registered status providers, each label once.
+     *
+     * @return list<string>
+     */
+    public function getStatusProviderGroups(): array
+    {
+        $groups = [];
+        foreach ($this->statusRegistry->getProviders() as $provider) {
+            $groups[$provider->getLabel()] = true;
         }
-        return $status;
+        return array_keys($groups);
+    }
+
+    /**
+     * Stores the highest severity of each group of the given collection, see getStoredHighestSeverity().
+     * Groups are stored separately, as they are collected by parallel requests.
+     *
+     * @param array<string, Status[]> $statusCollection
+     */
+    public function storeHighestSeverities(array $statusCollection): void
+    {
+        foreach ($statusCollection as $group => $statuses) {
+            $this->registry->set('tx_reports', $this->getGroupSeverityKey((string)$group), $this->getHighestSeverity([$statuses]));
+        }
     }
 
     /**
      * Determines the highest severity from the given statuses.
      *
-     * @param array<string, array<string, Status>> $statusCollection An array of Status objects.
+     * @param array<Status[]> $statusCollection An array of Status objects.
      * @return int The highest severity found from the statuses.
      */
     public function getHighestSeverity(array $statusCollection): int
@@ -119,20 +123,41 @@ final readonly class StatusService
     }
 
     /**
-     * Stores the highest severity of already collected statuses in the registry.
+     * Returns the highest severity remembered from the last run of each registered provider group,
+     * or null if none has been run yet.
      *
-     * @param array<string, array<string, Status>> $statusCollection
+     * The overall value is deliberately not stored: groups are run by parallel requests, which
+     * would overwrite each other's result.
+     *
+     * @phpstan-impure
      */
-    public function storeHighestSeverity(array $statusCollection): void
+    public function getStoredHighestSeverity(): ?int
     {
-        $this->registry->set('tx_reports', 'status.highestSeverity', $this->getHighestSeverity($statusCollection));
+        $severities = [];
+        foreach ($this->getStatusProviderGroups() as $group) {
+            $severity = $this->registry->get('tx_reports', $this->getGroupSeverityKey($group));
+            if ($severity !== null) {
+                $severities[] = (int)$severity;
+            }
+        }
+        return $severities === [] ? null : max($severities);
+    }
+
+    /**
+     * Registry key for the severity of a provider group. The label is hashed,
+     * as sys_registry.entry_key is limited to 128 characters.
+     */
+    private function getGroupSeverityKey(string $group): string
+    {
+        return 'status.group.' . md5($group);
     }
 
     /**
      * Sorts the status providers (alphabetically and puts primary status providers at the beginning)
      *
-     * @param array<string, array<string, Status>> $statusCollection A collection of statuses (with providers)
-     * @return array<string, array<string, Status>> The collection of statuses sorted by provider
+     * @template T
+     * @param array<string, T> $statusCollection A collection of statuses (with providers)
+     * @return array<string, T> The collection of statuses sorted by provider
      */
     public function sortStatusProviders(array $statusCollection): array
     {
@@ -194,6 +219,49 @@ final readonly class StatusService
             array_unshift($statuses, $header);
         }
         return $statuses;
+    }
+
+    /**
+     * @return array<string, Status[]>
+     */
+    private function collectStatuses(?ServerRequestInterface $request, ?string $group, bool $preferDetailedStatus): array
+    {
+        $statusCollection = [];
+        foreach ($this->statusRegistry->getProviders() as $provider) {
+            $label = $provider->getLabel();
+            if ($group !== null && $label !== $group) {
+                continue;
+            }
+            $statusCollection[$label] = array_merge(
+                $statusCollection[$label] ?? [],
+                $this->getProviderStatuses($provider, $request, $preferDetailedStatus)
+            );
+        }
+        return $statusCollection;
+    }
+
+    /**
+     * @return Status[]
+     */
+    private function getProviderStatuses(StatusProviderInterface $provider, ?ServerRequestInterface $request, bool $preferDetailedStatus): array
+    {
+        try {
+            return match (true) {
+                $preferDetailedStatus && $provider instanceof ExtendedStatusProviderInterface => $provider->getDetailedStatus(),
+                $provider instanceof RequestAwareStatusProviderInterface => $provider->getStatus($request),
+                default => $provider->getStatus(),
+            };
+        } catch (\Throwable $e) {
+            return [
+                new Status(
+                    $provider::class,
+                    $this->getLanguageService()->sL('reports.reports:status_providerFailed'),
+                    // Status messages are HTML
+                    htmlspecialchars($e->getMessage() . ' (' . $e::class . ', code ' . $e->getCode() . ')'),
+                    ContextualFeedbackSeverity::ERROR
+                ),
+            ];
+        }
     }
 
     private function getLanguageService(): LanguageService

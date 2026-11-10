@@ -16,6 +16,7 @@
 namespace TYPO3\CMS\Install\Report;
 
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -30,6 +31,10 @@ use TYPO3\CMS\Reports\Status;
  */
 final class SecurityStatusReport implements RequestAwareStatusProviderInterface
 {
+    public function __construct(
+        private readonly UriBuilder $uriBuilder,
+    ) {}
+
     /**
      * Compiles a collection of system status checks as a status report.
      *
@@ -69,28 +74,24 @@ final class SecurityStatusReport implements RequestAwareStatusProviderInterface
         if (EnableFileService::installToolEnableFileExists()) {
             if (EnableFileService::isInstallToolEnableFilePermanent()) {
                 $severity = ContextualFeedbackSeverity::WARNING;
-                $disableInstallToolUrl = $request?->getAttribute('normalizedParams')?->getRequestUrl() . '&adminCmd=remove_ENABLE_INSTALL_TOOL';
                 $value = $this->getLanguageService()->sL('LLL:EXT:install/Resources/Private/Language/Report/locallang.xlf:status_enabledPermanently');
                 $message = sprintf(
                     $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:warning.install_enabled'),
                     '<code style="white-space: nowrap;">' . $enableInstallToolFile . '</code>'
                 );
-                $message .= ' <a href="' . htmlspecialchars($disableInstallToolUrl) . '">'
-                    . $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:warning.install_enabled_cmd') . '</a>';
+                $message .= $this->getDisableInstallToolLink($request);
             } else {
                 if (EnableFileService::installToolEnableFileLifetimeExpired()) {
                     EnableFileService::removeInstallToolEnableFile();
                 } else {
                     $severity = ContextualFeedbackSeverity::NOTICE;
-                    $disableInstallToolUrl = $request?->getAttribute('normalizedParams')?->getRequestUrl() . '&adminCmd=remove_ENABLE_INSTALL_TOOL';
                     $value = $this->getLanguageService()->sL('LLL:EXT:install/Resources/Private/Language/Report/locallang.xlf:status_enabledTemporarily');
                     $message = sprintf(
                         $this->getLanguageService()->sL('LLL:EXT:install/Resources/Private/Language/Report/locallang.xlf:status_installEnabledTemporarily'),
                         '<code style="white-space: nowrap;">' . $enableInstallToolFile . '</code>',
                         floor((@filemtime($enableInstallToolFile) + EnableFileService::INSTALL_TOOL_ENABLE_FILE_LIFETIME - time()) / 60)
                     );
-                    $message .= ' <a href="' . htmlspecialchars($disableInstallToolUrl) . '">'
-                        . $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:warning.install_enabled_cmd') . '</a>';
+                    $message .= $this->getDisableInstallToolLink($request);
                 }
             }
         }
@@ -100,6 +101,21 @@ final class SecurityStatusReport implements RequestAwareStatusProviderInterface
             $message,
             $severity
         );
+    }
+
+    /**
+     * Links to the status report module, which forwards "adminCmd" to the asynchronous provider requests.
+     * The current request URL can not be used, as status providers are executed in an AJAX request.
+     * Without a request, e.g. in the scheduler task, there is no backend session to bind the link to.
+     */
+    private function getDisableInstallToolLink(?ServerRequestInterface $request): string
+    {
+        if ($request === null) {
+            return '';
+        }
+        $url = (string)$this->uriBuilder->buildUriFromRoute('system_reports_status', ['adminCmd' => 'remove_ENABLE_INSTALL_TOOL']);
+        return ' <a href="' . htmlspecialchars($url) . '">'
+            . $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:warning.install_enabled_cmd') . '</a>';
     }
 
     private function removeInstallToolEnableFilesIfRequested(ServerRequestInterface $request): void

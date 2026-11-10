@@ -15,6 +15,14 @@ test.describe('Status report', () => {
     await expect(backend.contentFrame.locator('h1')).toContainText('Status Report');
     await expect(backend.contentFrame.getByRole('heading', { name: 'TYPO3 System' })).toBeVisible();
   });
+
+  test('Loads the statuses of all provider groups', async ({ backend }) => {
+    const groups = backend.contentFrame.locator('[data-status-provider-group]');
+    await expect(groups.locator('.statusreport').first()).toBeVisible();
+    await expect(backend.contentFrame.locator('[data-status-provider-group][aria-busy]')).toHaveCount(0, { timeout: 30000 });
+    await expect(backend.contentFrame.locator('[data-status-provider-group="typo3"] .statusreport').first()).toBeVisible();
+    await expect(groups.locator('.callout-danger')).toHaveCount(0);
+  });
 });
 
 test.describe('Record statistics', () => {

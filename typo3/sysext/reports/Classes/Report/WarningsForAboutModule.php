@@ -22,8 +22,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
-use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
+use TYPO3\CMS\Reports\Service\StatusService;
 
 /**
  * Adds a warning message about problems in the current installation to the About module
@@ -35,7 +35,7 @@ final class WarningsForAboutModule
     private string $reportsModuleName = 'system_reports_status';
 
     public function __construct(
-        private readonly Registry $registry,
+        private readonly StatusService $statusService,
         private readonly Context $context
     ) {}
 
@@ -52,13 +52,13 @@ final class WarningsForAboutModule
             return;
         }
         // Get the highest severity
-        $highestSeverity = $this->registry->get('tx_reports', 'status.highestSeverity');
+        $highestSeverity = $this->statusService->getStoredHighestSeverity();
         if ($highestSeverity === null || $highestSeverity <= ContextualFeedbackSeverity::OK->value) {
             return;
         }
         // Display a message that there's something wrong and that
         // the administrator should take a look at the detailed status report
-        $severity = ContextualFeedbackSeverity::tryFrom((int)$highestSeverity) ?? ContextualFeedbackSeverity::ERROR;
+        $severity = ContextualFeedbackSeverity::tryFrom($highestSeverity) ?? ContextualFeedbackSeverity::ERROR;
         $event->addMessage(new FlashMessage(sprintf(
             $this->getLanguageService()->sL('LLL:EXT:reports/Resources/Private/Language/locallang_reports.xlf:status_problemNotification'),
             '<a href="#" data-dispatch-action="TYPO3.ModuleMenu.showModule" '

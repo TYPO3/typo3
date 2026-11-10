@@ -210,6 +210,9 @@
       <trans-unit id="status_updateTask_email_issues">
         <source>Issues</source>
       </trans-unit>
+      <trans-unit id="status_loading">
+        <source>Status checks are running</source>
+      </trans-unit>
       <trans-unit id="status_providerFailed">
         <source>Status check failed</source>
       </trans-unit>
