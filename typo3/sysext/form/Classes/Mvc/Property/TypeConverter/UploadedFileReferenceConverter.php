@@ -139,16 +139,16 @@ class UploadedFileReferenceConverter extends AbstractTypeConverter implements Lo
      */
     public function convertFrom($source, $targetType, array $convertedChildProperties = [], ?PropertyMappingConfigurationInterface $configuration = null)
     {
-        if ($source === '' || $source === []) {
-            return null;
-        }
-
         if ($source instanceof UploadedFile) {
             return $this->convertSingleUpload(
                 $this->convertUploadedFileToUploadInfoArray($source),
                 $convertedChildProperties,
                 $configuration,
             );
+        }
+
+        if (!is_array($source) || $source === []) {
+            return null;
         }
 
         $allowRemoval = $configuration?->getConfigurationValue(self::class, self::CONFIGURATION_ALLOW_REMOVAL) ?? false;
