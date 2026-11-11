@@ -106,6 +106,25 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
         $dataHandler->process_cmdmap();
     }
 
+    /**
+     * See https://forge.typo3.org/issues/92377 - a localization placed after a target language record
+     * that was derived from a non-default language record must be sorted after that record.
+     */
+    public function localizeContentAfterContentLocalizedFromNonDefaultLanguage(): void
+    {
+        $this->setWorkspaceId(0);
+        $localizedContentId = $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, self::VALUE_LanguageId)[self::TABLE_Content][self::VALUE_ContentIdFirst];
+        $this->actionService->localizeRecord(self::TABLE_Content, $localizedContentId, self::VALUE_LanguageIdSecond);
+
+        if (defined('static::VALUE_WorkspaceId')) {
+            $this->setWorkspaceId(static::VALUE_WorkspaceId);
+        }
+        $newTableIds = $this->actionService->createNewRecord(self::TABLE_Content, -self::VALUE_ContentIdFirst, ['header' => 'Testing #1']);
+        $newContentId = $newTableIds[self::TABLE_Content][0];
+        $this->actionService->localizeRecord(self::TABLE_Content, $newContentId, self::VALUE_LanguageId);
+        $this->actionService->localizeRecord(self::TABLE_Content, $newContentId, self::VALUE_LanguageIdSecond);
+    }
+
     public function localizePage(): void
     {
         $localizedTableIds = $this->actionService->localizeRecord(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageId);

@@ -43,6 +43,13 @@ final class ActionTest extends AbstractActionTestCase
     }
 
     #[Test]
+    public function localizeContentAfterContentLocalizedFromNonDefaultLanguage(): void
+    {
+        parent::localizeContentAfterContentLocalizedFromNonDefaultLanguage();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizeContentAfterContentLocalizedFromNonDefaultLanguage.csv');
+    }
+
+    #[Test]
     public function localizePage(): void
     {
         parent::localizePage();
