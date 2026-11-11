@@ -91,6 +91,10 @@ class InlineControlContainer extends AbstractContainer
 
         $config = $parameterArray['fieldConf']['config'];
         $foreign_table = $config['foreign_table'];
+        // Children are synchronized by DataHandler, so relations cannot be changed here,
+        // while the fields of the children stay editable
+        $isSynchronizedWithLanguageParent = $this->isFieldSynchronizedWithLanguageParent();
+        $config['inline']['synchronizedWithLanguageParent'] = $isSynchronizedWithLanguageParent;
         $isReadOnly = isset($config['readOnly']) && $config['readOnly'];
         $language = LanguageMarker::DEFAULT_LANGUAGE;
         if ($this->data['tcaSchemata']->has($table) && $this->data['tcaSchemata']->get($table)->hasCapability(TcaSchemaCapability::Language)) {
@@ -240,7 +244,7 @@ class InlineControlContainer extends AbstractContainer
 
         // Render the localization buttons if needed
         $localizationButtons = '';
-        if ($numberOfNotYetLocalizedChildren) {
+        if ($numberOfNotYetLocalizedChildren && !$isSynchronizedWithLanguageParent) {
             // Add the "Localize all records" button before all child records:
             if (!empty($config['appearance']['showAllLocalizationLink'])) {
                 $localizationButtons = ' ' . $this->getLevelInteractionButton('localize', $config);
@@ -252,7 +256,7 @@ class InlineControlContainer extends AbstractContainer
         }
 
         // Hide the "Create new record" button if there are more than maxitems or the field is read-only
-        if ($isReadOnly || $numberOfFullLocalizedChildren >= ($config['maxitems'] ?? 0) || ($uniqueMax > 0 && $numberOfFullLocalizedChildren >= $uniqueMax)) {
+        if ($isReadOnly || $isSynchronizedWithLanguageParent || $numberOfFullLocalizedChildren >= ($config['maxitems'] ?? 0) || ($uniqueMax > 0 && $numberOfFullLocalizedChildren >= $uniqueMax)) {
             $config['inline']['hideNewButton'] = true;
         }
 
@@ -274,7 +278,7 @@ class InlineControlContainer extends AbstractContainer
             'data-object-group' => $nameObject . '-' . $foreign_table,
             'data-form-field' => $nameForm,
             'data-expand-single' => (bool)($config['appearance']['expandSingle'] ?? false) ? 'true' : 'false',
-            'data-sortable' => (bool)($config['appearance']['useSortable'] ?? false) ? 'true' : 'false',
+            'data-sortable' => !$isSynchronizedWithLanguageParent && ($config['appearance']['useSortable'] ?? false) ? 'true' : 'false',
             'data-min' => (int)($config['minitems'] ?? 0),
             'data-max' => (int)($config['maxitems'] ?? 0),
             ...$this->getOnChildrenChangeAttrs($parameterArray['fieldChangeFunc'] ?? []),
@@ -287,7 +291,7 @@ class InlineControlContainer extends AbstractContainer
         }
 
         // If it's required to select from possible child records (reusable children), add a selector box
-        if (!$isReadOnly && ($config['foreign_selector'] ?? false) && ($config['appearance']['showPossibleRecordsSelector'] ?? true) !== false) {
+        if (!$isReadOnly && !$isSynchronizedWithLanguageParent && ($config['foreign_selector'] ?? false) && ($config['appearance']['showPossibleRecordsSelector'] ?? true) !== false) {
             if (($config['selectorOrUniqueConfiguration']['config']['type'] ?? false) === 'select') {
                 $selectorBox = $this->renderPossibleRecordsSelectorTypeSelect($inlineStructure, $config, $uniqueIds);
             } else {

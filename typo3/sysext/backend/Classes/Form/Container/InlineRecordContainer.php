@@ -361,6 +361,7 @@ class InlineRecordContainer extends AbstractContainer
         ];
         $isNewItem = str_starts_with($rec['uid'], 'NEW');
         $isParentReadOnly = isset($inlineConfig['readOnly']) && $inlineConfig['readOnly'];
+        $isParentSynchronizedWithLanguageParent = (bool)($inlineConfig['inline']['synchronizedWithLanguageParent'] ?? false);
         $isParentExisting = MathUtility::canBeInterpretedAsInteger($data['inlineParentUid']);
         $tableSchema = $this->data['tcaSchemata']->get($foreignTable);
         $isPagesTable = $foreignTable === 'pages';
@@ -396,7 +397,7 @@ class InlineRecordContainer extends AbstractContainer
             }
         }
         // If the table is NOT a read-only table, then show these links:
-        if (!$isParentReadOnly && !($tableSchema->hasCapability(TcaSchemaCapability::AccessReadOnly)) && !($data['isInlineDefaultLanguageRecordInLocalizedParentContext'] ?? false)) {
+        if (!$isParentReadOnly && !$isParentSynchronizedWithLanguageParent && !($tableSchema->hasCapability(TcaSchemaCapability::AccessReadOnly)) && !($data['isInlineDefaultLanguageRecordInLocalizedParentContext'] ?? false)) {
             // "New record after" link (ONLY if the records in the table are sorted by a "sortby"-row or if default values can depend on previous record):
             if ($event->isControlEnabled('new') && ($enableManualSorting || (($tableSchema->getRawConfiguration()['useColumnsForDefaultValues'] ?? false)))) {
                 if ((!$isPagesTable && $calcPerms->editContentPermissionIsGranted()) || ($isPagesTable && $calcPerms->createPagePermissionIsGranted())) {
@@ -482,7 +483,7 @@ class InlineRecordContainer extends AbstractContainer
                         ' . $this->iconFactory->getIcon('actions-move-move', IconSize::SMALL)->render() . '
                     </span>';
             }
-        } elseif (($data['isInlineDefaultLanguageRecordInLocalizedParentContext'] ?? false) && $isParentExisting) {
+        } elseif (($data['isInlineDefaultLanguageRecordInLocalizedParentContext'] ?? false) && $isParentExisting && !$isParentSynchronizedWithLanguageParent) {
             if ($event->isControlEnabled('localize') && $data['isInlineDefaultLanguageRecordInLocalizedParentContext']) {
                 $cells['localize'] = '
                     <button type="button" class="btn btn-default t3js-synchronizelocalize-button" data-type="' . htmlspecialchars($rec['uid']) . '" title="' . htmlspecialchars($languageService->sL('core.misc:localize')) . '">
