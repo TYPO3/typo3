@@ -19,6 +19,8 @@ namespace TYPO3\CMS\Core\Site\Entity;
 
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Localization\Locale;
+use TYPO3\CMS\Core\Schema\LanguageMarker;
+use TYPO3\CMS\Core\Site\LanguageMode;
 
 /**
  * Entity representing a site_language configuration of a site object.
@@ -83,13 +85,10 @@ class SiteLanguage
      */
     protected $typo3Language = '';
 
-    /**
-     * @var string
-     */
-    protected $fallbackType = 'strict';
+    protected LanguageMode $languageMode = LanguageMode::Overlays;
 
     /**
-     * @var array
+     * @var int[]
      */
     protected $fallbackLanguageIds = [];
 
@@ -132,9 +131,6 @@ class SiteLanguage
         if (!empty($configuration['hreflang'])) {
             $this->hreflang = $configuration['hreflang'];
         }
-        if (!empty($configuration['fallbackType'])) {
-            $this->fallbackType = $configuration['fallbackType'];
-        }
         if (isset($configuration['fallbacks'])) {
             $fallbackLanguageIds = $configuration['fallbacks'];
 
@@ -150,9 +146,44 @@ class SiteLanguage
             }
             $this->fallbackLanguageIds = array_map(intval(...), $fallbackLanguageIds);
         }
+        $languageMode = (string)($configuration['languageMode'] ?? '');
+        $fallbackType = (string)($configuration['fallbackType'] ?? '');
+        if ($languageMode === '' && $fallbackType !== '' && $languageId > LanguageMarker::DEFAULT_LANGUAGE) {
+            trigger_error(
+                'The site language option "fallbackType" of language ' . $languageId . ' is deprecated since TYPO3 v15 and will be removed in TYPO3 v16. Use "languageMode" instead.',
+                E_USER_DEPRECATED
+            );
+        }
+        [$this->languageMode, $this->fallbackLanguageIds] = self::resolveLanguageMode($languageMode, $fallbackType, $this->fallbackLanguageIds);
         if (isset($configuration['enabled'])) {
             $this->enabled = (bool)$configuration['enabled'];
         }
+    }
+
+    /**
+     * Resolves the language mode and the fallback chain of a site language. If "languageMode" is
+     * configured, the fallback chain is used as configured, but only in "overlays" mode. Otherwise,
+     * the deprecated "fallbackType" is converted, and the fallback chain is adapted so that translated
+     * pages are rendered as before: "strict" never fell back to records of the default language,
+     * "fallback" always did.
+     *
+     * @param int[] $fallbackLanguageIds
+     * @return array{0: LanguageMode, 1: int[]}
+     * @internal
+     */
+    public static function resolveLanguageMode(string $languageMode, string $fallbackType, array $fallbackLanguageIds): array
+    {
+        $fallbackLanguageIds = array_values($fallbackLanguageIds);
+        if ($languageMode !== '') {
+            $resolvedLanguageMode = LanguageMode::tryFrom($languageMode) ?? LanguageMode::Overlays;
+            return [$resolvedLanguageMode, $resolvedLanguageMode === LanguageMode::Overlays ? $fallbackLanguageIds : []];
+        }
+        return match ($fallbackType) {
+            'strict' => [LanguageMode::Overlays, array_values(array_filter($fallbackLanguageIds, static fn(int $languageId): bool => $languageId !== LanguageMarker::DEFAULT_LANGUAGE))],
+            'fallback' => [LanguageMode::Overlays, in_array(LanguageMarker::DEFAULT_LANGUAGE, $fallbackLanguageIds, true) ? $fallbackLanguageIds : [...$fallbackLanguageIds, LanguageMarker::DEFAULT_LANGUAGE]],
+            'free' => [LanguageMode::Free, []],
+            default => [LanguageMode::Overlays, $fallbackLanguageIds],
+        };
     }
 
     /**
@@ -172,7 +203,9 @@ class SiteLanguage
             'hreflang' => $this->hreflang ?: $this->locale->getName(),
             'typo3Language' => $this->getTypo3Language(),
             'flagIdentifier' => $this->getFlagIdentifier(),
-            'fallbackType' => $this->getFallbackType(),
+            'languageMode' => $this->languageMode->value,
+            // @deprecated since v15, will be removed in v16
+            'fallbackType' => $this->getLegacyFallbackType(),
             'enabled' => $this->enabled(),
             'fallbackLanguageIds' => $this->getFallbackLanguageIds(),
         ]);
@@ -271,11 +304,37 @@ class SiteLanguage
         return $this->enabled;
     }
 
-    public function getFallbackType(): string
+    public function getLanguageMode(): LanguageMode
     {
-        return $this->fallbackType;
+        return $this->languageMode;
     }
 
+    /**
+     * @deprecated since v15, will be removed in v16. Use getLanguageMode() and getFallbackLanguageIds() instead.
+     */
+    public function getFallbackType(): string
+    {
+        trigger_error(
+            'SiteLanguage->getFallbackType() is deprecated since TYPO3 v15 and will be removed in TYPO3 v16. Use getLanguageMode() and getFallbackLanguageIds() instead.',
+            E_USER_DEPRECATED
+        );
+        return $this->getLegacyFallbackType();
+    }
+
+    /**
+     * The former fallback type that matches the language mode and the fallback chain best
+     */
+    private function getLegacyFallbackType(): string
+    {
+        if ($this->languageMode === LanguageMode::Free) {
+            return 'free';
+        }
+        return in_array(LanguageMarker::DEFAULT_LANGUAGE, $this->fallbackLanguageIds, true) ? 'fallback' : 'strict';
+    }
+
+    /**
+     * @return int[]
+     */
     public function getFallbackLanguageIds(): array
     {
         return $this->fallbackLanguageIds;

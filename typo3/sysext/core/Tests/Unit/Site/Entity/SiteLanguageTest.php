@@ -18,10 +18,12 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Tests\Unit\Site\Entity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\Site\LanguageMode;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class SiteLanguageTest extends UnitTestCase
@@ -77,6 +79,70 @@ final class SiteLanguageTest extends UnitTestCase
         self::assertSame($expected, $subject->getFallbackLanguageIds());
     }
 
+    public static function languageModeIsResolvedDataProvider(): array
+    {
+        return [
+            'overlays keeps fallback chain' => ['overlays', '', [1, 0], LanguageMode::Overlays, [1, 0]],
+            'overlays ignores fallback type' => ['overlays', 'fallback', [1], LanguageMode::Overlays, [1]],
+            'free ignores fallback chain' => ['free', '', [1, 0], LanguageMode::Free, []],
+            'unknown language mode is overlays' => ['unknown', '', [1], LanguageMode::Overlays, [1]],
+            'missing language mode and fallback type keeps fallback chain' => ['', '', [1, 0], LanguageMode::Overlays, [1, 0]],
+            'strict without default language in fallback chain is unchanged' => ['', 'strict', [1], LanguageMode::Overlays, [1]],
+            'strict without fallback chain is unchanged' => ['', 'strict', [], LanguageMode::Overlays, []],
+            'strict removes default language from fallback chain' => ['', 'strict', [1, 0], LanguageMode::Overlays, [1]],
+            'fallback with default language in fallback chain is unchanged' => ['', 'fallback', [1, 0], LanguageMode::Overlays, [1, 0]],
+            'fallback appends default language to fallback chain' => ['', 'fallback', [1], LanguageMode::Overlays, [1, 0]],
+            'fallback without fallback chain gets default language' => ['', 'fallback', [], LanguageMode::Overlays, [0]],
+            'free fallback type ignores fallback chain' => ['', 'free', [1, 0], LanguageMode::Free, []],
+        ];
+    }
+
+    #[DataProvider('languageModeIsResolvedDataProvider')]
+    #[Test]
+    public function languageModeIsResolved(string $languageMode, string $fallbackType, array $fallbackLanguageIds, LanguageMode $expectedLanguageMode, array $expectedFallbackLanguageIds): void
+    {
+        self::assertSame(
+            [$expectedLanguageMode, $expectedFallbackLanguageIds],
+            SiteLanguage::resolveLanguageMode($languageMode, $fallbackType, $fallbackLanguageIds)
+        );
+    }
+
+    #[Test]
+    public function languageModeIsTakenFromConfiguration(): void
+    {
+        $subject = $this->createSiteWithLanguage(['locale' => 'fr', 'languageMode' => 'free', 'fallbacks' => '0'])->getLanguageById(1);
+        self::assertSame(LanguageMode::Free, $subject->getLanguageMode());
+        self::assertSame([], $subject->getFallbackLanguageIds());
+    }
+
+    #[Test]
+    #[IgnoreDeprecations]
+    public function fallbackTypeIsConvertedAndTriggersDeprecation(): void
+    {
+        $this->expectUserDeprecationMessage('The site language option "fallbackType" of language 1 is deprecated since TYPO3 v15 and will be removed in TYPO3 v16. Use "languageMode" instead.');
+        $subject = $this->createSiteWithLanguage(['locale' => 'fr', 'fallbackType' => 'fallback', 'fallbacks' => '2'])->getLanguageById(1);
+        self::assertSame(LanguageMode::Overlays, $subject->getLanguageMode());
+        self::assertSame([2, 0], $subject->getFallbackLanguageIds());
+    }
+
+    public static function getFallbackTypeReturnsFormerFallbackTypeDataProvider(): array
+    {
+        return [
+            'overlays with default language' => ['overlays', '2,0', 'fallback'],
+            'overlays without default language' => ['overlays', '2', 'strict'],
+            'free' => ['free', '2,0', 'free'],
+        ];
+    }
+
+    #[DataProvider('getFallbackTypeReturnsFormerFallbackTypeDataProvider')]
+    #[Test]
+    #[IgnoreDeprecations]
+    public function getFallbackTypeReturnsFormerFallbackType(string $languageMode, string $fallbacks, string $expected): void
+    {
+        $subject = $this->createSiteWithLanguage(['locale' => 'fr', 'languageMode' => $languageMode, 'fallbacks' => $fallbacks])->getLanguageById(1);
+        self::assertSame($expected, $subject->getFallbackType());
+    }
+
     #[Test]
     public function toArrayReturnsProperOverlaidData(): void
     {
@@ -100,6 +166,7 @@ final class SiteLanguageTest extends UnitTestCase
             'hreflang' => 'de',
             'typo3Language' => 'de',
             'flagIdentifier' => '',
+            'languageMode' => 'overlays',
             'fallbackType' => 'strict',
             'enabled' => true,
             'fallbackLanguageIds' => [

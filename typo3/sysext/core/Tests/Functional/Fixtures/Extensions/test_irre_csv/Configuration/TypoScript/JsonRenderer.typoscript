@@ -130,7 +130,7 @@ page {
             languageInfo.children {
                 id.data = context:language:id
                 contentId.data = context:language:contentId
-                fallbackType.data = sitelanguage:fallbackType
+                languageMode.data = sitelanguage:languageMode
                 fallbackChain.data = context:language:fallbackChain
                 overlayType.data = context:language:overlayType
             }

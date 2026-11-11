@@ -546,14 +546,25 @@ readonly class PageRepository
     }
 
     /**
-     * Returns the cleaned fallback chain from the current language aspect, if there is one.
+     * Returns the language ids of the fallback chain from the current language aspect, if there is one.
+     * The default language ends the chain at its position: languages after it are never used.
      *
      * @return int[]
      */
     protected function getLanguageFallbackChain(?LanguageAspect $languageAspect): array
     {
         $languageAspect = $languageAspect ?? $this->context->getAspect('language');
-        return array_filter($languageAspect->getFallbackChain(), MathUtility::canBeInterpretedAsInteger(...));
+        $fallbackChain = [];
+        foreach ($languageAspect->getFallbackChain() as $languageId) {
+            if (!MathUtility::canBeInterpretedAsInteger($languageId)) {
+                continue;
+            }
+            $fallbackChain[] = (int)$languageId;
+            if ((int)$languageId === LanguageMarker::DEFAULT_LANGUAGE) {
+                break;
+            }
+        }
+        return $fallbackChain;
     }
 
     /**

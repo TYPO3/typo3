@@ -107,20 +107,17 @@
       <trans-unit id="site_language.flag.group.misc">
         <source>Miscellaneous</source>
       </trans-unit>
-      <trans-unit id="site_language.fallbackType">
-        <source>Fallback Type</source>
+      <trans-unit id="site_language.languageMode">
+        <source>Language Mode</source>
       </trans-unit>
-      <trans-unit id="site_language.fallbackType.strict">
-        <source>Strict: Show only translated content, based on overlays. Also show records that only exist in this language.</source>
+      <trans-unit id="site_language.languageMode.overlays">
+        <source>Overlays: Show translations of records in the default language, along the fallback languages. Also show records that only exist in this language.</source>
       </trans-unit>
-      <trans-unit id="site_language.fallbackType.fallback">
-        <source>Fallback: Show default language if no translation exists. Also show records that only exist in this language.</source>
-      </trans-unit>
-      <trans-unit id="site_language.fallbackType.free">
-        <source>Free mode: Ignore translation and overlay concept, only show data from selected language</source>
+      <trans-unit id="site_language.languageMode.free">
+        <source>Free: Show only records of this language, without translations of records in the default language. Pages which are not translated are not found.</source>
       </trans-unit>
       <trans-unit id="site_language.fallbacks">
-        <source>Fallback to other Language(s) - order is important!</source>
+        <source>Fallback to other language(s) - order is important! Only used in language mode "Overlays". Add the default language last to show untranslated content of the default language.</source>
       </trans-unit>
       <trans-unit id="site_base_variant.ctrl.title">
         <source>Base</source>

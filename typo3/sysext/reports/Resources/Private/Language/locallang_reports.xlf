@@ -258,6 +258,33 @@
       <trans-unit id="status_imageprocessing_avif_available_and_configured">
         <source>AVIF image generation is enabled in $TYPO3_CONF_VARS[GFX][imagefile_ext] and supported by ImageMagick/GraphicsMagick — Everything is configured correctly.</source>
       </trans-unit>
+      <trans-unit id="status_siteLanguageFallbackType">
+        <source>Language mode of site languages</source>
+      </trans-unit>
+      <trans-unit id="status_siteLanguageFallbackType_count">
+        <source>%d site language(s) use the deprecated option "fallbackType"</source>
+      </trans-unit>
+      <trans-unit id="status_siteLanguageFallbackType_message">
+        <source>The option "fallbackType" is converted to "languageMode" when the site configuration is read. Save these site languages in the Sites module or set "languageMode" in their configuration file, and check the ones with a changed behavior.</source>
+      </trans-unit>
+      <trans-unit id="status_siteLanguageFallbackType_unchanged">
+        <source>No visible change.</source>
+      </trans-unit>
+      <trans-unit id="status_siteLanguageFallbackType_pagesRendered">
+        <source>Untranslated pages are rendered with the content of the default language instead of "page not found".</source>
+      </trans-unit>
+      <trans-unit id="status_siteLanguageFallbackType_pagesNotFound">
+        <source>Untranslated pages result in "page not found" instead of being rendered.</source>
+      </trans-unit>
+      <trans-unit id="status_siteLanguageFreeModeFallbacks">
+        <source>Fallbacks of site languages in language mode "free"</source>
+      </trans-unit>
+      <trans-unit id="status_siteLanguageFreeModeFallbacks_count">
+        <source>%d site language(s) in language mode "free" have fallbacks configured</source>
+      </trans-unit>
+      <trans-unit id="status_siteLanguageFreeModeFallbacks_message">
+        <source>Fallbacks are only used in language mode "overlays". Untranslated pages of these site languages result in "page not found". Remove the fallbacks from their configuration, or switch to language mode "overlays" to use them.</source>
+      </trans-unit>
       <trans-unit id="status_problem_notification_cli_disclaimer">
         <source>This report was generated from the Command Line Interface (CLI) context. The PHP settings and modules might differ from the ones defined for the webserver process, for example when using a different php.ini file. In case of problems, always compare the report with the one generated via the backend report module.</source>
       </trans-unit>

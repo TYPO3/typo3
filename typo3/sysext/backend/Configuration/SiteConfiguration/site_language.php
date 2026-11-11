@@ -120,22 +120,28 @@ return [
                 ],
             ],
         ],
-        'fallbackType' => [
-            'label' => 'LLL:EXT:backend/Resources/Private/Language/locallang_siteconfiguration_tca.xlf:site_language.fallbackType',
+        'languageMode' => [
+            'label' => 'LLL:EXT:backend/Resources/Private/Language/locallang_siteconfiguration_tca.xlf:site_language.languageMode',
             'displayCond' => 'FIELD:languageId:>:' . LanguageMarker::DEFAULT_LANGUAGE,
+            'onChange' => 'reload',
             'config' => [
                 'type' => 'select',
                 'renderType' => 'selectSingle',
                 'items' => [
-                    ['label' => 'LLL:EXT:backend/Resources/Private/Language/locallang_siteconfiguration_tca.xlf:site_language.fallbackType.strict', 'value' => 'strict'],
-                    ['label' => 'LLL:EXT:backend/Resources/Private/Language/locallang_siteconfiguration_tca.xlf:site_language.fallbackType.fallback', 'value' => 'fallback'],
-                    ['label' => 'LLL:EXT:backend/Resources/Private/Language/locallang_siteconfiguration_tca.xlf:site_language.fallbackType.free', 'value' => 'free'],
+                    ['label' => 'LLL:EXT:backend/Resources/Private/Language/locallang_siteconfiguration_tca.xlf:site_language.languageMode.overlays', 'value' => 'overlays'],
+                    ['label' => 'LLL:EXT:backend/Resources/Private/Language/locallang_siteconfiguration_tca.xlf:site_language.languageMode.free', 'value' => 'free'],
                 ],
+                'default' => 'overlays',
             ],
         ],
         'fallbacks' => [
             'label' => 'LLL:EXT:backend/Resources/Private/Language/locallang_siteconfiguration_tca.xlf:site_language.fallbacks',
-            'displayCond' => 'FIELD:languageId:>:' . LanguageMarker::DEFAULT_LANGUAGE,
+            'displayCond' => [
+                'AND' => [
+                    'FIELD:languageId:>:' . LanguageMarker::DEFAULT_LANGUAGE,
+                    'FIELD:languageMode:=:overlays',
+                ],
+            ],
             'config' => [
                 'type' => 'select',
                 'renderType' => 'selectMultipleSideBySide',
@@ -160,7 +166,7 @@ return [
         ],
         'rendering-related' => [
             'label' => 'LLL:EXT:backend/Resources/Private/Language/locallang_siteconfiguration_tca.xlf:site_language.palette.frontend',
-            'showitem' => 'websiteTitle, navigationTitle, --linebreak--, fallbackType, --linebreak--, fallbacks',
+            'showitem' => 'websiteTitle, navigationTitle, --linebreak--, languageMode, --linebreak--, fallbacks',
         ],
     ],
 ];

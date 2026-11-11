@@ -21,6 +21,7 @@ use Symfony\Component\Yaml\Yaml;
 use TYPO3\CMS\Core\Configuration\SiteConfiguration;
 use TYPO3\CMS\Core\Configuration\SiteWriter;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Tests\Functional\Fixtures\Frontend\PhpError;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\Internal\ArrayValueInstruction;
@@ -115,10 +116,16 @@ trait SiteBasedTestTrait
     ): array {
         $configuration = $this->buildLanguageConfiguration($identifier, $base);
         $configuration['flag'] = 'global';
-        unset($configuration['fallbackType'], $configuration['fallbacks']);
+        unset($configuration['languageMode'], $configuration['fallbacks']);
         return $configuration;
     }
 
+    /**
+     * @param string|null $fallbackType The language mode "overlays" or "free", or one of the former fallback
+     *                                  types "strict", "fallback" and "free" which is converted to a language
+     *                                  mode and a fallback chain. Defaults to "strict" without fallback languages
+     *                                  and to "fallback" with fallback languages.
+     */
     protected function buildLanguageConfiguration(
         string $identifier,
         string $base,
@@ -126,6 +133,15 @@ trait SiteBasedTestTrait
         ?string $fallbackType = null
     ): array {
         $preset = $this->resolveLanguagePreset($identifier);
+
+        $fallbackIds = array_map(
+            fn(string $fallbackIdentifier): int => $this->resolveLanguagePreset($fallbackIdentifier)['id'],
+            $fallbackIdentifiers
+        );
+        $fallbackType ??= empty($fallbackIdentifiers) ? 'strict' : 'fallback';
+        [$languageMode, $fallbackIds] = in_array($fallbackType, ['overlays', 'free'], true)
+            ? SiteLanguage::resolveLanguageMode($fallbackType, '', $fallbackIds)
+            : SiteLanguage::resolveLanguageMode('', $fallbackType, $fallbackIds);
 
         $configuration = [
             'languageId' => $preset['id'],
@@ -135,18 +151,9 @@ trait SiteBasedTestTrait
             'base' => $base,
             'locale' => $preset['locale'],
             'flag' => $preset['iso'] ?? '',
-            'fallbackType' => $fallbackType ?? (empty($fallbackIdentifiers) ? 'strict' : 'fallback'),
+            'languageMode' => $languageMode->value,
         ];
-
-        if (!empty($fallbackIdentifiers)) {
-            $fallbackIds = array_map(
-                function (string $fallbackIdentifier) {
-                    $preset = $this->resolveLanguagePreset($fallbackIdentifier);
-                    return $preset['id'];
-                },
-                $fallbackIdentifiers
-            );
-            $configuration['fallbackType'] = $fallbackType ?? 'fallback';
+        if ($fallbackIds !== []) {
             $configuration['fallbacks'] = implode(',', $fallbackIds);
         }
 

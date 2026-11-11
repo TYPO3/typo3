@@ -7297,6 +7297,13 @@ return [
             'Deprecation-111689-ExtbaseWarningAndNotice.rst',
         ],
     ],
+    'TYPO3\\CMS\\Core\\Site\\Entity\\SiteLanguage->getFallbackType' => [
+        'numberOfMandatoryArguments' => 0,
+        'maximumNumberOfArguments' => 0,
+        'restFiles' => [
+            'Deprecation-111386-SiteLanguageOptionFallbackType.rst',
+        ],
+    ],
     /** Note (leave this at the bottom):
      *  The FQCN object definitions here are not actually checked, only
      *  the method name itself. That means, never list generic method names

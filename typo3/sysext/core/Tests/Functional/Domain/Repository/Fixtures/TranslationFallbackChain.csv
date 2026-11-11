@@ -1,0 +1,21 @@
+"pages",,,,,,,,
+,"uid","pid","sys_language_uid","l10n_parent","title","deleted","hidden","starttime"
+,1,0,0,0,"Root",0,0,0
+,20,1,0,0,"Q: missing in 1, visible in 2",0,0,0
+,22,1,2,20,"Q: language 2",0,0,0
+"tt_content",,,,,,,,
+,"uid","pid","sys_language_uid","l18n_parent","header","hidden","deleted","starttime"
+,10,1,0,0,"A: hidden in 1, visible in 2",0,0,0
+,11,1,1,10,"A: language 1",1,0,0
+,12,1,2,10,"A: language 2",0,0,0
+,20,1,0,0,"B: missing in 1, visible in 2",0,0,0
+,22,1,2,20,"B: language 2",0,0,0
+,30,1,0,0,"C: missing in 1, hidden in 2",0,0,0
+,32,1,2,30,"C: language 2",1,0,0
+,40,1,0,0,"D: deleted in 1",0,0,0
+,41,1,1,40,"D: language 1",0,1,0
+,50,1,0,0,"E: not yet started in 1",0,0,0
+,51,1,1,50,"E: language 1",0,0,2147483647
+,60,1,0,0,"F: not translated",0,0,0
+,70,1,0,0,"G: visible in 1",0,0,0
+,71,1,1,70,"G: language 1",0,0,0

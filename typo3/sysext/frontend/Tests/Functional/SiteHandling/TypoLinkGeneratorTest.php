@@ -230,6 +230,46 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
         self::assertSame($expectation, (string)$response->getBody());
     }
 
+    public static function linkToUntranslatedPageFollowsFallbackChainDataProvider(): array
+    {
+        return [
+            'overlays with default language in fallback chain' => ['overlays', ['EN'], true],
+            'overlays without default language in fallback chain' => ['overlays', [], false],
+            'fallback without default language in fallback chain is converted to overlays with default language' => ['fallback', [], true],
+            'strict with default language in fallback chain is converted to overlays without default language' => ['strict', ['EN'], false],
+            'free does not use the fallback chain' => ['free', ['EN'], false],
+        ];
+    }
+
+    /**
+     * A page is linked if it is rendered in the language: page 9911 is not translated into FR,
+     * so it is only rendered (in the default language) if the default language is part of the fallback chain.
+     */
+    #[DataProvider('linkToUntranslatedPageFollowsFallbackChainDataProvider')]
+    #[Test]
+    public function linkToUntranslatedPageFollowsFallbackChain(string $fallbackType, array $fallbackChain, bool $expectedToBeLinked): void
+    {
+        $this->writeSiteConfiguration(
+            'acme-com',
+            $this->buildSiteConfiguration(1000, 'https://acme.com/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', 'https://acme.us/'),
+                $this->buildLanguageConfiguration('FR', 'https://acme.fr/', $fallbackChain, $fallbackType),
+            ]
+        );
+        $request = new InternalRequest('https://acme.fr/')
+            ->withPageId(1100)
+            ->withInstructions([
+                $this->createTypoLinkInstruction(['parameter' => 't3://page?uid=9911']),
+            ]);
+        $body = (string)$this->executeFrontendSubRequest($request)->getBody();
+        if ($expectedToBeLinked) {
+            self::assertStringStartsWith('<a href="/test/good">', $body);
+        } else {
+            self::assertStringNotContainsString('<a ', $body);
+        }
+    }
+
     public static function recordLinkIsGeneratedForRecordDisplayedInLanguageDataProvider(): array
     {
         return [

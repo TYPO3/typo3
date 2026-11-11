@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Unit\Form\FormDataProvider;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Configuration\SiteTcaConfiguration;
 use TYPO3\CMS\Backend\Form\FormDataProvider\SiteDatabaseEditRow;
@@ -225,5 +226,62 @@ final class SiteDatabaseEditRowTest extends UnitTestCase
         ];
 
         self::assertEquals($expected, new SiteDatabaseEditRow($siteFinderMock, self::createStub(SiteTcaConfiguration::class), self::createStub(EnvPlaceholderProcessor::class))->addData($input));
+    }
+
+    public static function addDataConvertsFallbackTypeOfLanguageRowDataProvider(): array
+    {
+        return [
+            'strict removes default language from fallback chain' => [
+                ['languageId' => 1, 'fallbackType' => 'strict', 'fallbacks' => '2,0'],
+                'overlays',
+                '2',
+            ],
+            'fallback appends default language to fallback chain' => [
+                ['languageId' => 1, 'fallbackType' => 'fallback', 'fallbacks' => '2'],
+                'overlays',
+                '2,0',
+            ],
+            'missing fallback type keeps fallback chain' => [
+                ['languageId' => 1, 'fallbacks' => '2,0'],
+                'overlays',
+                '2,0',
+            ],
+            'free fallback type drops fallback chain' => [
+                ['languageId' => 1, 'fallbackType' => 'free', 'fallbacks' => '2,0'],
+                'free',
+                '',
+            ],
+            'language mode is kept, fallback type is ignored' => [
+                ['languageId' => 1, 'languageMode' => 'free', 'fallbackType' => 'fallback', 'fallbacks' => '2,0'],
+                'free',
+                '2,0',
+            ],
+        ];
+    }
+
+    #[DataProvider('addDataConvertsFallbackTypeOfLanguageRowDataProvider')]
+    #[Test]
+    public function addDataConvertsFallbackTypeOfLanguageRow(array $languageConfiguration, string $expectedLanguageMode, string $expectedFallbacks): void
+    {
+        $input = [
+            'command' => 'edit',
+            'tableName' => 'site_language',
+            'vanillaUid' => 1,
+            'inlineTopMostParentUid' => 5,
+            'inlineParentFieldName' => 'languages',
+        ];
+        $siteFinderStub = self::createStub(SiteFinder::class);
+        $siteStub = self::createStub(Site::class);
+        $siteFinderStub->method('getSiteByRootPageId')->willReturn($siteStub);
+        $siteStub->method('getIdentifier')->willReturn('testident');
+        $siteConfigurationStub = self::createStub(SiteConfiguration::class);
+        $siteConfigurationStub->method('load')->willReturn(['languages' => [1 => $languageConfiguration]]);
+        GeneralUtility::addInstance(SiteConfiguration::class, $siteConfigurationStub);
+
+        $result = new SiteDatabaseEditRow($siteFinderStub, self::createStub(SiteTcaConfiguration::class), self::createStub(EnvPlaceholderProcessor::class))->addData($input);
+
+        self::assertSame($expectedLanguageMode, $result['databaseRow']['languageMode']);
+        self::assertSame($expectedFallbacks, $result['databaseRow']['fallbacks']);
+        self::assertArrayNotHasKey('fallbackType', $result['databaseRow']);
     }
 }

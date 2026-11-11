@@ -342,19 +342,16 @@ final class ReadingTranslationsTest extends FunctionalTestCase
     }
 
     /**
-     * Read with French, the fallback chain German, English and overlays on, Extbase selects only the French translation
-     * of post 2 and the post for all languages and returns just these two: post 2 as "Premier billet" and post 7. Post
-     * 5 is missing, although the core finds its German translation in the fallback chain.
+     * Read with French, the fallback chain German, English and overlays on, Extbase returns the same three posts as the
+     * core: post 2 in French ("Premier billet"), post 5 in German ("Zweiter Beitrag") through the fallback chain and the
+     * post for all languages (7).
      *
      * @see readingWithAFallbackChainAndOverlaysOnByCore()
      */
     #[Test]
     public function readingWithAFallbackChainAndOverlaysOnByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: with a fallback chain and overlays on it selects only rows in the requested language, so post 5, which has only a German translation, is missing.');
-
         // When: all posts are read with French, the fallback chain German, English and overlays on
-        // @phpstan-ignore deadCode.unreachable
         $this->get(Context::class)->setAspect('language', new LanguageAspect(2, 2, LanguageAspect::OVERLAYS_ON_WITH_FLOATING, [1, 0]));
         $query = $this->get(PostRepository::class)->createQuery();
         $query->setOrderings(['uid' => QueryInterface::ORDER_ASCENDING]);
@@ -389,19 +386,15 @@ final class ReadingTranslationsTest extends FunctionalTestCase
     }
 
     /**
-     * With French, the fallback chain German, English and overlays on, Extbase counts the rows it selects from the
-     * database: the French translation of post 2 and the post for all languages. The count is 2, post 5 with its German
-     * translation from the fallback chain is not counted.
+     * With French, the fallback chain German, English and overlays on, Extbase counts the same three posts as the core:
+     * post 2 in French, post 5 in German through the fallback chain and the post for all languages. The count is 3.
      *
      * @see countingPostsWithAFallbackChainAndOverlaysOnByCore()
      */
     #[Test]
     public function countingPostsWithAFallbackChainAndOverlaysOnByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it counts 2 where the core has 3 posts to show, because with a fallback chain and overlays on it selects only rows in the requested language.');
-
         // When: the posts are counted with French, the fallback chain German, English and overlays on
-        // @phpstan-ignore deadCode.unreachable
         $this->get(Context::class)->setAspect('language', new LanguageAspect(2, 2, LanguageAspect::OVERLAYS_ON_WITH_FLOATING, [1, 0]));
         $query = $this->get(PostRepository::class)->createQuery();
         $count = $query->count();

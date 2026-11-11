@@ -322,45 +322,18 @@ final class TranslatedSiteContentTest extends FunctionalTestCase
     public static function contentOnNonTranslatedPageDataProvider(): array
     {
         return [
+            // The fallback chain is not used in language mode "free"
             [
                 'fallbackType' => 'free',
                 'fallbackChain' => ['EN'],
-                'visibleRecords' => [
-                    297 => [
-                        'header' => 'Regular Element #1',
-                        'image' => ['T3BOARD'],
-                    ],
-                    298 => [
-                        'header' => 'Regular Element #2',
-                        'image' => ['Kasper2'],
-                    ],
-                    299 => [
-                        'header' => 'Regular Element #3',
-                        'image' => ['Kasper'],
-                    ],
-                ],
+                'visibleRecords' => [],
+                'statusCode' => 404,
             ],
             [
                 'fallbackType' => 'free',
                 'fallbackChain' => ['DA', 'EN'],
-                'visibleRecords' => [
-                    297 => [
-                        'header' => '[Translate to Dansk:] Regular Element #1',
-                        'image' => [],
-                    ],
-                    299 => [
-                        'header' => '[Translate to Dansk:] Regular Element #3',
-                        'image' => ['[Kasper] Image translated to Dansk', '[T3BOARD] Image added in Dansk (without parent)'],
-                    ],
-                    303 => [
-                        'header' => '[DA] Without default language',
-                        'image' => ['[T3BOARD] Image added to DA element without default language'],
-                    ],
-                    308 => [
-                        'header' => '[DA] UnHidden Element #4',
-                        'image' => [],
-                    ],
-                ],
+                'visibleRecords' => [],
+                'statusCode' => 404,
             ],
             [
                 'fallbackType' => 'free',
@@ -411,11 +384,25 @@ final class TranslatedSiteContentTest extends FunctionalTestCase
                     ],
                 ],
             ],
+            // "fallback" without the default language in the fallback chain is converted to the language mode "overlays"
+            // with the default language appended: the page is rendered in the default language
             [
                 'fallbackType' => 'fallback',
                 'fallbackChain' => [],
-                'visibleRecords' => [],
-                'statusCode' => 404,
+                'visibleRecords' => [
+                    297 => [
+                        'header' => 'Regular Element #1',
+                        'image' => ['T3BOARD'],
+                    ],
+                    298 => [
+                        'header' => 'Regular Element #2',
+                        'image' => ['Kasper2'],
+                    ],
+                    299 => [
+                        'header' => 'Regular Element #3',
+                        'image' => ['Kasper'],
+                    ],
+                ],
             ],
             [
                 'fallbackType' => 'fallback',
@@ -439,23 +426,13 @@ final class TranslatedSiteContentTest extends FunctionalTestCase
                     ],
                 ],
             ],
+            // "strict" with the default language in the fallback chain is converted to the language mode "overlays"
+            // without the default language: the page is not found
             [
                 'fallbackType' => 'strict',
                 'fallbackChain' => ['EN'],
-                'visibleRecords' => [
-                    297 => [
-                        'header' => 'Regular Element #1',
-                        'image' => ['T3BOARD'],
-                    ],
-                    298 => [
-                        'header' => 'Regular Element #2',
-                        'image' => ['Kasper2'],
-                    ],
-                    299 => [
-                        'header' => 'Regular Element #3',
-                        'image' => ['Kasper'],
-                    ],
-                ],
+                'visibleRecords' => [],
+                'statusCode' => 404,
             ],
             [
                 'fallbackType' => 'strict',
@@ -597,10 +574,11 @@ final class TranslatedSiteContentTest extends FunctionalTestCase
                 'fallbackChain' => ['EN'],
                 'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', '[PL] Without default language'],
             ],
+            // Element #3 is shown from DA, as for TypoScript: the fallback chain applies to records as well
             [
                 'fallbackType' => 'strict',
                 'fallbackChain' => ['DA', 'EN'],
-                'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', '[PL] Without default language'],
+                'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', '[Translate to Dansk:] Regular Element #3', '[PL] Without default language'],
             ],
         ];
     }

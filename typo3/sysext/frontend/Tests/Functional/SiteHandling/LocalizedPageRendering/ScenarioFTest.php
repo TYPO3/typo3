@@ -108,6 +108,9 @@ final class ScenarioFTest extends AbstractLocalizedPagesTestCase
             'home page in DE-CH where page translation does not exist and is trapped by l18n_cfg' => [
                 'url' => 'https://acme.com/de-ch/hello',
             ],
+            'home page in DE-CH with the slug of the DE fallback, trapped by l18n_cfg' => [
+                'url' => 'https://acme.com/de-ch/willkommen',
+            ],
             'about page in EN' => [
                 'url' => 'https://acme.com/en/about-us',
             ],
@@ -151,7 +154,7 @@ final class ScenarioFTest extends AbstractLocalizedPagesTestCase
                 'expectedMenu' => [
                     ['title' => 'DE-CH: Produkte', 'link' => '/de-ch/produkte'],
                     // FIXME: Page "EN: Shortcut to welcome" must to be rendered in menu, needs a refactored menu generation
-                    ['title' => 'EN: Shortcut to welcome', 'link' => '/de-ch/willkommen'],
+                    ['title' => 'EN: Shortcut to welcome', 'link' => ''],
                 ],
             ],
         ];

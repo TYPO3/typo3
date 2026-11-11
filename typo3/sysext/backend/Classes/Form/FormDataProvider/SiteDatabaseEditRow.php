@@ -22,6 +22,8 @@ use TYPO3\CMS\Backend\Form\FormDataProviderInterface;
 use TYPO3\CMS\Core\Configuration\Processor\Placeholder\EnvPlaceholderProcessor;
 use TYPO3\CMS\Core\Configuration\SiteConfiguration;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
+use TYPO3\CMS\Core\Schema\LanguageMarker;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -69,6 +71,9 @@ readonly class SiteDatabaseEditRow implements FormDataProviderInterface
                     throw new \RuntimeException('Field "' . $parentFieldName . '" not found', 1520886092);
                 }
                 $rowData = $rowData[$parentFieldName][$result['vanillaUid']];
+                if ($tableName === 'site_language') {
+                    $rowData = $this->convertFallbackType($rowData);
+                }
                 $result['databaseRow']['uid'] = $result['vanillaUid'];
             } catch (SiteNotFoundException $e) {
                 $rowData = [];
@@ -86,6 +91,35 @@ readonly class SiteDatabaseEditRow implements FormDataProviderInterface
         // All "records" are always on pid 0
         $result['databaseRow']['pid'] = 0;
         return $result;
+    }
+
+    /**
+     * Shows the language mode and the fallback chain the deprecated "fallbackType" is converted to,
+     * so saving the form stores "languageMode" instead.
+     */
+    protected function convertFallbackType(array $languageConfiguration): array
+    {
+        if ((int)($languageConfiguration['languageId'] ?? 0) <= LanguageMarker::DEFAULT_LANGUAGE
+            || (string)($languageConfiguration['languageMode'] ?? '') !== ''
+        ) {
+            unset($languageConfiguration['fallbackType']);
+            return $languageConfiguration;
+        }
+        $fallbacks = $languageConfiguration['fallbacks'] ?? [];
+        if (is_string($fallbacks)) {
+            $fallbacks = $fallbacks === '' ? [] : explode(',', $fallbacks);
+        } elseif (is_scalar($fallbacks)) {
+            $fallbacks = [$fallbacks];
+        }
+        [$languageMode, $fallbackLanguageIds] = SiteLanguage::resolveLanguageMode(
+            (string)($languageConfiguration['languageMode'] ?? ''),
+            (string)($languageConfiguration['fallbackType'] ?? ''),
+            array_map(intval(...), (array)$fallbacks)
+        );
+        unset($languageConfiguration['fallbackType']);
+        $languageConfiguration['languageMode'] = $languageMode->value;
+        $languageConfiguration['fallbacks'] = implode(',', $fallbackLanguageIds);
+        return $languageConfiguration;
     }
 
     protected function getRawConfigurationForSiteWithRootPageId(int $rootPageId): array

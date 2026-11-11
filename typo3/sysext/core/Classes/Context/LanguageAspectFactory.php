@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Core\Context;
 
 use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\Site\LanguageMode;
 
 /**
  * A simple factory to create a language aspect.
@@ -26,37 +27,26 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 final readonly class LanguageAspectFactory
 {
     /**
-     * Site Languages always run with overlays + floating records.
+     * - "overlays": records are overlaid with their translation, records without a record in the
+     *   default language are included. Untranslated records of the default language are kept if
+     *   the default language is part of the fallback chain. A page that does not exist in the
+     *   requested language is looked up along the fallback chain.
+     * - "free": only records of the content language are fetched, without overlays. A page that
+     *   does not exist in the requested language is not found.
+     *
+     * "pageNotFound" ends the chain.
      */
     public static function createFromSiteLanguage(SiteLanguage $language): LanguageAspect
     {
         $languageId = $language->getLanguageId();
-        $fallbackType = $language->getFallbackType();
         $fallbackOrder = $language->getFallbackLanguageIds();
+        $overlayType = match ($language->getLanguageMode()) {
+            LanguageMode::Overlays => in_array(LanguageMarker::DEFAULT_LANGUAGE, $fallbackOrder, true)
+                ? LanguageAspect::OVERLAYS_MIXED
+                : LanguageAspect::OVERLAYS_ON_WITH_FLOATING,
+            LanguageMode::Free => LanguageAspect::OVERLAYS_OFF,
+        };
         $fallbackOrder[] = 'pageNotFound';
-        switch ($fallbackType) {
-            // Fall back to other language, if the page does not exist in the requested language
-            // But always fetch only records of this specific (available) language
-            case 'free':
-                $overlayType = LanguageAspect::OVERLAYS_OFF;
-                break;
-
-                // Fall back to other language, if the page does not exist in the requested language
-                // Do overlays, and keep the ones that are not translated
-            case 'fallback':
-                $overlayType = LanguageAspect::OVERLAYS_MIXED;
-                break;
-
-                // Same as "fallback" but remove the records that are not translated
-            case 'strict':
-                $overlayType = LanguageAspect::OVERLAYS_ON_WITH_FLOATING;
-                break;
-
-                // Ignore, fallback to default language
-            default:
-                $fallbackOrder = [LanguageMarker::DEFAULT_LANGUAGE];
-                $overlayType = LanguageAspect::OVERLAYS_OFF;
-        }
         return new LanguageAspect($languageId, $languageId, $overlayType, $fallbackOrder);
     }
 }

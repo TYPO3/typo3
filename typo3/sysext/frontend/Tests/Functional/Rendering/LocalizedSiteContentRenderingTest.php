@@ -80,15 +80,14 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  * -> languageId
  *    the language that is requested, usually determined by the base property. If this setting is "0"
  *    no other options are taken into account.
- * -> fallbackType
- *    - strict:
+ * -> languageMode (or the deprecated fallbackType, which is converted: "strict" and "fallback" to "overlays")
+ *    - overlays:
  *        * for pages: if the page translation does not exist, check fallbackChain
- *        * for record fetching: take Default Language records which have a valid translation for this language + records without default translation
- *    - fallback:
- *        * for pages: if the page translation does not exist, check fallbackChain
- *        * for record fetching: take Default Language records and overlay the language, but keep default language records + records without default translation
+ *        * for record fetching: take Default Language records and overlay the language, keep untranslated
+ *          records of the default language only if the default language is part of the fallbackChain,
+ *          + records without default translation
  *    - free:
- *        * for pages: if the page translation does not exist, check fallbackChain
+ *        * for pages: if the page translation does not exist, the page is not found
  *        * for record fetching: Only fetch records of the current language and "All languages" no overlays are done.
  *
  * LanguageAspect
@@ -231,7 +230,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
         self::assertEquals('Default language Page', $responseStructure->getScopePath('page/title'));
         self::assertEquals(0, $responseStructure->getScopePath('languageInfo/id'), 'languageId does not match');
         self::assertEquals(0, $responseStructure->getScopePath('languageInfo/contentId'), 'contentId does not match');
-        self::assertEquals('strict', $responseStructure->getScopePath('languageInfo/fallbackType'), 'fallbackType does not match');
+        self::assertEquals('overlays', $responseStructure->getScopePath('languageInfo/languageMode'), 'languageMode does not match');
         self::assertEquals('pageNotFound', $responseStructure->getScopePath('languageInfo/fallbackChain'), 'fallbackChain does not match');
         self::assertEquals('includeFloating', $responseStructure->getScopePath('languageInfo/overlayType'), 'language overlayType does not match');
     }
@@ -265,7 +264,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                         'image' => [],
                     ],
                 ],
-                'fallbackType' => 'free',
+                'languageMode' => 'free',
                 'fallbackChain' => 'pageNotFound',
                 'overlayMode' => 'off',
             ],
@@ -293,8 +292,8 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                         'image' => ['[T3BOARD] Image added to DA element without default language'],
                     ],
                 ],
-                'fallbackType' => 'fallback',
-                'fallbackChain' => 'pageNotFound',
+                'languageMode' => 'overlays',
+                'fallbackChain' => '0,pageNotFound',
                 'overlayMode' => 'mixed',
             ],
             // Expected behaviour:
@@ -317,7 +316,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                         'image' => ['[T3BOARD] Image added to DA element without default language'],
                     ],
                 ],
-                'fallbackType' => 'strict',
+                'languageMode' => 'overlays',
                 'fallbackChain' => 'pageNotFound',
                 'overlayMode' => 'includeFloating',
             ],
@@ -330,7 +329,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
      */
     #[DataProvider('dutchDataProvider')]
     #[Test]
-    public function renderingOfDutchLanguage(array $languageConfiguration, array $visibleRecords, string $fallbackType, string $fallbackChain, string $overlayMode): void
+    public function renderingOfDutchLanguage(array $languageConfiguration, array $visibleRecords, string $languageMode, string $fallbackChain, string $overlayMode): void
     {
         $this->writeSiteConfiguration(
             'test',
@@ -381,7 +380,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
         self::assertEquals('[DA]Page', $responseStructure->getScopePath('page/title'));
         self::assertEquals(1, $responseStructure->getScopePath('languageInfo/id'), 'languageId does not match');
         self::assertEquals(1, $responseStructure->getScopePath('languageInfo/contentId'), 'contentId does not match');
-        self::assertEquals($fallbackType, $responseStructure->getScopePath('languageInfo/fallbackType'), 'fallbackType does not match');
+        self::assertEquals($languageMode, $responseStructure->getScopePath('languageInfo/languageMode'), 'languageMode does not match');
         self::assertEquals($fallbackChain, $responseStructure->getScopePath('languageInfo/fallbackChain'), 'fallbackChain does not match');
         self::assertEquals($overlayMode, $responseStructure->getScopePath('languageInfo/overlayType'), 'language overlayType does not match');
     }
@@ -394,87 +393,34 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
         //- setting it to strict throws 404, independently of other settings
         //Setting config.sys_language_overlay = 0
         return [
+            // The fallback chain is not used in language mode "free"
             [
                 'languageConfiguration' => [
                     'fallbackType' => 'free',
                     'fallbackChain' => ['EN'],
                 ],
-                'visibleRecords' => [
-                    297 => [
-                        'header' => 'Regular Element #1',
-                        'image' => ['T3BOARD'],
-                    ],
-                    298 => [
-                        'header' => 'Regular Element #2',
-                        'image' => ['Kasper2'],
-                    ],
-                    299 => [
-                        'header' => 'Regular Element #3',
-                        'image' => ['Kasper'],
-                    ],
-                ],
-                'pageTitle' => 'Default language Page',
+                'visibleRecords' => [],
+                'pageTitle' => '',
                 'languageId' => 2,
-                'contentLanguageId' => 0,
-                'fallbackType' => 'free',
-                'fallbackChain' => '0,pageNotFound',
+                'contentLanguageId' => 2,
+                'languageMode' => 'free',
+                'fallbackChain' => 'pageNotFound',
                 'overlayMode' => 'off',
-            ],
-            [
-                'languageConfiguration' => [
-                    'fallbackType' => 'free',
-                    'fallbackChain' => ['EN'],
-                ],
-                'visibleRecords' => [
-                    297 => [
-                        'header' => 'Regular Element #1',
-                        'image' => ['T3BOARD'],
-                    ],
-                    298 => [
-                        'header' => 'Regular Element #2',
-                        'image' => ['Kasper2'],
-                    ],
-                    299 => [
-                        'header' => 'Regular Element #3',
-                        'image' => ['Kasper'],
-                    ],
-                ],
-                'pageTitle' => 'Default language Page',
-                'languageId' => 2,
-                'contentLanguageId' => 0,
-                'fallbackType' => 'free',
-                'fallbackChain' => '0,pageNotFound',
-                'overlayMode' => 'off',
+                'statusCode' => 404,
             ],
             [
                 'languageConfiguration' => [
                     'fallbackType' => 'free',
                     'fallbackChain' => ['DA', 'EN'],
                 ],
-                'visibleRecords' => [
-                    300 => [
-                        'header' => '[Translate to Dansk:] Regular Element #3',
-                        'image' => ['[Kasper] Image translated to Dansk', '[T3BOARD] Image added in Dansk (without parent)'],
-                    ],
-                    301 => [
-                        'header' => '[Translate to Dansk:] Regular Element #1',
-                        'image' => [],
-                    ],
-                    303 => [
-                        'header' => '[DA] Without default language',
-                        'image' => ['[T3BOARD] Image added to DA element without default language'],
-                    ],
-                    308 => [
-                        'header' => '[DA] UnHidden Element #4',
-                        'image' => [],
-                    ],
-                ],
-                'pageTitle' => '[DA]Page',
+                'visibleRecords' => [],
+                'pageTitle' => '',
                 'languageId' => 2,
-                'contentLanguageId' => 1,
-                'fallbackType' => 'free',
-                'fallbackChain' => '1,0,pageNotFound',
+                'contentLanguageId' => 2,
+                'languageMode' => 'free',
+                'fallbackChain' => 'pageNotFound',
                 'overlayMode' => 'off',
+                'statusCode' => 404,
             ],
             [
                 'languageConfiguration' => [
@@ -484,7 +430,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'pageTitle' => '',
                 'languageId' => 2,
                 'contentLanguageId' => 2,
-                'fallbackType' => 'free',
+                'languageMode' => 'free',
                 'fallbackChain' => 'pageNotFound',
                 'overlayMode' => 'off',
                 'statusCode' => 404,
@@ -511,7 +457,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'pageTitle' => 'Default language Page',
                 'languageId' => 2,
                 'contentLanguageId' => 0,
-                'fallbackType' => 'fallback',
+                'languageMode' => 'overlays',
                 'fallbackChain' => '0,pageNotFound',
                 'overlayMode' => 'mixed',
             ],
@@ -538,7 +484,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'pageTitle' => 'Default language Page',
                 'languageId' => 2,
                 'contentLanguageId' => 0,
-                'fallbackType' => 'fallback',
+                'languageMode' => 'overlays',
                 'fallbackChain' => '0,pageNotFound',
                 'overlayMode' => 'mixed',
             ],
@@ -571,28 +517,16 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'pageTitle' => '[DA]Page',
                 'languageId' => 2,
                 'contentLanguageId' => 1,
-                'fallbackType' => 'fallback',
+                'languageMode' => 'overlays',
                 'fallbackChain' => '1,0,pageNotFound',
                 'overlayMode' => 'mixed',
             ],
+            // "fallback" without the default language in the fallback chain is converted to the language mode "overlays"
+            // with the default language appended: the page is rendered in the default language
             [
                 'languageConfiguration' => [
                     'fallbackType' => 'fallback',
                     'fallbackChain' => [],
-                ],
-                'visibleRecords' => [],
-                'pageTitle' => '',
-                'languageId' => 2,
-                'contentLanguageId' => 0,
-                'fallbackType' => 'fallback',
-                'fallbackChain' => 'pageNotFound',
-                'overlayMode' => 'mixed',
-                'statusCode' => 404,
-            ],
-            [
-                'languageConfiguration' => [
-                    'fallbackType' => 'strict',
-                    'fallbackChain' => ['EN'],
                 ],
                 'visibleRecords' => [
                     297 => [
@@ -611,9 +545,25 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'pageTitle' => 'Default language Page',
                 'languageId' => 2,
                 'contentLanguageId' => 0,
-                'fallbackType' => 'strict',
+                'languageMode' => 'overlays',
                 'fallbackChain' => '0,pageNotFound',
+                'overlayMode' => 'mixed',
+            ],
+            // "strict" with the default language in the fallback chain is converted to the language mode "overlays"
+            // without the default language: the page is not found
+            [
+                'languageConfiguration' => [
+                    'fallbackType' => 'strict',
+                    'fallbackChain' => ['EN'],
+                ],
+                'visibleRecords' => [],
+                'pageTitle' => '',
+                'languageId' => 2,
+                'contentLanguageId' => 0,
+                'languageMode' => 'overlays',
+                'fallbackChain' => 'pageNotFound',
                 'overlayMode' => 'includeFloating',
+                'statusCode' => 404,
             ],
             [
                 'languageConfiguration' => [
@@ -637,8 +587,8 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'pageTitle' => '[DA]Page',
                 'languageId' => 2,
                 'contentLanguageId' => 1,
-                'fallbackType' => 'strict',
-                'fallbackChain' => '1,0,pageNotFound',
+                'languageMode' => 'overlays',
+                'fallbackChain' => '1,pageNotFound',
                 'overlayMode' => 'includeFloating',
             ],
             [
@@ -650,7 +600,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'pageTitle' => '',
                 'languageId' => 2,
                 'contentLanguageId' => 1,
-                'fallbackType' => 'strict',
+                'languageMode' => 'overlays',
                 'fallbackChain' => 'pageNotFound',
                 'overlayMode' => 'includeFloating',
                 'statusCode' => 404,
@@ -666,7 +616,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
      */
     #[DataProvider('contentOnNonTranslatedPageDataProvider')]
     #[Test]
-    public function contentOnNonTranslatedPageGerman(array $languageConfiguration, array $visibleRecords, string $pageTitle, int $languageId, int $contentLanguageId, string $fallbackType, string $fallbackChain, string $overlayMode, int $statusCode = 200): void
+    public function contentOnNonTranslatedPageGerman(array $languageConfiguration, array $visibleRecords, string $pageTitle, int $languageId, int $contentLanguageId, string $languageMode, string $fallbackChain, string $overlayMode, int $statusCode = 200): void
     {
         $this->writeSiteConfiguration(
             'main',
@@ -718,7 +668,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
             self::assertEquals($pageTitle, $responseStructure->getScopePath('page/title'));
             self::assertEquals($languageId, $responseStructure->getScopePath('languageInfo/id'), 'languageId does not match');
             self::assertEquals($contentLanguageId, $responseStructure->getScopePath('languageInfo/contentId'), 'contentId does not match');
-            self::assertEquals($fallbackType, $responseStructure->getScopePath('languageInfo/fallbackType'), 'fallbackType does not match');
+            self::assertEquals($languageMode, $responseStructure->getScopePath('languageInfo/languageMode'), 'languageMode does not match');
             self::assertEquals($fallbackChain, $responseStructure->getScopePath('languageInfo/fallbackChain'), 'fallbackChain does not match');
             self::assertEquals($overlayMode, $responseStructure->getScopePath('languageInfo/overlayType'), 'language overlayType does not match');
         }
@@ -735,7 +685,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'fallbackType' => 'free',
             ],
             'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', '[PL] Without default language'],
-            'fallbackType' => 'free',
+            'languageMode' => 'free',
             'fallbackChain' => 'pageNotFound',
             'overlayMode' => 'off',
         ];
@@ -745,8 +695,8 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'fallbackChain' => ['EN'],
             ],
             'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', '[PL] Without default language'],
-            'fallbackType' => 'free',
-            'fallbackChain' => '0,pageNotFound',
+            'languageMode' => 'free',
+            'fallbackChain' => 'pageNotFound',
             'overlayMode' => 'off',
         ];
         yield 'free with multiple fallbacks' => [
@@ -755,8 +705,8 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'fallbackChain' => ['DA', 'EN'],
             ],
             'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', '[PL] Without default language'],
-            'fallbackType' => 'free',
-            'fallbackChain' => '1,0,pageNotFound',
+            'languageMode' => 'free',
+            'fallbackChain' => 'pageNotFound',
             'overlayMode' => 'off',
         ];
         // Expected behaviour:
@@ -768,7 +718,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'fallbackChain' => ['EN'],
             ],
             'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', 'Regular Element #2', 'Regular Element #3', '[PL] Without default language'],
-            'fallbackType' => 'fallback',
+            'languageMode' => 'overlays',
             'fallbackChain' => '0,pageNotFound',
             'overlayMode' => 'mixed',
         ];
@@ -781,7 +731,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'fallbackChain' => ['DA', 'EN'],
             ],
             'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', 'Regular Element #2', '[Translate to Dansk:] Regular Element #3', '[PL] Without default language'],
-            'fallbackType' => 'fallback',
+            'languageMode' => 'overlays',
             'fallbackChain' => '1,0,pageNotFound',
             'overlayMode' => 'mixed',
         ];
@@ -791,8 +741,8 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'fallbackChain' => [],
             ],
             'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', 'Regular Element #2', 'Regular Element #3', '[PL] Without default language'],
-            'fallbackType' => 'fallback',
-            'fallbackChain' => 'pageNotFound',
+            'languageMode' => 'overlays',
+            'fallbackChain' => '0,pageNotFound',
             'overlayMode' => 'mixed',
         ];
         // Expected behaviour:
@@ -803,8 +753,8 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'fallbackChain' => ['EN'],
             ],
             'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', '[PL] Without default language'],
-            'fallbackType' => 'strict',
-            'fallbackChain' => '0,pageNotFound',
+            'languageMode' => 'overlays',
+            'fallbackChain' => 'pageNotFound',
             'overlayMode' => 'includeFloating',
         ];
         yield 'strict with multiple fallbacks' => [
@@ -813,8 +763,8 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'fallbackChain' => ['DA', 'EN'],
             ],
             'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', '[Translate to Dansk:] Regular Element #3', '[PL] Without default language'],
-            'fallbackType' => 'strict',
-            'fallbackChain' => '1,0,pageNotFound',
+            'languageMode' => 'overlays',
+            'fallbackChain' => '1,pageNotFound',
             'overlayMode' => 'includeFloating',
         ];
         yield 'strict without fallback' => [
@@ -823,7 +773,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
                 'fallbackChain' => [],
             ],
             'visibleRecordHeaders' => ['[Translate to Polski:] Regular Element #1', '[PL] Without default language'],
-            'fallbackType' => 'strict',
+            'languageMode' => 'overlays',
             'fallbackChain' => 'pageNotFound',
             'overlayMode' => 'includeFloating',
         ];
@@ -834,7 +784,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
      */
     #[DataProvider('contentOnPartiallyTranslatedPageDataProvider')]
     #[Test]
-    public function contentOnPartiallyTranslatedPage(array $languageConfiguration, array $visibleRecordHeaders, string $fallbackType, string $fallbackChain, string $overlayMode): void
+    public function contentOnPartiallyTranslatedPage(array $languageConfiguration, array $visibleRecordHeaders, string $languageMode, string $fallbackChain, string $overlayMode): void
     {
         $this->writeSiteConfiguration(
             'test',
@@ -873,7 +823,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
         self::assertEquals('[PL]Page', $responseStructure->getScopePath('page/title'));
         self::assertEquals(3, $responseStructure->getScopePath('languageInfo/id'), 'languageId does not match');
         self::assertEquals(3, $responseStructure->getScopePath('languageInfo/contentId'), 'contentId does not match');
-        self::assertEquals($fallbackType, $responseStructure->getScopePath('languageInfo/fallbackType'), 'fallbackType does not match');
+        self::assertEquals($languageMode, $responseStructure->getScopePath('languageInfo/languageMode'), 'languageMode does not match');
         self::assertEquals($fallbackChain, $responseStructure->getScopePath('languageInfo/fallbackChain'), 'fallbackChain does not match');
         self::assertEquals($overlayMode, $responseStructure->getScopePath('languageInfo/overlayType'), 'language overlayType does not match');
     }

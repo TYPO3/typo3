@@ -201,10 +201,9 @@ final class BehaviourConformanceTest extends FunctionalTestCase
             'language 3 with fallback to DE, overlays mixed' => [3, LanguageAspect::OVERLAYS_MIXED, [2], [
                 'P5|5|5|0', 'P4 all languages|4|4|-1', 'P2 DE|2|22|2', 'P1|1|1|0', 'P8 moved in WS|8|8|0',
             ]],
-            // The SQL only selects language 3 rows, so the fallback chain is never used for root records.
-            // pending review.typo3.org/c/Packages/TYPO3.CMS/+/94510
+            // P2 has no translation into language 3, but into DE, which is part of the fallback chain.
             'language 3 with fallback to DE, overlays on' => [3, LanguageAspect::OVERLAYS_ON_WITH_FLOATING, [2], [
-                'P4 all languages|4|4|-1',
+                'P4 all languages|4|4|-1', 'P2 DE|2|22|2',
             ]],
         ];
     }

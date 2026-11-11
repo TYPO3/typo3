@@ -39,6 +39,7 @@ use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 use TYPO3\CMS\Extbase\Persistence\Generic\Exception;
@@ -809,32 +810,81 @@ class Typo3DbQueryParser
                 $this->queryBuilder->expr()->eq($tableAlias . '.' . $transOrigPointerField, 0),
             );
         }
-        if ($languageAspect->getOverlayType() === LanguageAspect::OVERLAYS_MIXED) {
-            // returns records from current language which have a default language
-            // together with not translated default language records
-            $translatedOnlyTableAlias = $tableAlias . '_to';
-            $queryBuilderForSubselect = $this->queryBuilder->getConnection()->createQueryBuilder();
-            $queryBuilderForSubselect->getRestrictions()->removeAll()->add($this->createWorkspaceRestriction());
-            $queryBuilderForSubselect
-                ->select($translatedOnlyTableAlias . '.' . $transOrigPointerField)
-                ->from($tableName, $translatedOnlyTableAlias)
-                ->where(
-                    $queryBuilderForSubselect->expr()->gt($translatedOnlyTableAlias . '.' . $transOrigPointerField, 0),
-                    $queryBuilderForSubselect->expr()->eq($translatedOnlyTableAlias . '.' . $languageField, $languageAspect->getContentId()),
-                    //  The records in default language should also respect the visibility constraints
-                    $this->getVisibilityConstraintStatement($querySettings, $tableName, $translatedOnlyTableAlias)
-                );
-            // records in default language, which do not have a translation
+        $fallbackLanguageIds = $this->getFallbackLanguageIdsForRecords($languageAspect);
+        if ($languageAspect->getOverlayType() === LanguageAspect::OVERLAYS_ON_WITH_FLOATING && $fallbackLanguageIds !== []) {
+            // records in default language which have no visible translation into the content language, but
+            // a visible one into a language of the fallback chain. The language overlay picks the translation
+            // of the chain.
             $andConditions[] = $this->queryBuilder->expr()->and(
                 $this->queryBuilder->expr()->eq($tableAlias . '.' . $languageField, LanguageMarker::DEFAULT_LANGUAGE),
                 $this->queryBuilder->expr()->notIn(
                     $tableAlias . '.uid',
-                    $queryBuilderForSubselect->getSQL()
+                    $this->getTranslatedRecordsSubSelect($querySettings, $tableName, $tableAlias . '_tc', $languageField, $transOrigPointerField, [$languageAspect->getContentId()])
+                ),
+                $this->queryBuilder->expr()->in(
+                    $tableAlias . '.uid',
+                    $this->getTranslatedRecordsSubSelect($querySettings, $tableName, $tableAlias . '_tf', $languageField, $transOrigPointerField, $fallbackLanguageIds)
+                )
+            );
+        }
+        if ($languageAspect->getOverlayType() === LanguageAspect::OVERLAYS_MIXED) {
+            // records in default language, which have no visible translation into the content language
+            $andConditions[] = $this->queryBuilder->expr()->and(
+                $this->queryBuilder->expr()->eq($tableAlias . '.' . $languageField, LanguageMarker::DEFAULT_LANGUAGE),
+                $this->queryBuilder->expr()->notIn(
+                    $tableAlias . '.uid',
+                    $this->getTranslatedRecordsSubSelect($querySettings, $tableName, $tableAlias . '_to', $languageField, $transOrigPointerField, [$languageAspect->getContentId()])
                 )
             );
         }
 
         return $this->queryBuilder->expr()->or(...$andConditions);
+    }
+
+    /**
+     * Returns the languages of the fallback chain before the default language, without the content language.
+     *
+     * @return int[]
+     */
+    protected function getFallbackLanguageIdsForRecords(LanguageAspect $languageAspect): array
+    {
+        $fallbackLanguageIds = [];
+        foreach ($languageAspect->getFallbackChain() as $languageId) {
+            if (!MathUtility::canBeInterpretedAsInteger($languageId)) {
+                continue;
+            }
+            $languageId = (int)$languageId;
+            if ($languageId === LanguageMarker::DEFAULT_LANGUAGE) {
+                break;
+            }
+            if ($languageId > LanguageMarker::DEFAULT_LANGUAGE && $languageId !== $languageAspect->getContentId()) {
+                $fallbackLanguageIds[] = $languageId;
+            }
+        }
+        return array_values(array_unique($fallbackLanguageIds));
+    }
+
+    /**
+     * Returns a sub select for the uids of default language records with a visible translation into one of the given languages.
+     *
+     * @param int[] $languageIds
+     */
+    protected function getTranslatedRecordsSubSelect(QuerySettingsInterface $querySettings, string $tableName, string $tableAlias, string $languageField, string $transOrigPointerField, array $languageIds): string
+    {
+        $subSelect = $this->queryBuilder->getConnection()->createQueryBuilder();
+        $subSelect->getRestrictions()->removeAll()->add($this->createWorkspaceRestriction());
+        $subSelect
+            ->select($tableAlias . '.' . $transOrigPointerField)
+            ->from($tableName, $tableAlias)
+            ->where(
+                $subSelect->expr()->gt($tableAlias . '.' . $transOrigPointerField, 0),
+                $subSelect->expr()->in($tableAlias . '.' . $languageField, array_map(intval(...), $languageIds)),
+            );
+        $constraint = $this->getVisibilityConstraintStatement($querySettings, $tableName, $tableAlias);
+        if ($constraint !== '') {
+            $subSelect->andWhere($constraint);
+        }
+        return $subSelect->getSQL();
     }
 
     /**
