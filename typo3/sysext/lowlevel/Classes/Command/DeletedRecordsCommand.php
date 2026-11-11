@@ -137,7 +137,7 @@ class DeletedRecordsCommand extends Command
     }
 
     /**
-     * Recursive traversal of page tree to fetch all records marked as "deleted",
+     * Traversal of the page tree to fetch all records marked as "deleted",
      * via option $GLOBALS[TCA][$tableName][ctrl][delete]
      * This also takes deleted versioned records into account.
      *
@@ -150,40 +150,28 @@ class DeletedRecordsCommand extends Command
      */
     protected function findAllFlaggedRecordsInPage(int $pageId, int $depth, int $maximumTimestamp, array $deletedRecords = []): array
     {
-        $queryBuilderForPages = $this->connectionPool
-            ->getQueryBuilderForTable('pages');
-        $queryBuilderForPages->getRestrictions()->removeAll();
+        $visitedPageIds = [];
+        return $this->findAllFlaggedRecordsInPageTree($this->fetchPageTree(), $pageId, $depth, $maximumTimestamp, $deletedRecords, $visitedPageIds);
+    }
 
-        if ($pageId > 0) {
-            $pageQuery = $queryBuilderForPages
-                ->count('uid')
-                ->from('pages')
-                ->where(
-                    $queryBuilderForPages->expr()->and(
-                        $queryBuilderForPages->expr()->eq(
-                            'uid',
-                            $queryBuilderForPages->createNamedParameter($pageId, Connection::PARAM_INT)
-                        ),
-                        $queryBuilderForPages->expr()->neq(
-                            'deleted',
-                            $queryBuilderForPages->createNamedParameter(0, Connection::PARAM_INT)
-                        )
-                    )
-                );
-
-            if ($maximumTimestamp > 0) {
-                $pageQuery->andWhere(
-                    $queryBuilderForPages->expr()->lt(
-                        'tstamp',
-                        $queryBuilderForPages->createNamedParameter($maximumTimestamp, Connection::PARAM_INT)
-                    )
-                );
-            }
-
-            // Register if page itself is deleted
-            if ($pageQuery->executeQuery()->fetchOne() > 0) {
-                $deletedRecords['pages'][$pageId] = $pageId;
-            }
+    /**
+     * @param array{pages: array<int, array<string, mixed>>, subpages: array<int, list<int>>, versions: array<int, list<int>>} $pageTree
+     * @param array<int, true> $visitedPageIds Pages already traversed, a broken page tree may contain cycles
+     */
+    private function findAllFlaggedRecordsInPageTree(array $pageTree, int $pageId, int $depth, int $maximumTimestamp, array $deletedRecords, array &$visitedPageIds): array
+    {
+        if (isset($visitedPageIds[$pageId])) {
+            return $deletedRecords;
+        }
+        $visitedPageIds[$pageId] = true;
+        // Register if page itself is deleted
+        $page = $pageTree['pages'][$pageId] ?? null;
+        if ($pageId > 0
+            && $page !== null
+            && (int)$page['deleted'] !== 0
+            && ($maximumTimestamp <= 0 || (int)$page['tstamp'] < $maximumTimestamp)
+        ) {
+            $deletedRecords['pages'][$pageId] = $pageId;
         }
 
         $databaseTables = $this->getTablesWithFlag(TcaSchemaCapability::SoftDelete);
@@ -245,39 +233,46 @@ class DeletedRecordsCommand extends Command
         // Find subpages to root ID and go recursive
         if ($depth > 0) {
             $depth--;
-            $result = $queryBuilderForPages
-                ->select('uid')
-                ->from('pages')
-                ->where(
-                    $queryBuilderForPages->expr()->eq('pid', $pageId)
-                )
-                ->orderBy('sorting')
-                ->executeQuery();
-
-            while ($subPage = $result->fetchAssociative()) {
-                $deletedRecords = $this->findAllFlaggedRecordsInPage($subPage['uid'], $depth, $maximumTimestamp, $deletedRecords);
+            foreach ($pageTree['subpages'][$pageId] ?? [] as $subPageId) {
+                $deletedRecords = $this->findAllFlaggedRecordsInPageTree($pageTree, $subPageId, $depth, $maximumTimestamp, $deletedRecords, $visitedPageIds);
             }
         }
 
         // Add any versions of the page
         if ($pageId > 0) {
-            $versions = BackendUtility::selectVersionsOfRecord(
-                'pages',
-                $pageId,
-                'uid,t3ver_oid,t3ver_wsid',
-                null,
-                true
-            );
-            if (is_array($versions)) {
-                foreach ($versions as $verRec) {
-                    if (!($verRec['_CURRENT_VERSION'] ?? false)) {
-                        $deletedRecords = $this->findAllFlaggedRecordsInPage($verRec['uid'], $depth, $maximumTimestamp, $deletedRecords);
-                    }
-                }
+            foreach ($pageTree['versions'][$pageId] ?? [] as $versionPageId) {
+                $deletedRecords = $this->findAllFlaggedRecordsInPageTree($pageTree, $versionPageId, $depth, $maximumTimestamp, $deletedRecords, $visitedPageIds);
             }
         }
 
         return $deletedRecords;
+    }
+
+    /**
+     * Fetches all pages - including deleted pages, translations and workspace versions - with one query.
+     *
+     * @return array{pages: array<int, array<string, mixed>>, subpages: array<int, list<int>>, versions: array<int, list<int>>}
+     */
+    private function fetchPageTree(): array
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
+        $queryBuilder->getRestrictions()->removeAll();
+        $result = $queryBuilder
+            ->select('uid', 'pid', 't3ver_oid', 'deleted', 'tstamp')
+            ->from('pages')
+            ->orderBy('sorting')
+            ->addOrderBy('uid')
+            ->executeQuery();
+        $pageTree = ['pages' => [], 'subpages' => [], 'versions' => []];
+        while ($page = $result->fetchAssociative()) {
+            $pageId = (int)$page['uid'];
+            $pageTree['pages'][$pageId] = $page;
+            $pageTree['subpages'][(int)$page['pid']][] = $pageId;
+            if ((int)$page['t3ver_oid'] > 0) {
+                $pageTree['versions'][(int)$page['t3ver_oid']][] = $pageId;
+            }
+        }
+        return $pageTree;
     }
 
     /**

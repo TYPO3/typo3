@@ -68,6 +68,12 @@ The following parts of TYPO3 find subpages this way now:
     :php:`\TYPO3\CMS\Core\Domain\Access\RecordAccessGrantedEvent`,
     :sql:`extendToSubpages`, mount points and excluded pages - are taken as
     before, only the pages below a mount point need a further query.
+*   the DataHandler, when copying a page with its subpages, and when deleting
+    or discarding a page with its subpages, including pages new in a
+    workspace
+*   the commands :bash:`cleanup:deletedrecords` and :bash:`cleanup:versions`,
+    which fetch all pages with one query and visit each page once, so versions
+    referencing each other no longer lead to an endless recursion
 
 Impact
 ======
@@ -84,6 +90,9 @@ Workspaces module, versions below a page                    907         1
 Extbase :typoscript:`persistence.recursive` in backend      905         1
 "System > Reports > Record Statistics", per statistic       1561        1
 :php:`PageRepository::getDescendantPageIdsRecursive()`      783         3
+DataHandler, copying a page with subpages, live             781         1
+DataHandler, copying a page with subpages, workspace        2185        1
+DataHandler, deleting a page with subpages                  781         2
 ==========================================================  ==========  =========
 
 The record list, the log module and the recycler need no query to restrict

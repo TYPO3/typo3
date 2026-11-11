@@ -1,0 +1,19 @@
+"pages"
+,"uid","pid","sorting","deleted","sys_language_uid","l10n_parent","t3ver_oid","t3ver_wsid","t3ver_state","title","perms_everybody"
+,1,0,256,0,0,0,0,0,0,"Root",31
+,2,1,256,0,0,0,0,0,0,"First",31
+,3,1,512,0,0,0,0,0,0,"Second",31
+,4,2,256,0,0,0,0,0,0,"Below first",31
+,5,3,256,0,0,0,0,1,1,"New in workspace 1",31
+,6,5,256,0,0,0,0,2,1,"New in workspace 2",31
+,7,2,512,1,0,0,0,0,0,"Deleted",31
+,8,7,256,0,0,0,0,0,0,"Below deleted",31
+,9,1,768,0,0,0,0,0,0,"Restricted",0
+,11,1,256,0,1,2,0,0,0,"First translated",31
+"be_users"
+,"uid","pid","username","admin","workspace_perms"
+,1,0,"admin",1,1
+,2,0,"editor",0,1
+"sys_workspace"
+,"uid","pid","title"
+,1,0,"Workspace"

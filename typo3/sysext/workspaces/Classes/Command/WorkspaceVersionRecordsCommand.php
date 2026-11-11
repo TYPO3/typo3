@@ -246,34 +246,34 @@ class WorkspaceVersionRecordsCommand extends Command
      */
     protected function traversePageTreeForVersionedRecords(int $rootID, int $depth, bool $isInsideVersionedPage = false, bool $rootIsVersion = false)
     {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
-        $queryBuilder->getRestrictions()->removeAll();
+        $visitedPageIds = [];
+        $this->traverseFetchedPageTreeForVersionedRecords($this->fetchPageTree(), $rootID, $depth, $isInsideVersionedPage, $rootIsVersion, $visitedPageIds);
+    }
 
-        $pageRecord = $queryBuilder
-            ->select(
-                'deleted',
-                'title',
-                't3ver_wsid'
-            )
-            ->from('pages')
-            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($rootID, Connection::PARAM_INT)))
-            ->executeQuery()
-            ->fetchAssociative();
+    /**
+     * @param array{pages: array<int, array<string, mixed>>, subpages: array<int, list<int>>, versions: array<int, list<int>>} $pageTree
+     * @param array<string, true> $visitedPageIds Pages already traversed, a broken page tree may contain cycles
+     */
+    private function traverseFetchedPageTreeForVersionedRecords(array $pageTree, int $rootID, int $depth, bool $isInsideVersionedPage, bool $rootIsVersion, array &$visitedPageIds): void
+    {
+        // A page is traversed once as a page and once as a version, as both are evaluated differently
+        $visitKey = $rootID . '-' . (int)$isInsideVersionedPage . (int)$rootIsVersion;
+        if (isset($visitedPageIds[$visitKey])) {
+            return;
+        }
+        $visitedPageIds[$visitKey] = true;
+        $pageRecord = $pageTree['pages'][$rootID] ?? null;
 
-        // If rootIsVersion is set it means that the input rootID is that of a version of a page. See below where the recursive call is made.
         if ($rootIsVersion) {
-            $workspaceId = (int)$pageRecord['t3ver_wsid'];
+            $workspaceId = (int)($pageRecord['t3ver_wsid'] ?? 0);
             $this->foundRecords['all_versioned_records']['pages'][$rootID] = $rootID;
-            // If it has been published and is in archive now...
             if ($workspaceId === 0) {
                 $this->foundRecords['versions_in_live']['pages'][$rootID] = $rootID;
             }
-            // If it doesn't belong to a workspace...
             if (!isset($this->allWorkspaces[$workspaceId])) {
                 $this->foundRecords['invalid_workspace']['pages'][$rootID] = $rootID;
             }
         }
-        // Only check for records if not inside a version
         if (!$isInsideVersionedPage) {
             // Traverse tables of records that belongs to page
             $tableNames = $this->getAllVersionableTables();
@@ -326,39 +326,45 @@ class WorkspaceVersionRecordsCommand extends Command
         // Find subpages to root ID and traverse (only when rootID is not a version or is a branch-version):
         if ($depth > 0) {
             $depth--;
-            $queryBuilder = $this->connectionPool
-                ->getQueryBuilderForTable('pages');
-
-            $queryBuilder->getRestrictions()->removeAll();
-            $queryBuilder->getRestrictions()->add(GeneralUtility::makeInstance(DeletedRestriction::class));
-
-            $queryBuilder
-                ->select('uid')
-                ->from('pages')
-                ->where(
-                    $queryBuilder->expr()->eq(
-                        'pid',
-                        $queryBuilder->createNamedParameter($rootID, Connection::PARAM_INT)
-                    )
-                )
-                ->orderBy('sorting');
-
-            $result = $queryBuilder->executeQuery();
-            while ($row = $result->fetchAssociative()) {
-                $this->traversePageTreeForVersionedRecords((int)$row['uid'], $depth, $isInsideVersionedPage, false);
-            }
-        }
-        // Add any versions of pages
-        if ($rootID > 0) {
-            $versions = BackendUtility::selectVersionsOfRecord('pages', $rootID, 'uid,t3ver_oid,t3ver_wsid', null, true);
-            if (is_array($versions)) {
-                foreach ($versions as $verRec) {
-                    if (!($verRec['_CURRENT_VERSION'] ?? false)) {
-                        $this->traversePageTreeForVersionedRecords((int)$verRec['uid'], $depth, true, true);
-                    }
+            foreach ($pageTree['subpages'][$rootID] ?? [] as $subPageId) {
+                if (!(int)$pageTree['pages'][$subPageId]['deleted']) {
+                    $this->traverseFetchedPageTreeForVersionedRecords($pageTree, $subPageId, $depth, $isInsideVersionedPage, false, $visitedPageIds);
                 }
             }
         }
+        // Versions of the page, in all workspaces
+        if ($rootID > 0) {
+            foreach ($pageTree['versions'][$rootID] ?? [] as $versionPageId) {
+                $this->traverseFetchedPageTreeForVersionedRecords($pageTree, $versionPageId, $depth, true, true, $visitedPageIds);
+            }
+        }
+    }
+
+    /**
+     * Fetches all pages - including deleted pages, translations and workspace versions - with one query.
+     *
+     * @return array{pages: array<int, array<string, mixed>>, subpages: array<int, list<int>>, versions: array<int, list<int>>}
+     */
+    private function fetchPageTree(): array
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
+        $queryBuilder->getRestrictions()->removeAll();
+        $result = $queryBuilder
+            ->select('uid', 'pid', 't3ver_oid', 't3ver_wsid', 'deleted')
+            ->from('pages')
+            ->orderBy('sorting')
+            ->addOrderBy('uid')
+            ->executeQuery();
+        $pageTree = ['pages' => [], 'subpages' => [], 'versions' => []];
+        while ($page = $result->fetchAssociative()) {
+            $pageId = (int)$page['uid'];
+            $pageTree['pages'][$pageId] = $page;
+            $pageTree['subpages'][(int)$page['pid']][] = $pageId;
+            if ((int)$page['t3ver_oid'] > 0) {
+                $pageTree['versions'][(int)$page['t3ver_oid']][] = $pageId;
+            }
+        }
+        return $pageTree;
     }
 
     /**************************

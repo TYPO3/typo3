@@ -58,6 +58,7 @@ use TYPO3\CMS\Core\DataHandling\Localization\TranslationIdentity;
 use TYPO3\CMS\Core\DataHandling\Model\CorrelationId;
 use TYPO3\CMS\Core\DataHandling\Model\RecordStateFactory;
 use TYPO3\CMS\Core\Domain\DateTimeFactory;
+use TYPO3\CMS\Core\Domain\Repository\PageDescendantsRepository;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Html\RteHtmlParser;
 use TYPO3\CMS\Core\LinkHandling\Exception\UnknownLinkHandlerException;
@@ -7867,38 +7868,84 @@ class DataHandler
      */
     protected function getSubPagesOfPage(int $defaultLanguagePid, bool $useDeletedRestriction = true): array
     {
-        $schema = $this->tcaSchemaFactory->get('pages');
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
-        $queryBuilder->getRestrictions()->removeAll();
-        if ($useDeletedRestriction) {
-            $queryBuilder->getRestrictions()->add(GeneralUtility::makeInstance(DeletedRestriction::class));
+        $pageDescendantsRepository = GeneralUtility::makeInstance(PageDescendantsRepository::class);
+        $pagesByParent = [];
+        $pages = $pageDescendantsRepository->findDescendants(
+            [$defaultLanguagePid],
+            PageDescendantsRepository::MAX_TRAVERSAL_LEVELS,
+            0,
+            null,
+            [],
+            ['*'],
+            !$useDeletedRestriction
+        );
+        foreach ($pages as $page) {
+            unset($page['_LEVEL']);
+            $pagesByParent[(int)$page['pid']][(int)$page['uid']] = $page;
         }
-        $result = $queryBuilder
-            ->select('*')
-            ->from('pages')
-            ->where(
-                // Sub pages of given pid
-                $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($defaultLanguagePid, Connection::PARAM_INT)),
-                // Only default language pages
-                $queryBuilder->expr()->eq($schema->getCapability(TcaSchemaCapability::Language)->getLanguageField()->getName(), LanguageMarker::DEFAULT_LANGUAGE),
-                // We do want to handle "workspace new" and "workspace moved" subpages
-                $queryBuilder->expr()->or(
-                    $queryBuilder->expr()->eq('t3ver_wsid', 0),
-                    // @todo: Verify / add test to see if a workspace-new page is properly discarded if parent page is deleted
-                    // @todo: Add test that moves a page in workspace below some other page, then delete that other page in
-                    //        live and workspaces to see what happens ...
-                    $queryBuilder->expr()->and(
-                        $queryBuilder->expr()->gt('t3ver_wsid', 0),
-                        $queryBuilder->expr()->eq('t3ver_state', VersionState::NEW_PLACEHOLDER->value)
-                    )
-                )
-            )
-            ->orderBy('sorting')
-            ->executeQuery();
+        // Pages new in a workspace are handled as well: they are found below the live pages and
+        // below each other. The first round finds those below any page of the live page tree.
+        $schema = $this->tcaSchemaFactory->get('pages');
+        $languageField = $schema->getCapability(TcaSchemaCapability::Language)->getLanguageField()->getName();
+        $knownPageIds = array_fill_keys([$defaultLanguagePid, ...array_column($pages, 'uid')], true);
+        $parentPageIds = null;
+        do {
+            $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
+            $queryBuilder->getRestrictions()->removeAll();
+            if ($useDeletedRestriction) {
+                $queryBuilder->getRestrictions()->add(GeneralUtility::makeInstance(DeletedRestriction::class));
+            }
+            $queryBuilder
+                ->select('*')
+                ->from('pages')
+                ->where(
+                    $parentPageIds === null
+                        ? $pageDescendantsRepository->createPageTreeConstraint(
+                            $queryBuilder,
+                            'pid',
+                            [$defaultLanguagePid],
+                            PageDescendantsRepository::MAX_TRAVERSAL_LEVELS,
+                            0,
+                            null,
+                            [],
+                            !$useDeletedRestriction
+                        )
+                        : $queryBuilder->expr()->in('pid', $queryBuilder->quoteArrayBasedValueListToIntegerList($parentPageIds)),
+                    $queryBuilder->expr()->eq($languageField, $queryBuilder->createNamedParameter(LanguageMarker::DEFAULT_LANGUAGE, Connection::PARAM_INT)),
+                    $queryBuilder->expr()->gt('t3ver_wsid', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
+                    $queryBuilder->expr()->eq('t3ver_state', $queryBuilder->createNamedParameter(VersionState::NEW_PLACEHOLDER->value, Connection::PARAM_INT))
+                );
+            $parentPageIds = [];
+            $result = $queryBuilder->executeQuery();
+            while ($page = $result->fetchAssociative()) {
+                $pageId = (int)$page['uid'];
+                if (!isset($knownPageIds[$pageId])) {
+                    $knownPageIds[$pageId] = true;
+                    $parentPageIds[] = $pageId;
+                    $pagesByParent[(int)$page['pid']][$pageId] = $page;
+                }
+            }
+        } while ($parentPageIds !== []);
+        foreach ($pagesByParent as &$subpages) {
+            uasort($subpages, static fn(array $a, array $b): int => [(int)$a['sorting'], (int)$a['uid']] <=> [(int)$b['sorting'], (int)$b['uid']]);
+        }
+        unset($subpages);
+        return $this->collectSubPagesDeepestFirst($pagesByParent, $defaultLanguagePid);
+    }
+
+    /**
+     * @param array<int, array<int, array<string, mixed>>> $pagesByParent
+     * @return list<array<string, mixed>> Subpages, each after its own subpages
+     */
+    private function collectSubPagesDeepestFirst(array $pagesByParent, int $pageId, array $visited = []): array
+    {
+        $visited[$pageId] = true;
         $pages = [];
-        while ($row = $result->fetchAssociative()) {
-            // Follow subpages recursive, add before self so deeper pages are handled first
-            $pages = array_merge($pages, $this->getSubPagesOfPage((int)$row['uid'], $useDeletedRestriction), [$row]);
+        foreach ($pagesByParent[$pageId] ?? [] as $subpageId => $subpage) {
+            if (!isset($visited[$subpageId])) {
+                // Follow subpages recursive, add before self so deeper pages are handled first
+                $pages = array_merge($pages, $this->collectSubPagesDeepestFirst($pagesByParent, $subpageId, $visited), [$subpage]);
+            }
         }
         return $pages;
     }
@@ -8762,58 +8809,35 @@ class DataHandler
      */
     public function int_pageTreeInfo($CPtable, $pid, $counter, $rootID)
     {
-        if ($counter) {
-            $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
-            $queryBuilder->getRestrictions()->removeAll()->add(GeneralUtility::makeInstance(DeletedRestriction::class));
-            $queryBuilder
-                ->select('uid')
-                ->from('pages')
-                ->where(
-                    $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($pid, Connection::PARAM_INT)),
-                    $queryBuilder->expr()->eq('sys_language_uid', $queryBuilder->createNamedParameter(LanguageMarker::DEFAULT_LANGUAGE, Connection::PARAM_INT)),
-                )
-                ->orderBy('sorting', 'DESC');
-            if (!$this->BE_USER->isAdmin()) {
-                $queryBuilder->andWhere($this->BE_USER->getPagePermsClause(Permission::PAGE_SHOW));
-            }
-            if ($this->BE_USER->workspace === 0) {
-                $queryBuilder->andWhere(
-                    $queryBuilder->expr()->eq('t3ver_wsid', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT))
-                );
-            } else {
-                $queryBuilder->andWhere($queryBuilder->expr()->in(
-                    't3ver_wsid',
-                    $queryBuilder->createNamedParameter([0, $this->BE_USER->workspace], Connection::PARAM_INT_ARRAY)
-                ));
-            }
-            $result = $queryBuilder->executeQuery();
+        if (!$counter) {
+            return $CPtable;
+        }
+        $liveConstraint = null;
+        if (!$this->BE_USER->isAdmin()) {
+            $permsClause = QueryHelper::stripLogicalOperatorPrefix($this->BE_USER->getPagePermsClause(Permission::PAGE_SHOW));
+            $liveConstraint = static fn(): string => $permsClause;
+        }
+        $subpages = [];
+        $pages = GeneralUtility::makeInstance(PageDescendantsRepository::class)
+            ->findDescendants([(int)$pid], (int)$counter, (int)$this->BE_USER->workspace, $liveConstraint);
+        foreach ($pages as $page) {
+            $subpages[$page['pid']][] = $page['uid'];
+        }
+        return $this->addPageTreeInfo($CPtable, $subpages, (int)$pid, (int)$rootID);
+    }
 
-            $pages = [];
-            while ($row = $result->fetchAssociative()) {
-                $pages[$row['uid']] = $row;
-            }
-
-            // Resolve placeholders of workspace versions
-            if (!empty($pages) && $this->BE_USER->workspace !== 0) {
-                $pages = array_reverse(
-                    $this->resolveVersionedRecords(
-                        'pages',
-                        'uid',
-                        'sorting',
-                        array_keys($pages)
-                    ),
-                    true
-                );
-            }
-
-            foreach ($pages as $page) {
-                if ($page['uid'] != $rootID) {
-                    $CPtable[$page['uid']] = $pid;
-                    // If the uid is NOT the rootID of the copyaction and if we are supposed to walk further down
-                    if ($counter - 1) {
-                        $CPtable = $this->int_pageTreeInfo($CPtable, $page['uid'], $counter - 1, $rootID);
-                    }
-                }
+    /**
+     * Adds the subpages of a page and their subpages to $CPtable, pages with the same parent
+     * page in reverse order of their sorting. The page $rootID is left out with its subpages.
+     *
+     * @param array<int, list<int>> $subpages Page uids by parent page uid
+     */
+    private function addPageTreeInfo(array $CPtable, array $subpages, int $pid, int $rootID): array
+    {
+        foreach (array_reverse($subpages[$pid] ?? []) as $pageId) {
+            if ($pageId !== $rootID) {
+                $CPtable[$pageId] = $pid;
+                $CPtable = $this->addPageTreeInfo($CPtable, $subpages, $pageId, $rootID);
             }
         }
         return $CPtable;
