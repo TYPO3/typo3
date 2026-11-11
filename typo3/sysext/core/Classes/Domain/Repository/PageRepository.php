@@ -1979,6 +1979,16 @@ readonly class PageRepository
      */
     protected function getSubpagesRecursive(int $pageId, int $depth, int $begin, array $excludePageIds, bool $bypassEnableFieldsCheck, array $prevId_array = []): array
     {
+        $pageTree = ['subpages' => [], 'depth' => []];
+        return $this->collectSubpagesRecursive($pageId, $depth, $begin, $excludePageIds, $bypassEnableFieldsCheck, $prevId_array, $pageTree);
+    }
+
+    /**
+     * @param array{subpages: array<int, array<int, array>>, depth: array<int, int>} $pageTree Subpages fetched so far
+     * @return int[]
+     */
+    private function collectSubpagesRecursive(int $pageId, int $depth, int $begin, array $excludePageIds, bool $bypassEnableFieldsCheck, array $prevId_array, array &$pageTree): array
+    {
         $descendantPageIds = [];
         // if $depth is 0, then we do not fetch subpages
         if ($depth === 0) {
@@ -1988,43 +1998,15 @@ readonly class PageRepository
         if ($begin <= 0) {
             $prevId_array[] = $pageId;
         }
-        // Select subpages
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable('pages');
-        $queryBuilder->getRestrictions()
-            ->removeAll()
-            ->add(GeneralUtility::makeInstance(DeletedRestriction::class))
-            ->add(GeneralUtility::makeInstance(WorkspaceRestriction::class, (int)$this->context->getPropertyFromAspect('workspace', 'id')));
-        $queryBuilder->select('*')
-            ->from('pages')
-            ->where(
-                $queryBuilder->expr()->eq(
-                    'pid',
-                    $queryBuilder->createNamedParameter($pageId, Connection::PARAM_INT)
-                ),
-                // tree is only built by language=0 pages
-                $queryBuilder->expr()->eq('sys_language_uid', LanguageMarker::DEFAULT_LANGUAGE)
-            )
-            ->orderBy('sorting');
-
-        if ($excludePageIds !== []) {
-            $queryBuilder->andWhere(
-                $queryBuilder->expr()->notIn('uid', $queryBuilder->createNamedParameter($excludePageIds, Connection::PARAM_INT_ARRAY))
-            );
-        }
-
-        $result = $queryBuilder->executeQuery();
-        while ($row = $result->fetchAssociative()) {
-            $versionState = VersionState::tryFrom($row['t3ver_state'] ?? 0);
-            $this->versionOL('pages', $row, false, $bypassEnableFieldsCheck);
-            if ($row === false
+        $accessVoter = GeneralUtility::makeInstance(RecordAccessVoter::class);
+        $workspaceId = (int)$this->context->getPropertyFromAspect('workspace', 'id');
+        foreach ($this->getSubpagesFromPageTree($pageId, $depth, $pageTree) as $row) {
+            if (in_array((int)$row['uid'], $excludePageIds, true)
+                // A workspace version not accessible prevents access to the page
+                || ($workspaceId > 0 && isset($row['_ORIG_uid']) && !$bypassEnableFieldsCheck && !$accessVoter->accessGranted('pages', $row, $this->context))
+                // Pages below and including pages of type BE user section are not processed
                 || (int)$row['doktype'] === self::DOKTYPE_BE_USER_SECTION
-                || $versionState->indicatesPlaceholder()
             ) {
-                // falsy row means Overlay prevents access to this page.
-                // Doing this after the overlay to make sure changes
-                // in the overlay are respected.
-                // However, we do not process pages below of and
-                // including of type BE user section
                 continue;
             }
             // Find mount point if any:
@@ -2039,7 +2021,7 @@ readonly class PageRepository
                 $queryBuilder->getRestrictions()
                     ->removeAll()
                     ->add(GeneralUtility::makeInstance(DeletedRestriction::class))
-                    ->add(GeneralUtility::makeInstance(WorkspaceRestriction::class, (int)$this->context->getPropertyFromAspect('workspace', 'id')));
+                    ->add(GeneralUtility::makeInstance(WorkspaceRestriction::class, $workspaceId));
                 $queryBuilder->select('*')
                     ->from('pages')
                     ->where(
@@ -2070,7 +2052,6 @@ readonly class PageRepository
                     continue;
                 }
             }
-            $accessVoter = GeneralUtility::makeInstance(RecordAccessVoter::class);
             // Add record:
             if ($bypassEnableFieldsCheck || $accessVoter->accessGrantedForPageInRootLine($row, $this->context)) {
                 // Add ID to list:
@@ -2088,19 +2069,52 @@ readonly class PageRepository
                 if (!in_array($next_id, $prevId_array, true)) {
                     $descendantPageIds = array_merge(
                         $descendantPageIds,
-                        $this->getSubpagesRecursive(
+                        $this->collectSubpagesRecursive(
                             $next_id,
                             $depth - 1,
                             $begin - 1,
                             $excludePageIds,
                             $bypassEnableFieldsCheck,
-                            $prevId_array
+                            $prevId_array,
+                            $pageTree
                         )
                     );
                 }
             }
         }
         return $descendantPageIds;
+    }
+
+    /**
+     * Returns the subpages of a page, resolved for the workspace of the context. The subpages
+     * of all levels down to $depth are fetched with one query, if they are not known yet - the
+     * pages below a mount point may lie outside of the subpages fetched so far.
+     *
+     * @param array{subpages: array<int, array<int, array>>, depth: array<int, int>} $pageTree
+     * @return list<array<string, mixed>>
+     */
+    private function getSubpagesFromPageTree(int $pageId, int $depth, array &$pageTree): array
+    {
+        if (($pageTree['depth'][$pageId] ?? 0) < 1) {
+            $subpages = GeneralUtility::makeInstance(PageDescendantsRepository::class)->findDescendants(
+                [$pageId],
+                $depth,
+                (int)$this->context->getPropertyFromAspect('workspace', 'id'),
+                null,
+                [],
+                ['*'],
+            );
+            $pageTree['depth'][$pageId] = $depth;
+            $pageTree['subpages'][$pageId] ??= [];
+            foreach ($subpages as $subpage) {
+                $uid = (int)$subpage['uid'];
+                $level = (int)$subpage['_LEVEL'];
+                unset($subpage['_LEVEL']);
+                $pageTree['subpages'][(int)$subpage['pid']][$uid] = $subpage;
+                $pageTree['depth'][$uid] = max($pageTree['depth'][$uid] ?? 0, $depth - $level);
+            }
+        }
+        return array_values($pageTree['subpages'][$pageId] ?? []);
     }
 
     /**

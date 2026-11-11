@@ -1,0 +1,24 @@
+"pages"
+,"uid","pid","sorting","title","doktype","hidden","starttime","fe_group","extendToSubpages","mount_pid","mount_pid_ol","t3ver_oid","t3ver_wsid","t3ver_state"
+,1,0,256,"Root",1,0,0,"",0,0,0,0,0,0
+,2,1,256,"Page",1,0,0,"",0,0,0,0,0,0
+,3,2,256,"Hidden",1,1,0,"",0,0,0,0,0,0
+,4,3,256,"Below hidden",1,0,0,"",0,0,0,0,0,0
+,5,1,512,"Hidden with subpages",1,1,0,"",1,0,0,0,0,0
+,6,5,256,"Below hidden with subpages",1,0,0,"",0,0,0,0,0,0
+,7,1,768,"Scheduled",1,0,2000000000,"",0,0,0,0,0,0
+,8,7,256,"Below scheduled",1,0,0,"",0,0,0,0,0,0
+,9,1,1024,"Restricted with subpages",1,0,0,"1",1,0,0,0,0,0
+,10,9,256,"Below restricted",1,0,0,"",0,0,0,0,0,0
+,11,1,1280,"Backend user section",6,0,0,"",0,0,0,0,0,0
+,12,11,256,"Below backend user section",1,0,0,"",0,0,0,0,0,0
+,13,1,1536,"Mount point",7,0,0,"",0,20,0,0,0,0
+,14,1,1792,"Mount point with overlay",7,0,0,"",0,20,1,0,0,0
+,15,1,2048,"Excluded",1,0,0,"",0,0,0,0,0,0
+,16,15,256,"Below excluded",1,0,0,"",0,0,0,0,0,0
+,20,0,512,"Mounted",1,0,0,"",0,0,0,0,0,0
+,21,20,256,"Below mounted",1,0,0,"",0,0,0,0,0,0
+,22,21,256,"Below below mounted",1,0,0,"",0,0,0,0,0,0
+,31,2,512,"New in workspace",1,0,0,"",0,0,0,0,1,1
+,32,3,256,"Below hidden",1,0,0,"",0,0,0,4,1,2
+,33,7,256,"Below scheduled",1,1,0,"",0,0,0,8,1,0

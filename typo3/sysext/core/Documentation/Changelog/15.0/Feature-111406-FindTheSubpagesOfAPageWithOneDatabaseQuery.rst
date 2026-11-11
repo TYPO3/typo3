@@ -60,6 +60,14 @@ The following parts of TYPO3 find subpages this way now:
 *   the "Pagetree Overview" module
 *   the link validator
 *   the update of slugs of subpages and the integrity check of redirects
+*   :php:`\TYPO3\CMS\Core\Domain\Repository\PageRepository::getDescendantPageIdsRecursive()`
+    and :php:`getPageIdsRecursive()` in the frontend, used by menus, content
+    objects with :typoscript:`recursive`, Extbase storage pids, the login form,
+    the XML sitemaps and the indexed search. All decisions about the pages -
+    enable fields and group access including the
+    :php:`\TYPO3\CMS\Core\Domain\Access\RecordAccessGrantedEvent`,
+    :sql:`extendToSubpages`, mount points and excluded pages - are taken as
+    before, only the pages below a mount point need a further query.
 
 Impact
 ======
@@ -75,6 +83,7 @@ Usage                                                       Before      After
 Workspaces module, versions below a page                    907         1
 Extbase :typoscript:`persistence.recursive` in backend      905         1
 "System > Reports > Record Statistics", per statistic       1561        1
+:php:`PageRepository::getDescendantPageIdsRecursive()`      783         3
 ==========================================================  ==========  =========
 
 The record list, the log module and the recycler need no query to restrict
