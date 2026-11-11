@@ -18,12 +18,17 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Backend\Form\FieldWizard;
 
 use TYPO3\CMS\Backend\Form\AbstractNode;
+use TYPO3\CMS\Backend\Form\Behavior\OnFieldChangeTrait;
+use TYPO3\CMS\Backend\Form\Behavior\ReloadOnFieldChange;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Authentication\JsConfirmation;
 use TYPO3\CMS\Core\DataHandling\Localization\State;
 use TYPO3\CMS\Core\Domain\DateTimeFactory;
 use TYPO3\CMS\Core\Domain\DateTimeFormat;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\StringUtility;
 
 /**
@@ -31,6 +36,8 @@ use TYPO3\CMS\Core\Utility\StringUtility;
  */
 class LocalizationStateSelector extends AbstractNode
 {
+    use OnFieldChangeTrait;
+
     /**
      * Render the radio buttons if enabled
      */
@@ -83,6 +90,18 @@ class LocalizationStateSelector extends AbstractNode
             . '[' . htmlspecialchars($l10nStateFieldName) . ']'
             . '[' . htmlspecialchars($this->data['fieldName']) . ']';
 
+        $reloadAttributes = '';
+        $fieldType = $this->data['processedTca']['columns'][$fieldName]['config']['type'] ?? '';
+        if ($fieldType === 'inline' || $fieldType === 'file') {
+            // Relations are rendered depending on the state, the form is saved and rendered again on change
+            $reloadAttributes = ' ' . GeneralUtility::implodeAttributes(
+                $this->getOnFieldChangeAttrs('change', [
+                    new ReloadOnFieldChange($this->getBackendUser()->jsConfirmation(JsConfirmation::TYPE_CHANGE)),
+                ]),
+                true
+            );
+        }
+
         $html = [];
         $html[] = '<div class="t3js-l10n-state-container">';
         $html[] =   '<div class="form-label">';
@@ -92,6 +111,7 @@ class LocalizationStateSelector extends AbstractNode
         $html[] =       '<input';
         $html[] =           ' id="' . $fieldId . '-custom"';
         $html[] =           ' type="radio"';
+        $html[] =           $reloadAttributes;
         $html[] =           ' name="' . htmlspecialchars($fieldElementName) . '"';
         $html[] =           ' class="form-check-input t3js-l10n-state-custom"';
         $html[] =           ' value="custom"';
@@ -109,6 +129,7 @@ class LocalizationStateSelector extends AbstractNode
         $html[] =       '<input';
         $html[] =           ' id="' . $fieldId . '-parent"';
         $html[] =           ' type="radio"';
+        $html[] =           $reloadAttributes;
         $html[] =           ' name="' . htmlspecialchars($fieldElementName) . '"';
         $html[] =           ' class="form-check-input"';
         $html[] =           ' value="parent"';
@@ -127,6 +148,7 @@ class LocalizationStateSelector extends AbstractNode
             $html[] =   '<input';
             $html[] =       ' id="' . $fieldId . '-source"';
             $html[] =       ' type="radio"';
+            $html[] =       $reloadAttributes;
             $html[] =       ' name="' . htmlspecialchars($fieldElementName) . '"';
             $html[] =       ' class="form-check-input"';
             $html[] =       ' value="source"';
@@ -170,5 +192,10 @@ class LocalizationStateSelector extends AbstractNode
     protected function getLanguageService(): LanguageService
     {
         return $GLOBALS['LANG'];
+    }
+
+    protected function getBackendUser(): BackendUserAuthentication
+    {
+        return $GLOBALS['BE_USER'];
     }
 }

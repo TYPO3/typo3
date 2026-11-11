@@ -96,7 +96,7 @@ async function deleteChild(backend: BackendPage, page: Page, fieldName: string):
 }
 
 async function createChild(backend: BackendPage, page: Page, title: string): Promise<void> {
-  // The form renders three "Create new" buttons (one per inline relation).
+  // The form renders a "Create new" button for every inline relation.
   // The first in DOM order belongs to the inline_1 child relation.
   await backend.contentFrame.locator('button[data-type="newRecord"]').first().click();
 

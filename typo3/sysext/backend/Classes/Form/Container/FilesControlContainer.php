@@ -103,6 +103,10 @@ class FilesControlContainer extends AbstractContainer
         $resultArray = $this->initializeResultArray();
 
         $config = $parameterArray['fieldConf']['config'];
+        // File references are synchronized by DataHandler, so relations cannot be changed here,
+        // while the fields of the file references stay editable
+        $isSynchronizedWithLanguageParent = $this->isFieldSynchronizedWithLanguageParent();
+        $config['inline']['synchronizedWithLanguageParent'] = $isSynchronizedWithLanguageParent;
         $isReadOnly = (bool)($config['readOnly'] ?? false);
         $language = LanguageMarker::DEFAULT_LANGUAGE;
         if ($this->data['tcaSchemata']->has($table) && $this->data['tcaSchemata']->get($table)->hasCapability(TcaSchemaCapability::Language)) {
@@ -202,7 +206,7 @@ class FilesControlContainer extends AbstractContainer
             }
         }
 
-        if ($isReadOnly || $numberOfFullLocalizedChildren >= ($config['maxitems'] ?? 0)) {
+        if ($isReadOnly || $isSynchronizedWithLanguageParent || $numberOfFullLocalizedChildren >= ($config['maxitems'] ?? 0)) {
             $config['inline']['showNewFileReferenceButton'] = false;
             $config['inline']['showCreateNewRelationButton'] = false;
             $config['inline']['showOnlineMediaAddButtonStyle'] = false;
@@ -243,7 +247,7 @@ class FilesControlContainer extends AbstractContainer
                 'data-object-group' => $formFieldIdentifier . '-' . self::FILE_REFERENCE_TABLE,
                 'data-form-field' => $formFieldName,
                 'data-expand-single' => (bool)($config['appearance']['expandSingle'] ?? false) ? 'true' : 'false',
-                'data-sortable' => (bool)($config['appearance']['useSortable'] ?? false) ? 'true' : 'false',
+                'data-sortable' => !$isSynchronizedWithLanguageParent && ($config['appearance']['useSortable'] ?? false) ? 'true' : 'false',
                 'data-min' => (int)($config['minitems'] ?? 0),
                 'data-max' => (int)($config['maxitems'] ?? 0),
                 ...$this->getOnChildrenChangeAttrs($parameterArray['fieldChangeFunc'] ?? []),
@@ -263,7 +267,7 @@ class FilesControlContainer extends AbstractContainer
             ]),
         ]);
 
-        if (!$isReadOnly && ($config['appearance']['showFileSelectors'] ?? true) !== false) {
+        if (!$isReadOnly && !$isSynchronizedWithLanguageParent && ($config['appearance']['showFileSelectors'] ?? true) !== false) {
             /** @var FileExtensionFilter $fileExtensionFilter */
             $fileExtensionFilter = GeneralUtility::makeInstance(FileExtensionFilter::class);
             $fileExtensionFilter->setAllowedFileExtensions($config['allowed'] ?? null);

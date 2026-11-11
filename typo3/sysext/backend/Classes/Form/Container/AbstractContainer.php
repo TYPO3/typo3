@@ -19,6 +19,7 @@ use TYPO3\CMS\Backend\Form\AbstractNode;
 use TYPO3\CMS\Backend\Form\NodeFactory;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\DataHandling\Localization\State;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -160,6 +161,23 @@ abstract class AbstractContainer extends AbstractNode
             return '';
         }
         return '<div class="form-description">' . nl2br(htmlspecialchars($description)) . '</div>';
+    }
+
+    /**
+     * Whether the value of the current field in a localized record follows the
+     * default or source language (allowLanguageSynchronization), so it cannot
+     * be changed in this record.
+     */
+    protected function isFieldSynchronizedWithLanguageParent(): bool
+    {
+        $fieldName = $this->data['fieldName'];
+        if (!isset($this->data['defaultLanguageRow'])
+            || !($this->data['processedTca']['columns'][$fieldName]['config']['behaviour']['allowLanguageSynchronization'] ?? false)
+        ) {
+            return false;
+        }
+        $localizationState = State::fromJSON($this->data['tableName'], $this->data['databaseRow']['l10n_state'] ?? null);
+        return $localizationState !== null && !$localizationState->isCustomState($fieldName);
     }
 
     protected function getBackendUserAuthentication(): BackendUserAuthentication

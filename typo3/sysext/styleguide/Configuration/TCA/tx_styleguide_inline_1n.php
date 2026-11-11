@@ -53,6 +53,18 @@ return [
                 ],
             ],
         ],
+        'inline_3' => [
+            'label' => 'inline_3 allowLanguageSynchronization',
+            'config' => [
+                'type' => 'inline',
+                'foreign_table' => 'tx_styleguide_inline_1n_inline_3_child',
+                'foreign_field' => 'parentid',
+                'foreign_table_field' => 'parenttable',
+                'behaviour' => [
+                    'allowLanguageSynchronization' => true,
+                ],
+            ],
+        ],
     ],
 
     'types' => [
@@ -62,6 +74,8 @@ return [
                     inline_1,
                 --div--;inline_2,
                     inline_2,
+                --div--;inline_3,
+                    inline_3,
                 --div--;meta,
                     disable, sys_language_uid, l10n_parent, l10n_source,
 

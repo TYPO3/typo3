@@ -103,7 +103,7 @@ export default (function() {
     }
   });
   // @see \TYPO3\CMS\Backend\Form\Behavior\ReloadOnFieldChange
-  onFieldChangeHandlers.set('typo3-backend-form-reload', (data: {confirmation: boolean}) => {
+  onFieldChangeHandlers.set('typo3-backend-form-reload', (data: {confirmation: boolean}, evt: Event) => {
     const saveDocumentWithoutValidation = (): void => {
       // Shortcut method to suspend FormEngine validation on purpose as user attempts to switch to another document type
       // and fields may become irrelevant after switching the type (e.g. the "URL" field when switching a page's doktype from "External URL" to "Standard").
@@ -113,10 +113,22 @@ export default (function() {
       FormEngine.Validation.resume();
     };
 
+    // Without a reload the form keeps its rendering, so a radio group must keep the option it was rendered with
+    const restoreRenderedState = (): void => {
+      const field = evt.target as HTMLInputElement;
+      if (field?.type !== 'radio') {
+        return;
+      }
+      field.ownerDocument.querySelectorAll<HTMLInputElement>('input[type="radio"][name="' + CSS.escape(field.name) + '"]').forEach((radio: HTMLInputElement): void => {
+        radio.checked = radio.defaultChecked;
+      });
+    };
+
     if (!data.confirmation) {
       saveDocumentWithoutValidation();
       return;
     }
+    let confirmed = false;
     const modal = Modal.advanced({
       title: coreCoreLabels.get('mess.refreshRequired.title'),
       content: coreCoreLabels.get('mess.refreshRequired.content'),
@@ -137,11 +149,18 @@ export default (function() {
           btnClass: 'btn-' + Severity.getCssClass(Severity.warning),
           name: 'ok',
           trigger: () => {
+            confirmed = true;
             modal.hideModal();
             saveDocumentWithoutValidation();
           }
         }
       ]
+    });
+    // Covers "Keep editing" as well as closing the modal by Escape or its close button
+    modal.addEventListener('typo3-modal-hide', (): void => {
+      if (!confirmed) {
+        restoreRenderedState();
+      }
     });
   });
   // @see \TYPO3\CMS\Backend\Form\Behavior\UpdateBitmaskOnFieldChange

@@ -323,12 +323,13 @@ class FileReferenceContainer extends AbstractContainer
                     </button>';
             }
         }
+        $isParentSynchronizedWithLanguageParent = (bool)($parentConfig['inline']['synchronizedWithLanguageParent'] ?? false);
         // If the table is NOT a read-only table, then show these links:
         if (!($parentConfig['readOnly'] ?? false)
             && !($fileReferenceTableTca->getCapability(TcaSchemaCapability::AccessReadOnly)->getValue() ?? false)
             && !($this->data['isInlineDefaultLanguageRecordInLocalizedParentContext'] ?? false)
         ) {
-            if ($event->isControlEnabled('sort')) {
+            if ($event->isControlEnabled('sort') && !$isParentSynchronizedWithLanguageParent) {
                 $icon = 'actions-move-up';
                 $class = '';
                 if ((int)$parentConfig['inline']['first'] === (int)$databaseRow['uid']) {
@@ -391,7 +392,10 @@ class FileReferenceContainer extends AbstractContainer
                 }
             }
 
-            if ($event->isControlEnabled('delete') && $calcPerms->editContentPermissionIsGranted()) {
+            if ($event->isControlEnabled('delete')
+                && !$isParentSynchronizedWithLanguageParent
+                && $calcPerms->editContentPermissionIsGranted()
+            ) {
                 $recordInfo = $this->data['databaseRow']['uid_local'][0]['title'] ?? $this->data['recordTitle'] ?? '';
                 if ($this->getBackendUserAuthentication()->shallDisplayDebugInformation()) {
                     $recordInfo .= ' [' . $this->data['tableName'] . ':' . $this->data['vanillaUid'] . ']';
@@ -404,6 +408,7 @@ class FileReferenceContainer extends AbstractContainer
             if (($hiddenField = ($fileReferenceTableTca->getCapability(TcaSchemaCapability::RestrictionDisabledField)->getFieldName())) !== ''
                 && ($fileReferenceTableTca->hasField($hiddenField))
                 && $event->isControlEnabled('hide')
+                && !$isParentSynchronizedWithLanguageParent
                 && (
                     !($fileReferenceTableTca->getField($hiddenField)->getConfiguration()['exclude'] ?? false)
                     || $backendUser->check('non_exclude_fields', self::FILE_REFERENCE_TABLE . ':' . $hiddenField)
@@ -421,7 +426,7 @@ class FileReferenceContainer extends AbstractContainer
                         </button>';
                 }
             }
-            if (($parentConfig['appearance']['useSortable'] ?? false) && $event->isControlEnabled('dragdrop')) {
+            if (($parentConfig['appearance']['useSortable'] ?? false) && $event->isControlEnabled('dragdrop') && !$isParentSynchronizedWithLanguageParent) {
                 $controls['dragdrop'] = '
                     <span class="btn btn-default sortableHandle" role="button" tabindex="0" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+Shift+ArrowUp Alt+Shift+ArrowDown" data-id="' . (int)$databaseRow['uid'] . '" title="' . htmlspecialchars($languageService->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.move')) . '">
                         ' . $this->iconFactory->getIcon('actions-move-move', IconSize::SMALL)->render() . '
@@ -429,6 +434,7 @@ class FileReferenceContainer extends AbstractContainer
             }
         } elseif (($this->data['isInlineDefaultLanguageRecordInLocalizedParentContext'] ?? false)
             && MathUtility::canBeInterpretedAsInteger($this->data['inlineParentUid'])
+            && !$isParentSynchronizedWithLanguageParent
             && $event->isControlEnabled('localize')
         ) {
             $controls['localize'] = '
