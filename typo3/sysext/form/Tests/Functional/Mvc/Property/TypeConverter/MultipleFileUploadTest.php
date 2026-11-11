@@ -81,6 +81,33 @@ final class MultipleFileUploadTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function convertFromReturnsNullForNonEmptyString(): void
+    {
+        $subject = $this->get(UploadedFileReferenceConverter::class);
+        $configuration = new PropertyMappingConfiguration();
+
+        $result = $subject->convertFrom('foo', FileReference::class, [], $configuration);
+
+        self::assertNull($result);
+    }
+
+    #[Test]
+    public function convertFromReturnsNullForNonEmptyStringWithAllowedRemoval(): void
+    {
+        $subject = $this->get(UploadedFileReferenceConverter::class);
+        $configuration = new PropertyMappingConfiguration();
+        $configuration->setTypeConverterOption(
+            UploadedFileReferenceConverter::class,
+            UploadedFileReferenceConverter::CONFIGURATION_ALLOW_REMOVAL,
+            true
+        );
+
+        $result = $subject->convertFrom('foo', FileReference::class, [], $configuration);
+
+        self::assertNull($result);
+    }
+
+    #[Test]
     public function convertFromReturnsNullForNoFileError(): void
     {
         $subject = $this->get(UploadedFileReferenceConverter::class);
