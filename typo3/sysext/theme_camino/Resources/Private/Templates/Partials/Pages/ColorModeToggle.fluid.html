@@ -1,0 +1,68 @@
+<html
+    xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+
+<f:switch expression="{type}">
+    <f:case value="OneButtonTwoOptions">
+        <f:variable name="modes" value="{0: 'light', 1: 'dark'}"/>
+        <f:variable name="singleButton" value="1"/>
+    </f:case>
+    <f:case value="OneButtonThreeOptions">
+        <f:variable name="modes" value="{0: 'light', 1: 'system', 2: 'dark'}"/>
+        <f:variable name="singleButton" value="1"/>
+    </f:case>
+    <f:case value="TwoButtons">
+        <f:variable name="modes" value="{0: 'light', 1: 'dark'}"/>
+    </f:case>
+    <f:case value="ThreeButtons">
+        <f:variable name="modes" value="{0: 'light', 1: 'system', 2: 'dark'}"/>
+    </f:case>
+</f:switch>
+
+<f:if condition="{modes}">
+    <f:variable name="icons" value="{light: 'sun', system: 'circle-half', dark: 'moon'}"/>
+
+    <f:asset.script
+        src="EXT:theme_camino/Resources/Public/JavaScript/color-mode.js"
+        identifier="camino-color-mode"
+        priority="1"
+        data="{modes: '{modes -> f:join(separator: \',\')}'}"
+    />
+
+    <div
+        class="color-mode-toggle JS_color-mode-toggle"
+        role="group"
+        aria-label="{f:translate(domain: 'theme_camino.messages', key: 'colorMode.label')}"
+        hidden
+    >
+        <f:if condition="{singleButton}">
+            <f:then>
+                <button type="button" class="color-mode-toggle__button JS_color-mode-button">
+                    <f:for each="{modes}" as="mode">
+                        <span class="color-mode-toggle__state color-mode-toggle__state--{mode}">
+                            <f:render partial="Icon" arguments="{icon: '{icons.{mode}}'}"/>
+                            <span class="sr-only"><f:translate domain="theme_camino.messages" key="colorMode.{mode}"/></span>
+                        </span>
+                    </f:for>
+                </button>
+            </f:then>
+            <f:else>
+                <f:for each="{modes}" as="mode">
+                    <button
+                        type="button"
+                        class="color-mode-toggle__button JS_color-mode-button"
+                        data-color-mode="{mode}"
+                        aria-pressed="false"
+                        title="{f:translate(domain: 'theme_camino.messages', key: 'colorMode.{mode}')}"
+                    >
+                        <f:render partial="Icon" arguments="{icon: '{icons.{mode}}'}"/>
+                        <span class="sr-only"><f:translate domain="theme_camino.messages" key="colorMode.{mode}"/></span>
+                    </button>
+                </f:for>
+            </f:else>
+        </f:if>
+    </div>
+</f:if>
+
+</html>

@@ -3,11 +3,13 @@
 @import '_minireset.css';
 
 @import '_css-variables.css';
+@import '_color-mode.css';
 @import '_component.css';
 @import '_base.css';
 @import '_icon.css';
 @import '_button.css';
 @import '_button-wrapper.css';
+@import '_color-mode-toggle.css';
 
 @import '_article.css';
 @import '_author.css';

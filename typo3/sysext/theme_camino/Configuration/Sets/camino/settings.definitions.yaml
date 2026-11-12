@@ -15,3 +15,13 @@ settings:
     default: false
     type: bool
     category: camino
+  camino.darkLightToggle.type:
+    default: none
+    type: string
+    enum:
+      - none
+      - OneButtonTwoOptions
+      - OneButtonThreeOptions
+      - TwoButtons
+      - ThreeButtons
+    category: camino

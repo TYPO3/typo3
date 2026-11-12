@@ -68,6 +68,27 @@ How to change the color scheme
     :alt: Screenshot of the theme selection drop-down
     :zoom: lightbox
 
+..  _dark-light-mode-toggle:
+
+Offer a toggle for dark and light mode
+======================================
+
+Every color scheme has a dark variant. By default the website is always shown
+in light mode. To let visitors choose, enable a toggle in the page header:
+
+:guilabel:`Sites > Setup > Edit Site Settings (cog icon)`
+
+:guilabel:`Theme Camino > Toggle for dark/light mode`
+
+The toggle is available as a single button that switches to the next mode, or
+as a group of buttons with one button per mode. Both come with two options
+(light, dark) or three options (light, system, dark). "System" follows the
+setting of the visitor's operating system and is used until the visitor makes
+a choice. The choice is stored in the browser of the visitor.
+
+The header, the footer and content elements with an accented background keep
+their colors in dark mode, so a custom logo works in both modes as well.
+
 ..  _add-custom-logo:
 
 Add a custom logo

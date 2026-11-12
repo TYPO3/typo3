@@ -15,6 +15,18 @@
       <trans-unit id="menu.language.label">
         <source>Language menu</source>
       </trans-unit>
+      <trans-unit id="colorMode.label">
+        <source>Appearance</source>
+      </trans-unit>
+      <trans-unit id="colorMode.light">
+        <source>Light mode</source>
+      </trans-unit>
+      <trans-unit id="colorMode.system">
+        <source>System mode</source>
+      </trans-unit>
+      <trans-unit id="colorMode.dark">
+        <source>Dark mode</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>
