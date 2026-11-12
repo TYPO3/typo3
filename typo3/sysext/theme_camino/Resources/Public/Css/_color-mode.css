@@ -1,0 +1,118 @@
+/**
+ * Dark mode
+ *
+ * The color mode is set as data-color-mode="light|system|dark" on the root
+ * element by the color mode toggle. Without that attribute the theme stays
+ * in light mode.
+ *
+ * In dark mode the color scales are reversed, so the components keep their
+ * contrast without knowing about the color mode.
+ */
+@supports (color: light-dark(#000, #fff)) {
+    :root {
+        --page-color-scheme: light;
+
+        color-scheme: var(--page-color-scheme);
+
+        --color-primary-75: light-dark(#DD997C, #B45023);
+        --color-primary-100: light-dark(#B45023, #DD997C);
+
+        --color-neutral-0: light-dark(#FFFFFF, #220B01);
+        --color-neutral-10: light-dark(#FBF2EE, #49362D);
+        --color-neutral-20: light-dark(#ECDFD9, #6C5246);
+        --color-neutral-30: light-dark(#D0BFB7, #887167);
+        --color-neutral-40: light-dark(#BCA59A, #AB978E);
+        --color-neutral-50: light-dark(#AB978E, #BCA59A);
+        --color-neutral-60: light-dark(#887167, #D0BFB7);
+        --color-neutral-70: light-dark(#6C5246, #ECDFD9);
+        --color-neutral-80: light-dark(#49362D, #FBF2EE);
+        --color-neutral-90: light-dark(#220B01, #FFFFFF);
+
+        --color-info: light-dark(#0E55FF, #CFDEFF);
+        --color-info-soft: light-dark(#CFDEFF, #0E55FF);
+        --color-success: light-dark(#378200, #F7FFF1);
+        --color-success-soft: light-dark(#F7FFF1, #378200);
+        --color-warning: light-dark(#846C00, #FFF8D8);
+        --color-warning-soft: light-dark(#FFF8D8, #846C00);
+        --color-error: light-dark(#D70000, #FFE9E9);
+        --color-error-soft: light-dark(#FFE9E9, #D70000);
+    }
+
+    :root[data-color-mode="system"] {
+        --page-color-scheme: light dark;
+    }
+
+    :root[data-color-mode="dark"] {
+        --page-color-scheme: dark;
+    }
+
+    .theme-ocean-breeze {
+        --color-primary-75: light-dark(#78BCFF, #0068CE);
+        --color-primary-100: light-dark(#0068CE, #78BCFF);
+
+        --color-neutral-0: light-dark(#FFFFFF, #011022);
+        --color-neutral-10: light-dark(#EBF0F5, #2D3A49);
+        --color-neutral-20: light-dark(#D9E2EC, #46576C);
+        --color-neutral-30: light-dark(#B7C2D0, #677688);
+        --color-neutral-40: light-dark(#9AA9BC, #8E9BAB);
+        --color-neutral-50: light-dark(#8E9BAB, #9AA9BC);
+        --color-neutral-60: light-dark(#677688, #B7C2D0);
+        --color-neutral-70: light-dark(#46576C, #D9E2EC);
+        --color-neutral-80: light-dark(#2D3A49, #EBF0F5);
+        --color-neutral-90: light-dark(#011022, #FFFFFF);
+    }
+
+    .theme-forest-mist {
+        --color-primary-75: light-dark(#86B6A6, #266D55);
+        --color-primary-100: light-dark(#266D55, #86B6A6);
+
+        --color-neutral-0: light-dark(#FFFFFF, #220E01);
+        --color-neutral-10: light-dark(#EDEBE9, #443B35);
+        --color-neutral-20: light-dark(#E3DEDA, #51463F);
+        --color-neutral-30: light-dark(#CCCAC8, #7B746F);
+        --color-neutral-40: light-dark(#B3AEAA, #9F9893);
+        --color-neutral-50: light-dark(#9F9893, #B3AEAA);
+        --color-neutral-60: light-dark(#7B746F, #CCCAC8);
+        --color-neutral-70: light-dark(#51463F, #E3DEDA);
+        --color-neutral-80: light-dark(#443B35, #EDEBE9);
+        --color-neutral-90: light-dark(#220E01, #FFFFFF);
+    }
+
+    .theme-violet-velvet {
+        --color-primary-75: light-dark(#D0B4FF, #6E1AFF);
+        --color-primary-100: light-dark(#6E1AFF, #D0B4FF);
+
+        --color-neutral-0: light-dark(#FFFFFF, #0D0122);
+        --color-neutral-10: light-dark(#F0EFF2, #3A3544);
+        --color-neutral-20: light-dark(#D7D5DB, #463F51);
+        --color-neutral-30: light-dark(#CAC8CC, #736F7B);
+        --color-neutral-40: light-dark(#AEAAB3, #97939F);
+        --color-neutral-50: light-dark(#97939F, #AEAAB3);
+        --color-neutral-60: light-dark(#736F7B, #CAC8CC);
+        --color-neutral-70: light-dark(#463F51, #D7D5DB);
+        --color-neutral-80: light-dark(#3A3544, #F0EFF2);
+        --color-neutral-90: light-dark(#0D0122, #FFFFFF);
+    }
+
+    body {
+        background: var(--color-neutral-0);
+    }
+
+    .header__logo svg,
+    .footer__logo svg {
+        fill: light-dark(#FBF2EE, var(--color-neutral-10));
+    }
+
+    /* Dark surfaces of the light mode stay dark instead of turning bright */
+    .header,
+    [class*='--bg-80'],
+    [class*='--bg-100'] {
+        color-scheme: light;
+    }
+
+    .header__subnav,
+    .header__menu--open,
+    .header__language-menu {
+        color-scheme: var(--page-color-scheme);
+    }
+}

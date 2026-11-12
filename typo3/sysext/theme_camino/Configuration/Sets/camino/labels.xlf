@@ -33,6 +33,27 @@
       <trans-unit id="settings.description.camino.header.fixedPosition">
         <source>If set, the header is always positioned at the top, which means it always stays in the same place even if the page is scrolled.</source>
       </trans-unit>
+      <trans-unit id="settings.camino.darkLightToggle.type">
+        <source>Toggle for dark/light mode</source>
+      </trans-unit>
+      <trans-unit id="settings.description.camino.darkLightToggle.type">
+        <source>Shows a toggle in the page header that lets visitors switch between light and dark mode. Without a toggle the website is always shown in light mode.</source>
+      </trans-unit>
+      <trans-unit id="settings.camino.darkLightToggle.type.enum.none">
+        <source>None (no toggle)</source>
+      </trans-unit>
+      <trans-unit id="settings.camino.darkLightToggle.type.enum.OneButtonTwoOptions">
+        <source>1 button, 2 options (light, dark)</source>
+      </trans-unit>
+      <trans-unit id="settings.camino.darkLightToggle.type.enum.OneButtonThreeOptions">
+        <source>1 button, 3 options (light, system, dark)</source>
+      </trans-unit>
+      <trans-unit id="settings.camino.darkLightToggle.type.enum.TwoButtons">
+        <source>2 buttons (light, dark)</source>
+      </trans-unit>
+      <trans-unit id="settings.camino.darkLightToggle.type.enum.ThreeButtons">
+        <source>3 buttons (light, system, dark)</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

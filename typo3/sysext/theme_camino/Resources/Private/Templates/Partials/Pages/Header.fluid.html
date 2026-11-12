@@ -39,6 +39,8 @@
                 <f:if condition="{languageNavigation -> f:count()} > 1">
                     <f:render partial="Pages/LanguageNavigation" arguments="{languageNavigation: languageNavigation}"/>
                 </f:if>
+
+                <f:render partial="Pages/ColorModeToggle" arguments="{type: settings.camino.darkLightToggle.type}"/>
             </nav>
         </div>
     </div>

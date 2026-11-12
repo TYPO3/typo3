@@ -72,7 +72,7 @@ a, button {
 
     &:focus-visible {
         outline: 2px solid var(--color-primary-100);
-        box-shadow: 0 0 0 2px white;
+        box-shadow: 0 0 0 2px var(--color-neutral-0);
     }
 }
 

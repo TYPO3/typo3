@@ -88,7 +88,7 @@
     right: 0;
     bottom: 0;
     top: calc(var(--header-height) + var(--header-padding-vertical) + var(--header-padding-vertical));
-    background: #fff;
+    background: var(--color-neutral-0);
 }
 
 .header__nav {
@@ -362,7 +362,7 @@
     .header__language-button {
         width: auto;
         display: inline-flex;
-        border: 1px solid rgba(255, 255, 255, 0.35);
+        border: 1px solid color-mix(in srgb, var(--color-neutral-0) 35%, transparent);
         border-radius: var(--corners-m);
         background: transparent;
         color: var(--color-neutral-0);
