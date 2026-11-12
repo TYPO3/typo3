@@ -300,13 +300,7 @@ class FileReferenceContainer extends AbstractContainer
         $backendUser = $this->getBackendUserAuthentication();
         $isNewItem = str_starts_with((string)$databaseRow['uid'], 'NEW');
         $fileReferenceTableTca = $this->data['tcaSchemata']->get(self::FILE_REFERENCE_TABLE);
-        $parentPageRowUid = (int)($this->data['parentPageRow']['uid'] ?? 0);
-        $calcPerms = new Permission(
-            $backendUser->calcPerms(BackendUtility::readPageAccess(
-                $parentPageRowUid,
-                $backendUser->getPagePermsClause(Permission::PAGE_SHOW)
-            ))
-        );
+        $calcPerms = new Permission((int)($this->data['userPermissionOnPage'] ?? Permission::NOTHING));
         $event = $this->eventDispatcher->dispatch(
             new ModifyFileReferenceEnabledControlsEvent($this->data, $databaseRow)
         );
@@ -397,18 +391,7 @@ class FileReferenceContainer extends AbstractContainer
                 }
             }
 
-            if ($event->isControlEnabled('delete')
-                && (
-                    $calcPerms->editContentPermissionIsGranted()
-                    || (
-                        $parentPageRowUid === 0
-                        && $backendUser->check('tables_modify', self::FILE_REFERENCE_TABLE)
-                        && $fileReferenceTableTca->getCapability(
-                            TcaSchemaCapability::RestrictionRootLevel
-                        )->shallIgnoreRootLevelRestriction()
-                    )
-                )
-            ) {
+            if ($event->isControlEnabled('delete') && $calcPerms->editContentPermissionIsGranted()) {
                 $recordInfo = $this->data['databaseRow']['uid_local'][0]['title'] ?? $this->data['recordTitle'] ?? '';
                 if ($this->getBackendUserAuthentication()->shallDisplayDebugInformation()) {
                     $recordInfo .= ' [' . $this->data['tableName'] . ':' . $this->data['vanillaUid'] . ']';

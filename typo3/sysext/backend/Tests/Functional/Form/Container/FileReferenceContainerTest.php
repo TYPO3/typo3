@@ -19,7 +19,10 @@ namespace TYPO3\CMS\Backend\Tests\Functional\Form\Container;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Backend\Form\Container\FileReferenceContainer;
+use TYPO3\CMS\Backend\Form\Exception\AccessDeniedException;
+use TYPO3\CMS\Backend\Form\FormDataProvider\DatabaseUserPermissionCheck;
 use TYPO3\CMS\Backend\Form\InlineStackProcessor;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -79,6 +82,9 @@ final class FileReferenceContainerTest extends FunctionalTestCase
      * "ignoreRootLevelRestriction", so the control must be rendered for an editor who may
      * modify "sys_file_reference". Without that access it has to stay hidden, and the root
      * level exception must not weaken the regular page based permission check either.
+     *
+     * The permissions are determined by the form data provider DatabaseUserPermissionCheck,
+     * the container only consumes its result.
      */
     #[Test]
     #[DataProvider('deleteControlVisibilityDataProvider')]
@@ -163,11 +169,16 @@ final class FileReferenceContainerTest extends FunctionalTestCase
      */
     private function renderControls(?int $parentPageUid): string
     {
-        return $this->renderContainer([
+        $data = [
+            'command' => 'edit',
+            'tableName' => 'sys_file_reference',
+            'tcaSchemata' => $this->get(TcaSchemaFactory::class)->all(),
+            'isInlineDefaultLanguageRecordInLocalizedParentContext' => false,
             'vanillaUid' => 1,
             'databaseRow' => [
                 'uid' => 1,
                 'pid' => (int)$parentPageUid,
+                'sys_language_uid' => 0,
                 'hidden' => 0,
             ],
             'processedTca' => $this->get(TcaSchemaFactory::class)->get('sys_file_reference')->getRawConfiguration(),
@@ -191,7 +202,14 @@ final class FileReferenceContainerTest extends FunctionalTestCase
                     ],
                 ],
             ],
-        ]);
+        ];
+        try {
+            $data = new DatabaseUserPermissionCheck($this->get(EventDispatcherInterface::class))->addData($data);
+        } catch (AccessDeniedException) {
+            // The file reference is not rendered at all
+            return '';
+        }
+        return $this->renderContainer($data);
     }
 
     /**

@@ -1,0 +1,17 @@
+"be_groups"
+,"uid","pid","title","deleted","db_mountpoints","tables_select","tables_modify"
+,1,0,"editor",0,"1","pages,tx_testinlinedefaultasreadonly_parent,tx_testinlinedefaultasreadonly_child","pages,tx_testinlinedefaultasreadonly_parent,tx_testinlinedefaultasreadonly_child"
+"be_users"
+,"uid","pid","username","usergroup","deleted","admin"
+,1,0,"editor",1,0,0
+"pages"
+,"uid","pid","sorting","title","deleted","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody"
+,1,0,128,"Page with content edit permission",0,1,1,31,31,31
+"tx_testinlinedefaultasreadonly_parent"
+,"uid","pid","sys_language_uid","l10n_parent","name","children"
+,1,1,0,0,"Parent",1
+,2,0,0,0,"Parent on root level",1
+"tx_testinlinedefaultasreadonly_child"
+,"uid","pid","sys_language_uid","l10n_parent","parent","value"
+,1,1,0,0,1,"Child"
+,2,0,0,0,2,"Child on root level"

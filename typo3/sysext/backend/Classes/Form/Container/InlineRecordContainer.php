@@ -367,11 +367,14 @@ class InlineRecordContainer extends AbstractContainer
             || ($inlineConfig['MM'] ?? false)
             || (!($data['isOnSymmetricSide'] ?? false) && ($inlineConfig['foreign_sortby'] ?? false))
             || (($data['isOnSymmetricSide'] ?? false) && ($inlineConfig['symmetric_sortby'] ?? false));
-        $calcPerms = new Permission($backendUser->calcPerms(BackendUtility::readPageAccess((int)($data['parentPageRow']['uid'] ?? 0), $backendUser->getPagePermsClause(Permission::PAGE_SHOW))));
-        // If the listed table is 'pages' we have to request the permission settings for each page:
         $localCalcPerms = new Permission(Permission::NOTHING);
         if ($isPagesTable) {
+            // "userPermissionOnPage" of a page describes the page itself, so the permissions
+            // of its parent page and of the page have to be requested separately.
+            $calcPerms = new Permission($backendUser->calcPerms(BackendUtility::readPageAccess((int)($data['parentPageRow']['uid'] ?? 0), $backendUser->getPagePermsClause(Permission::PAGE_SHOW))));
             $localCalcPerms = new Permission($backendUser->calcPerms(BackendUtility::getRecord('pages', $rec['uid'])));
+        } else {
+            $calcPerms = new Permission((int)($data['userPermissionOnPage'] ?? Permission::NOTHING));
         }
         // This expresses the edit permissions for this particular element:
         $permsEdit = ($isPagesTable && $localCalcPerms->editPagePermissionIsGranted()) || (!$isPagesTable && $calcPerms->editContentPermissionIsGranted());
