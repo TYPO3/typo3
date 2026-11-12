@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Functional\Controller\ContentElement;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Controller\ContentElement\ElementHistoryController;
 use TYPO3\CMS\Backend\Routing\Router;
@@ -25,6 +26,7 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -59,6 +61,7 @@ final class ElementHistoryControllerTest extends FunctionalTestCase
         $request = new ServerRequest('https://example.com/typo3/record/history', 'GET')
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
             ->withAttribute('route', $this->get(Router::class)->getRoute('record_history'))
+            ->withAttribute('site', new NullSite())
             ->withQueryParams(['element' => $element]);
         $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
 
@@ -126,6 +129,66 @@ final class ElementHistoryControllerTest extends FunctionalTestCase
         self::assertMatchesRegularExpression('/<a[^>]*aria-selected="true"[^>]*href="[^"]*element=pages(?::|%3A)11[&"][^>]*>(?:(?!<\/a>).)*German<\/a>/s', $body);
         self::assertDoesNotMatchRegularExpression('/<a[^>]*>(?:(?!<\/a>).)*French<\/a>/s', $body);
         self::assertStringNotContainsString('All languages', $body);
+    }
+
+    public static function languageSelectorOffersTranslationsOnDeletedPagesDataProvider(): array
+    {
+        return [
+            'deleted page' => ['pages', 20, 21],
+            'deleted content element on a deleted page' => ['tt_content', 30, 31],
+        ];
+    }
+
+    #[DataProvider('languageSelectorOffersTranslationsOnDeletedPagesDataProvider')]
+    #[Test]
+    public function languageSelectorOffersTranslationsOnDeletedPages(string $table, int $defaultLanguageUid, int $translationUid): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ElementHistoryDeletedTranslations.csv');
+        $this->writeSiteConfigurationWithTranslations();
+
+        $body = $this->renderHistoryOf($table . ':' . $translationUid);
+
+        self::assertMatchesRegularExpression('/<a[^>]*href="[^"]*element=' . $table . '(?::|%3A)' . $defaultLanguageUid . '[&"][^>]*>(?:(?!<\/a>).)*English \(deleted\)<\/a>/s', $body);
+        self::assertMatchesRegularExpression('/<a[^>]*aria-selected="true"[^>]*href="[^"]*element=' . $table . '(?::|%3A)' . $translationUid . '[&"][^>]*>(?:(?!<\/a>).)*German \(deleted\)<\/a>/s', $body);
+    }
+
+    #[Test]
+    public function languageSelectorOmitsDeletedTranslationsOfALiveRecord(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ElementHistoryDeletedTranslations.csv');
+        $this->writeSiteConfigurationWithTranslations();
+
+        $body = $this->renderHistoryOf('pages:50');
+
+        self::assertMatchesRegularExpression('/<a[^>]*aria-selected="true"[^>]*href="[^"]*element=pages(?::|%3A)50[&"][^>]*>(?:(?!<\/a>).)*English<\/a>/s', $body);
+        self::assertMatchesRegularExpression('/<a[^>]*href="[^"]*element=pages(?::|%3A)52[&"][^>]*>(?:(?!<\/a>).)*French<\/a>/s', $body);
+        self::assertDoesNotMatchRegularExpression('/<a[^>]*>(?:(?!<\/a>).)*German(?:(?!<\/a>).)*<\/a>/s', $body);
+    }
+
+    #[Test]
+    public function languageSelectorMarksTheShownDeletedTranslationOfALiveRecord(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ElementHistoryDeletedTranslations.csv');
+        $this->writeSiteConfigurationWithTranslations();
+
+        $body = $this->renderHistoryOf('pages:51');
+
+        self::assertMatchesRegularExpression('/<a[^>]*href="[^"]*element=pages(?::|%3A)50[&"][^>]*>(?:(?!<\/a>).)*English<\/a>/s', $body);
+        self::assertMatchesRegularExpression('/<a[^>]*href="[^"]*element=pages(?::|%3A)52[&"][^>]*>(?:(?!<\/a>).)*French<\/a>/s', $body);
+        self::assertMatchesRegularExpression('/<a[^>]*aria-selected="true"[^>]*href="[^"]*element=pages(?::|%3A)51[&"][^>]*>(?:(?!<\/a>).)*German \(deleted\)<\/a>/s', $body);
+    }
+
+    private function writeSiteConfigurationWithTranslations(): void
+    {
+        $this->writeSiteConfiguration(
+            'main',
+            $this->buildSiteConfiguration(1, '/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', '/'),
+                $this->buildLanguageConfiguration('FR', '/fr/', ['EN']),
+                $this->buildLanguageConfiguration('DE', '/de/', ['EN']),
+            ]
+        );
     }
 
     #[Test]

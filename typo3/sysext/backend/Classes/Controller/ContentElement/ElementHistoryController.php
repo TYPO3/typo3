@@ -35,6 +35,7 @@ use TYPO3\CMS\Core\Database\RelationHandler;
 use TYPO3\CMS\Core\DataHandling\History\RecordHistoryStore;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Domain\DateTimeFactory;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
@@ -85,6 +86,7 @@ class ElementHistoryController
         private readonly ComponentFactory $componentFactory,
         private readonly SiteFinder $siteFinder,
         private readonly LanguageSelectorBuilder $languageSelectorBuilder,
+        private readonly PageAncestryResolver $pageAncestryResolver,
     ) {}
 
     /**
@@ -251,8 +253,12 @@ class ElementHistoryController
             return;
         }
 
+        // The ancestry includes deleted pages, so a deleted page or a record on it resolves to its site
+        $rootLine = $this->pageAncestryResolver
+            ->resolve($translations['page'], (int)$backendUser->workspace, true)
+            ->toLegacyRootLine();
         try {
-            $site = $this->siteFinder->getSiteByPageId($translations['page']);
+            $site = $this->siteFinder->getSiteByPageId($translations['page'], $rootLine);
         } catch (SiteNotFoundException) {
             $site = $request->getAttribute('site');
         }
@@ -261,6 +267,7 @@ class ElementHistoryController
 
         $translatedLanguages = [];
         $translatedElements = [];
+        $deletedLanguageIds = [];
         $selectedLanguageId = null;
         foreach ($translations['elements'] as $translation) {
             $siteLanguage = $availableLanguages[$translation['language']] ?? null;
@@ -269,11 +276,15 @@ class ElementHistoryController
             }
             $translatedLanguages[] = $siteLanguage;
             $translatedElements[$siteLanguage->getLanguageId()] = $translation['element'];
+            if ($translation['deleted']) {
+                $deletedLanguageIds[$siteLanguage->getLanguageId()] = true;
+            }
             if ($translation['element'] === $element) {
                 $selectedLanguageId = $siteLanguage->getLanguageId();
             }
         }
 
+        $deletedLabel = $this->getLanguageService()->sL('backend.show_rechis:languageSelector.deletedTranslation');
         $this->view->getDocHeaderComponent()->setLanguageSelector(
             $this->languageSelectorBuilder->buildForSiteLanguages(
                 $translatedLanguages,
@@ -282,7 +293,10 @@ class ElementHistoryController
                     'element' => $translatedElements[$languageId],
                     'returnUrl' => $this->returnUrl,
                 ]),
-                false
+                false,
+                static fn(SiteLanguage $siteLanguage): string => isset($deletedLanguageIds[$siteLanguage->getLanguageId()])
+                    ? sprintf($deletedLabel, $siteLanguage->getTitle())
+                    : $siteLanguage->getTitle(),
             )
         );
     }

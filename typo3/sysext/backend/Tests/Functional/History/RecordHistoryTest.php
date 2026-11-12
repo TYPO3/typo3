@@ -158,4 +158,54 @@ final class RecordHistoryTest extends FunctionalTestCase
 
         self::assertSame([5, 4, 3, 2, 1], array_column($subject->getChangeLog(), 'uid'));
     }
+
+    public static function getTranslationsReturnsOneElementPerLanguageDataProvider(): array
+    {
+        return [
+            'live record without its deleted translations' => [
+                'tt_content:1',
+                ['page' => 1, 'elements' => [
+                    ['element' => 'tt_content:1', 'language' => 0, 'deleted' => false],
+                    ['element' => 'tt_content:2', 'language' => 1, 'deleted' => false],
+                ]],
+            ],
+            'deleted translation of a live record' => [
+                'tt_content:3',
+                ['page' => 1, 'elements' => [
+                    ['element' => 'tt_content:1', 'language' => 0, 'deleted' => false],
+                    ['element' => 'tt_content:3', 'language' => 1, 'deleted' => true],
+                ]],
+            ],
+            'deleted page with its deleted translations' => [
+                'pages:1',
+                ['page' => 1, 'elements' => [
+                    ['element' => 'pages:1', 'language' => 0, 'deleted' => true],
+                    ['element' => 'pages:2', 'language' => 1, 'deleted' => true],
+                ]],
+            ],
+        ];
+    }
+
+    #[DataProvider('getTranslationsReturnsOneElementPerLanguageDataProvider')]
+    #[Test]
+    public function getTranslationsReturnsOneElementPerLanguage(string $element, array $expected): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/Translations.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_users.csv');
+        $this->setUpBackendUser(1);
+        $subject = new RecordHistory();
+
+        self::assertSame($expected, $subject->getTranslations($element));
+    }
+
+    #[Test]
+    public function getTranslationsReturnsNullForMissingRecord(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/Translations.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_users.csv');
+        $this->setUpBackendUser(1);
+        $subject = new RecordHistory();
+
+        self::assertNull($subject->getTranslations('tt_content:99'));
+    }
 }

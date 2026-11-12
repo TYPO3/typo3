@@ -20,7 +20,6 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
-use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\DataHandling\History\RecordHistoryStore;
 use TYPO3\CMS\Core\DataHandling\Model\CorrelationId;
@@ -138,7 +137,7 @@ class RecordHistory
      *
      * @return array{
      *     page: int,
-     *     elements: array<array{element: string, language: int}>
+     *     elements: array<array{element: string, language: int, deleted: bool}>
      * }|null
      */
     public function getTranslations(string $element): ?array
@@ -162,20 +161,26 @@ class RecordHistory
         $langField = $languageCapability->getLanguageField()->getName();
         $l10nPointer = $languageCapability->getTranslationOriginPointerField()->getName();
 
-        $record = BackendUtility::getRecord($table, $recordUid);
+        $record = BackendUtility::getRecord($table, $recordUid, '*', '', false);
         $l10nParentUid = (int)($record[$l10nPointer] ?? 0);
         $defaultLanguageUid = ($l10nParentUid ?: $recordUid);
         if ($defaultLanguageUid === $recordUid) {
             $translationRoot = $record;
         } else {
-            $translationRoot = BackendUtility::getRecord($table, $defaultLanguageUid);
+            $translationRoot = BackendUtility::getRecord($table, $defaultLanguageUid, '*', '', false);
         }
+        if ($translationRoot === null) {
+            return null;
+        }
+
+        $deletedField = $schema->hasCapability(TcaSchemaCapability::SoftDelete)
+            ? $schema->getCapability(TcaSchemaCapability::SoftDelete)->getFieldName()
+            : null;
 
         $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)
             ->getQueryBuilderForTable($table);
         $queryBuilder->getRestrictions()
             ->removeAll()
-            ->add(GeneralUtility::makeInstance(DeletedRestriction::class))
             ->add(GeneralUtility::makeInstance(WorkspaceRestriction::class, $this->getBackendUser()->workspace));
 
         $statement = $queryBuilder->from($table)
@@ -183,7 +188,33 @@ class RecordHistory
             ->where(
                 $queryBuilder->expr()->eq($l10nPointer, $queryBuilder->createNamedParameter($defaultLanguageUid))
             )
+            ->orderBy('uid')
             ->executeQuery();
+
+        $isTranslationRootDeleted = $deletedField !== null && (bool)($translationRoot[$deletedField] ?? false);
+        $translatedElements = [];
+        foreach ($statement->fetchAllAssociative() as $row) {
+            BackendUtility::workspaceOL($table, $row, $this->getBackendUser()->workspace);
+            if (!$row) {
+                continue;
+            }
+            $language = (int)$row[$langField];
+            $uid = (int)$row['uid'];
+            $isDeleted = $deletedField !== null && (bool)($row[$deletedField] ?? false);
+            // A live record offers only live translations, besides the record whose history is shown
+            if ($isDeleted && !$isTranslationRootDeleted && $uid !== $recordUid) {
+                continue;
+            }
+            // Per language, prefer the record whose history is shown, then a live translation, then a deleted one
+            $rank = match (true) {
+                $uid === $recordUid => 2,
+                $isDeleted => 0,
+                default => 1,
+            };
+            if ($rank > ($translatedElements[$language]['rank'] ?? -1)) {
+                $translatedElements[$language] = ['uid' => $uid, 'rank' => $rank, 'deleted' => $isDeleted];
+            }
+        }
 
         $translations = [
             'page' => $table === 'pages' ? $defaultLanguageUid : (int)$translationRoot['pid'],
@@ -191,18 +222,16 @@ class RecordHistory
                 [
                     'element' => $table . ':' . $defaultLanguageUid,
                     'language' => (int)$translationRoot[$langField],
+                    'deleted' => $isTranslationRootDeleted,
                 ],
             ],
         ];
-
-        foreach ($statement->fetchAllAssociative() as $row) {
-            BackendUtility::workspaceOL($table, $row, $this->getBackendUser()->workspace);
-            if ($row) {
-                $translations['elements'][] = [
-                    'element' => $table . ':' . $row['uid'],
-                    'language' => (int)$row[$langField],
-                ];
-            }
+        foreach ($translatedElements as $language => $translatedElement) {
+            $translations['elements'][] = [
+                'element' => $table . ':' . $translatedElement['uid'],
+                'language' => $language,
+                'deleted' => $translatedElement['deleted'],
+            ];
         }
 
         return $translations;

@@ -180,6 +180,9 @@
       <trans-unit id="editLockIsActive">
         <source>Editing is blocked for non-admins</source>
       </trans-unit>
+      <trans-unit id="languageSelector.deletedTranslation">
+        <source>%s (deleted)</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

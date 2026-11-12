@@ -235,8 +235,9 @@ final readonly class LanguageSelectorBuilder
      * @param SiteLanguage[] $siteLanguages
      * @param int|null $selectedLanguageId Null for all languages
      * @param \Closure(int|null): string $urlBuilder
+     * @param (\Closure(SiteLanguage): string)|null $labelBuilder Null for the title of the language
      */
-    public function buildForSiteLanguages(array $siteLanguages, ?int $selectedLanguageId, \Closure $urlBuilder, bool $showAllLanguages = true): ButtonInterface
+    public function buildForSiteLanguages(array $siteLanguages, ?int $selectedLanguageId, \Closure $urlBuilder, bool $showAllLanguages = true, ?\Closure $labelBuilder = null): ButtonInterface
     {
         $languageService = $this->getLanguageService();
         $languageDropDownButton = $this->componentFactory->createDropDownButton()
@@ -260,7 +261,7 @@ final readonly class LanguageSelectorBuilder
                     ->setActive($siteLanguage->getLanguageId() === $selectedLanguageId)
                     ->setIcon($this->iconFactory->getIcon($siteLanguage->getFlagIdentifier()))
                     ->setHref($urlBuilder($siteLanguage->getLanguageId()))
-                    ->setLabel($siteLanguage->getTitle())
+                    ->setLabel($labelBuilder !== null ? $labelBuilder($siteLanguage) : $siteLanguage->getTitle())
             );
         }
 

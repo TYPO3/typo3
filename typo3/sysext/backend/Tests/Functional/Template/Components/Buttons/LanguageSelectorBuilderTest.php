@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\Scenario\DataHandlerFactory;
@@ -312,6 +313,21 @@ final class LanguageSelectorBuilderTest extends FunctionalTestCase
         self::assertStringNotContainsString('href="/test?lang="', $html);
         self::assertStringNotContainsString('dropdown-divider', $html);
         self::assertMatchesRegularExpression('/<button[^>]*>.*English.*<\/button>/s', $html);
+    }
+
+    #[Test]
+    public function siteLanguagesSelectorUsesLabelBuilder(): void
+    {
+        $siteLanguages = $this->get(SiteFinder::class)->getSiteByIdentifier('test-site')->getLanguages();
+        $urlBuilder = fn(?int $languageId): string => '/test?lang=' . $languageId;
+        $labelBuilder = fn(SiteLanguage $siteLanguage): string => $siteLanguage->getLanguageId() === 2
+            ? $siteLanguage->getTitle() . ' (deleted)'
+            : $siteLanguage->getTitle();
+
+        $html = $this->subject->buildForSiteLanguages($siteLanguages, 0, $urlBuilder, false, $labelBuilder)->render();
+
+        self::assertMatchesRegularExpression('/<a[^>]*href="\/test\?lang=1"[^>]*>(?:(?!<\/a>).)*French<\/a>/s', $html);
+        self::assertMatchesRegularExpression('/<a[^>]*href="\/test\?lang=2"[^>]*>(?:(?!<\/a>).)*German \(deleted\)<\/a>/s', $html);
     }
 
     private function createPageContext(int $pageId, array $selectedLanguageIds): PageContext

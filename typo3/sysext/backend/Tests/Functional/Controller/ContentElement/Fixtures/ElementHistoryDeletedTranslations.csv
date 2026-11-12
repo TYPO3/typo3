@@ -1,0 +1,11 @@
+"pages",,,,,,,
+,"uid","pid","title","deleted","perms_everybody","sys_language_uid","l10n_parent"
+,20,1,"Deleted page",1,31,0,0
+,21,1,"Deleted page DE",1,31,2,20
+,50,1,"Live page",0,31,0,0
+,51,1,"Live page DE",1,31,2,50
+,52,1,"Live page FR",0,31,1,50
+"tt_content",,,,,,
+,"uid","pid","header","deleted","sys_language_uid","l18n_parent"
+,30,20,"Deleted content",1,0,0
+,31,20,"Deleted content DE",1,2,30
