@@ -250,8 +250,21 @@ class ContextMenuActions {
   }
 
   public static deleteRecord(table: string, uid: number, dataset: DOMStringMap): void {
+    const deleteRecord = (): void => {
+      const eventData = { component: 'contextmenu', action: 'delete', table, uid };
+      AjaxDataHandler.process('cmd[' + table + '][' + uid + '][delete]=1', eventData).then((): void => {
+        if (table === 'pages') {
+          ContextMenuActions.refreshPageTree();
+        }
+        ContextMenuActions.triggerRefresh(Viewport.ContentContainer.get().location.href);
+      });
+    };
+    if (!dataset.title) {
+      deleteRecord();
+      return;
+    }
     const modal = Modal.confirm(
-      dataset.title!,
+      dataset.title,
       dataset.message!,
       SeverityEnum.warning, [
         {
@@ -270,13 +283,7 @@ class ContextMenuActions {
 
     modal.addEventListener('button.clicked', (e: Event): void => {
       if ((e.target as HTMLInputElement).getAttribute('name') === 'delete') {
-        const eventData = { component: 'contextmenu', action: 'delete', table, uid };
-        AjaxDataHandler.process('cmd[' + table + '][' + uid + '][delete]=1', eventData).then((): void => {
-          if (table === 'pages') {
-            ContextMenuActions.refreshPageTree();
-          }
-          ContextMenuActions.triggerRefresh(Viewport.ContentContainer.get().location.href);
-        });
+        deleteRecord();
       }
       modal.hideModal();
     });
