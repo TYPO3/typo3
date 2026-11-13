@@ -119,6 +119,22 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
     }
 
     #[Test]
+    public function localizeContentWithLocalizationExcludeAndModifyFileReference(): void
+    {
+        parent::localizeContentWithLocalizationExcludeAndModifyFileReference();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizeContentWExcludeNModifyFileReference.csv');
+
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            (new InternalRequestContext())->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
+        );
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Content . ':' . self::VALUE_ContentIdLast)->setRecordField(self::FIELD_ContentImage)
+            ->setTable(self::TABLE_FileReference)->setField('title')->setValues('Taken at T3BOARD modified', '[Translate to Dansk:] This is Kasper')->setStrict(true));
+    }
+
+    #[Test]
     public function localizeLiveModifyWsDefaultLang(): void
     {
         parent::localizeLiveModifyWsDefaultLang();

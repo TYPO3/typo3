@@ -970,10 +970,8 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
 
     /**
      * Page 89 is localized into two languages, which copies its hotel, then the
-     * hotel of the default language page is renamed and hidden.
-     *
-     * @todo The copies keep their title and visibility, both should be taken from
-     * the default language hotel.
+     * hotel of the default language page is renamed and hidden. The copies in both
+     * translations take over the title and the visibility.
      */
     public function localizePageTwiceAndModifyHotelChildWithLocalizationExclude(): void
     {

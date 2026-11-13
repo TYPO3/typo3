@@ -112,6 +112,19 @@ final class ActionTest extends AbstractActionTestCase
     }
 
     #[Test]
+    public function localizeContentWithLocalizationExcludeAndModifyFileReference(): void
+    {
+        parent::localizeContentWithLocalizationExcludeAndModifyFileReference();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizeContentWExcludeNModifyFileReference.csv');
+
+        $response = $this->executeFrontendSubRequest((new InternalRequest())->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId));
+        $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
+        self::assertThat($responseSections, (new StructureHasRecordConstraint())
+            ->setRecordIdentifier(self::TABLE_Content . ':' . self::VALUE_ContentIdLast)->setRecordField(self::FIELD_ContentImage)
+            ->setTable(self::TABLE_FileReference)->setField('title')->setValues('Taken at T3BOARD modified', '[Translate to Dansk:] This is Kasper'));
+    }
+
+    #[Test]
     public function localizeContent(): void
     {
         parent::localizeContent();

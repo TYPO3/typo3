@@ -615,8 +615,8 @@ class DataMapProcessor
         // localization, thus keys: parents/sources & values: localizations
         $dependentIdMap = $this->fetchDependentIdMap($foreignTableName, $suggestedAncestorIds, (int)$item->getLanguage(), $backendUser, $isTranslatable ? null : $persistedIds)
             + $this->resolveSuggestedDependentIdMap($foreignTableName, $suggestedAncestorIds, (int)$item->getLanguage(), $backendUser);
-        if (!$isTranslatable
-            && $this->synchronizeMonoglotChildValues($foreignTableName, $configuration, $dependentIdMap, $backendUser)
+        if ((!$isTranslatable || ($isLocalizationModeExclude && $isLocalized))
+            && $this->synchronizeChildValues($foreignTableName, $configuration, $dependentIdMap, $backendUser)
             && MathUtility::canBeInterpretedAsInteger($item->getId())
         ) {
             // references of the translation point to the copies, e.g. their visibility
@@ -760,25 +760,33 @@ class DataMapProcessor
     }
 
     /**
-     * Children of a table without language support are copied to the translation
-     * of their parent and keep a reference to their origin. Values submitted for
-     * the origin are applied to these copies, otherwise they would only be updated
-     * once they are removed and copied again.
+     * Children of a table without language support, as well as children of a
+     * field using l10n_mode=exclude, are copied to the translation of their parent
+     * and keep a reference to their origin. Values submitted for the origin are
+     * applied to these copies, otherwise they would only be updated once they are
+     * removed and copied again.
      *
-     * Fields pointing to the inline parent, ordering the children and holding
-     * nested references are skipped, they belong to the respective copy.
+     * Fields pointing to the inline parent, ordering the children, defining their
+     * language and holding nested references are skipped, they belong to the
+     * respective copy.
      *
      * @param array<int|string, int|string> $dependentIdMap origin id => copy id
      * @return bool Whether values were applied to any copy
      */
-    private function synchronizeMonoglotChildValues(string $foreignTableName, array $configuration, array $dependentIdMap, BackendUserAuthentication $backendUser): bool
+    private function synchronizeChildValues(string $foreignTableName, array $configuration, array $dependentIdMap, BackendUserAuthentication $backendUser): bool
     {
         $foreignSchema = $this->getSchema($foreignTableName);
         if ($dependentIdMap === [] || $foreignSchema === null || empty($this->allDataMap[$foreignTableName])) {
             return false;
         }
         $synchronized = false;
+        $languageCapability = $foreignSchema->isLanguageAware() ? $foreignSchema->getCapability(TcaSchemaCapability::Language) : null;
         $skippedFieldNames = array_filter([
+            $languageCapability?->getLanguageField()->getName(),
+            $languageCapability?->getTranslationOriginPointerField()->getName(),
+            $languageCapability?->getTranslationSourceField()?->getName(),
+            $languageCapability?->getDiffSourceField()?->getName(),
+            'l10n_state',
             'uid',
             'pid',
             $configuration['foreign_field'] ?? null,

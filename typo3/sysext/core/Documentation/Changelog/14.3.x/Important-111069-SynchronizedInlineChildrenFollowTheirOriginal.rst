@@ -49,11 +49,15 @@ copied to the translations then.
 Values of the children
 ----------------------
 
-Values submitted for a child of a table without language support together with
-its parent record are applied to its copies in all translations. This includes
-the visibility: hiding or showing the child in the default language hides or
-shows its copies as well. The pointer to the parent, the sorting and nested
-inline relations are kept, they belong to each copy.
+Values submitted for a child in the default language together with its parent
+record are applied to its copies in all translations. This includes the
+visibility: hiding or showing the child in the default language hides or shows
+its copies as well. The pointer to the parent, the sorting, the language fields
+and nested inline relations are kept, they belong to each copy.
+
+Localizations created by :php:`'allowLanguageSynchronization'` are translations
+of their own. They keep their values, their title for example, when the child
+in the default language is changed.
 
 What is not covered
 -------------------
@@ -62,11 +66,6 @@ What is not covered
     with its parent, as the backend form of the parent does. Changing the child
     on its own, for example in the list module, does not change its copies.
 
-*   Changes to a child of a table with language support are not applied to its
-    copies and localizations in the translations, the crop of a file reference
-    or its visibility for example. They keep the values the child had when it
-    was copied.
-
 *   Children that are copied or localized when their parent is localized are
     hidden if the child table uses :php:`ctrl['hideAtCopy']`. Children added
     to the default language later are copied with the visibility of their
@@ -74,5 +73,8 @@ What is not covered
     :php:`'l10n_mode' => 'exclude'` in a translation, set
     :typoscript:`TCEMAIN.table.<tableName>.disableHideAtCopy = 1` in page
     TSconfig for such child tables.
+
+*   Localizations created by :php:`'allowLanguageSynchronization'` keep their
+    visibility when the child in the default language is hidden or shown.
 
 ..  index:: Backend, Database, TCA, ext:core
