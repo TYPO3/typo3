@@ -20,14 +20,17 @@ namespace TYPO3\CMS\Core\Tests\Functional\SystemResource\Publishing;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\DependencyInjection\Container;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
+use TYPO3\CMS\Core\SystemResource\Event\BeforeCacheBustingVersionIsAddedEvent;
 use TYPO3\CMS\Core\SystemResource\Exception\CanNotGenerateUriException;
 use TYPO3\CMS\Core\SystemResource\Publishing\DefaultSystemResourcePublisher;
 use TYPO3\CMS\Core\SystemResource\Publishing\FileSystem\SymlinkPublisher;
@@ -315,6 +318,41 @@ final class DefaultResourcePublisherTest extends FunctionalTestCase
         $resourcePublisher = $this->get(DefaultSystemResourcePublisher::class);
         $resource = $resourceFactory->createPublicResource($resourceString);
         self::assertSame($expectedUri, (string)$resourcePublisher->generateUri($resource, null, new UriGenerationOptions(uriPrefix: $uriPrefix, cacheBusting: false)));
+    }
+
+    #[Test]
+    public function cacheBustingVersionCanBeReplacedByEventListener(): void
+    {
+        /** @var Container $container */
+        $container = $this->get('service_container');
+        $container->set('cache-busting-version-test', static function (BeforeCacheBustingVersionIsAddedEvent $event): void {
+            $event->setVersion($event->resource->getHash());
+        });
+        $this->get(ListenerProvider::class)->addListener(BeforeCacheBustingVersionIsAddedEvent::class, 'cache-busting-version-test');
+        $iconHash = md5_file(__DIR__ . '/../../Fixtures/Extensions/test_system_resources/Resources/Public/Icons/Extension.svg');
+        $resource = $this->get(SystemResourceFactory::class)->createPublicResource('PKG:typo3tests/test-system-resources:Resources/Public/Icons/Extension.svg');
+
+        self::assertSame(
+            '/typo3conf/ext/test_system_resources/Resources/Public/Icons/Extension.svg?' . $iconHash,
+            (string)$this->get(DefaultSystemResourcePublisher::class)->generateUri($resource, null)
+        );
+    }
+
+    #[Test]
+    public function cacheBustingIsOmittedWhenEventListenerRemovesTheVersion(): void
+    {
+        /** @var Container $container */
+        $container = $this->get('service_container');
+        $container->set('cache-busting-version-test', static function (BeforeCacheBustingVersionIsAddedEvent $event): void {
+            $event->setVersion('');
+        });
+        $this->get(ListenerProvider::class)->addListener(BeforeCacheBustingVersionIsAddedEvent::class, 'cache-busting-version-test');
+        $resource = $this->get(SystemResourceFactory::class)->createPublicResource('PKG:typo3tests/test-system-resources:Resources/Public/Icons/Extension.svg');
+
+        self::assertSame(
+            '/typo3conf/ext/test_system_resources/Resources/Public/Icons/Extension.svg',
+            (string)$this->get(DefaultSystemResourcePublisher::class)->generateUri($resource, null)
+        );
     }
 
     #[Test]

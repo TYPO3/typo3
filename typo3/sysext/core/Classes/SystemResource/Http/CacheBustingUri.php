@@ -30,32 +30,45 @@ class CacheBustingUri extends Uri
 {
     public static function fromFileSystemPath(string $absolutePathToPotentialFile, UriInterface $baseUri, ?ApplicationType $applicationType = null): UriInterface
     {
+        $version = self::getFileModificationTime($absolutePathToPotentialFile);
+        return $version === null ? $baseUri : self::withVersion($baseUri, $version, $applicationType);
+    }
+
+    /**
+     * Returns the modification time of the given file as version, or null if the path is not a file.
+     */
+    public static function getFileModificationTime(string $absolutePathToPotentialFile): ?string
+    {
         try {
             // The absolute path might be appended with a query string and/ or fragment
             // therefore we remove it here before we check for file existence
             $absolutePath = new Uri($absolutePathToPotentialFile)->getPath();
             if (!is_file($absolutePath)) {
-                return $baseUri;
+                return null;
             }
         } catch (\Throwable) {
             // See https://review.typo3.org/75477 for the reason of this try/catch
             // likely we can remove this in the future, but it is kept for now to ensure BC
+            return null;
+        }
+        return (string)filemtime($absolutePath);
+    }
+
+    public static function withVersion(UriInterface $baseUri, string $version, ?ApplicationType $applicationType = null): UriInterface
+    {
+        if ($version === '') {
             return $baseUri;
         }
         $configAccessor = $applicationType?->isFrontend() ? 'FE' : 'BE';
         $rewriteFileName = (bool)($GLOBALS['TYPO3_CONF_VARS'][$configAccessor]['versionNumberInFilename'] ?? false);
-        $fileModificationTime = filemtime($absolutePath);
         if ($rewriteFileName) {
             $nameParts = explode('.', $baseUri->getPath());
             $fileExtension = array_pop($nameParts);
-            array_push($nameParts, $fileModificationTime, $fileExtension);
-            $uri = $baseUri->withPath(implode('.', $nameParts));
-        } else {
-            $query = $baseUri->getQuery();
-            $uri = $baseUri->withQuery($query . ($query !== '' ? '&' : '') . $fileModificationTime);
+            array_push($nameParts, $version, $fileExtension);
+            return $baseUri->withPath(implode('.', $nameParts));
         }
-
-        return $uri;
+        $query = $baseUri->getQuery();
+        return $baseUri->withQuery($query . ($query !== '' ? '&' : '') . $version);
     }
 
     public static function fromFile(File $file, UriInterface $baseUri): UriInterface

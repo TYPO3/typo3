@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\SystemResource\Publishing;
 
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -56,6 +57,7 @@ final readonly class DefaultSystemResourcePublisher implements SystemResourcePub
     public function __construct(
         array $fileSystemPublishers = [],
         bool $failsafe = false,
+        private ?EventDispatcherInterface $eventDispatcher = null,
     ) {
         $this->fileSystemPublishers = $fileSystemPublishers;
         $this->publishingDirectory = $failsafe ? self::PUBLISHING_DIRECTORY_INSTALL : self::PUBLISHING_DIRECTORY;
@@ -141,6 +143,7 @@ final readonly class DefaultSystemResourcePublisher implements SystemResourcePub
                 $this->extractPublicPrefixFromRequest($request, $options->uriPrefix),
                 $request,
                 $options,
+                $this->eventDispatcher,
             )
         );
     }

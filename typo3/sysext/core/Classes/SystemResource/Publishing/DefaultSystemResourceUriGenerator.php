@@ -17,12 +17,14 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\SystemResource\Publishing;
 
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Resource\File;
+use TYPO3\CMS\Core\SystemResource\Event\BeforeCacheBustingVersionIsAddedEvent;
 use TYPO3\CMS\Core\SystemResource\Exception\CanNotGenerateUriException;
 use TYPO3\CMS\Core\SystemResource\Http\CacheBustingUri;
 
@@ -41,6 +43,7 @@ readonly class DefaultSystemResourceUriGenerator implements SystemResourceUriGen
         private string $prefix,
         private ?ServerRequestInterface $request,
         private UriGenerationOptions $options,
+        private ?EventDispatcherInterface $eventDispatcher = null,
     ) {}
 
     public function generateForPackageResource(
@@ -50,9 +53,18 @@ readonly class DefaultSystemResourceUriGenerator implements SystemResourceUriGen
         if (!$this->options->cacheBusting) {
             return $uri;
         }
-        return CacheBustingUri::fromFileSystemPath(
-            $context->absoluteResourcePath,
+        $version = CacheBustingUri::getFileModificationTime($context->absoluteResourcePath);
+        if ($version === null) {
+            return $uri;
+        }
+        if ($this->eventDispatcher !== null) {
+            $version = $this->eventDispatcher->dispatch(
+                new BeforeCacheBustingVersionIsAddedEvent($context->resource, $version, $this->request)
+            )->getVersion();
+        }
+        return CacheBustingUri::withVersion(
             $uri,
+            $version,
             $this->request ? ApplicationType::fromRequest($this->request) : null
         );
     }
