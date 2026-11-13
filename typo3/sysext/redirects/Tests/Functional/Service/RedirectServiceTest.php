@@ -676,6 +676,72 @@ final class RedirectServiceTest extends FunctionalTestCase
         self::assertSame($expectedLocation, $response->getHeader('location')[0] ?? null);
     }
 
+    public static function additionalParametersOfTargetAreAppliedDataProvider(): array
+    {
+        return [
+            'page target' => [
+                'https://acme.com/page',
+                'https://acme.com/target?param2=value2&cHash=' . self::calculateCacheHash(['id' => '10', 'param2' => 'value2']),
+                1,
+            ],
+            'page target drops request parameters' => [
+                'https://acme.com/page?param1=value1',
+                'https://acme.com/target?param2=value2&cHash=' . self::calculateCacheHash(['id' => '10', 'param2' => 'value2']),
+                1,
+            ],
+            'page target with keep_query_parameters' => [
+                'https://acme.com/page-keep?param1=value1',
+                'https://acme.com/target?param1=value1&param2=value2&cHash=' . self::calculateCacheHash(['id' => '10', 'param1' => 'value1', 'param2' => 'value2']),
+                2,
+            ],
+            'external target' => [
+                'https://acme.com/external',
+                'https://external.acme.com/target?param2=value2',
+                3,
+            ],
+            'external target drops request parameters' => [
+                'https://acme.com/external?param1=value1',
+                'https://external.acme.com/target?param2=value2',
+                3,
+            ],
+            'external target with keep_query_parameters' => [
+                'https://acme.com/external-keep?param1=value1',
+                'https://external.acme.com/target?param1=value1&param2=value2',
+                4,
+            ],
+            'external target with keep_query_parameters prefers configured parameters' => [
+                'https://acme.com/external-keep?param2=other',
+                'https://external.acme.com/target?param2=value2',
+                4,
+            ],
+        ];
+    }
+
+    #[DataProvider('additionalParametersOfTargetAreAppliedDataProvider')]
+    #[Test]
+    public function additionalParametersOfTargetAreApplied(string $url, string $expectedRedirectUri, int $expectedRedirectUid): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/RedirectService_targetWithAdditionalParameters.csv');
+        $this->writeSiteConfiguration(
+            'acme-com',
+            $this->buildSiteConfiguration(1, 'https://acme.com/')
+        );
+        $this->setUpFrontendRootPage(
+            1,
+            ['EXT:redirects/Tests/Functional/Service/Fixtures/Redirects.typoscript']
+        );
+
+        $response = $this->executeFrontendSubRequest(
+            new InternalRequest($url),
+            null,
+            false
+        );
+
+        self::assertEquals(301, $response->getStatusCode());
+        self::assertEquals('TYPO3 Redirect ' . $expectedRedirectUid, $response->getHeader('X-Redirect-By')[0]);
+        self::assertEquals($expectedRedirectUri, $response->getHeader('location')[0]);
+    }
+
     public static function samePathWithSameDomainAndRelativeTargetDataProvider(): array
     {
         return [

@@ -1,0 +1,10 @@
+"pages",,,,,,,,,,,
+,"uid","pid","hidden","deleted","sys_language_uid","l10n_parent","slug",,,,
+,1,0,0,0,0,0,"/",,,,
+,10,1,0,0,0,0,"/target",,,,
+"sys_redirect",,,,,,,,,,,
+,"uid","pid","target_statuscode","disabled","deleted","source_host","source_path","target","is_regexp","respect_query_parameters","keep_query_parameters"
+,1,0,301,0,0,"acme.com","/page","t3://page?uid=10 - - - &param2=value2",0,0,0
+,2,0,301,0,0,"acme.com","/page-keep","t3://page?uid=10 - - - &param2=value2",0,0,1
+,3,0,301,0,0,"acme.com","/external","https://external.acme.com/target - - - &param2=value2",0,0,0
+,4,0,301,0,0,"acme.com","/external-keep","https://external.acme.com/target - - - &param2=value2",0,0,1

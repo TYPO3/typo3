@@ -282,13 +282,13 @@ readonly class RedirectService
     {
         $site = $request->getAttribute('site');
         $uri = $request->getUri();
-        $queryParams = $request->getQueryParams();
+        $queryParams = ($matchedRedirect['keep_query_parameters'] ?? false) ? $request->getQueryParams() : [];
         $this->logger->debug('Found a redirect to process', ['redirect' => $matchedRedirect]);
         $linkParameterParts = $this->typoLinkCodecService->decode((string)$matchedRedirect['target']);
         $redirectTarget = $linkParameterParts['url'];
         $linkDetails = $this->resolveLinkDetailsFromLinkTarget($redirectTarget);
         $this->logger->debug('Resolved link details for redirect', ['details' => $linkDetails]);
-        if (!empty($linkParameterParts['additionalParams']) && $matchedRedirect['keep_query_parameters']) {
+        if (!empty($linkParameterParts['additionalParams'])) {
             $params = GeneralUtility::explodeUrl2Array($linkParameterParts['additionalParams']);
             foreach ($params as $key => $value) {
                 $queryParams[$key] = $value;
@@ -304,7 +304,7 @@ readonly class RedirectService
             if ($matchedRedirect['force_https']) {
                 $url = $url->withScheme('https');
             }
-            if ($matchedRedirect['keep_query_parameters']) {
+            if ($queryParams !== []) {
                 $url = $this->addQueryParams($queryParams, $url);
             }
 
@@ -459,7 +459,7 @@ readonly class RedirectService
             if ($redirectRecord['force_https']) {
                 $configuration['forceAbsoluteUrl.']['scheme'] = 'https';
             }
-            if ($redirectRecord['keep_query_parameters']) {
+            if ($queryParams !== []) {
                 $configuration['additionalParams'] = HttpUtility::buildQueryString($queryParams, '&');
             }
             // bootFrontendController() attached page information and TypoScript to a clone of the
@@ -491,7 +491,7 @@ readonly class RedirectService
                 if ($redirectRecord['force_https']) {
                     $configuration['forceAbsoluteUrl.']['scheme'] = 'https';
                 }
-                if ($redirectRecord['keep_query_parameters']) {
+                if ($queryParams !== []) {
                     $configuration['additionalParams'] = HttpUtility::buildQueryString($queryParams, '&');
                 }
                 $result = $linkBuilder->_build($linkDetails, '', '', $configuration, $originalRequest, $contentObjectRenderer);
