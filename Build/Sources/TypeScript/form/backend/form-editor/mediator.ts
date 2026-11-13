@@ -742,6 +742,7 @@ function subscribeEvents(): void {
       if (!getFormEditorApp().isRootFormElementSelected() && 'label' === propertyPath) {
         // setTreeNodeTitle() internally calls renew(), so no additional renewStructure() needed
         getViewModel().getStructure().setTreeNodeTitle();
+        getViewModel().renderInspectorContext();
       } else {
         if (!getFormEditorApp().getUtility().isUndefinedOrNull(formElementIdentifierPath) && getRootFormElement().get('__identifierPath') === formElementIdentifierPath) {
           getViewModel().setStructureRootElementTitle();

@@ -309,6 +309,9 @@
       <trans-unit id="formEditor.button_collapse_inspector">
         <source>Hide inspector</source>
       </trans-unit>
+      <trans-unit id="formEditor.inspector_context">
+        <source>Position in form</source>
+      </trans-unit>
       <trans-unit id="formEditor.new_page_button">
         <source>Create new step</source>
       </trans-unit>

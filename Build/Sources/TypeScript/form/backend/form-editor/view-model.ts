@@ -22,6 +22,8 @@ import * as StageComponent from '@typo3/form/backend/form-editor/stage-component
 import * as Helper from '@typo3/form/backend/form-editor/helper';
 import Icons from '@typo3/backend/icons';
 import Notification from '@typo3/backend/notification';
+import '@typo3/backend/element/breadcrumb';
+import type { Breadcrumb, BreadcrumbNodeInterface } from '@typo3/backend/element/breadcrumb';
 import { loadModule } from '@typo3/core/java-script-item-processor';
 
 import type {
@@ -76,6 +78,7 @@ const configuration: Partial<HelperConfiguration> = {
     iconMailform: 'content-form',
     iconSave: 'actions-document-save',
     iconSaveSpinner: 'spinner-circle',
+    inspectorContext: 'inspectorContext',
     inspectorSection: 'inspectorSection',
     inspectorTitle: 'inspectorTitle',
     moduleLoadingIndicator: 'moduleLoadingIndicator',
@@ -742,6 +745,47 @@ export function getInspector(): typeof InspectorComponent {
 
 export function renderInspectorEditors(formElement?: FormElement | string): void {
   getInspector().renderEditors(formElement);
+  renderInspectorContext(formElement);
+}
+
+/**
+ * Show where the selected element sits in the form, from its page down
+ * through all enclosing elements, because the modal inspector covers the
+ * stage and the tree.
+ */
+export function renderInspectorContext(formElement?: FormElement | string): void {
+  const contextElement = document.querySelector<Breadcrumb>(getHelper().getDomElementDataIdentifierSelector('inspectorContext'));
+  if (!contextElement) {
+    return;
+  }
+
+  const selectedFormElement = formElement === undefined
+    ? getFormEditorApp().getCurrentlySelectedFormElement()
+    : getFormEditorApp().getFormElementByIdentifierPath(
+      typeof formElement === 'string' ? formElement : formElement.get('__identifierPath')
+    );
+
+  const nodes: BreadcrumbNodeInterface[] = [];
+  let currentFormElement = selectedFormElement;
+  while (
+    !getUtility().isUndefinedOrNull(currentFormElement)
+    && !getUtility().isUndefinedOrNull(currentFormElement.get('__parentRenderable'))
+  ) {
+    nodes.unshift({
+      identifier: currentFormElement.get('__identifierPath'),
+      label: currentFormElement.get('label')
+        || getFormElementDefinition(currentFormElement, 'label')
+        || currentFormElement.get('identifier'),
+      icon: null,
+      iconOverlay: null,
+      url: null,
+      forceShowIcon: false,
+    });
+    currentFormElement = currentFormElement.get('__parentRenderable');
+  }
+
+  contextElement.nodes = nodes;
+  contextElement.hidden = nodes.length === 0;
 }
 
 export function focusFirstInspectorInput(): void {

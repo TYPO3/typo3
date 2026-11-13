@@ -197,9 +197,16 @@
     border-bottom: var(--typo3-modal-border-width) solid var(--typo3-modal-border-color);
 }
 
-.formeditor-inspector-header-title {
+.formeditor-inspector-header-heading {
     display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: .125rem;
+    min-width: 0;
+}
+
+.formeditor-inspector-header-title {
+    display: flex;
     align-items: center;
     gap: .25rem;
     min-width: 0;
@@ -222,6 +229,15 @@
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+    }
+}
+
+.formeditor-inspector-context {
+    font-size: var(--typo3-font-size-small);
+    color: color-mix(in srgb, transparent, currentColor 70%);
+
+    &[hidden] {
+        display: none;
     }
 }
 

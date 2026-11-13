@@ -36,10 +36,13 @@
 .formeditor-inspector.modal.formeditor-inspector-sheet-end.modal-closing{inset-block-end:0;inset-inline-end:var(--typo3-modal-slide)}}
 .formeditor-inspector-inner{flex-grow:1;min-height:0;overflow:auto;padding:var(--module-body-padding)}
 .formeditor-inspector-header{align-items:center;background:var(--typo3-modal-bg);border-bottom:var(--typo3-modal-border-width) solid var(--typo3-modal-border-color);display:none;flex-shrink:0;gap:.75rem;padding:.5rem 1rem}
-.formeditor-inspector-header-title{align-items:center;display:flex;flex:1;font-size:.875rem;font-weight:700;gap:.25rem;min-width:0;overflow:hidden;white-space:nowrap}
+.formeditor-inspector-header-heading{display:flex;flex:1;flex-direction:column;gap:.125rem;min-width:0}
+.formeditor-inspector-header-title{align-items:center;display:flex;font-size:.875rem;font-weight:700;gap:.25rem;min-width:0;overflow:hidden;white-space:nowrap}
 .formeditor-inspector-header-title>span{overflow:hidden;text-overflow:ellipsis}
 @media (max-width:500px){
 .formeditor-inspector-header-button-label{-webkit-clip-path:inset(50%);clip-path:inset(50%);height:1px;overflow:hidden;position:absolute;white-space:nowrap;width:1px}}
+.formeditor-inspector-context{color:color-mix(in srgb,transparent,currentColor 70%);font-size:var(--typo3-font-size-small)}
+.formeditor-inspector-context[hidden]{display:none}
 .formeditor-inspector-content .input-group{flex-wrap:nowrap}
 .formeditor-inspector-content .input-group>:first-child{flex-grow:1}
 .formeditor-inspector-content .input-group>:first-child>*{border-end-end-radius:0;border-start-end-radius:0}
