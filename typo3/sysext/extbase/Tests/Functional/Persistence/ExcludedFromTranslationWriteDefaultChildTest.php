@@ -118,12 +118,14 @@ final class ExcludedFromTranslationWriteDefaultChildTest extends FunctionalTestC
 
     /**
      * Same as above, but the datamap also carries the inline field of the English post, the way
-     * FormEngine submits it when the parent form is saved together with the edited child.
+     * FormEngine submits it when the parent form is saved together with the edited child. The
+     * copy of the German translation follows the info of the English post then, although the
+     * name is no excluded field of the child table.
      *
      * @see nameChangedOnTheDefaultInfoStaysInTheCopyOfTheTranslationByCore()
      */
     #[Test]
-    public function nameChangedOnTheDefaultInfoWithParentInTheDatamapStaysInTheCopyOfTheTranslationByCore(): void
+    public function nameChangedOnTheDefaultInfoWithParentInTheDatamapIsWrittenToTheCopyOfTheTranslationByCore(): void
     {
         // Given: the English post is localized to German, the translation owns a copy of the info
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
@@ -143,9 +145,9 @@ final class ExcludedFromTranslationWriteDefaultChildTest extends FunctionalTestC
         $dataHandler->process_datamap();
         $dataHandler->process_cmdmap();
 
-        // Then: DataHandler reports no error and the copy of the German translation keeps its name
+        // Then: DataHandler reports no error and the copy of the German translation has the new name
         self::assertSame([], $dataHandler->errorLog);
-        $this->assertCSVDataSet(__DIR__ . '/Fixtures/ExcludedFromTranslation/WriteDefaultChild/ChildChanged.csv');
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/ExcludedFromTranslation/WriteDefaultChild/ChildChangedExcluded.csv');
     }
 
     /**
