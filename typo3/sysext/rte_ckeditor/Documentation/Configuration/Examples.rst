@@ -178,6 +178,96 @@ In order to use the fullscreen plugin, the RTE configuration needs to be adapted
 More information can be found in the
 `official documentation of CKEditor <https://ckeditor.com/docs/ckeditor5/latest/features/fullscreen.html>`__.
 
+..  _config-examples-enable-emoji-plugin:
+
+How do I enable the emoji plugin?
+=================================
+
+..  versionadded:: 15.0
+
+The emoji plugin adds an emoji picker to the toolbar and offers emojis while
+typing a colon followed by a shortcode, for example :html:`:rocket`. It is
+not loaded by default and has to be registered in the RTE configuration:
+
+..  literalinclude:: _Examples/_EmojiPlugin.yaml
+    :language: yaml
+    :caption: EXT:my_sitepackage/Configuration/RTE/MyPreset.yaml
+
+The :yaml:`full` preset of EXT:rte_ckeditor contains this configuration with a
+short list of emojis.
+
+..  important::
+    Without :yaml:`emoji.definitions` or :yaml:`emoji.definitionsUrl`, the
+    plugin loads its emoji database from the CKEditor CDN. This database is
+    only available in English. A complete database can be served from your own
+    server, the option :yaml:`emoji.definitionsUrl` then needs an absolute URL.
+    If :yaml:`emoji.definitions` is set, it takes precedence over the URL.
+
+The texts of the picker itself, like the search field label and the names of
+the categories, are translated according to the backend language of the user.
+The annotations of the emojis are used for the search and are taken from the
+configuration as they are.
+
+..  _config-examples-emoji-plugin-translation:
+
+How do I translate the emojis?
+------------------------------
+
+The language of the editor is the backend language of the user. It is
+available in the configuration as :php:`language.ui` once the configuration
+has been prepared. The PSR-14 event
+:php:`\TYPO3\CMS\RteCKEditor\Form\Element\Event\AfterPrepareConfigurationForEditorEvent`
+can therefore replace the annotations depending on that language:
+
+..  code-block:: php
+    :caption: EXT:my_sitepackage/Classes/EventListener/LocalizeEmojiAnnotations.php
+
+    <?php
+
+    declare(strict_types=1);
+
+    namespace MyVendor\MySitepackage\EventListener;
+
+    use TYPO3\CMS\Core\Attribute\AsEventListener;
+    use TYPO3\CMS\RteCKEditor\Form\Element\Event\AfterPrepareConfigurationForEditorEvent;
+
+    #[AsEventListener]
+    final class LocalizeEmojiAnnotations
+    {
+        private const ANNOTATIONS = [
+            'de' => [
+                '🚀' => 'Rakete',
+                '👍' => 'Daumen hoch',
+            ],
+        ];
+
+        public function __invoke(AfterPrepareConfigurationForEditorEvent $event): void
+        {
+            $configuration = $event->getConfiguration();
+            // Language of the editor UI, which is the backend language of the user
+            $uiLanguage = $configuration['language']['ui'] ?? 'en';
+            $annotations = self::ANNOTATIONS[$uiLanguage] ?? [];
+            if ($annotations === [] || !isset($configuration['emoji']['definitions'])) {
+                return;
+            }
+            $configuration['emoji']['definitions'] = array_map(
+                static fn(array $definition): array => [
+                    ...$definition,
+                    'annotation' => $annotations[$definition['emoji']] ?? $definition['annotation'],
+                ],
+                $configuration['emoji']['definitions'],
+            );
+            $event->setConfiguration($configuration);
+        }
+    }
+
+The listener needs to be adapted if the language of the edited record should
+be taken into account instead. The record can be accessed via
+:php:`$event->getData()`.
+
+More information can be found in the
+`official documentation of CKEditor <https://ckeditor.com/docs/ckeditor5/latest/features/emoji.html>`__.
+
 ..  _config-example-customplugin:
 
 How do I configure the Link Browser?

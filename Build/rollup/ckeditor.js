@@ -27,6 +27,7 @@ const packages = [
   'ckeditor5-editor-classic',
   'ckeditor5-editor-decoupled',
   'ckeditor5-editor-multi-root',
+  'ckeditor5-emoji',
   'ckeditor5-engine',
   'ckeditor5-enter',
   'ckeditor5-essentials',
@@ -105,7 +106,8 @@ export default [
               source !== 'vanilla-colorful/lib/entrypoints/hex' &&
               source !== 'color-convert' &&
               source !== 'color-name' &&
-              source !== 'color-parse'
+              source !== 'color-parse' &&
+              source !== 'fuzzysort'
             ) {
               throw new Error(`HEADS UP: New CKEditor 5 import "${source}" (import from ${from}). Please decide whether to bundle or package separately and adapt Build/rollup/ckeditor.js accordingly.`);
             }

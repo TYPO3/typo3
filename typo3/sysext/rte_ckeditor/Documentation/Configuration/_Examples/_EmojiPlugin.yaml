@@ -1,0 +1,15 @@
+editor:
+  config:
+    toolbar:
+      items:
+        # add button to open the emoji picker
+        - emoji
+
+    emoji:
+      # Local list of emojis, no data is loaded from the CKEditor CDN
+      definitions:
+        - { emoji: '🚀', annotation: 'rocket', group: 6, order: 1, version: 1, shortcodes: ['rocket'] }
+        - { emoji: '👍', annotation: 'thumbs up', group: 1, order: 2, version: 1, shortcodes: ['thumbsup'] }
+
+    importModules:
+      - { module: '@ckeditor/ckeditor5-emoji', exports: [ 'Emoji' ] }

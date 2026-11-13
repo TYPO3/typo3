@@ -22,6 +22,22 @@ editor:
         # Inline styles
         - { name: 'Yellow marker', element: 'span', classes: ['yellow-marker'] }
 
+    # Bundled emoji list, so that no definitions are fetched from the
+    # CKEditor CDN. Extend it or point to your own file via `definitionsUrl`.
+    emoji:
+      definitions:
+        - { emoji: '😀', annotation: 'grinning face', group: 0, order: 1, version: 1, emoticon: ':D', shortcodes: ['grinning'] }
+        - { emoji: '🙂', annotation: 'slightly smiling face', group: 0, order: 2, version: 1, emoticon: ':)', shortcodes: ['slight_smile'] }
+        - { emoji: '😉', annotation: 'winking face', group: 0, order: 3, version: 1, emoticon: ';)', shortcodes: ['wink'] }
+        - { emoji: '😍', annotation: 'smiling face with heart-eyes', group: 0, order: 4, version: 1, shortcodes: ['heart_eyes'] }
+        - { emoji: '😢', annotation: 'crying face', group: 0, order: 5, version: 1, emoticon: ":'(", shortcodes: ['cry'] }
+        - { emoji: '👍', annotation: 'thumbs up', group: 1, order: 6, version: 1, shortcodes: ['thumbsup'] }
+        - { emoji: '👋', annotation: 'waving hand', group: 1, order: 7, version: 1, shortcodes: ['wave'] }
+        - { emoji: '🎉', annotation: 'party popper', group: 5, order: 8, version: 1, shortcodes: ['tada'] }
+        - { emoji: '🚀', annotation: 'rocket', group: 6, order: 9, version: 1, shortcodes: ['rocket'] }
+        - { emoji: '✅', annotation: 'check mark button', group: 8, order: 10, version: 1, shortcodes: ['white_check_mark'] }
+        - { emoji: '❤️', annotation: 'red heart', group: 8, order: 11, version: 1, emoticon: '<3', shortcodes: ['heart'] }
+
     heading:
       options:
         - { model: 'paragraph', title: 'Paragraph' }
@@ -69,6 +85,7 @@ editor:
         - alignment
         - '|'
         - specialCharacters
+        - emoji
         - '-'
         - style
         - heading
@@ -162,6 +179,7 @@ editor:
       # Provides textPartLanguage toolbar item
       - { module: '@ckeditor/ckeditor5-language', exports: ['TextPartLanguage'] }
       - { module: '@ckeditor/ckeditor5-mention', exports: ['Mention'] }
+      - { module: '@ckeditor/ckeditor5-emoji', exports: ['Emoji'] }
       - { module: '@ckeditor/ckeditor5-highlight', exports: ['Highlight'] }
       - { module: '@ckeditor/ckeditor5-list', exports: ['ListProperties'] }
       - { module: '@ckeditor/ckeditor5-fullscreen', exports: [ 'Fullscreen' ] }

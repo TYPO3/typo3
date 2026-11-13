@@ -164,6 +164,7 @@ export default {
             '@ckeditor/ckeditor5-editor-classic': './typo3/sysext/rte_ckeditor/Resources/Public/Contrib/@ckeditor/ckeditor5-editor-classic.js',
             '@ckeditor/ckeditor5-editor-decoupled': './typo3/sysext/rte_ckeditor/Resources/Public/Contrib/@ckeditor/ckeditor5-editor-decoupled.js',
             '@ckeditor/ckeditor5-editor-multi-root': './typo3/sysext/rte_ckeditor/Resources/Public/Contrib/@ckeditor/ckeditor5-editor-multi-root.js',
+            '@ckeditor/ckeditor5-emoji': './typo3/sysext/rte_ckeditor/Resources/Public/Contrib/@ckeditor/ckeditor5-emoji.js',
             '@ckeditor/ckeditor5-engine': './typo3/sysext/rte_ckeditor/Resources/Public/Contrib/@ckeditor/ckeditor5-engine.js',
             '@ckeditor/ckeditor5-enter': './typo3/sysext/rte_ckeditor/Resources/Public/Contrib/@ckeditor/ckeditor5-enter.js',
             '@ckeditor/ckeditor5-essentials': './typo3/sysext/rte_ckeditor/Resources/Public/Contrib/@ckeditor/ckeditor5-essentials.js',
