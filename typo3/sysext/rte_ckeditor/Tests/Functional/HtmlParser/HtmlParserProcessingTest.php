@@ -195,6 +195,41 @@ final class HtmlParserProcessingTest extends FunctionalTestCase
                 'expectedResult' => '<table><span>BlockElement: This is alright</span></table>',
             ],
 
+            'link in paragraph' => [
+                'content' => '<p><a class="none">text</a></p>',
+                'expectedResult' => '<p><a class="button">text</a></p>',
+            ],
+
+            'link in recursively processed block element' => [
+                'content' => '<blockquote><a class="none">text</a></blockquote>',
+                'expectedResult' => '<blockquote><a class="button">text</a></blockquote>',
+            ],
+
+            'link in list' => [
+                'content' => '<ul><li><a class="none">text</a></li></ul>',
+                'expectedResult' => '<ul><li><a class="button">text</a></li></ul>',
+            ],
+
+            'link in nested list with paragraphs' => [
+                'content' => '<ul><li><p><a class="none">one</a></p><ul><li><a class="none">two</a></li></ul></li></ul>',
+                'expectedResult' => '<ul><li><p><a class="button">one</a></p><ul><li><a class="button">two</a></li></ul></li></ul>',
+            ],
+
+            'link in table' => [
+                'content' => '<table><tr><td><a class="none">text</a></td></tr></table>',
+                'expectedResult' => '<table><tr><td><a class="button">text</a></td></tr></table>',
+            ],
+
+            'tags without configuration in table are kept' => [
+                'content' => '<table><tr><td><h3>headline</h3><span>text</span><em>text</em></td></tr></table>',
+                'expectedResult' => '<table><tr><td><h3>headline</h3><span>text</span><em>text</em></td></tr></table>',
+            ],
+
+            'self-closing tags in table are normalized' => [
+                'content' => '<table><tr><td>x<br/>y</td></tr></table>',
+                'expectedResult' => '<table><tr><td>x<br />y</td></tr></table>',
+            ],
+
             'block element in inline element' => [
                 'content' => '<span><table>BlockElement: This is not good</table></span>',
                 'expectedResult' => '<table>BlockElement: This is not good</table>',
