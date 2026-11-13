@@ -398,15 +398,16 @@ class RteHtmlParser extends HtmlParser
                     case 'pre':
                         break;
                     default:
-                        // usually <hx> tags and <table> tags where no other block elements are within the tags
+                        // usually <hx>, list and <table> tags, whose content must not be divided into paragraphs
                         // Eliminate true linebreaks inside block element tags
-                        $blockSplit[$k] = preg_replace('/[' . LF . ']+/', ' ', $blockSplit[$k]);
+                        $content = (string)preg_replace('/[' . LF . ']+/', ' ', $this->removeFirstAndLastTag($blockSplit[$k]));
+                        $content = $this->applyTagConfiguration($this->normalizeSelfClosingTags($content));
+                        $blockSplit[$k] = $tag . $content . '</' . $tagName . '>';
                 }
             } else {
                 // NON-block:
                 if (trim($blockSplit[$k]) !== '') {
-                    $string = $blockSplit[$k];
-                    $string = preg_replace('#<([a-z]+)/>#', '<$1 />', $string);
+                    $string = $this->normalizeSelfClosingTags($blockSplit[$k]);
                     // Remove linebreaks preceding hr tags
                     $string = preg_replace('/[' . LF . ']+<(hr)(\\s[^>\\/]*)?[[:space:]]*\\/?>/', '<$1$2/>', $string) ?? '';
                     // Remove linebreaks following hr tags
@@ -428,6 +429,29 @@ class RteHtmlParser extends HtmlParser
         }
         $this->TS_transform_db_safecounter++;
         return implode(LF, $blockSplit);
+    }
+
+    private function normalizeSelfClosingTags(string $content): string
+    {
+        return (string)preg_replace('#<([a-z]+)/>#', '<$1 />', $content);
+    }
+
+    /**
+     * Applies the options configured per tag in HTMLparser_db.tags (e.g. fixAttrib) to the content of
+     * block elements, which is not divided into paragraphs. All other tags and the text are kept as is.
+     */
+    private function applyTagConfiguration(string $content): string
+    {
+        $tagConfiguration = $this->procOptions['HTMLparser_db.']['tags.'] ?? null;
+        if (!is_array($tagConfiguration)) {
+            return $content;
+        }
+        [$tags] = $this->HTMLparserConfig(['tags.' => $tagConfiguration]);
+        $tags = array_filter($tags, is_array(...));
+        if ($tags === []) {
+            return $content;
+        }
+        return $this->HTMLcleaner($content, $tags, 1);
     }
 
     /**
