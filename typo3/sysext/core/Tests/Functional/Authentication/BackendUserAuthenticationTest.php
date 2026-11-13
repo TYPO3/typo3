@@ -20,6 +20,8 @@ namespace TYPO3\CMS\Core\Tests\Functional\Authentication;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Authentication\Mfa\MfaRequiredException;
+use TYPO3\CMS\Core\Core\ApplicationContext;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class BackendUserAuthenticationTest extends FunctionalTestCase
@@ -224,5 +226,49 @@ final class BackendUserAuthenticationTest extends FunctionalTestCase
         self::assertArrayNotHasKey('isAdminMatched', $userTsConfig);
         self::assertSame('yes', $userTsConfig['isNotAdminMatched'] ?? null);
         self::assertSame('yes', $userTsConfig['isLoggedInMatched'] ?? null);
+    }
+
+    #[Test]
+    public function adminInSwitchUserModeIsSystemMaintainerInDevelopmentContext(): void
+    {
+        $backendUser = $this->setUpBackendUser(1);
+        $backendUser->setSessionData('backuserid', 2);
+        $this->withApplicationContext('Development', static function () use ($backendUser): void {
+            self::assertTrue($backendUser->isSystemMaintainer());
+        });
+    }
+
+    #[Test]
+    public function adminInSwitchUserModeIsNoSystemMaintainerInProductionContext(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['systemMaintainers'] = [1];
+        $backendUser = $this->setUpBackendUser(1);
+        $this->withApplicationContext('Production', static function () use ($backendUser): void {
+            self::assertTrue($backendUser->isSystemMaintainer());
+            $backendUser->setSessionData('backuserid', 2);
+            self::assertFalse($backendUser->isSystemMaintainer());
+        });
+    }
+
+    private function withApplicationContext(string $context, \Closure $callback): void
+    {
+        $original = Environment::getContext();
+        $initialize = static fn(ApplicationContext $applicationContext) => Environment::initialize(
+            $applicationContext,
+            Environment::isCli(),
+            Environment::isComposerMode(),
+            Environment::getProjectPath(),
+            Environment::getPublicPath(),
+            Environment::getVarPath(),
+            Environment::getConfigPath(),
+            Environment::getCurrentScript(),
+            Environment::isWindows() ? 'WINDOWS' : 'UNIX'
+        );
+        $initialize(new ApplicationContext($context));
+        try {
+            $callback();
+        } finally {
+            $initialize($original);
+        }
     }
 }

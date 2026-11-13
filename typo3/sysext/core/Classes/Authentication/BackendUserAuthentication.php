@@ -407,7 +407,8 @@ class BackendUserAuthentication extends AbstractUserAuthentication
     /**
      * Checks if the user is in the valid list of allowed system maintainers. if the list is not set,
      * then all admins are system maintainers. If the list is empty, no one is system maintainer (good for production
-     * systems). If the currently logged in user is in "switch user" mode, this method will return false.
+     * systems). If the currently logged in user is in "switch user" mode, this method will return false, except in
+     * development context, where every admin is a system maintainer.
      *
      * @param bool $pure Whether to apply pure behavior (ignore development & skip fallback for empty setting)
      */
@@ -417,11 +418,11 @@ class BackendUserAuthentication extends AbstractUserAuthentication
             return false;
         }
 
-        if (!$pure && $this->getOriginalUserIdWhenInSwitchUserMode()) {
-            return false;
-        }
         if (!$pure && Environment::getContext()->isDevelopment()) {
             return true;
+        }
+        if (!$pure && $this->getOriginalUserIdWhenInSwitchUserMode()) {
+            return false;
         }
         $systemMaintainers = $GLOBALS['TYPO3_CONF_VARS']['SYS']['systemMaintainers'] ?? [];
         $systemMaintainers = array_map(intval(...), $systemMaintainers);
