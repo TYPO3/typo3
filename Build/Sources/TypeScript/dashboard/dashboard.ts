@@ -1225,14 +1225,20 @@ export class DashboardWidget extends LitElement {
   @state() page: number = 1;
 
   private triggerContentRenderedEvent: boolean = false;
+  private forceRefresh: boolean = false;
   private paginationFocusDirection: string | null = null;
 
   private readonly fetchTask = new Task(this, {
     args: () => [this.identifier, this.page] as const,
     task: async ([identifier, page], { signal }): Promise<DashboardWidgetInterface> => {
       const url = TYPO3.settings.ajaxUrls.dashboard_widget_get;
+      const queryArguments: Record<string, string | number> = { widget: identifier, page };
+      if (this.forceRefresh) {
+        queryArguments.refresh = 1;
+        this.forceRefresh = false;
+      }
       const response = await new AjaxRequest(url)
-        .withQueryArguments({ widget: identifier, page })
+        .withQueryArguments(queryArguments)
         .get({ signal });
       const data = await response.resolve();
       if (data.status !== 'ok') {
@@ -1565,6 +1571,7 @@ export class DashboardWidget extends LitElement {
   }
 
   private handleRefresh(): void {
+    this.forceRefresh = true;
     this.fetchTask.run();
   }
 
