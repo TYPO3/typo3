@@ -338,6 +338,7 @@ class RichTextElement extends AbstractFormElement
 
             if ($configuration['route'] ?? null) {
                 $configuration['routeUrl'] = (string)$this->uriBuilder->buildUriFromRoute($configuration['route'], $urlParameters);
+                $configuration['pageId'] = (int)$this->data['effectivePid'];
             }
 
             $pluginConfiguration[$pluginName]['config'] = $configuration;

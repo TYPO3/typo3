@@ -33,11 +33,15 @@ final class LinkPreviewControllerTest extends FunctionalTestCase
         'EN' => ['id' => 0, 'title' => 'English', 'locale' => 'en_US.UTF8'],
     ];
 
+    protected array $coreExtensionsToLoad = ['workspaces'];
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_groups_link_preview.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_users_link_preview.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_link_preview.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_category_link_preview.csv');
         $this->writeSiteConfiguration(
             'test',
             $this->buildSiteConfiguration(1, 'https://example.com/'),
@@ -126,13 +130,89 @@ final class LinkPreviewControllerTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function recordLinkIsNotResolved(): void
+    public function recordLinkIsResolvedToTitleAndPathOfRecordPage(): void
     {
-        $result = $this->resolve('t3://record?identifier=pages&uid=3');
+        $result = $this->resolve('t3://record?identifier=category&uid=1', 3);
+
+        self::assertSame('record', $result['type']);
+        self::assertSame('Developers', $result['title']);
+        self::assertSame('/Home/About us/Team/', $result['path']);
+        self::assertSame('mimetypes-x-sys_category', $result['icon']);
+        self::assertNull($result['url']);
+    }
+
+    #[Test]
+    public function recordLinkIsResolvedForEditorWithAccessToTableAndPage(): void
+    {
+        $this->setUpBackendUser(3);
+        $result = $this->resolve('t3://record?identifier=category&uid=1', 3);
+
+        self::assertSame('Developers', $result['title']);
+        self::assertStringEndsWith('/About us/Team/', $result['path']);
+    }
+
+    #[Test]
+    public function recordLinkToPageIsResolvedToPathOfLinkedPage(): void
+    {
+        $result = $this->resolve('t3://record?identifier=subpage&uid=3', 3);
+
+        self::assertSame('Team', $result['title']);
+        self::assertSame('/Home/About us/Team/', $result['path']);
+    }
+
+    #[Test]
+    public function rootLevelRecordLinkIsResolvedForEditorWithAccessToTable(): void
+    {
+        $this->setUpBackendUser(3);
+        $result = $this->resolve('t3://record?identifier=category&uid=4', 3);
+
+        self::assertSame('Global', $result['title']);
+        self::assertSame('/', $result['path']);
+    }
+
+    public static function recordLinkIsNotResolvedDataProvider(): array
+    {
+        return [
+            'identifier without link handler' => ['t3://record?identifier=pages&uid=3', 3],
+            'link handler not configured in page context' => ['t3://record?identifier=category&uid=1', 0],
+            'record does not exist' => ['t3://record?identifier=category&uid=999', 3],
+            'record is deleted' => ['t3://record?identifier=category&uid=3', 3],
+            'link handler table without TCA' => ['t3://record?identifier=broken&uid=1', 3],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('recordLinkIsNotResolvedDataProvider')]
+    public function recordLinkIsNotResolved(string $href, int $pageId): void
+    {
+        $result = $this->resolve($href, $pageId);
 
         self::assertNull($result['title']);
         self::assertNull($result['path']);
         self::assertNull($result['url']);
+    }
+
+    public static function recordWithoutAccessIsNotDisclosedDataProvider(): array
+    {
+        return [
+            'no access to the table' => [4, 't3://record?identifier=category&uid=1'],
+            'no access to the page of the record' => [3, 't3://record?identifier=category&uid=2'],
+            'no access at all' => [2, 't3://record?identifier=category&uid=1'],
+            'no access to the linked page itself' => [3, 't3://record?identifier=subpage&uid=4'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('recordWithoutAccessIsNotDisclosedDataProvider')]
+    public function recordWithoutAccessIsNotDisclosed(int $backendUserId, string $href): void
+    {
+        $this->setUpBackendUser($backendUserId);
+        $result = $this->resolve($href, 3);
+
+        self::assertSame('record', $result['type']);
+        self::assertNull($result['title']);
+        self::assertNull($result['path']);
+        self::assertSame('actions-link', $result['icon']);
     }
 
     #[Test]
@@ -145,10 +225,77 @@ final class LinkPreviewControllerTest extends FunctionalTestCase
         self::assertNull($result['path']);
     }
 
-    private function resolve(string $href): array
+    public static function versionOfOtherWorkspaceIsNotDisclosedDataProvider(): array
+    {
+        return [
+            'page link' => ['t3://page?uid=5'],
+            'record link' => ['t3://record?identifier=category&uid=5'],
+            'record link to a page' => ['t3://record?identifier=subpage&uid=5'],
+        ];
+    }
+
+    /**
+     * Records of a workspace can be addressed by their own uid, the live
+     * workspace must not reveal their title or path.
+     */
+    #[Test]
+    #[DataProvider('versionOfOtherWorkspaceIsNotDisclosedDataProvider')]
+    public function versionOfOtherWorkspaceIsNotDisclosed(string $href): void
+    {
+        $result = $this->resolve($href, 3);
+
+        self::assertNull($result['title']);
+        self::assertNull($result['path']);
+        self::assertSame('actions-link', $result['icon']);
+    }
+
+    public static function versionOfCurrentWorkspaceIsResolvedDataProvider(): array
+    {
+        return [
+            'page link' => ['t3://page?uid=5'],
+            'record link' => ['t3://record?identifier=category&uid=5'],
+            'record link to a page' => ['t3://record?identifier=subpage&uid=5'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('versionOfCurrentWorkspaceIsResolvedDataProvider')]
+    public function versionOfCurrentWorkspaceIsResolved(string $href): void
+    {
+        $GLOBALS['BE_USER']->workspace = 1;
+        $result = $this->resolve($href, 3);
+
+        self::assertSame('Draft', $result['title']);
+        self::assertNotNull($result['path']);
+    }
+
+    public static function recordDeletedInCurrentWorkspaceIsNotResolvedDataProvider(): array
+    {
+        return [
+            'page link' => ['t3://page?uid=6', 'Archive'],
+            'record link' => ['t3://record?identifier=category&uid=6', 'Retired'],
+            'record link to a page' => ['t3://record?identifier=subpage&uid=6', 'Archive'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('recordDeletedInCurrentWorkspaceIsNotResolvedDataProvider')]
+    public function recordDeletedInCurrentWorkspaceIsNotResolved(string $href, string $liveTitle): void
+    {
+        self::assertSame($liveTitle, $this->resolve($href, 3)['title']);
+
+        $GLOBALS['BE_USER']->workspace = 1;
+        $result = $this->resolve($href, 3);
+
+        self::assertNull($result['title']);
+        self::assertNull($result['path']);
+        self::assertSame('actions-link', $result['icon']);
+    }
+
+    private function resolve(string $href, int $pageId = 0): array
     {
         $request = new ServerRequest('https://example.com/typo3/ajax/link/preview')
-            ->withQueryParams(['href' => $href]);
+            ->withQueryParams(['href' => $href, 'pid' => (string)$pageId]);
         $response = $this->get(LinkPreviewController::class)->resolveAction($request);
         return json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
     }

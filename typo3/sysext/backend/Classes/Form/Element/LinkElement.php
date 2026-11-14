@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Backend\Form\Element;
 
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Backend\Form\Event\ModifyLinkExplanationEvent;
+use TYPO3\CMS\Backend\LinkHandler\LinkedRecordResolver;
 use TYPO3\CMS\Backend\LinkHandler\RecordLinkHandler;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Imaging\IconFactory;
@@ -72,6 +73,7 @@ class LinkElement extends AbstractFormElement
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly TypoLinkCodecService $typoLinkCodecService,
         private readonly LinkService $linkService,
+        private readonly LinkedRecordResolver $linkedRecordResolver,
     ) {}
 
     /**
@@ -389,15 +391,13 @@ class LinkElement extends AbstractFormElement
                 break;
             case LinkService::TYPE_RECORD:
                 $table = $this->data['pageTsConfig']['TCEMAIN.']['linkHandler.'][$linkData['identifier'] . '.']['configuration.']['table'] ?? '';
-                $record = BackendUtility::getRecord($table, $linkData['uid']);
-                $pagePermissionClause = $backendUser->getPagePermsClause(Permission::PAGE_SHOW);
-                $hasPageAccess = BackendUtility::readPageAccess($record['pid'] ?? null, $pagePermissionClause) !== false;
-                if ($record && $hasPageAccess && $backendUser->check('tables_select', $table)) {
-                    $recordTitle = BackendUtility::getRecordTitle($table, $record);
-                    $tableTitle = $this->getLanguageService()->sL($this->data['tcaSchemata']->get($table)->getTitle());
+                $resolved = $this->linkedRecordResolver->resolve($linkData, $this->data['pageTsConfig'] ?? [], $backendUser);
+                if ($resolved !== null) {
+                    $recordTitle = BackendUtility::getRecordTitle($resolved['table'], $resolved['record']);
+                    $tableTitle = $this->getLanguageService()->sL($this->data['tcaSchemata']->get($resolved['table'])->getTitle());
                     $data = [
                         'text' => sprintf('%s [%s:%d]', $recordTitle, $tableTitle, $linkData['uid']),
-                        'icon' => $this->iconFactory->getIconForRecord($table, $record, IconSize::SMALL)->render(),
+                        'icon' => $this->iconFactory->getIconForRecord($resolved['table'], $resolved['record'], IconSize::SMALL)->render(),
                     ];
                 } else {
                     $data = [

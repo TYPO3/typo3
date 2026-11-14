@@ -1,5 +1,10 @@
 "pages"
-,"uid","pid","title","slug","doktype","perms_everybody","hidden","deleted","sorting"
-,1,0,"Home","/",1,15,0,0,256
-,2,1,"About us","/about-us",1,15,0,0,256
-,3,2,"Team","/about-us/team",1,15,0,0,256
+,"uid","pid","title","slug","doktype","perms_everybody","hidden","deleted","sorting","TSconfig","t3ver_wsid","t3ver_state","t3ver_oid"
+,1,0,"Home","/",1,15,0,0,256,"TCEMAIN.linkHandler.category.configuration.table = sys_category",0,0,0
+,2,1,"About us","/about-us",1,15,0,0,256,"TCEMAIN.linkHandler.broken.configuration.table = tx_does_not_exist
+TCEMAIN.linkHandler.subpage.configuration.table = pages",0,0,0
+,3,2,"Team","/about-us/team",1,15,0,0,256,,0,0,0
+,4,2,"Board","/about-us/board",1,0,0,0,512,,0,0,0
+,5,2,"Draft","/about-us/draft",1,15,0,0,768,,1,1,0
+,6,2,"Archive","/about-us/archive",1,15,0,0,1024,,0,0,0
+,7,2,"Archive","/about-us/archive",1,15,0,0,1024,,1,2,6

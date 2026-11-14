@@ -1,0 +1,4 @@
+"be_groups"
+,"uid","pid","title","db_mountpoints","tables_select","hidden","deleted"
+,1,0,"category editors","2","pages,sys_category",0,0
+,2,0,"page editors","1","pages",0,0

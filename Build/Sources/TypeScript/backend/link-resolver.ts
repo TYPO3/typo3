@@ -38,32 +38,38 @@ function describeLocally(href: string): ResolvedLink {
   return { type: null, title, path: null, url: href, icon };
 }
 
+function cacheKey(href: string, pageId: number): string {
+  return pageId + ':' + href;
+}
+
 /**
  * Resolves an href of the RTE to a title, path and frontend URL. Results are cached
- * per href, failed lookups are not.
+ * per href and page, failed lookups are not. The page id is the context the link is
+ * edited in, its page TSconfig defines the tables of record links (TCEMAIN.linkHandler).
  */
-export function resolveLink(href: string): Promise<ResolvedLink> {
+export function resolveLink(href: string, pageId: number = 0): Promise<ResolvedLink> {
   href = href.trim();
   if (!needsResolving(href)) {
     return Promise.resolve(describeLocally(href));
   }
-  const cached = cache.get(href);
+  const key = cacheKey(href, pageId);
+  const cached = cache.get(key);
   if (cached !== undefined) {
     return cached;
   }
   const request = new AjaxRequest(TYPO3.settings.ajaxUrls.link_preview)
-    .withQueryArguments({ href })
+    .withQueryArguments(pageId > 0 ? { href, pid: pageId } : { href })
     .get()
     .then((response): Promise<ResolvedLink> => response.resolve())
     .then((resolved): ResolvedLink => {
-      settled.set(href, resolved);
+      settled.set(key, resolved);
       return resolved;
     })
     .catch((): ResolvedLink => {
-      cache.delete(href);
+      cache.delete(key);
       return { type: null, title: null, path: null, url: null, icon: 'actions-link' };
     });
-  cache.set(href, request);
+  cache.set(key, request);
   return request;
 }
 
@@ -76,8 +82,8 @@ export function clearResolvedLinks(): void {
  * Opens the frontend URL of a link in a new tab. The window is opened synchronously
  * (to not be blocked as a popup) and navigated as soon as the link is resolved.
  */
-export function openResolvedLink(href: string): void {
-  if (settled.get(href.trim())?.url === null) {
+export function openResolvedLink(href: string, pageId: number = 0): void {
+  if (settled.get(cacheKey(href.trim(), pageId))?.url === null) {
     return;
   }
   const target = window.open('', '_blank');
@@ -85,7 +91,7 @@ export function openResolvedLink(href: string): void {
     return;
   }
   target.opener = null;
-  resolveLink(href).then(resolved => {
+  resolveLink(href, pageId).then(resolved => {
     if (resolved.url) {
       target.location.href = resolved.url;
     } else {

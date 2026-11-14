@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Resource\StorageRepository;
@@ -155,5 +156,50 @@ final class RichTextElementTest extends FunctionalTestCase
         );
         $result = $subject->_call('replaceAbsolutePathsToRelativeResourcesPath', ['example' => $input]);
         self::assertSame($expected, $result['example']);
+    }
+
+    #[Test]
+    public function linkPluginReceivesPageIdOfEditedRecord(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../../../../core/Tests/Functional/Fixtures/be_users.csv');
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest('https://example.com/typo3/record/edit')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+
+        $subject = $this->get(RichTextElement::class);
+        $subject->setData([
+            'tableName' => 'tt_content',
+            'fieldName' => 'bodytext',
+            'recordTypeValue' => 'text',
+            'effectivePid' => 42,
+            'databaseRow' => ['uid' => 1, 'pid' => 42],
+            'processedTca' => [
+                'columns' => [
+                    'bodytext' => ['config' => ['type' => 'text']],
+                ],
+            ],
+            'parameterArray' => [
+                'itemFormElName' => 'data[tt_content][1][bodytext]',
+                'itemFormElValue' => '',
+                'fieldConf' => [
+                    'config' => [
+                        'richtextConfigurationName' => 'default',
+                        'richtextConfiguration' => [
+                            'editor' => [
+                                'externalPlugins' => [
+                                    'typo3link' => ['route' => 'rteckeditor_wizard_browse_links'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+        $html = $subject->render()['html'];
+
+        self::assertSame(1, preg_match('/options="([^"]+)"/', $html, $matches));
+        $options = json_decode(htmlspecialchars_decode($matches[1]), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(42, $options['typo3link']['pageId']);
     }
 }

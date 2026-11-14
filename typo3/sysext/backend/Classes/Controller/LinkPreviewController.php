@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Backend\Controller;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\LinkHandler\LinkedRecordResolver;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -52,6 +53,7 @@ final readonly class LinkPreviewController
         private IconFactory $iconFactory,
         private PageAncestryResolver $pageAncestryResolver,
         private PagePathRenderer $pagePathRenderer,
+        private LinkedRecordResolver $linkedRecordResolver,
     ) {}
 
     public function resolveAction(ServerRequestInterface $request): ResponseInterface
@@ -80,6 +82,7 @@ final readonly class LinkPreviewController
             LinkService::TYPE_PAGE => $this->resolvePage($linkDetails, $result),
             LinkService::TYPE_FILE => $this->resolveFile($linkDetails, $result),
             LinkService::TYPE_FOLDER => $this->resolveFolder($linkDetails, $result),
+            LinkService::TYPE_RECORD => $this->resolveRecord($linkDetails, $result, (int)($request->getQueryParams()['pid'] ?? 0)),
             LinkService::TYPE_URL => $this->withTitleAndUrl($result, $linkDetails['url'] ?? '', $linkDetails['url'] ?? '', 'actions-link'),
             LinkService::TYPE_EMAIL => $this->withTitleAndUrl($result, $linkDetails['email'] ?? '', 'mailto:' . ($linkDetails['email'] ?? ''), 'actions-envelope'),
             LinkService::TYPE_TELEPHONE => $this->withTitleAndUrl($result, $linkDetails['telephone'] ?? '', 'tel:' . ($linkDetails['telephone'] ?? ''), 'actions-phone'),
@@ -102,6 +105,9 @@ final readonly class LinkPreviewController
             return $result;
         }
         BackendUtility::workspaceOL('pages', $page);
+        if (!is_array($page) || !$this->linkedRecordResolver->isInCurrentWorkspace($page, $backendUser)) {
+            return $result;
+        }
         $result['title'] = (string)$page['title'];
         $result['path'] = $this->pagePathRenderer->renderText(
             $this->pageAncestryResolver->resolveShownPath($backendUser, $pageUid)
@@ -121,6 +127,25 @@ final readonly class LinkPreviewController
         } catch (SiteNotFoundException) {
             // Pages outside of a site can not be linked to in the frontend
         }
+        return $result;
+    }
+
+    private function resolveRecord(array $linkDetails, array $result, int $pageId): array
+    {
+        $backendUser = $this->getBackendUser();
+        $resolved = $this->linkedRecordResolver->resolve(
+            $linkDetails,
+            BackendUtility::getPagesTSconfig(max($pageId, 0)),
+            $backendUser
+        );
+        if ($resolved === null) {
+            return $result;
+        }
+        $result['title'] = BackendUtility::getRecordTitle($resolved['table'], $resolved['record']);
+        $result['path'] = $this->pagePathRenderer->renderText(
+            $this->pageAncestryResolver->resolveShownPath($backendUser, $resolved['pageUid'])
+        );
+        $result['icon'] = $this->iconFactory->getIconForRecord($resolved['table'], $resolved['record'], IconSize::SMALL)->getIdentifier();
         return $result;
     }
 

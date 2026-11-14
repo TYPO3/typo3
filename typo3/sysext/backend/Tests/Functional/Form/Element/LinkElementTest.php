@@ -20,20 +20,23 @@ namespace TYPO3\CMS\Backend\Tests\Functional\Form\Element;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Form\Element\LinkElement;
-use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class LinkElementTest extends FunctionalTestCase
 {
+    protected array $coreExtensionsToLoad = ['workspaces'];
+
     protected function setUp(): void
     {
         parent::setUp();
-        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/be_users_core.csv');
-        $GLOBALS['BE_USER'] = GeneralUtility::makeInstance(BackendUserAuthentication::class);
-        $GLOBALS['BE_USER']->setBeUserByUid(1);
-        $GLOBALS['BE_USER']->initializeUserSessionManager();
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/be_groups_link_preview.csv');
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/be_users_link_preview.csv');
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/pages_link_preview.csv');
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/sys_category_link_preview.csv');
+        $this->setUpBackendUser(1);
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->create('en');
     }
 
@@ -91,18 +94,64 @@ final class LinkElementTest extends FunctionalTestCase
         self::assertStringContainsString('<span class="badge badge-secondary">&lt;b&gt;</span>', $html);
     }
 
-    private function renderElement(array $config): string
+    public static function recordLinkIsExplainedDataProvider(): array
+    {
+        return [
+            'record on a page' => [1, 't3://record?identifier=category&uid=1', 'Developers [Category:1]'],
+            'record on a page for editor with access to table and page' => [3, 't3://record?identifier=category&uid=1', 'Developers [Category:1]'],
+            'record on the root level for editor with access to table' => [3, 't3://record?identifier=category&uid=4', 'Global [Category:4]'],
+            'record of table pages' => [3, 't3://record?identifier=subpage&uid=3', 'Team [Page:3]'],
+            'version of the current workspace' => [1, 't3://record?identifier=category&uid=5', 'Draft [Category:5]', 1],
+            'page version of the current workspace' => [1, 't3://record?identifier=subpage&uid=5', 'Draft [Page:5]', 1],
+        ];
+    }
+
+    #[DataProvider('recordLinkIsExplainedDataProvider')]
+    #[Test]
+    public function recordLinkIsExplained(int $backendUserId, string $link, string $expectedExplanation, int $workspaceId = 0): void
+    {
+        $this->setUpBackendUser($backendUserId)->workspace = $workspaceId;
+        $html = $this->renderElement(['type' => 'link'], $link, 3);
+
+        self::assertStringContainsString('value="' . htmlspecialchars($expectedExplanation) . '"', $html);
+    }
+
+    public static function recordLinkIsNotExplainedDataProvider(): array
+    {
+        return [
+            'no access to the table' => [4, 't3://record?identifier=category&uid=1', 'Developers'],
+            'no access to the page of the record' => [3, 't3://record?identifier=category&uid=2', 'Board'],
+            'no access to the linked page itself' => [3, 't3://record?identifier=subpage&uid=4', 'Board'],
+            'version of another workspace' => [1, 't3://record?identifier=category&uid=5', 'Draft'],
+            'page version of another workspace' => [1, 't3://record?identifier=subpage&uid=5', 'Draft'],
+            'record deleted in the current workspace' => [1, 't3://record?identifier=category&uid=6', 'Retired', 1],
+            'page deleted in the current workspace' => [1, 't3://record?identifier=subpage&uid=6', 'Archive', 1],
+        ];
+    }
+
+    #[DataProvider('recordLinkIsNotExplainedDataProvider')]
+    #[Test]
+    public function recordLinkIsNotExplained(int $backendUserId, string $link, string $title, int $workspaceId = 0): void
+    {
+        $this->setUpBackendUser($backendUserId)->workspace = $workspaceId;
+        $html = $this->renderElement(['type' => 'link'], $link, 3);
+
+        self::assertStringNotContainsString($title, $html);
+    }
+
+    private function renderElement(array $config, string $value = '', int $pageId = 0): string
     {
         $node = $this->get(LinkElement::class);
         $node->setData([
             'tableName' => 'tt_content',
             'fieldName' => 'header_link',
-            'effectivePid' => 0,
+            'effectivePid' => $pageId,
             'databaseRow' => [
                 'uid' => 1,
                 'pid' => 0,
             ],
-            'pageTsConfig' => [],
+            'pageTsConfig' => BackendUtility::getPagesTSconfig($pageId),
+            'tcaSchemata' => $this->get(TcaSchemaFactory::class),
             'processedTca' => [
                 'columns' => [
                     'header_link' => [
@@ -111,7 +160,7 @@ final class LinkElementTest extends FunctionalTestCase
                 ],
             ],
             'parameterArray' => [
-                'itemFormElValue' => '',
+                'itemFormElValue' => $value,
                 'itemFormElName' => 'data[tt_content][1][header_link]',
                 'fieldConf' => [
                     'label' => 'foo',

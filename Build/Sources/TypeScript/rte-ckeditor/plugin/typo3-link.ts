@@ -28,6 +28,15 @@ export function removeLinkPrefix(attribute: string): string {
 
 export interface Typo3LinkConfig {
   routeUrl: string;
+  pageId?: number;
+}
+
+/**
+ * The page the edited record belongs to, its page TSconfig defines the tables of record links.
+ */
+export function getLinkContextPageId(editor: Core.Editor): number {
+  const pageId = editor.config.get('typo3link')?.pageId ?? 0;
+  return pageId > 0 ? pageId : 0;
 }
 
 export interface Typo3LinkDict {
@@ -371,7 +380,7 @@ export class Typo3LinkEditing extends Core.Plugin {
       if (!needsResolving(href)) {
         return false;
       }
-      openResolvedLink(href);
+      openResolvedLink(href, getLinkContextPageId(this.editor));
       return true;
     });
   }
@@ -538,7 +547,7 @@ export class Typo3LinkUI extends Core.Plugin {
         if (!href) {
           return;
         }
-        resolveLink(href).then(resolved => {
+        resolveLink(href, getLinkContextPageId(editor)).then(resolved => {
           if (linkCommand.value !== href) {
             return;
           }
@@ -585,7 +594,7 @@ export class Typo3LinkUI extends Core.Plugin {
       const updateEnabled = (href: string | undefined) => {
         button.isEnabled = !!href;
         if (href && needsResolving(href)) {
-          resolveLink(href).then(resolved => {
+          resolveLink(href, getLinkContextPageId(editor)).then(resolved => {
             if (linkCommand.value === href) {
               button.isEnabled = resolved.url !== null;
             }
@@ -597,7 +606,7 @@ export class Typo3LinkUI extends Core.Plugin {
         updateEnabled(href);
       });
       this.listenTo(button, 'execute', () => {
-        openResolvedLink(linkCommand.value!);
+        openResolvedLink(linkCommand.value!, getLinkContextPageId(editor));
       });
       return button;
     });

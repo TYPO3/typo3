@@ -15,7 +15,7 @@ import LinkBrowser, { type LinkAttributes } from '@typo3/backend/link-browser';
 import Modal from '@typo3/backend/modal';
 import { resolveLink } from '@typo3/backend/link-resolver';
 import RegularEvent from '@typo3/core/event/regular-event';
-import { type Typo3LinkDict, LINK_ALLOWED_ATTRIBUTES, addLinkPrefix } from '@typo3/rte-ckeditor/plugin/typo3-link';
+import { type Typo3LinkDict, LINK_ALLOWED_ATTRIBUTES, addLinkPrefix, getLinkContextPageId } from '@typo3/rte-ckeditor/plugin/typo3-link';
 import type * as Core from '@ckeditor/ckeditor5-core';
 import type { ModelPosition } from '@ckeditor/ckeditor5-engine';
 import '@typo3/backend/element/combobox-element';
@@ -60,7 +60,7 @@ class RteLinkBrowser {
     // Only relevant when no text is selected: the link title (if filled) or the resolved
     // title of the target (e.g. the page title) is used as text of the new link.
     const linkText = this.selectionStartPosition!.isEqual(this.selectionEndPosition!)
-      ? (attributes.title || (await resolveLink(href)).title || '')
+      ? (attributes.title || (await resolveLink(href, getLinkContextPageId(this.editor!))).title || '')
       : '';
     const linkAttrs = this.convertAttributes(attributes, linkText);
 
