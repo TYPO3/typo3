@@ -214,6 +214,7 @@ class ExtendedFileUtility extends BasicFileUtility
                 // Traverse all action data. More than one file might be affected at the same time.
                 if (is_array($actionData)) {
                     $result[$action] = [];
+                    $operationResult = new FileOperationResult((string)$action);
                     // We reset the array keys of $actionData to keep track of the corresponding
                     // result, while not changing the previous behaviour of $result[$action][].
                     foreach (array_values($actionData) as $key => $cmdArr) {
@@ -222,7 +223,7 @@ class ExtendedFileUtility extends BasicFileUtility
                         // Branch out based on command:
                         switch ($action) {
                             case 'delete':
-                                $result[$action][$key] = $this->func_delete($cmdArr);
+                                $result[$action][$key] = $this->deleteFileOrFolder($cmdArr, $operationResult);
                                 break;
                             case 'copy':
                                 $result[$action][$key] = $this->func_copy($cmdArr);
@@ -254,10 +255,78 @@ class ExtendedFileUtility extends BasicFileUtility
                             new AfterFileCommandProcessedEvent([$action => $cmdArr], $result[$action][$key], $this->existingFilesConflictMode->value)
                         );
                     }
+                    $this->addOperationFlashMessages($operationResult);
                 }
             }
         }
         return $result;
+    }
+
+    /**
+     * Queues the outcomes of a file operation as one notification per kind of outcome.
+     * An outcome that is the only one of its kind keeps its specific message.
+     */
+    private function addOperationFlashMessages(FileOperationResult $operationResult): void
+    {
+        $succeeded = $operationResult->getSucceeded();
+        if (count($succeeded) === 1) {
+            $this->addFlashMessage($succeeded[0]->message);
+        } elseif ($succeeded !== []) {
+            $this->addFlashMessage($this->createOperationSummaryMessage($operationResult->operation, 'succeeded', $succeeded, ContextualFeedbackSeverity::OK));
+        }
+
+        $failed = $operationResult->getFailed();
+        if (count($failed) === 1) {
+            $this->addFlashMessage($failed[0]->message);
+        } elseif ($failed !== []) {
+            $severity = ContextualFeedbackSeverity::NOTICE;
+            $identifiersByReason = [];
+            foreach ($failed as $outcome) {
+                if ($outcome->message->getSeverity()->value > $severity->value) {
+                    $severity = $outcome->message->getSeverity();
+                }
+                $identifiersByReason[$outcome->reason][] = $outcome->identifier;
+            }
+            $details = [];
+            foreach ($identifiersByReason as $reason => $identifiers) {
+                $details[] = (string)$this->getLanguageService()->translate($reason, 'core.file_operations', ['identifiers' => implode(', ', $identifiers)]);
+            }
+            $this->addFlashMessage($this->createOperationSummaryMessage($operationResult->operation, 'failed', $failed, $severity, implode(' ', $details)));
+        }
+
+        $notices = $operationResult->getNotices();
+        if (count($notices) === 1) {
+            $this->addFlashMessage($notices[0]->message);
+        } elseif ($notices !== []) {
+            $identifiers = array_map(static fn(FileOperationOutcome $outcome): string => $outcome->identifier, $notices);
+            $this->addFlashMessage($this->createOperationSummaryMessage($operationResult->operation, 'notice', $notices, ContextualFeedbackSeverity::INFO, implode(', ', $identifiers)));
+        }
+    }
+
+    /**
+     * @param list<FileOperationOutcome> $outcomes
+     */
+    private function createOperationSummaryMessage(string $operation, string $kind, array $outcomes, ContextualFeedbackSeverity $severity, string $details = ''): FlashMessage
+    {
+        $folderCount = count(array_filter($outcomes, static fn(FileOperationOutcome $outcome): bool => $outcome->isFolder));
+        $fileCount = count($outcomes) - $folderCount;
+        $labelKey = $operation . '.' . $kind . '.' . match (true) {
+            $fileCount > 0 && $folderCount > 0 => 'filesAndFolders',
+            $folderCount > 0 => 'folders',
+            default => 'files',
+        };
+        $languageService = $this->getLanguageService();
+        return new FlashMessage(
+            (string)$languageService->translate($labelKey . '.description', 'core.file_operations', [
+                'count' => count($outcomes),
+                'fileCount' => $fileCount,
+                'folderCount' => $folderCount,
+                'details' => $details,
+            ]),
+            (string)$languageService->translate($labelKey . '.title', 'core.file_operations'),
+            $severity,
+            true
+        );
     }
 
     /**
@@ -281,16 +350,31 @@ class ExtendedFileUtility extends BasicFileUtility
     protected function addMessageToFlashMessageQueue($localizationKey, array $replaceMarkers = [], ContextualFeedbackSeverity $severity = ContextualFeedbackSeverity::ERROR)
     {
         if ($this->isBackendScope()) {
-            $label = $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/fileMessages.xlf:' . $localizationKey);
-            $message = vsprintf($label, $replaceMarkers);
-            $flashMessage = GeneralUtility::makeInstance(
-                FlashMessage::class,
-                $message,
-                '',
-                $severity,
-                true
-            );
-            $this->addFlashMessage($flashMessage);
+            $this->addFlashMessage($this->createMessageFromLocalizationKey($localizationKey, $replaceMarkers, $severity));
+        }
+    }
+
+    private function createMessageFromLocalizationKey(string $localizationKey, array $replaceMarkers = [], ContextualFeedbackSeverity $severity = ContextualFeedbackSeverity::ERROR): FlashMessage
+    {
+        $label = $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/fileMessages.xlf:' . $localizationKey);
+        $message = vsprintf($label, $replaceMarkers);
+        return new FlashMessage(
+            $message,
+            '',
+            $severity,
+            true
+        );
+    }
+
+    private function addOperationFailure(FileOperationResult $operationResult, string $reason, string $localizationKey, string $identifier, bool $isFolder): void
+    {
+        if ($this->isBackendScope()) {
+            $operationResult->addFailed(new FileOperationOutcome(
+                $identifier,
+                $isFolder,
+                $this->createMessageFromLocalizationKey($localizationKey, [$identifier]),
+                $reason
+            ));
         }
     }
 
@@ -327,6 +411,14 @@ class ExtendedFileUtility extends BasicFileUtility
      */
     public function func_delete(array $cmds)
     {
+        $operationResult = new FileOperationResult('delete');
+        $result = $this->deleteFileOrFolder($cmds, $operationResult);
+        $this->addOperationFlashMessages($operationResult);
+        return $result;
+    }
+
+    private function deleteFileOrFolder(array $cmds, FileOperationResult $operationResult): bool
+    {
         $result = false;
         // Example identifier for $cmds['data'] => "4:mypath/tomyfolder/myfile.jpg"
         // for backwards compatibility: the combined file identifier was the path+filename
@@ -343,8 +435,7 @@ class ExtendedFileUtility extends BasicFileUtility
                 ContextualFeedbackSeverity::ERROR,
                 true
             );
-            $this->addFlashMessage($flashMessage);
-
+            $operationResult->addFailed(new FileOperationOutcome((string)$cmds['data'], false, $flashMessage, 'reason.notFound'));
             return false;
         }
         // checks to delete the file
@@ -403,7 +494,7 @@ class ExtendedFileUtility extends BasicFileUtility
                         ContextualFeedbackSeverity::INFO,
                         true
                     );
-                    $this->addFlashMessage($flashMessage);
+                    $operationResult->addNotice(new FileOperationOutcome($fileObject->getIdentifier(), false, $flashMessage));
                 }
                 if (!empty($shortcutContent)) {
                     // render a message that the file could not be deleted
@@ -414,7 +505,7 @@ class ExtendedFileUtility extends BasicFileUtility
                         ContextualFeedbackSeverity::WARNING,
                         true
                     );
-                    $this->addFlashMessage($flashMessage);
+                    $operationResult->addFailed(new FileOperationOutcome($fileObject->getIdentifier(), false, $flashMessage, 'reason.inUse'));
                     $deleteFile = false;
                 }
             }
@@ -431,22 +522,24 @@ class ExtendedFileUtility extends BasicFileUtility
                         ContextualFeedbackSeverity::OK,
                         true
                     );
-                    $this->addFlashMessage($flashMessage);
+                    $operationResult->addSucceeded(new FileOperationOutcome($fileObject->getIdentifier(), false, $flashMessage));
                     // Log success
                     $this->writeLog(SystemLogFileAction::DELETE, SystemLogErrorClassification::MESSAGE, 'File "{identifier}" deleted', ['identifier' => $fileObject->getIdentifier()]);
                 } catch (InsufficientFileAccessPermissionsException $e) {
                     $this->writeLog(SystemLogFileAction::DELETE, SystemLogErrorClassification::USER_ERROR, 'Access denied for file "{identifier}" due to insufficient permissions', ['identifier' => $fileObject->getIdentifier()]);
-                    $this->addMessageToFlashMessageQueue('FileUtility.YouAreNotAllowedToAccessTheFile', [$fileObject->getIdentifier()]);
+                    $this->addOperationFailure($operationResult, 'reason.accessDenied', 'FileUtility.YouAreNotAllowedToAccessTheFile', $fileObject->getIdentifier(), false);
                 } catch (NotInMountPointException $e) {
                     $this->writeLog(SystemLogFileAction::DELETE, SystemLogErrorClassification::USER_ERROR, 'The file or folder {destination} was not accessible within permitted mountpoints', ['identifier' => $fileObject->getIdentifier()]);
-                    $this->addMessageToFlashMessageQueue('FileUtility.TargetWasNotWithinYourMountpoints', [$fileObject->getIdentifier()]);
+                    $this->addOperationFailure($operationResult, 'reason.notInMountPoint', 'FileUtility.TargetWasNotWithinYourMountpoints', $fileObject->getIdentifier(), false);
                 } catch (\RuntimeException $e) {
                     $this->writeLog(SystemLogFileAction::DELETE, SystemLogErrorClassification::USER_ERROR, 'Delete failed for file "{identifier}": insufficient write permissions', ['identifier' => $fileObject->getIdentifier()]);
-                    $this->addMessageToFlashMessageQueue('FileUtility.CouldNotDeleteFile', [$fileObject->getIdentifier()]);
+                    $this->addOperationFailure($operationResult, 'reason.writeFailed', 'FileUtility.CouldNotDeleteFile', $fileObject->getIdentifier(), false);
                 }
             }
-        } else {
-            if ($fileObject instanceof Folder && !$this->folderHasFilesInUse($fileObject)) {
+        } elseif ($fileObject instanceof Folder) {
+            if ($this->folderContainsFilesInUse($fileObject)) {
+                $operationResult->addFailed(new FileOperationOutcome($fileObject->getIdentifier(), true, $this->createFolderInUseMessage(), 'reason.inUse'));
+            } else {
                 try {
                     $result = $fileObject->delete(true);
                     if ($result) {
@@ -458,22 +551,22 @@ class ExtendedFileUtility extends BasicFileUtility
                             ContextualFeedbackSeverity::OK,
                             true
                         );
-                        $this->addFlashMessage($flashMessage);
+                        $operationResult->addSucceeded(new FileOperationOutcome($fileObject->getIdentifier(), true, $flashMessage));
                         // Log success
                         $this->writeLog(SystemLogFileAction::DELETE, SystemLogErrorClassification::MESSAGE, 'Directory "{identifier}" deleted', ['identifier' => $fileObject->getIdentifier()]);
                     }
                 } catch (InsufficientUserPermissionsException $e) {
                     $this->writeLog(SystemLogFileAction::DELETE, SystemLogErrorClassification::USER_ERROR, 'Delete failed for directory "{identifier}": recursive deletion is not supported', ['identifier' => $fileObject->getIdentifier()]);
-                    $this->addMessageToFlashMessageQueue('FileUtility.CouldNotDeleteDirectory', [$fileObject->getIdentifier()]);
+                    $this->addOperationFailure($operationResult, 'reason.notEmpty', 'FileUtility.CouldNotDeleteDirectory', $fileObject->getIdentifier(), true);
                 } catch (InsufficientFolderAccessPermissionsException $e) {
                     $this->writeLog(SystemLogFileAction::DELETE, SystemLogErrorClassification::USER_ERROR, 'Access denied for directory "{identifier}" due to insufficient permissions', ['identifier' => $fileObject->getIdentifier()]);
-                    $this->addMessageToFlashMessageQueue('FileUtility.YouAreNotAllowedToAccessTheDirectory', [$fileObject->getIdentifier()]);
+                    $this->addOperationFailure($operationResult, 'reason.accessDenied', 'FileUtility.YouAreNotAllowedToAccessTheDirectory', $fileObject->getIdentifier(), true);
                 } catch (NotInMountPointException $e) {
                     $this->writeLog(SystemLogFileAction::DELETE, SystemLogErrorClassification::USER_ERROR, 'The file or folder {destination} was not accessible within permitted mountpoints', ['identifier' => $fileObject->getIdentifier()]);
-                    $this->addMessageToFlashMessageQueue('FileUtility.TargetWasNotWithinYourMountpoints', [$fileObject->getIdentifier()]);
+                    $this->addOperationFailure($operationResult, 'reason.notInMountPoint', 'FileUtility.TargetWasNotWithinYourMountpoints', $fileObject->getIdentifier(), true);
                 } catch (FileOperationErrorException $e) {
                     $this->writeLog(SystemLogFileAction::DELETE, SystemLogErrorClassification::USER_ERROR, 'Delete failed for directory "{identifier}": insufficient write permissions', ['identifier' => $fileObject->getIdentifier()]);
-                    $this->addMessageToFlashMessageQueue('FileUtility.CouldNotDeleteDirectory', [$fileObject->getIdentifier()]);
+                    $this->addOperationFailure($operationResult, 'reason.writeFailed', 'FileUtility.CouldNotDeleteDirectory', $fileObject->getIdentifier(), true);
                 }
             }
         }
@@ -490,6 +583,25 @@ class ExtendedFileUtility extends BasicFileUtility
      * @return bool TRUE if folder has files in use, FALSE otherwise
      */
     public function folderHasFilesInUse(Folder $folder)
+    {
+        $hasReferences = $this->folderContainsFilesInUse($folder);
+        if ($hasReferences) {
+            $this->addFlashMessage($this->createFolderInUseMessage());
+        }
+        return $hasReferences;
+    }
+
+    private function createFolderInUseMessage(): FlashMessage
+    {
+        return new FlashMessage(
+            $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:message.description.folderNotDeletedHasFilesWithReferences'),
+            $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:message.header.folderNotDeletedHasFilesWithReferences'),
+            ContextualFeedbackSeverity::WARNING,
+            true
+        );
+    }
+
+    private function folderContainsFilesInUse(Folder $folder): bool
     {
         $files = $folder->getFiles(0, 0, Folder::FILTER_MODE_USE_OWN_AND_STORAGE_FILTERS, true);
         if (empty($files)) {
@@ -521,19 +633,7 @@ class ExtendedFileUtility extends BasicFileUtility
                 )
             )->executeQuery()->fetchOne();
 
-        $hasReferences = $numberOfReferences > 0;
-        if ($hasReferences) {
-            $flashMessage = GeneralUtility::makeInstance(
-                FlashMessage::class,
-                $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:message.description.folderNotDeletedHasFilesWithReferences'),
-                $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:message.header.folderNotDeletedHasFilesWithReferences'),
-                ContextualFeedbackSeverity::WARNING,
-                true
-            );
-            $this->addFlashMessage($flashMessage);
-        }
-
-        return $hasReferences;
+        return $numberOfReferences > 0;
     }
 
     /**

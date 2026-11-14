@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" datatype="plaintext" original="EXT:core/Resources/Private/Language/file_operations.xlf" date="2026-12-15T12:00:00Z" product-name="core">
+    <header/>
+    <body>
+      <trans-unit id="delete.succeeded.files.title">
+        <source>Files deleted</source>
+      </trans-unit>
+      <trans-unit id="delete.succeeded.files.description">
+        <source>{count, plural, one {# file was successfully deleted.} other {# files were successfully deleted.}}</source>
+      </trans-unit>
+      <trans-unit id="delete.succeeded.folders.title">
+        <source>Folders deleted</source>
+      </trans-unit>
+      <trans-unit id="delete.succeeded.folders.description">
+        <source>{count, plural, one {# folder was successfully deleted.} other {# folders were successfully deleted.}}</source>
+      </trans-unit>
+      <trans-unit id="delete.succeeded.filesAndFolders.title">
+        <source>Files and folders deleted</source>
+      </trans-unit>
+      <trans-unit id="delete.succeeded.filesAndFolders.description">
+        <source>{fileCount, plural, one {# file} other {# files}} and {folderCount, plural, one {# folder} other {# folders}} were successfully deleted.</source>
+      </trans-unit>
+      <trans-unit id="delete.failed.files.title">
+        <source>Files not deleted</source>
+      </trans-unit>
+      <trans-unit id="delete.failed.files.description">
+        <source>{count, plural, one {# file could not be deleted:} other {# files could not be deleted:}} {details}</source>
+      </trans-unit>
+      <trans-unit id="delete.failed.folders.title">
+        <source>Folders not deleted</source>
+      </trans-unit>
+      <trans-unit id="delete.failed.folders.description">
+        <source>{count, plural, one {# folder could not be deleted:} other {# folders could not be deleted:}} {details}</source>
+      </trans-unit>
+      <trans-unit id="delete.failed.filesAndFolders.title">
+        <source>Files and folders not deleted</source>
+      </trans-unit>
+      <trans-unit id="delete.failed.filesAndFolders.description">
+        <source>{fileCount, plural, one {# file} other {# files}} and {folderCount, plural, one {# folder} other {# folders}} could not be deleted: {details}</source>
+      </trans-unit>
+      <trans-unit id="delete.notice.files.title">
+        <source>Files with broken references</source>
+      </trans-unit>
+      <trans-unit id="delete.notice.files.description">
+        <source>{count, plural, one {# file has broken references:} other {# files have broken references:}} {details}</source>
+      </trans-unit>
+      <trans-unit id="reason.notFound">
+        <source>Not found: {identifiers}.</source>
+      </trans-unit>
+      <trans-unit id="reason.inUse">
+        <source>Still in use: {identifiers}.</source>
+      </trans-unit>
+      <trans-unit id="reason.accessDenied">
+        <source>Access denied: {identifiers}.</source>
+      </trans-unit>
+      <trans-unit id="reason.notInMountPoint">
+        <source>Outside of your file mounts: {identifiers}.</source>
+      </trans-unit>
+      <trans-unit id="reason.notEmpty">
+        <source>Folder not empty: {identifiers}.</source>
+      </trans-unit>
+      <trans-unit id="reason.writeFailed">
+        <source>Missing write permissions: {identifiers}.</source>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

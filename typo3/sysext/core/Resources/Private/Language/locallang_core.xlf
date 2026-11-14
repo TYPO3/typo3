@@ -1165,7 +1165,7 @@
         <source>File not found</source>
       </trans-unit>
       <trans-unit id="message.description.fileNotFound">
-        <source>The file %s is not found, possible already removed.</source>
+        <source>The file %s is not found, possibly already removed.</source>
       </trans-unit>
       <trans-unit id="message.header.fileDeleted">
         <source>File deleted</source>
