@@ -27,6 +27,7 @@ use TYPO3\CMS\Core\Package\Cache\PackageDependentCacheIdentifier;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Site\Set\SetRegistry;
 use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\TypoScript\IncludeTree\Event\AfterUserTsConfigLoadedEvent;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\Event\BeforeLoadedPageTsConfigEvent;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\Event\BeforeLoadedUserTsConfigEvent;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\Event\ModifyLoadedPageTsConfigEvent;
@@ -93,36 +94,37 @@ final readonly class TsConfigTreeBuilder
             }
             $cache?->set($cacheIdentifier, 'return unserialize(\'' . addcslashes(serialize($collectedUserTsConfigArray), '\'\\') . '\');');
         }
-        foreach ($collectedUserTsConfigArray as $key => $typoScriptString) {
-            $includeTree->addChild($this->getTreeFromString((string)$key, $typoScriptString, $tokenizer, $cache));
-        }
-
         foreach ($backendUser->userGroupsUID as $groupId) {
             // Loop through all groups and add their 'TSconfig' fields
             if (!empty($backendUser->userGroups[$groupId]['TSconfig'] ?? '')) {
-                $includeTree->addChild($this->getTreeFromString('userTsConfig-group-' . $groupId, $backendUser->userGroups[$groupId]['TSconfig'], $tokenizer, $cache));
+                $collectedUserTsConfigArray['userTsConfig-group-' . $groupId] = $backendUser->userGroups[$groupId]['TSconfig'];
             }
             if (trim($backendUser->userGroups[$groupId]['tsconfig_includes'] ?? '')) {
                 $includeTsConfigFileList = GeneralUtility::trimExplode(',', $backendUser->userGroups[$groupId]['tsconfig_includes'], true);
                 foreach ($includeTsConfigFileList as $key => $includeTsConfigFile) {
                     $content = $this->getContentOfTsconfigFile($includeTsConfigFile);
                     if (!empty($content)) {
-                        $includeTree->addChild($this->getTreeFromString('userTsConfig-include-group' . $key, $content, $tokenizer, $cache));
+                        $collectedUserTsConfigArray['userTsConfig-include-group' . $groupId . '-' . $key] = $content;
                     }
                 }
             }
         }
         if (!empty($backendUser->user['TSconfig'] ?? '')) {
-            $includeTree->addChild($this->getTreeFromString('userTsConfig-user', $backendUser->user['TSconfig'], $tokenizer, $cache));
+            $collectedUserTsConfigArray['userTsConfig-user'] = $backendUser->user['TSconfig'];
         }
         if (trim($backendUser->user['tsconfig_includes'] ?? '')) {
             $includeTsConfigFileList = GeneralUtility::trimExplode(',', $backendUser->user['tsconfig_includes'], true);
             foreach ($includeTsConfigFileList as $key => $includeTsConfigFile) {
                 $content = $this->getContentOfTsconfigFile($includeTsConfigFile);
                 if (!empty($content)) {
-                    $includeTree->addChild($this->getTreeFromString('userTsConfig-include-user' . $key, $content, $tokenizer, $cache));
+                    $collectedUserTsConfigArray['userTsConfig-include-user' . $key] = $content;
                 }
             }
+        }
+
+        $event = $this->eventDispatcher->dispatch(new AfterUserTsConfigLoadedEvent($collectedUserTsConfigArray));
+        foreach ($event->getTsConfig() as $key => $typoScriptString) {
+            $includeTree->addChild($this->getTreeFromString((string)$key, $typoScriptString, $tokenizer, $cache));
         }
 
         return $includeTree;
