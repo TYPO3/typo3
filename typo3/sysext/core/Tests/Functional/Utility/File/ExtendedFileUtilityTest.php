@@ -21,6 +21,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
@@ -29,6 +30,7 @@ use TYPO3\CMS\Core\Resource\Configuration\FileStorageConfiguration;
 use TYPO3\CMS\Core\Resource\Configuration\FileStorageConfigurationWriter;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\StorageRepository;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\File\ExtendedFileUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -300,6 +302,218 @@ final class ExtendedFileUtilityTest extends FunctionalTestCase
         $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
         self::assertCount(1, $messages);
         self::assertSame('No file was uploaded for replacement.', $messages[0]->getMessage());
+    }
+
+    #[Test]
+    public function deletingSingleFileQueuesSpecificFlashMessage(): void
+    {
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest('https://example.com/typo3/')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $storage = $this->get(StorageRepository::class)->getDefaultStorage();
+        $file = $storage->createFile('file-to-delete.txt', $storage->getFolder('file-commands'));
+
+        $extendedFileUtility = new ExtendedFileUtility();
+        $extendedFileUtility->start([
+            'delete' => [
+                1 => ['data' => $file->getCombinedIdentifier()],
+            ],
+        ], []);
+        $extendedFileUtility->processData();
+
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
+        self::assertCount(1, $messages);
+        self::assertSame('File deleted', $messages[0]->getTitle());
+        self::assertSame('The file "file-to-delete.txt" was successfully deleted.', $messages[0]->getMessage());
+    }
+
+    #[Test]
+    public function deletingMultipleFilesQueuesSingleFlashMessage(): void
+    {
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest('https://example.com/typo3/')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $storage = $this->get(StorageRepository::class)->getDefaultStorage();
+        $folder = $storage->getFolder('file-commands');
+        $firstFile = $storage->createFile('first-file.txt', $folder);
+        $secondFile = $storage->createFile('second-file.txt', $folder);
+
+        $extendedFileUtility = new ExtendedFileUtility();
+        $extendedFileUtility->start([
+            'delete' => [
+                1 => ['data' => $firstFile->getCombinedIdentifier()],
+                2 => ['data' => $secondFile->getCombinedIdentifier()],
+            ],
+        ], []);
+        $extendedFileUtility->processData();
+
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
+        self::assertCount(1, $messages);
+        self::assertSame('Files deleted', $messages[0]->getTitle());
+        self::assertSame('2 files were successfully deleted.', $messages[0]->getMessage());
+    }
+
+    #[Test]
+    public function deletingFilesAndFoldersQueuesSingleFlashMessage(): void
+    {
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest('https://example.com/typo3/')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $storage = $this->get(StorageRepository::class)->getDefaultStorage();
+        $folder = $storage->getFolder('file-commands');
+        $file = $storage->createFile('file-to-delete.txt', $folder);
+        $folderToDelete = $storage->createFolder('folder-to-delete', $folder);
+
+        $extendedFileUtility = new ExtendedFileUtility();
+        $extendedFileUtility->start([
+            'delete' => [
+                1 => ['data' => $file->getCombinedIdentifier()],
+                2 => ['data' => $folderToDelete->getCombinedIdentifier()],
+            ],
+        ], []);
+        $extendedFileUtility->processData();
+
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
+        self::assertCount(1, $messages);
+        self::assertSame('Files and folders deleted', $messages[0]->getTitle());
+        self::assertSame('1 file and 1 folder were successfully deleted.', $messages[0]->getMessage());
+    }
+
+    #[Test]
+    public function deletingMultipleMissingFilesQueuesSingleFlashMessage(): void
+    {
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest('https://example.com/typo3/')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+
+        $extendedFileUtility = new ExtendedFileUtility();
+        $extendedFileUtility->start([
+            'delete' => [
+                1 => ['data' => '1:/file-commands/missing-first.txt'],
+                2 => ['data' => '1:/file-commands/missing-second.txt'],
+            ],
+        ], []);
+        $extendedFileUtility->processData();
+
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
+        self::assertCount(1, $messages);
+        self::assertSame('Files not deleted', $messages[0]->getTitle());
+        self::assertSame(
+            '2 files could not be deleted: Not found: 1:/file-commands/missing-first.txt, 1:/file-commands/missing-second.txt.',
+            $messages[0]->getMessage()
+        );
+        self::assertSame(ContextualFeedbackSeverity::ERROR, $messages[0]->getSeverity());
+    }
+
+    #[Test]
+    public function deletingSingleFileInUseKeepsSpecificWarning(): void
+    {
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest('https://example.com/typo3/')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+
+        $extendedFileUtility = new ExtendedFileUtility();
+        $extendedFileUtility->start([
+            'delete' => [
+                1 => ['data' => '1:/FolderWithUsedFile/used.txt'],
+            ],
+        ], []);
+        $extendedFileUtility->processData();
+
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
+        self::assertCount(1, $messages);
+        self::assertSame('File not deleted', $messages[0]->getTitle());
+        self::assertSame(ContextualFeedbackSeverity::WARNING, $messages[0]->getSeverity());
+    }
+
+    #[Test]
+    public function deletingFailuresGroupsDetailsByReasonWithHighestSeverity(): void
+    {
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest('https://example.com/typo3/')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+
+        $extendedFileUtility = new ExtendedFileUtility();
+        $extendedFileUtility->start([
+            'delete' => [
+                1 => ['data' => '1:/FolderWithUsedFile/used.txt'],
+                2 => ['data' => '1:/file-commands/missing.txt'],
+                3 => ['data' => '1:/FolderWithUsedFile/'],
+            ],
+        ], []);
+        $extendedFileUtility->processData();
+
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
+        self::assertCount(1, $messages);
+        self::assertSame('Files and folders not deleted', $messages[0]->getTitle());
+        self::assertSame(
+            '2 files and 1 folder could not be deleted: Still in use: /FolderWithUsedFile/used.txt, /FolderWithUsedFile/. Not found: 1:/file-commands/missing.txt.',
+            $messages[0]->getMessage()
+        );
+        self::assertSame(ContextualFeedbackSeverity::ERROR, $messages[0]->getSeverity());
+    }
+
+    #[Test]
+    public function deletingWithSuccessAndFailureQueuesOneFlashMessagePerOutcome(): void
+    {
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest('https://example.com/typo3/')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $storage = $this->get(StorageRepository::class)->getDefaultStorage();
+        $folder = $storage->getFolder('file-commands');
+        $firstFile = $storage->createFile('first-file.txt', $folder);
+        $secondFile = $storage->createFile('second-file.txt', $folder);
+
+        $extendedFileUtility = new ExtendedFileUtility();
+        $extendedFileUtility->start([
+            'delete' => [
+                1 => ['data' => $firstFile->getCombinedIdentifier()],
+                2 => ['data' => '1:/file-commands/missing-first.txt'],
+                3 => ['data' => $secondFile->getCombinedIdentifier()],
+                4 => ['data' => '1:/file-commands/missing-second.txt'],
+            ],
+        ], []);
+        $extendedFileUtility->processData();
+
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
+        self::assertCount(2, $messages);
+        self::assertSame('2 files were successfully deleted.', $messages[0]->getMessage());
+        self::assertSame(ContextualFeedbackSeverity::OK, $messages[0]->getSeverity());
+        self::assertSame('Files not deleted', $messages[1]->getTitle());
+        self::assertSame(ContextualFeedbackSeverity::ERROR, $messages[1]->getSeverity());
+    }
+
+    #[Test]
+    public function deletingFilesWithBrokenReferencesQueuesSingleNotice(): void
+    {
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest('https://example.com/typo3/')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $storage = $this->get(StorageRepository::class)->getDefaultStorage();
+        $folder = $storage->getFolder('file-commands');
+        $firstFile = $storage->createFile('first-file.txt', $folder);
+        $secondFile = $storage->createFile('second-file.txt', $folder);
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('sys_refindex');
+        foreach ([$firstFile, $secondFile] as $file) {
+            $connection->insert('sys_refindex', [
+                'hash' => md5('broken-reference-' . $file->getUid()),
+                'tablename' => 'sys_file_reference',
+                'recuid' => 4711 + $file->getUid(),
+                'ref_table' => 'sys_file',
+                'ref_uid' => $file->getUid(),
+            ]);
+        }
+
+        $extendedFileUtility = new ExtendedFileUtility();
+        $extendedFileUtility->start([
+            'delete' => [
+                1 => ['data' => $firstFile->getCombinedIdentifier()],
+                2 => ['data' => $secondFile->getCombinedIdentifier()],
+            ],
+        ], []);
+        $extendedFileUtility->processData();
+
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessages();
+        self::assertCount(2, $messages);
+        self::assertSame('2 files were successfully deleted.', $messages[0]->getMessage());
+        self::assertSame('Files with broken references', $messages[1]->getTitle());
+        self::assertSame(
+            '2 files have broken references: /file-commands/first-file.txt, /file-commands/second-file.txt',
+            $messages[1]->getMessage()
+        );
+        self::assertSame(ContextualFeedbackSeverity::INFO, $messages[1]->getSeverity());
     }
 
     #[Test]
