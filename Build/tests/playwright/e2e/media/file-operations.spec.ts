@@ -170,6 +170,49 @@ test.describe('File Operations', () => {
     }
   });
 
+  test('Creating a folder after deleting a folder does not resubmit the delete request', async ({ backend, page }) => {
+    const documentRoot = process.env.PLAYWRIGHT_DOCUMENT_ROOT
+      || path.join(__dirname, '../../../../../typo3temp/var/tests/playwright-composer/public');
+    const parentFolderName = 'playwright-resubmit-parent-' + Date.now();
+    const childFolderName = 'playwright-resubmit-child';
+    const newFolderName = 'playwright-resubmit-created';
+    const parentFolderPath = path.join(documentRoot, 'fileadmin', 'styleguide', parentFolderName);
+    fs.mkdirSync(path.join(parentFolderPath, childFolderName), { recursive: true });
+
+    try {
+      await backend.fileTree.refresh();
+      await backend.fileTree.open('fileadmin', 'styleguide', parentFolderName);
+      await backend.waitForModuleResponse();
+
+      const childFolderTile = backend.contentFrame.locator('[data-multi-record-selection-element="true"]', { hasText: childFolderName });
+      await expect(childFolderTile).toBeVisible();
+      await childFolderTile.hover();
+      await childFolderTile.locator('input[type="checkbox"]').check();
+
+      // The delete command is sent as form POST. Answering it with a redirect keeps
+      // the list a GET document, so reloading it does not repeat the deletion.
+      const deleteResponse = page.waitForResponse(response =>
+        response.request().method() === 'POST' && response.url().includes('/typo3/module/file/list')
+      );
+      await backend.contentFrame.locator('[data-multi-record-selection-action="delete"]').click();
+      await backend.modal.click({ text: 'Delete' });
+      expect((await deleteResponse).status()).toBe(303);
+      await expect(childFolderTile).not.toBeVisible();
+
+      // Create a folder in the overlay and close it again
+      await backend.modal.open(backend.contentFrame.locator('.module-docheader .btn[title="New Folder"]'));
+      const modalFrame = page.frameLocator('typo3-backend-modal iframe[name="modal_frame"]');
+      await modalFrame.locator('input[name="data[newfolder][0][data]"]').fill(newFolderName);
+      await modalFrame.getByRole('button', { name: 'Create folder' }).click();
+      await expect(modalFrame.locator('.element-browser-body')).toContainText(newFolderName);
+      await page.locator('typo3-backend-modal button.t3js-modal-close').click();
+
+      await expect(backend.contentFrame.locator('[data-multi-record-selection-element="true"]', { hasText: newFolderName })).toBeVisible();
+    } finally {
+      fs.rmSync(parentFolderPath, { recursive: true, force: true });
+    }
+  });
+
   test('Upload file', async ({ backend, page }) => {
     // Prepare file for upload with a timestamp attached to it. The test only
     // verifies that the upload flow works, not the file's content, so create
