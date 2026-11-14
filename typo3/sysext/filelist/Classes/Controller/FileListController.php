@@ -351,7 +351,14 @@ class FileListController implements LoggerAwareInterface
             if (!empty($items)) {
                 // Make command array:
                 $FILE = [];
+                $deleteContainsFolder = false;
                 foreach ($items as $clipboardIdentifier => $combinedIdentifier) {
+                    try {
+                        $deleteContainsFolder = $deleteContainsFolder
+                            || $this->resourceFactory->retrieveFileOrFolderObject($combinedIdentifier) instanceof Folder;
+                    } catch (Exception\ResourceDoesNotExistException) {
+                        // Missing resources are reported by the file processor below
+                    }
                     $FILE['delete'][] = ['data' => $combinedIdentifier];
                     $this->filelist->clipObj->removeElement($clipboardIdentifier);
                 }
@@ -361,6 +368,9 @@ class FileListController implements LoggerAwareInterface
                 $fileProcessor->setExistingFilesConflictMode($this->overwriteExistingFiles);
                 $fileProcessor->start($FILE, []);
                 $fileProcessor->processData();
+                if ($deleteContainsFolder) {
+                    BackendUtility::setUpdateSignal('updateFolderTree');
+                }
                 // Clean & Save clipboard state
                 $this->filelist->clipObj->cleanCurrent();
                 $this->filelist->clipObj->endClipboard();
