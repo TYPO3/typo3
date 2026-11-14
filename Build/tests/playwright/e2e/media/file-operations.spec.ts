@@ -99,6 +99,77 @@ test.describe('File Operations', () => {
     });
   });
 
+  test('Deleting a folder refreshes the file storage tree', async ({ backend, page }) => {
+    const documentRoot = process.env.PLAYWRIGHT_DOCUMENT_ROOT
+      || path.join(__dirname, '../../../../../typo3temp/var/tests/playwright-composer/public');
+    const parentFolderName = 'playwright-delete-parent-' + Date.now();
+    const childFolderName = 'playwright-delete-child';
+    const parentFolderPath = path.join(documentRoot, 'fileadmin', 'styleguide', parentFolderName);
+    fs.mkdirSync(path.join(parentFolderPath, childFolderName), { recursive: true });
+
+    try {
+      await backend.fileTree.refresh();
+      const parentFolder = await backend.fileTree.open('fileadmin', 'styleguide', parentFolderName);
+      await backend.waitForModuleResponse();
+
+      // Expand the parent folder, so the nested folder is visible in the tree
+      await parentFolder.locator('.node-toggle').click();
+      await backend.fileTree.isReady();
+      await expect(backend.fileTree.tree.getByText(childFolderName)).toBeVisible();
+
+      const childFolderTile = backend.contentFrame.locator('[data-multi-record-selection-element="true"]', { hasText: childFolderName });
+      await expect(childFolderTile).toBeVisible();
+      await childFolderTile.hover();
+      await childFolderTile.locator('input[type="checkbox"]').check();
+
+      await backend.contentFrame.locator('[data-multi-record-selection-action="delete"]').click();
+      const treeRefresh = page.waitForRequest(request => request.url().includes('/filestorage/tree/fetchData'));
+      await backend.modal.click({ text: 'Delete' });
+      await treeRefresh;
+      await backend.fileTree.isReady();
+
+      await expect(backend.fileTree.tree.getByText(childFolderName)).not.toBeVisible();
+      // The parent folder has no subfolders anymore, so the toggle must be gone
+      await expect(parentFolder.locator('.node-toggle')).not.toBeAttached();
+    } finally {
+      fs.rmSync(parentFolderPath, { recursive: true, force: true });
+    }
+  });
+
+  test('Deleting a file does not refresh the file storage tree', async ({ backend, page }) => {
+    const documentRoot = process.env.PLAYWRIGHT_DOCUMENT_ROOT
+      || path.join(__dirname, '../../../../../typo3temp/var/tests/playwright-composer/public');
+    const fileName = 'playwright-delete-file-' + Date.now() + '.txt';
+    const filePath = path.join(documentRoot, 'fileadmin', 'styleguide', fileName);
+    fs.writeFileSync(filePath, 'Delete me');
+
+    try {
+      await backend.fileTree.refresh();
+      await backend.fileTree.open('fileadmin', 'styleguide');
+      await backend.waitForModuleResponse();
+
+      const fileTile = backend.contentFrame.locator('[data-multi-record-selection-element="true"]', { hasText: fileName });
+      await expect(fileTile).toBeVisible();
+      await fileTile.hover();
+      await fileTile.locator('input[type="checkbox"]').check();
+
+      const treeRequests: Array<string> = [];
+      page.on('request', (request): void => {
+        if (request.url().includes('/filestorage/tree/fetchData')) {
+          treeRequests.push(request.url());
+        }
+      });
+
+      await backend.contentFrame.locator('[data-multi-record-selection-action="delete"]').click();
+      await backend.modal.click({ text: 'Delete' });
+      await expect(fileTile).not.toBeVisible();
+
+      expect(treeRequests).toEqual([]);
+    } finally {
+      fs.rmSync(filePath, { force: true });
+    }
+  });
+
   test('Upload file', async ({ backend, page }) => {
     // Prepare file for upload with a timestamp attached to it. The test only
     // verifies that the upload flow works, not the file's content, so create
