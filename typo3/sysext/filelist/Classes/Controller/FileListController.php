@@ -127,10 +127,14 @@ class FileListController implements LoggerAwareInterface
                 $storage = GeneralUtility::makeInstance(StorageRepository::class)->findByCombinedIdentifier($this->id);
                 if ($storage !== null) {
                     $identifier = substr($this->id, strpos($this->id, ':') + 1);
-                    if (!$storage->hasFolder($identifier)) {
-                        // @todo: should we redirect to form engine instead of implicitly showing the folder, when a file is requested?
-                        // (that way breadcrumb would not need to handle module-specific formegine routes)
-                        $identifier = $storage->getFolderIdentifierFromFileIdentifier($identifier);
+                    // @todo: should we redirect to form engine instead of implicitly showing the folder, when a file is requested?
+                    // (that way breadcrumb would not need to handle module-specific formegine routes)
+                    while (!$storage->hasFolder($identifier)) {
+                        $parentIdentifier = $storage->getFolderIdentifierFromFileIdentifier($identifier);
+                        if ($parentIdentifier === $identifier) {
+                            break;
+                        }
+                        $identifier = $parentIdentifier;
                     }
                     $this->folderObject = $storage->getFolder($identifier);
                     // Disallow access to fallback storage 0
@@ -636,7 +640,7 @@ class FileListController implements LoggerAwareInterface
                 $this->folderObject->getName() ?: $this->folderObject->getIdentifier()
             ),
             array_filter([
-                'id' => $this->id,
+                'id' => $this->folderObject->getCombinedIdentifier(),
                 'searchTerm' => $this->searchTerm,
             ])
         );
