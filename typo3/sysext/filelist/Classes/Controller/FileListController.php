@@ -34,6 +34,7 @@ use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
@@ -258,6 +259,10 @@ class FileListController implements LoggerAwareInterface
         // Initialize FileList, including the clipboard actions
         $this->initializeFileList($request);
 
+        if ($this->cmd !== '') {
+            return $this->redirectToList();
+        }
+
         // Generate the file listing markup
         $this->generateFileList($request);
 
@@ -289,6 +294,17 @@ class FileListController implements LoggerAwareInterface
         $this->view->getDocHeaderComponent()->setBreadcrumbContext(new BreadcrumbContext($this->folderObject));
 
         return $this->view->renderResponse('File/List');
+    }
+
+    /**
+     * Redirects to the current list, keeping folder, page and search term.
+     */
+    protected function redirectToList(): ResponseInterface
+    {
+        return new RedirectResponse(
+            (string)$this->filelist->createModuleUri(['searchTerm' => $this->searchTerm]),
+            303
+        );
     }
 
     protected function initializeModule(): void
