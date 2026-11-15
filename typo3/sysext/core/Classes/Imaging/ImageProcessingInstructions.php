@@ -51,27 +51,20 @@ readonly class ImageProcessingInstructions
     public static function fromProcessingTask(TaskInterface $task): ImageProcessingInstructions
     {
         $config = self::getConfigurationForImageCropScaleMask($task);
-        $isCropped = false;
-        if (($config['crop'] ?? null) instanceof Area) {
-            $isCropped = true;
-            $imageWidth = (int)round($config['crop']->getWidth());
-            $imageHeight = (int)round($config['crop']->getHeight());
+        $sourceFile = $task->getSourceFile();
+        if ($sourceFile instanceof File) {
+            // A non-image file (e.g. a PDF) has no image dimension, but its
+            // metadata still carries the width/height its preview is based on
+            $imageWidth = (int)$sourceFile->getProperty('width');
+            $imageHeight = (int)$sourceFile->getProperty('height');
         } else {
-            $sourceFile = $task->getSourceFile();
-            if ($sourceFile instanceof File) {
-                // A non-image file (e.g. a PDF) has no image dimension, but its
-                // metadata still carries the width/height its preview is based on
-                $imageWidth = (int)$sourceFile->getProperty('width');
-                $imageHeight = (int)$sourceFile->getProperty('height');
-            } else {
-                try {
-                    $imageDimension = $sourceFile->getImageDimension();
-                } catch (CanNotDetectImageDimensionOfSystemResourceException) {
-                    throw new ZeroImageDimensionException('Width and height of the image must be greater than zero.', 1791265001);
-                }
-                $imageWidth = $imageDimension->getWidth();
-                $imageHeight = $imageDimension->getHeight();
+            try {
+                $imageDimension = $sourceFile->getImageDimension();
+            } catch (CanNotDetectImageDimensionOfSystemResourceException) {
+                throw new ZeroImageDimensionException('Width and height of the image must be greater than zero.', 1791265001);
             }
+            $imageWidth = $imageDimension->getWidth();
+            $imageHeight = $imageDimension->getHeight();
         }
         if ($imageWidth <= 0 || $imageHeight <= 0) {
             throw new ZeroImageDimensionException('Width and height of the image must be greater than zero.', 1597310560);

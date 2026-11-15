@@ -474,6 +474,25 @@ final class SvgImageViewHelperTest extends FunctionalTestCase
             //############################################################################
         }
 
+        $expected['crop anchored at top left corner (uncrop-UID 6)'] = [
+            '<f:image src="6" treatIdAsReference="true" crop="{\'default\':{\'cropArea\':{\'width\':0.5,\'height\':1,\'x\':0,\'y\':0},\'selectedRatio\':\'NaN\',\'focusArea\':null}}" />',
+            sprintf(
+                '@^<img src="(%s/csm_FALImageViewHelperTest1_.*\.svg)" width="840" height="1050" alt="" />$@',
+                $storageDirFalTemp,
+            ),
+            '0 0 840 1050',
+        ];
+
+        $expected['crop covering the whole image (uncrop-UID 6)'] = [
+            '<f:image src="6" treatIdAsReference="true" crop="{\'default\':{\'cropArea\':{\'width\':1,\'height\':1,\'x\':0,\'y\':0},\'selectedRatio\':\'NaN\',\'focusArea\':null}}" />',
+            sprintf(
+                '@^<img src="(%s/FALImageViewHelperTest1\.svg)" width="1680" height="1050" alt="" />$@',
+                $storageDirFal,
+            ),
+            null,
+            false,
+        ];
+
         // Iterate the whole array, utilize and test f:uri.image with the same inputs.
         // This is done if in the future the two viewHelpers may diverge from each other,
         // to still perform all tests properly.

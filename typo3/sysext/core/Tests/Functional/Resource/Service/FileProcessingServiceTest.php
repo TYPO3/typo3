@@ -55,10 +55,6 @@ final class FileProcessingServiceTest extends FunctionalTestCase
             ->createResource('PKG:typo3tests/test-system-resources:Resources/Public/Icons/Extension.svg');
         self::assertInstanceOf(PackageResource::class, $resource);
 
-        // Offset must be non-zero: fromCropScaleValues() treats a crop area that exactly
-        // covers "the whole incoming image" (which, given only "crop" and no separate
-        // width/height, is defined as the crop area's own dimensions) as no crop at all -
-        // this is existing, correct behaviour this test must respect, not trigger by accident.
         $configuration = ['crop' => new Area(10, 10, 32, 32)];
         $processedResource = $this->get(FileProcessingService::class)
             ->processFile($resource, ProcessedFile::CONTEXT_IMAGECROPSCALEMASK, null, $configuration);
