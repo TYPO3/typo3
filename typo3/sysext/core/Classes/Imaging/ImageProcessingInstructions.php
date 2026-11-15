@@ -49,16 +49,9 @@ readonly class ImageProcessingInstructions
     public static function fromProcessingTask(TaskInterface $task): ImageProcessingInstructions
     {
         $config = self::getConfigurationForImageCropScaleMask($task);
-        $processedFile = $task->getTargetFile();
-        $isCropped = false;
-        if (($config['crop'] ?? null) instanceof Area) {
-            $isCropped = true;
-            $imageWidth = (int)round($config['crop']->getWidth());
-            $imageHeight = (int)round($config['crop']->getHeight());
-        } else {
-            $imageWidth = (int)$processedFile->getOriginalFile()->getProperty('width');
-            $imageHeight = (int)$processedFile->getOriginalFile()->getProperty('height');
-        }
+        $sourceFile = $task->getSourceFile();
+        $imageWidth = (int)$sourceFile->getProperty('width');
+        $imageHeight = (int)$sourceFile->getProperty('height');
         if ($imageWidth <= 0 || $imageHeight <= 0) {
             throw new ZeroImageDimensionException('Width and height of the image must be greater than zero.', 1597310560);
         }
