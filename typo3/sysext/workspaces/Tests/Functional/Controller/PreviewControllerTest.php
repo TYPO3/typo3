@@ -26,6 +26,10 @@ use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Directive;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\PolicyProvider;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Scope;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\UriValue;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Workspaces\Controller\PreviewController;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
@@ -39,6 +43,7 @@ final class PreviewControllerTest extends FunctionalTestCase
     protected const LANGUAGE_PRESETS = [
         'EN' => ['id' => 0, 'title' => 'English', 'locale' => 'en_US.UTF8', 'iso' => 'en'],
         'DE' => ['id' => 1, 'title' => 'German', 'locale' => 'de_DE.UTF8', 'iso' => 'de'],
+        'NL' => ['id' => 2, 'title' => 'Dutch', 'locale' => 'nl_NL.UTF8', 'iso' => 'nl'],
     ];
 
     protected array $coreExtensionsToLoad = ['workspaces'];
@@ -60,6 +65,7 @@ final class PreviewControllerTest extends FunctionalTestCase
             [
                 $this->buildDefaultLanguageConfiguration('EN', 'https://example.com/'),
                 $this->buildLanguageConfiguration('DE', 'https://example.com/de/'),
+                $this->buildLanguageConfiguration('NL', 'https://example.nl/'),
             ],
         );
     }
@@ -162,6 +168,16 @@ final class PreviewControllerTest extends FunctionalTestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString($expectedTitle, (string)$response->getBody());
+    }
+
+    #[Test]
+    public function contentSecurityPolicyAllowsFramesOfLanguageOnAnotherHost(): void
+    {
+        $this->renderPreview(1, 2);
+
+        $policy = $this->get(PolicyProvider::class)->provideFor(Scope::backend());
+        self::assertTrue($policy->coversDirective(Directive::FrameSrc, new UriValue('https://example.nl')));
+        self::assertTrue($policy->coversDirective(Directive::FrameSrc, new UriValue('https://example.nl/another-page')));
     }
 
     private function renderPreview(int $pageId, int $languageId = 0): string

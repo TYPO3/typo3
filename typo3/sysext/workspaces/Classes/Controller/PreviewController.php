@@ -33,11 +33,18 @@ use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\HtmlResponse;
+use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Information\Typo3Information;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Routing\InvalidRouteArgumentsException;
 use TYPO3\CMS\Core\Routing\UnableToLinkToPageException;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Directive;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Mutation;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\MutationCollection;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\MutationMode;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\PolicyRegistry;
+use TYPO3\CMS\Core\Security\ContentSecurityPolicy\UriValue;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -64,6 +71,7 @@ final readonly class PreviewController
         private ExtensionConfiguration $extensionConfiguration,
         private LanguageServiceFactory $languageServiceFactory,
         private PreviewSimulatorCalculator $previewSimulatorCalculator,
+        private PolicyRegistry $policyRegistry,
     ) {}
 
     /**
@@ -169,6 +177,11 @@ final readonly class PreviewController
             throw new UnableToLinkToPageException(sprintf('The link to the page with ID "%d" could not be generated: %s', $pageUid, $e->getMessage()), 1559794913, $e);
         }
 
+        $this->allowFrameSource($wsUrl);
+        if ($liveUrl !== false) {
+            $this->allowFrameSource($liveUrl);
+        }
+
         $view->assignMultiple([
             'logoLink' => Typo3Information::URL_COMMUNITY,
             'liveUrl' => $liveUrl,
@@ -184,6 +197,22 @@ final readonly class PreviewController
     private function getBackendUser(): BackendUserAuthentication
     {
         return $GLOBALS['BE_USER'];
+    }
+
+    /**
+     * Temporarily(!) extends the CSP `frame-src` directive with the origin of a frame,
+     * which differs from the backend host when the site or language uses another domain.
+     */
+    private function allowFrameSource(string $url): void
+    {
+        $uri = new Uri($url);
+        if ($uri->getScheme() === '' || $uri->getHost() === '') {
+            return;
+        }
+        $origin = $uri->withUserInfo('')->withPath('')->withQuery('')->withFragment('');
+        $this->policyRegistry->appendMutationCollection(new MutationCollection(
+            new Mutation(MutationMode::Extend, Directive::FrameSrc, UriValue::fromUri($origin))
+        ));
     }
 
     private function generateUrl(Site $site, int $pageUid, array $parameters, ?Context $context = null): string
