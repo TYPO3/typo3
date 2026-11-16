@@ -22,40 +22,46 @@ module.exports = function (grunt) {
    * Grunt flag tasks
    */
   grunt.registerMultiTask('flags', 'Grunt task rendering the flags', function () {
-    let done = this.async(),
-      path = require('path'),
-      sharp = require('sharp'),
-      filesize = require('filesize'),
-      files = this.filesSrc.filter(function (file) {
-        return grunt.file.isFile(file);
-      }),
-      counter = 0;
-    this.files.forEach(function (file) {
-      file.src.filter(function (filepath) {
-        const targetFilename = path.join(file.orig.dest, file.dest.substring(file.orig.dest.length, file.dest.length - 4) + '.webp');
-        const overlay = Buffer.from('<svg width="32" height="32">	<path opacity="0.15" d="M30,6v20H2V6H30 M32,4H0v24h32V4L32,4z"/></svg>');
-        sharp(filepath)
-          .webp()
-          .flatten({ background: '#ffffff' })
-          .resize(32, 32, {
-            fit: 'contain',
-            position: 'center',
-            background: 'transparent',
-          })
-          .composite([{ input: overlay }])
-          .toFile(targetFilename)
-          .then(data => {
-            grunt.log.ok(`File ${targetFilename} created. ${filesize.filesize(data.size)}`)
-            counter++;
-            if (counter >= files.length) {
-              done(true);
-            }
-          }).catch(function (err) {
-            grunt.log.error('File "' + targetFilename + '" was not processed.');
-            console.log(err)
-          });
-      });
+    const done = this.async();
+    const path = require('path');
+    const sharp = require('sharp');
+    const size = 64;
+
+    const jobs = this.files.map((file) => {
+      const sourceFile = file.src.find((filepath) => grunt.file.isFile(filepath));
+      if (sourceFile === undefined) {
+        grunt.fail.warn(`No source file found for ${file.dest}: ${file.orig.src.join(', ')}`);
+        return Promise.resolve();
+      }
+      const name = path.basename(file.dest, '.svg').toLowerCase();
+      const targetFilename = path.join(path.dirname(file.dest), name + '.webp');
+      const flag = grunt.file.read(sourceFile)
+        .replace(/<\?xml[^>]*\?>/g, '')
+        .replace(/<!DOCTYPE[^>]*>/gi, '')
+        .trim();
+      const svg = Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">' +
+        '<defs><clipPath id="flag-shape"><rect x="0" y="2" width="16" height="12" rx="2" ry="2"/></clipPath></defs>' +
+        `<g clip-path="url(#flag-shape)"><svg x="0" y="2" width="16" height="12" viewBox="0 0 16 12" preserveAspectRatio="none">${flag}</svg></g>` +
+        '<rect x="0.5" y="2.5" width="15" height="11" rx="1.5" ry="1.5" fill="none" stroke="#000" stroke-opacity="0.15"/>' +
+        '</svg>'
+      );
+      return sharp(svg, { density: 72 * size / 16 })
+        .resize(size, size)
+        .webp({ quality: 90, alphaQuality: 100, effort: 6 })
+        .toFile(targetFilename)
+        .then(() => grunt.verbose.ok(`File ${targetFilename} created.`));
     });
+
+    Promise.all(jobs)
+      .then(() => {
+        grunt.log.ok(`${jobs.length} flags rendered.`);
+        done(true);
+      })
+      .catch((error) => {
+        grunt.log.error(error);
+        done(false);
+      });
   });
   grunt.registerTask('flags-clear', function () {
     const path = '../typo3/sysext/core/Resources/Public/Icons/Flags';
@@ -94,16 +100,18 @@ module.exports = function (grunt) {
       flagIcons: {
         files: [{
           expand: true,
-          cwd: '<%= paths.node_modules %>flag-icons/flags/4x3',
-          // Excludes
-          // - cp: Clipperton
-          // - dg: Diego Garcia
-          // - cefta: Central European Free Trade Agreement
-          // - ta: Tristan da Cunha
-          // - un: United Nations
-          // - xx: Placeholder
-          src: ['**/*.svg', '!cp.svg', '!dg.svg', '!cefta.svg', '!ta.svg', '!un.svg', '!xx.svg'],
+          cwd: '<%= paths.node_modules %>flagpack-core/svg/s',
+          src: ['*.svg'],
           dest: '<%= paths.core %>/Public/Icons/Flags'
+        }, {
+          src: '<%= paths.node_modules %>flagpack-core/svg/s/GB-UKM.svg',
+          dest: '<%= paths.core %>/Public/Icons/Flags/gb.svg'
+        }, {
+          src: '<%= paths.node_modules %>flagpack-core/svg/s/NL.svg',
+          dest: '<%= paths.core %>/Public/Icons/Flags/bq.svg'
+        }, {
+          src: '<%= paths.node_modules %>flagpack-core/svg/s/SH.svg',
+          dest: '<%= paths.core %>/Public/Icons/Flags/sh-hl.svg'
         }]
       },
       overrides: {

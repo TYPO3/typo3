@@ -140,7 +140,7 @@ class ItemsProcessorFunctions
             ];
         }
         // Additional country variants
-        $variants = ['ca-qc', 'es-ct', 'es-ga', 'gb-eng', 'gb-nir', 'gb-sct', 'gb-wls'];
+        $variants = ['bq-bo', 'bq-sa', 'bq-se', 'ca-qc', 'es-ct', 'es-ga', 'gb-eng', 'gb-nir', 'gb-sct', 'gb-ukm', 'gb-wls'];
         foreach ($variants as $variant) {
             $split = explode('-', $variant);
             $base = $countries[strtoupper($split[0])];

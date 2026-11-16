@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12" fill="none">
+<rect x="0" y="0" width="16" height="12" fill="#003DA5"/>
+<circle cx="8.85" cy="9.204" r=".35" fill="#F7FCFF"/>
+<circle cx="7.769" cy="9.619" r=".35" fill="#F7FCFF"/>
+<circle cx="6.613" cy="9.68" r=".35" fill="#F7FCFF"/>
+<circle cx="5.495" cy="9.38" r=".35" fill="#F7FCFF"/>
+<circle cx="4.524" cy="8.75" r=".35" fill="#F7FCFF"/>
+<circle cx="3.796" cy="7.85" r=".35" fill="#F7FCFF"/>
+<circle cx="3.381" cy="6.769" r=".35" fill="#F7FCFF"/>
+<circle cx="3.32" cy="5.613" r=".35" fill="#F7FCFF"/>
+<circle cx="3.62" cy="4.495" r=".35" fill="#F7FCFF"/>
+<circle cx="4.25" cy="3.524" r=".35" fill="#F7FCFF"/>
+<circle cx="5.15" cy="2.796" r=".35" fill="#F7FCFF"/>
+<circle cx="6.231" cy="2.381" r=".35" fill="#F7FCFF"/>
+<circle cx="7.387" cy="2.32" r=".35" fill="#F7FCFF"/>
+<circle cx="8.505" cy="2.62" r=".35" fill="#F7FCFF"/>
+<circle cx="9.476" cy="3.25" r=".35" fill="#F7FCFF"/>
+<path d="M5.2 8.4 L10.8 4.6 L9.6 8.4Z" fill="#00AEC7"/>
+<path d="M5.2 8.4 L9.6 8.4 L8.6 9.2 L6.2 9.2Z" fill="#F7FCFF"/>
+</svg>
