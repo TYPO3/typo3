@@ -252,13 +252,6 @@ LANG:
         resourceOverrides:
             type: map
             description: 'List of overrides for localization resources.'
-EXT:
-    type: container
-    description: 'Extension Installation'
-    items:
-        excludeForPackaging:
-            type: list
-            description: 'List of directories and files which will not be packaged into extensions nor taken into account otherwise by the Extension Manager. Perl regular expression syntax!'
 BE:
     type: container
     description: 'Backend'

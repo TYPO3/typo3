@@ -256,6 +256,7 @@ class SilentConfigurationUpgradeService
         $this->migrateMailSmtpEncryptSetting();
         $this->migrateVersionNumberInFileNameSetting();
         $this->migrateLanguageSettings();
+        $this->migrateExcludeForPackagingSetting();
 
         // Should run at the end to prevent obsolete settings are removed before migration
         $this->removeObsoleteLocalConfigurationSettings();
@@ -1180,6 +1181,33 @@ class SilentConfigurationUpgradeService
         // Throw redirect if something was changed
         if (!empty($newSettings) || !empty($removeSettings)) {
             $this->throwConfigurationChangedException();
+        }
+    }
+
+    /**
+     * Migrate EXT/excludeForPackaging to the extension configuration of EXT:extensionmanager
+     * and remove the then empty EXT section.
+     *
+     * @throws ConfigurationChangedException
+     */
+    protected function migrateExcludeForPackagingSetting(): void
+    {
+        $confManager = $this->configurationManager;
+        try {
+            $value = $confManager->getLocalConfigurationValueByPath('EXT/excludeForPackaging');
+            $confManager->setLocalConfigurationValueByPath('EXTENSIONS/extensionmanager/excludeForPackaging', $value);
+            $confManager->removeLocalConfigurationKeysByPath(['EXT/excludeForPackaging']);
+            $this->throwConfigurationChangedException();
+        } catch (MissingArrayPathException) {
+            // Old setting does not exist, do nothing
+        }
+        try {
+            if ($confManager->getLocalConfigurationValueByPath('EXT') === []) {
+                $confManager->removeLocalConfigurationKeysByPath(['EXT']);
+                $this->throwConfigurationChangedException();
+            }
+        } catch (MissingArrayPathException) {
+            // No EXT section, nothing to clean up
         }
     }
 }

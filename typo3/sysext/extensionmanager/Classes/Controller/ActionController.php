@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Extensionmanager\Controller;
 
 use Psr\Http\Message\ResponseInterface;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Http\AllowedMethodsTrait;
 use TYPO3\CMS\Core\Http\Response;
@@ -53,6 +54,7 @@ class ActionController extends AbstractController
         protected readonly Registry $registry,
         protected readonly PackageManager $packageManager,
         protected readonly PackageSetup $packageSetup,
+        protected readonly ExtensionConfiguration $extensionConfiguration,
     ) {}
 
     /**
@@ -246,7 +248,7 @@ class ActionController extends AbstractController
         $zip = new \ZipArchive();
         $zip->open($fileName, \ZipArchive::CREATE);
 
-        $excludePattern = $GLOBALS['TYPO3_CONF_VARS']['EXT']['excludeForPackaging'];
+        $excludePattern = (string)$this->extensionConfiguration->get('extensionmanager', 'excludeForPackaging');
 
         // Get all the files of the extension, but exclude the ones specified in the excludePattern
         $files = GeneralUtility::getAllFilesAndFoldersInPath(

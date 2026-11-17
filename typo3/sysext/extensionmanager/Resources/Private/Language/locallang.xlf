@@ -579,6 +579,9 @@
       <trans-unit id="config.offlineMode">
         <source>Disable TER connection and hide menu items</source>
       </trans-unit>
+      <trans-unit id="config.excludeForPackaging">
+        <source>Files and folders excluded when downloading an extension as ZIP archive (Perl regular expression)</source>
+      </trans-unit>
       <trans-unit id="pagination.previous">
         <source>previous</source>
       </trans-unit>

@@ -1393,6 +1393,11 @@ return [
             'Breaking-111109-GFXSettingProcessorEffectsRenamedToSharpen.rst',
         ],
     ],
+    '$GLOBALS[\'TYPO3_CONF_VARS\'][\'EXT\'][\'excludeForPackaging\']' => [
+        'restFiles' => [
+            'Breaking-111471-ExcludeForPackagingMovedToExtensionConfiguration.rst',
+        ],
+    ],
     '$GLOBALS[\'TYPO3_CONF_VARS\'][\'SC_OPTIONS\'][\'t3lib/class.t3lib_tcemain.php\'][\'clearPageCacheEval\']' => [
         'restFiles' => [
             'Breaking-111263-RemovedCacheClearingHooksOfDataHandler.rst',

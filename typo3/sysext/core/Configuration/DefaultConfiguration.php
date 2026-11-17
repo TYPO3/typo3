@@ -1722,9 +1722,6 @@ return [
             'transports' => [],
         ],
     ],
-    'EXT' => [ // Options related to the Extension Management
-        'excludeForPackaging' => '(?:\\.(?!htaccess$).*|.*~|.*\\.swp|.*\\.bak|node_modules|bower_components)',
-    ],
     'BE' => [
         // Backend Configuration.
         'entryPoint' => '/typo3',

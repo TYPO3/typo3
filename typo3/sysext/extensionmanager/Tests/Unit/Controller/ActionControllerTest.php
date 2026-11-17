@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Extensionmanager\Tests\Unit\Controller;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Package\PackageSetup;
@@ -70,6 +71,8 @@ final class ActionControllerTest extends UnitTestCase
         $extensionRoot = $fakeExtension['packagePath'];
         $installUtility = $this->createMock(InstallUtility::class);
         $installUtility->expects($this->atMost(PHP_INT_MAX))->method('enrichExtensionWithDetails')->with($extKey)->willReturn($fakeExtension);
+        $extensionConfiguration = self::createStub(ExtensionConfiguration::class);
+        $extensionConfiguration->method('get')->willReturn('(?:\.(?!htaccess$).*|.*~|.*\.swp|.*\.bak|node_modules|bower_components)');
         // Build mocked fileHandlingUtility:
         $subject = $this->getAccessibleMock(
             ActionController::class,
@@ -80,6 +83,7 @@ final class ActionControllerTest extends UnitTestCase
                 self::createStub(Registry::class),
                 self::createStub(PackageManager::class),
                 self::createStub(PackageSetup::class),
+                $extensionConfiguration,
             ]
         );
 

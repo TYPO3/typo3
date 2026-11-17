@@ -3,3 +3,6 @@ automaticInstallation = 1
 
 # cat=basic/enable; type=boolean; label=LLL:EXT:extensionmanager/Resources/Private/Language/locallang.xlf:config.offlineMode
 offlineMode = 0
+
+# cat=basic/enable; type=string; label=LLL:EXT:extensionmanager/Resources/Private/Language/locallang.xlf:config.excludeForPackaging
+excludeForPackaging = (?:\.(?!htaccess$).*|.*~|.*\.swp|.*\.bak|node_modules|bower_components)

@@ -748,6 +748,25 @@ final class SilentConfigurationUpgradeServiceTest extends FunctionalTestCase
         }
     }
 
+    #[Test]
+    public function excludeForPackagingIsMigratedToExtensionManagerConfiguration(): void
+    {
+        $configurationManager = $this->get(ConfigurationManager::class);
+        $configurationManager->updateLocalConfiguration([
+            'EXT' => ['excludeForPackaging' => '(?:\\..*|node_modules)'],
+            'EXTENSIONS' => ['extensionmanager' => ['offlineMode' => '1']],
+        ]);
+
+        $this->executeUntilConfigurationIsStable();
+
+        $settings = $configurationManager->getLocalConfiguration();
+        self::assertArrayNotHasKey('EXT', $settings);
+        self::assertEquals(
+            ['offlineMode' => '1', 'excludeForPackaging' => '(?:\\..*|node_modules)'],
+            $settings['EXTENSIONS']['extensionmanager']
+        );
+    }
+
     /**
      * Each migration step throws once it changed something, so an upgrade
      * runs as many requests as it takes until nothing changes anymore.
