@@ -16,9 +16,9 @@
 namespace TYPO3\CMS\Core\Authentication;
 
 use Psr\Log\LogLevel;
-use TYPO3\CMS\Core\Crypto\PasswordHashing\InvalidPasswordHashException;
-use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Security\PasswordCredentialVerifier;
+use TYPO3\CMS\Core\Security\PasswordVerification;
 use TYPO3\CMS\Core\SysLog\Action\Login as SystemLogLoginAction;
 use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
 use TYPO3\CMS\Core\SysLog\Type as SystemLogType;
@@ -110,17 +110,10 @@ class AuthenticationService extends AbstractAuthenticationService implements Mim
 
         $submittedUsername = (string)$this->login['uname'];
         $submittedPassword = (string)$this->login['uident_text'];
-        $passwordHashInDatabase = $user['password'];
-        $userDatabaseTable = $this->db_user['table'];
+        $credentialVerifier = GeneralUtility::makeInstance(PasswordCredentialVerifier::class);
+        $verification = $credentialVerifier->verify($this->pObj, (string)$user['password'], $submittedPassword);
 
-        $isReHashNeeded = false;
-
-        $saltFactory = GeneralUtility::makeInstance(PasswordHashFactory::class);
-
-        // Get a hashed password instance for the hash stored in db of this user
-        try {
-            $hashInstance = $saltFactory->get($passwordHashInDatabase, $this->pObj->loginType);
-        } catch (InvalidPasswordHashException $exception) {
+        if ($verification === PasswordVerification::NoSuitableHashMethod) {
             // Could not find a responsible hash algorithm for given password. This is unusual since other
             // authentication services would usually be called before this one with higher priority. We thus log
             // the failed login but still return '100' to proceed with other services that may follow.
@@ -131,23 +124,7 @@ class AuthenticationService extends AbstractAuthenticationService implements Mim
             return 100;
         }
 
-        // An instance of the currently configured salted password mechanism
-        // Don't catch InvalidPasswordHashException here: Only install tool should handle those configuration failures
-        $defaultHashInstance = $saltFactory->getDefaultHashInstance($this->pObj->loginType);
-
-        // We found a hash class that can handle this type of hash
-        $isValidPassword = $hashInstance->checkPassword($submittedPassword, $passwordHashInDatabase);
-        if ($isValidPassword) {
-            if ($hashInstance->isHashUpdateNeeded($passwordHashInDatabase)
-                || $defaultHashInstance != $hashInstance
-            ) {
-                // Lax object comparison intended: Rehash if old and new salt objects are not
-                // instances of the same class.
-                $isReHashNeeded = true;
-            }
-        }
-
-        if (!$isValidPassword) {
+        if ($verification === PasswordVerification::Invalid) {
             // Failed login attempt - wrong password
             $message = 'Login-attempt from ###IP###, username \'%s\', password not accepted!';
             $this->writeLogMessage($message, $submittedUsername);
@@ -156,12 +133,11 @@ class AuthenticationService extends AbstractAuthenticationService implements Mim
             return 0;
         }
 
-        if ($isReHashNeeded) {
-            // Given password validated but a re-hash is needed. Do so.
+        if ($verification === PasswordVerification::VerifiedWithOutdatedHash) {
             $this->updatePasswordHashInDatabase(
-                $userDatabaseTable,
+                $this->db_user['table'],
                 (int)$user['uid'],
-                $defaultHashInstance->getHashedPassword($submittedPassword)
+                $credentialVerifier->hashPassword($this->pObj, $submittedPassword)
             );
         }
 
@@ -176,13 +152,7 @@ class AuthenticationService extends AbstractAuthenticationService implements Mim
      */
     public function mimicAuthUser(): bool
     {
-        try {
-            $hashFactory = GeneralUtility::makeInstance(PasswordHashFactory::class);
-            $defaultHashInstance = $hashFactory->getDefaultHashInstance($this->pObj->loginType);
-            $defaultHashInstance->getHashedPassword(random_bytes(10));
-        } catch (\Exception) {
-            // no further processing here
-        }
+        GeneralUtility::makeInstance(PasswordCredentialVerifier::class)->mimicPasswordHashing($this->pObj);
         return false;
     }
 

@@ -20,7 +20,6 @@ namespace TYPO3\CMS\Frontend\Security;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Attribute\AsAuthenticator;
-use TYPO3\CMS\Core\Authentication\LocalIdentityProvider;
 use TYPO3\CMS\Core\Authentication\LoginType;
 use TYPO3\CMS\Core\Authentication\Pipeline\Authenticated;
 use TYPO3\CMS\Core\Authentication\Pipeline\AuthenticationResult;
@@ -29,7 +28,8 @@ use TYPO3\CMS\Core\Authentication\Pipeline\LegacyAuthServiceDetector;
 use TYPO3\CMS\Core\Authentication\Pipeline\LegacyUserPrincipalFactory;
 use TYPO3\CMS\Core\Authentication\Pipeline\NotApplicable;
 use TYPO3\CMS\Core\Authentication\Pipeline\Realm;
-use TYPO3\CMS\Core\Session\UserSessionManager;
+use TYPO3\CMS\Core\Authentication\UserSessionResolver;
+use TYPO3\CMS\Core\Authentication\UserSessionState;
 use TYPO3\CMS\Core\Utility\StringUtility;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
 
@@ -48,7 +48,7 @@ final class FrontendSessionAuthenticator implements AuthenticatorInterface
 {
     public function __construct(
         private readonly LegacyAuthServiceDetector $legacyAuthServiceDetector,
-        private readonly LocalIdentityProvider $identityProvider,
+        private readonly UserSessionResolver $sessionResolver,
         private readonly LegacyUserPrincipalFactory $principalFactory,
         private readonly LoggerInterface $logger,
     ) {}
@@ -68,12 +68,11 @@ final class FrontendSessionAuthenticator implements AuthenticatorInterface
             $user->checkPid_value = null;
         }
         $user->evaluatePermanentLogin($request);
-        $sessionManager = UserSessionManager::create('FE');
-        $session = $sessionManager->createFromRequestOrAnonymous($request, $user->name);
+        $session = $this->sessionResolver->createSessionFromRequest($user, $request);
 
         // Active logout (eg. with "logout" button), processed on any page
         if ($requestedLoginType === LoginType::LOGOUT) {
-            $userRecord = $session->getUserId() > 0 ? $this->identityProvider->findFrontendUserByUid((int)$session->getUserId()) : null;
+            $userRecord = $this->sessionResolver->findUserOfSession($user, $session);
             $this->logger->info('User {username} logged out. Id: {session}', [
                 'username' => (string)($userRecord['username'] ?? ''),
                 'session' => sha1($session->getIdentifier()),
@@ -84,33 +83,18 @@ final class FrontendSessionAuthenticator implements AuthenticatorInterface
             return new NotApplicable();
         }
 
-        if ($session->isAnonymous()) {
-            $user->initializeFromPipeline($session, null);
-            $user->fetchGroupData($request);
-            return new NotApplicable();
-        }
-        $userRecord = $this->identityProvider->findFrontendUserByUid((int)$session->getUserId());
-        if ($userRecord === null) {
-            $user->initializeFromPipeline($session, null);
-            $user->fetchGroupData($request);
-            return new NotApplicable();
-        }
-        if ($sessionManager->hasExpired($session)) {
-            // Destroy the expired session, effectively logging out the user
-            $user->initializeFromPipeline($session, null);
-            $user->logoff();
-            $user->fetchGroupData($request);
-            return new NotApplicable();
-        }
-        // The online timestamp is taken before the session is refreshed, so the
-        // user record is updated periodically, as in the legacy chain
-        $userRecord['is_online'] = $session->getLastUpdated();
         // Refresh the session timestamp unless explicitly skipped
         $skipSessionUpdate = (bool)($request->getQueryParams()['skipSessionUpdate'] ?? false);
-        if (!$skipSessionUpdate) {
-            $session = $sessionManager->updateSessionTimestamp($session);
+        $resolvedSession = $this->sessionResolver->resolve($user, $session, !$skipSessionUpdate);
+        if ($resolvedSession->state !== UserSessionState::Active) {
+            if ($resolvedSession->state !== UserSessionState::Expired) {
+                // Logging off an expired session already initialized the user object
+                $user->initializeFromPipeline($resolvedSession->session, null);
+            }
+            $user->fetchGroupData($request);
+            return new NotApplicable();
         }
-        $user->initializeFromPipeline($session, $userRecord);
+        $user->initializeFromPipeline($resolvedSession->session, $resolvedSession->userRecord);
         $user->assertMfaRequirementsMet();
         $user->fetchGroupData($request);
 

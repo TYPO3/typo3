@@ -21,6 +21,9 @@ use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
 use TYPO3\CMS\Core\Authentication\AuthenticationService;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
+use TYPO3\CMS\Core\Crypto\PasswordHashing\PhpassPasswordHash;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
@@ -57,5 +60,62 @@ final class AuthenticationServiceTest extends FunctionalTestCase
         $result = $this->subject->getUser();
         self::assertSame('test1', $result['username']);
         self::assertSame(0, (int)$result['deleted']);
+    }
+
+    #[Test]
+    public function authUserIsNotResponsibleForPasswordWithoutSuitableHashMethod(): void
+    {
+        $this->initializeAuthUser('password');
+        self::assertSame(100, $this->subject->authUser(['uid' => 1, 'password' => 'aPlainTextPassword']));
+    }
+
+    #[Test]
+    public function authUserRefusesPasswordNotMatchingTheHash(): void
+    {
+        $this->initializeAuthUser('notMyPassword');
+        $passwordHash = new PhpassPasswordHash()->getHashedPassword('myPassword');
+        self::assertSame(0, $this->subject->authUser(['uid' => 1, 'password' => $passwordHash]));
+    }
+
+    #[Test]
+    public function authUserAcceptsPasswordMatchingTheHash(): void
+    {
+        $this->initializeAuthUser('myPassword');
+        $passwordHash = $this->get(PasswordHashFactory::class)->getDefaultHashInstance('BE')->getHashedPassword('myPassword');
+        $storedHash = $this->getStoredPasswordHash(1);
+
+        self::assertSame(200, $this->subject->authUser(['uid' => 1, 'password' => $passwordHash]));
+
+        self::assertSame($storedHash, $this->getStoredPasswordHash(1));
+    }
+
+    #[Test]
+    public function authUserReplacesOutdatedHashOfAcceptedPassword(): void
+    {
+        $this->initializeAuthUser('myPassword');
+        $passwordHash = new PhpassPasswordHash()->getHashedPassword('myPassword');
+
+        self::assertSame(200, $this->subject->authUser(['uid' => 1, 'password' => $passwordHash]));
+
+        $storedHash = $this->getStoredPasswordHash(1);
+        $defaultHashInstance = $this->get(PasswordHashFactory::class)->getDefaultHashInstance('BE');
+        self::assertTrue($defaultHashInstance->isValidSaltedPW($storedHash));
+        self::assertTrue($defaultHashInstance->checkPassword('myPassword', $storedHash));
+    }
+
+    private function initializeAuthUser(string $submittedPassword): void
+    {
+        $this->subject->initAuth(
+            'authUserBE',
+            ['uident_text' => $submittedPassword, 'uname' => 'test1'],
+            ['db_user' => ['table' => 'be_users'], 'HTTP_HOST' => '', 'REMOTE_ADDR' => '192.168.1.1'],
+            new BackendUserAuthentication()
+        );
+    }
+
+    private function getStoredPasswordHash(int $uid): string
+    {
+        return (string)$this->get(ConnectionPool::class)->getConnectionForTable('be_users')
+            ->select(['password'], 'be_users', ['uid' => $uid])->fetchOne();
     }
 }

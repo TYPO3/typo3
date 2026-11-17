@@ -35,10 +35,10 @@ use TYPO3\CMS\Core\Authentication\Pipeline\LegacyUserPrincipalFactory;
 use TYPO3\CMS\Core\Authentication\Pipeline\LoginRateLimiterGuard;
 use TYPO3\CMS\Core\Authentication\Pipeline\NotApplicable;
 use TYPO3\CMS\Core\Authentication\Pipeline\Realm;
+use TYPO3\CMS\Core\Authentication\UserSessionResolver;
 use TYPO3\CMS\Core\Security\PasswordCredentialVerifier;
 use TYPO3\CMS\Core\Security\PasswordVerification;
 use TYPO3\CMS\Core\Session\UserSession;
-use TYPO3\CMS\Core\Session\UserSessionManager;
 use TYPO3\CMS\Core\SysLog\Action\Login as SystemLogLoginAction;
 use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
 use TYPO3\CMS\Core\SysLog\Type as SystemLogType;
@@ -62,6 +62,7 @@ final class PasswordAuthenticator implements AuthenticatorInterface
     public function __construct(
         private readonly LegacyAuthServiceDetector $legacyAuthServiceDetector,
         private readonly LocalIdentityProvider $identityProvider,
+        private readonly UserSessionResolver $sessionResolver,
         private readonly LegacyUserPrincipalFactory $principalFactory,
         private readonly MfaChallengeResponseFactory $mfaChallengeResponseFactory,
         private readonly LoginRateLimiterGuard $rateLimiterGuard,
@@ -96,15 +97,9 @@ final class PasswordAuthenticator implements AuthenticatorInterface
         // The global must be available very early, because parts of the
         // process (e.g. logging) trigger code which relies on it.
         $GLOBALS['BE_USER'] = $user;
-        $sessionManager = UserSessionManager::create('BE');
-        $session = $sessionManager->createFromRequestOrAnonymous($request, $user->name);
-        if (!$session->isAnonymous() && $sessionManager->hasExpired($session)) {
-            // An expired session is destroyed and the login proceeds with a
-            // new anonymous session, as in the legacy chain
-            $user->initializeFromPipeline($session, $this->identityProvider->findBackendUserByUid((int)$session->getUserId()));
-            $user->logoff();
-            $session = $sessionManager->createAnonymousSession();
-        }
+        // An expired session is destroyed and the login proceeds with a new
+        // anonymous session, as in the legacy chain
+        $session = $this->sessionResolver->createLoginSessionFromRequest($user, $request);
         if (!$session->isAnonymous()) {
             // An existing user session always wins over submitted credentials
             return new NotApplicable();
@@ -172,12 +167,7 @@ final class PasswordAuthenticator implements AuthenticatorInterface
             $this->logger->notice('Automatic password update for backend user', ['userId' => (int)$userRecord['uid']]);
         }
 
-        // Elevate the session to the authenticated user, preserving collected session data
-        $sessionData = $session->getData();
-        $session = $sessionManager->elevateToFixatedUserSession($session, (int)$userRecord['uid']);
-        if ($sessionData !== []) {
-            $session->overrideData($sessionData);
-        }
+        $session = $this->sessionResolver->elevateToUserSession($user, $session, (int)$userRecord['uid']);
         $this->identityProvider->updateBackendUserLastLogin((int)$userRecord['uid'], $GLOBALS['EXEC_TIME']);
         $userRecord['lastlogin'] = $GLOBALS['EXEC_TIME'];
         $user->initializeFromPipeline($session, $userRecord, true);

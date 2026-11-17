@@ -20,13 +20,9 @@ namespace TYPO3\CMS\Core\Tests\Unit\Authentication;
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Psr\Log\NullLogger;
 use TYPO3\CMS\Core\Authentication\AuthenticationService;
-use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
-use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashInterface;
 use TYPO3\CMS\Core\Session\UserSession;
 use TYPO3\CMS\Core\Tests\Functional\Authentication\Fixtures\AnyUserAuthentication;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[BackupGlobals(true)]
@@ -148,102 +144,5 @@ final class AuthenticationServiceTest extends UnitTestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionCode(1533159150);
         $subject->authUser([]);
-    }
-
-    #[Test]
-    public function authUserThrowsExceptionIfPasswordInDbDoesNotResolveToAValidHash(): void
-    {
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = '12345';
-        $sessionId = 'f20bd8643811f5a2792605a689b619bc02caa7dc';
-        $userSession = UserSession::createNonFixated($sessionId);
-        $anyUserAuthentication = new AnyUserAuthentication($userSession);
-        $anyUserAuthentication->loginType = 'BE';
-        $subject = new AuthenticationService();
-        $subject->setLogger(new NullLogger());
-        $subject->initAuth(
-            'authUserBE',
-            [
-                'uident_text' => 'password',
-                'uname' => 'lolli',
-            ],
-            [
-                'db_user' => ['table' => 'be_users'],
-                'HTTP_HOST' => '',
-                'REMOTE_ADDR' => '192.168.1.1',
-            ],
-            $anyUserAuthentication
-        );
-        $dbUser = [
-            'password' => 'aPlainTextPassword',
-        ];
-        self::assertEquals(100, $subject->authUser($dbUser));
-    }
-
-    #[Test]
-    public function authUserReturns0IfPasswordDoesNotMatch(): void
-    {
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = '12345';
-        $sessionId = 'f20bd8643811f5a2792605a689b619bc02caa7dc';
-        $userSession = UserSession::createNonFixated($sessionId);
-        $anyUserAuthentication = new AnyUserAuthentication($userSession);
-        $anyUserAuthentication->loginType = 'BE';
-        $subject = new AuthenticationService();
-        $subject->setLogger(new NullLogger());
-        $subject->initAuth(
-            'authUserBE',
-            [
-                'uident_text' => 'notMyPassword',
-                'uname' => 'lolli',
-            ],
-            [
-                'db_user' => ['table' => 'be_users'],
-                'HTTP_HOST' => '',
-                'REMOTE_ADDR' => '192.168.1.1',
-            ],
-            $anyUserAuthentication
-        );
-        $dbUser = [
-            // a phpass hash of 'myPassword'
-            'password' => '$P$C/2Vr3ywuuPo5C7cs75YBnVhgBWpMP1',
-        ];
-        self::assertSame(0, $subject->authUser($dbUser));
-    }
-
-    #[Test]
-    public function authUserReturns200IfPasswordMatch(): void
-    {
-        $passwordHash = $this->createMock(PasswordHashInterface::class);
-        $passwordHash->expects($this->once())->method('checkPassword')->with('myPassword', 'storedHash')->willReturn(true);
-        $passwordHash->expects($this->once())->method('isHashUpdateNeeded')->with('storedHash')->willReturn(false);
-        $passwordHash->expects($this->never())->method('getHashedPassword');
-        $passwordHashFactory = $this->createMock(PasswordHashFactory::class);
-        $passwordHashFactory->expects($this->once())->method('get')->with('storedHash', 'BE')->willReturn($passwordHash);
-        $passwordHashFactory->expects($this->once())->method('getDefaultHashInstance')->with('BE')->willReturn($passwordHash);
-        GeneralUtility::addInstance(PasswordHashFactory::class, $passwordHashFactory);
-
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = '12345';
-        $sessionId = 'f20bd8643811f5a2792605a689b619bc02caa7dc';
-        $userSession = UserSession::createNonFixated($sessionId);
-        $anyUserAuthentication = new AnyUserAuthentication($userSession);
-        $anyUserAuthentication->loginType = 'BE';
-        $subject = new AuthenticationService();
-        $subject->setLogger(new NullLogger());
-        $subject->initAuth(
-            'authUserBE',
-            [
-                'uident_text' => 'myPassword',
-                'uname' => 'lolli',
-            ],
-            [
-                'db_user' => ['table' => 'be_users'],
-                'HTTP_HOST' => '',
-                'REMOTE_ADDR' => '192.168.1.1',
-            ],
-            $anyUserAuthentication
-        );
-        $dbUser = [
-            'password' => 'storedHash',
-        ];
-        self::assertSame(200, $subject->authUser($dbUser));
     }
 }

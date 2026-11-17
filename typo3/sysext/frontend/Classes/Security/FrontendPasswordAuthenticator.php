@@ -34,10 +34,10 @@ use TYPO3\CMS\Core\Authentication\Pipeline\LegacyUserPrincipalFactory;
 use TYPO3\CMS\Core\Authentication\Pipeline\LoginRateLimiterGuard;
 use TYPO3\CMS\Core\Authentication\Pipeline\NotApplicable;
 use TYPO3\CMS\Core\Authentication\Pipeline\Realm;
+use TYPO3\CMS\Core\Authentication\UserSessionResolver;
 use TYPO3\CMS\Core\Security\PasswordCredentialVerifier;
 use TYPO3\CMS\Core\Security\PasswordVerification;
 use TYPO3\CMS\Core\Session\UserSession;
-use TYPO3\CMS\Core\Session\UserSessionManager;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\StringUtility;
 use TYPO3\CMS\Frontend\Authentication\FrontendUserAuthentication;
@@ -58,6 +58,7 @@ final class FrontendPasswordAuthenticator implements AuthenticatorInterface
     public function __construct(
         private readonly LegacyAuthServiceDetector $legacyAuthServiceDetector,
         private readonly LocalIdentityProvider $identityProvider,
+        private readonly UserSessionResolver $sessionResolver,
         private readonly LegacyUserPrincipalFactory $principalFactory,
         private readonly LoginRateLimiterGuard $rateLimiterGuard,
         private readonly PasswordCredentialVerifier $credentialVerifier,
@@ -76,15 +77,9 @@ final class FrontendPasswordAuthenticator implements AuthenticatorInterface
         ) {
             return new NotApplicable();
         }
-        $sessionManager = UserSessionManager::create('FE');
-        $session = $sessionManager->createFromRequestOrAnonymous($request, $user->name);
-        if (!$session->isAnonymous() && $sessionManager->hasExpired($session)) {
-            // An expired session is destroyed and the login proceeds with a
-            // new anonymous session, as in the legacy chain
-            $user->initializeFromPipeline($session, null);
-            $user->logoff();
-            $session = $sessionManager->createAnonymousSession();
-        }
+        // An expired session is destroyed and the login proceeds with a new
+        // anonymous session, as in the legacy chain
+        $session = $this->sessionResolver->createLoginSessionFromRequest($user, $request);
         if (!$session->isAnonymous()) {
             // An existing user session always wins over submitted credentials
             return new NotApplicable();
@@ -147,12 +142,7 @@ final class FrontendPasswordAuthenticator implements AuthenticatorInterface
             $this->logger->notice('Automatic password update for frontend user', ['userId' => (int)$userRecord['uid']]);
         }
 
-        // Elevate the session to the authenticated user, preserving collected session data
-        $sessionData = $session->getData();
-        $session = $sessionManager->elevateToFixatedUserSession($session, (int)$userRecord['uid'], $user->isPermanentLogin());
-        if ($sessionData !== []) {
-            $session->overrideData($sessionData);
-        }
+        $session = $this->sessionResolver->elevateToUserSession($user, $session, (int)$userRecord['uid'], $user->isPermanentLogin());
         $this->identityProvider->updateFrontendUserLastLogin((int)$userRecord['uid'], $GLOBALS['EXEC_TIME']);
         $userRecord['lastlogin'] = $GLOBALS['EXEC_TIME'];
         $user->initializeFromPipeline($session, $userRecord, true);

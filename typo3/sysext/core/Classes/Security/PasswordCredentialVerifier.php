@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Core\Security;
 
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Authentication\AbstractUserAuthentication;
 use TYPO3\CMS\Core\Authentication\Event\BeforeRequestTokenProcessedEvent;
 use TYPO3\CMS\Core\Context\Context;
@@ -40,6 +41,7 @@ use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
  * @internal not part of TYPO3 Core API yet, still experimental as part of the
  *           authentication pipeline groundwork
  */
+#[Autoconfigure(public: true)]
 final readonly class PasswordCredentialVerifier
 {
     public function __construct(

@@ -21,13 +21,10 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\Authentication\Event\AfterUserLoggedOutEvent;
-use TYPO3\CMS\Core\Authentication\Event\BeforeRequestTokenProcessedEvent;
 use TYPO3\CMS\Core\Authentication\Event\BeforeUserLogoutEvent;
 use TYPO3\CMS\Core\Authentication\Event\LoginAttemptFailedEvent;
 use TYPO3\CMS\Core\Authentication\Mfa\MfaProviderRegistry;
 use TYPO3\CMS\Core\Authentication\Mfa\MfaRequiredException;
-use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Context\SecurityAspect;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Database\Connection;
@@ -45,7 +42,7 @@ use TYPO3\CMS\Core\Http\CookieHeaderTrait;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\SetCookieBehavior;
 use TYPO3\CMS\Core\Http\SetCookieService;
-use TYPO3\CMS\Core\Security\RequestToken;
+use TYPO3\CMS\Core\Security\PasswordCredentialVerifier;
 use TYPO3\CMS\Core\Session\UserSession;
 use TYPO3\CMS\Core\Session\UserSessionManager;
 use TYPO3\CMS\Core\SysLog\Action\Login as SystemLogLoginAction;
@@ -480,27 +477,14 @@ abstract class AbstractUserAuthentication implements LoggerAwareInterface
         }
 
         if ($activeLogin) {
-            $context = GeneralUtility::makeInstance(Context::class);
-            $securityAspect = SecurityAspect::provideIn($context);
-            $requestToken = $securityAspect->getReceivedRequestToken();
-
-            $event = new BeforeRequestTokenProcessedEvent($this, $request, $requestToken);
-            GeneralUtility::makeInstance(EventDispatcherInterface::class)->dispatch($event);
-            $requestToken = $event->getRequestToken();
-
-            $requestTokenScopeMatches = ($requestToken->scope ?? null) === 'core/user-auth/' . strtolower($this->loginType);
-            if (!$requestTokenScopeMatches) {
-                $this->logger->warning('Missing or invalid request token during login', ['requestToken' => $requestToken]);
+            if (!GeneralUtility::makeInstance(PasswordCredentialVerifier::class)->requestTokenMatches($this, $request)) {
+                $this->logger->warning('Missing or invalid request token during login');
                 // important: disable `$activeLogin` state
                 $activeLogin = false;
                 // Announce the failed login attempt, since the credentials are never
                 // evaluated when the request token is missing or invalid
                 GeneralUtility::makeInstance(EventDispatcherInterface::class)->dispatch(
                     new LoginAttemptFailedEvent($this, $request, $this->removeSensitiveLoginDataForLoggingInfo($loginData))
-                );
-            } elseif ($requestToken instanceof RequestToken && $requestToken->getSigningSecretIdentifier() !== null) {
-                $securityAspect->getSigningSecretResolver()->revokeIdentifier(
-                    $requestToken->getSigningSecretIdentifier()
                 );
             }
         }
