@@ -32,6 +32,11 @@ import type { InlineResponseInterface } from './../inline-relation/inline-respon
 import backendAltDocLabels from '~labels/backend.alt_doc';
 import coreCoreLabels from '~labels/core.core';
 
+// AjaxDispatcher reports a failed request to the user already
+const ignoreReportedFailure = (): void => undefined;
+// A button keeps its current icon when another one fails to load
+const keepCurrentIcon = (): void => undefined;
+
 enum Selectors {
   controlSectionSelector = '.t3js-formengine-irre-control',
   createNewRecordButtonSelector = '.t3js-create-new-button',
@@ -477,8 +482,8 @@ class InlineControlContainer extends HTMLElement {
         return;
       }
 
-      this.importRecord([e.data.objectGroup, e.data.uid]).then((): void => {
-        if (e.source) {
+      this.importRecord([e.data.objectGroup, e.data.uid]).then((imported: boolean): void => {
+        if (imported && e.source) {
           const message = {
             actionName: 'typo3:foreignRelation:inserted',
             objectGroup: e.data.objectId,
@@ -527,13 +532,16 @@ class InlineControlContainer extends HTMLElement {
    * @param {Array} params
    * @param {string} afterUid
    */
-  private async importRecord(params: Array<any>, afterUid?: string): Promise<void> {
+  private async importRecord(params: Array<any>, afterUid?: string): Promise<boolean> {
     this.pendingImports++;
     try {
       const response = await this.ajaxDispatcher!.send<InlineResponseInterface>(
         this.ajaxDispatcher!.newRequest(this.ajaxDispatcher!.getEndpoint(this.endpoints.create)),
         params,
-      );
+      ).catch(ignoreReportedFailure);
+      if (response === undefined) {
+        return false;
+      }
       if (this.isBelowMax()) {
         const childChildUid = response.compilerInput!.childChildUid ?? null;
         this.createRecord(
@@ -547,6 +555,7 @@ class InlineControlContainer extends HTMLElement {
           this.requestFieldChange();
         }
       }
+      return true;
     } finally {
       this.pendingImports--;
       this.scheduleFieldChange();
@@ -585,7 +594,7 @@ class InlineControlContainer extends HTMLElement {
 
       Icons.getIcon(toggleIcon, Icons.sizes.small).then((markup: string): void => {
         target.replaceChild(document.createRange().createContextualFragment(markup), target.querySelector('.t3js-icon')!);
-      });
+      }, keepCurrentIcon);
     }).delegateTo(this, Selectors.enableDisableRecordButtonSelector);
   }
 
@@ -664,7 +673,7 @@ class InlineControlContainer extends HTMLElement {
         if (response.compilerInput!.delete!.length > 0 || Object.keys(response.compilerInput!.localize ?? {}).length > 0) {
           this.requestFieldChange();
         }
-      });
+      }, ignoreReportedFailure);
     }).delegateTo(this, Selectors.synchronizeLocalizeRecordButtonSelector);
   }
 
@@ -1038,7 +1047,7 @@ class InlineControlContainer extends HTMLElement {
         }
         Icons.getIcon(iconIdentifier, Icons.sizes.small).then((markup: string): void => {
           sortUp.replaceChild(document.createRange().createContextualFragment(markup), sortUp.querySelector('.t3js-icon')!);
-        });
+        }, keepCurrentIcon);
       }
 
       const sortDown = recordContainer.querySelector(selector`[data-action="sort"][data-direction="${SortDirections.DOWN}"]`);
@@ -1052,7 +1061,7 @@ class InlineControlContainer extends HTMLElement {
         }
         Icons.getIcon(iconIdentifier, Icons.sizes.small).then((markup: string): void => {
           sortDown.replaceChild(document.createRange().createContextualFragment(markup), sortDown.querySelector('.t3js-icon')!);
-        });
+        }, keepCurrentIcon);
       }
     });
   }
