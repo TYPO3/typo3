@@ -1,0 +1,60 @@
+__variables:
+  - &pageStandard 0
+  - &pageShortcut 4
+  - &idAcmeRootPage 1000
+  - &customShortcutState '{"shortcut":"custom","shortcut_mode":"custom"}'
+
+entitySettings:
+  '*':
+    nodeColumnName: 'pid'
+    columnNames: {id: 'uid', language: 'sys_language_uid'}
+    defaultValues: {pid: 0}
+  page:
+    isNode: true
+    tableName: 'pages'
+    parentColumnName: 'pid'
+    languageColumnNames: ['l10n_parent', 'l10n_source']
+    columnNames: {type: 'doktype', root: 'is_siteroot', mount: 'mount_pid', visitorGroups: 'fe_group'}
+    defaultValues: {hidden: 0, doktype: *pageStandard}
+  typoscript:
+    tableName: 'sys_template'
+    valueInstructions:
+      type:
+        site: {root: 1, clear: 1}
+
+entities:
+  page:
+    - self: {id: *idAcmeRootPage, title: 'EN: Root', root: true, slug: '/'}
+      languageVariants:
+        - self: {id: 1001, title: 'DE: Root', language: 1, slug: '/'}
+      children:
+        - self: {id: 1100, title: 'EN: About us', slug: '/about-us', type: *pageShortcut, shortcut: 1110, shortcut_mode: 0}
+          languageVariants:
+            - self: {id: 1101, title: 'DE: Über uns', language: 1, slug: '/ueber-uns', type: *pageShortcut, shortcut: 1120, shortcut_mode: 0, l10n_state: *customShortcutState}
+          children:
+            - self: {id: 1110, title: 'EN: Study program', slug: '/about-us/study-program'}
+              languageVariants:
+                - self: {id: 1111, title: 'DE: Studienprogramm', language: 1, slug: '/ueber-uns/studienprogramm', hidden: 1}
+            - self: {id: 1120, title: 'EN: Mission', slug: '/about-us/mission'}
+              languageVariants:
+                - self: {id: 1121, title: 'DE: Mission', language: 1, slug: '/ueber-uns/mission'}
+        - self: {id: 1200, title: 'EN: Contact', slug: '/contact', type: *pageShortcut, shortcut: 1210, shortcut_mode: 0}
+          languageVariants:
+            - self: {id: 1201, title: 'DE: Kontakt', language: 1, slug: '/kontakt', type: *pageShortcut, shortcut: 1220, shortcut_mode: 0, l10n_state: *customShortcutState}
+          children:
+            - self: {id: 1210, title: 'EN: Office', slug: '/contact/office'}
+              languageVariants:
+                - self: {id: 1211, title: 'DE: Büro', language: 1, slug: '/kontakt/buero'}
+            - self: {id: 1220, title: 'EN: Form', slug: '/contact/form'}
+              languageVariants:
+                - self: {id: 1221, title: 'DE: Formular', language: 1, slug: '/kontakt/formular'}
+        - self: {id: 1300, title: 'EN: Team', slug: '/team', type: *pageShortcut, shortcut: 1310, shortcut_mode: 0}
+          languageVariants:
+            - self: {id: 1301, title: 'DE: Team', language: 1, slug: '/team', type: *pageShortcut, shortcut: 1310, shortcut_mode: 0}
+          children:
+            - self: {id: 1310, title: 'EN: Staff', slug: '/team/staff'}
+              languageVariants:
+                - self: {id: 1311, title: 'DE: Mitarbeitende', language: 1, slug: '/team/mitarbeitende'}
+        - self: {id: 1400, title: 'EN: Jobs', slug: '/jobs', type: *pageShortcut, shortcut: 1310, shortcut_mode: 0}
+          languageVariants:
+            - self: {id: 1401, title: 'DE: Karriere', language: 1, slug: '/karriere', type: *pageStandard}
