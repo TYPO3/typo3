@@ -185,7 +185,12 @@ class PageLinkBuilder extends AbstractTypolinkBuilder implements TypolinkBuilder
         // Now overlay the page in the target language, in order to have valid title attributes etc.
         if ($siteLanguageOfTargetPage->getLanguageId() > LanguageMarker::DEFAULT_LANGUAGE) {
             $pageObject = $configuration['page'] ?? null;
-            if ($pageObject instanceof Page
+            $translationWithDifferentTarget = $event->pageWasModified() ? null : $this->getTranslationOfShortcutWithDifferentTarget($originalPage, $pageRepository);
+            if ($translationWithDifferentTarget !== null) {
+                // Link to the page the frontend request ends up on: PageInformationFactory
+                // resolves the shortcut of the translation, not the one of the default language.
+                $resolvedPage = $translationWithDifferentTarget;
+            } elseif ($pageObject instanceof Page
                 && $pageObject->getPageId() === (int)$resolvedPage['uid'] // No MP/Shortcut changes
                 && !$event->pageWasModified()
                 && (
@@ -581,6 +586,34 @@ class PageLinkBuilder extends AbstractTypolinkBuilder implements TypolinkBuilder
         $linkDetails['pageuid'] = (int)$languageParentPage['uid'];
         $configuration['language'] = $language;
         return $languageParentPage;
+    }
+
+    /**
+     * Returns the translation of the given default language shortcut page if the translation
+     * leads to another page: it is a standard page, or a shortcut with another target or mode.
+     * A translation of type "link" is not returned, as only the default language page is
+     * evaluated for links.
+     */
+    private function getTranslationOfShortcutWithDifferentTarget(array $page, PageRepository $pageRepository): ?array
+    {
+        if ((int)($page['doktype'] ?? 0) !== PageRepository::DOKTYPE_SHORTCUT) {
+            return null;
+        }
+        $translatedPage = $pageRepository->getLanguageOverlay('pages', $page);
+        if (!isset($translatedPage['_LOCALIZED_UID'])) {
+            return null;
+        }
+        $translatedDoktype = (int)($translatedPage['doktype'] ?? 0);
+        if ($translatedDoktype === PageRepository::DOKTYPE_LINK) {
+            return null;
+        }
+        if ($translatedDoktype === PageRepository::DOKTYPE_SHORTCUT
+            && (int)($translatedPage['shortcut'] ?? 0) === (int)($page['shortcut'] ?? 0)
+            && (int)($translatedPage['shortcut_mode'] ?? 0) === (int)($page['shortcut_mode'] ?? 0)
+        ) {
+            return null;
+        }
+        return $translatedPage;
     }
 
     /**
