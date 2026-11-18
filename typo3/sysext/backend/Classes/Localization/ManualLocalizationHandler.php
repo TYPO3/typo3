@@ -25,6 +25,7 @@ use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Domain\RawRecord;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -108,7 +109,7 @@ readonly class ManualLocalizationHandler implements LocalizationHandlerInterface
         }
 
         // Check if translation already exists
-        $existingTranslation = $this->localizationRepository->getRecordTranslation($type, $uid, $targetLanguage);
+        $existingTranslation = $this->findExistingTranslation($mode, $type, $record, $targetLanguage);
         if ($existingTranslation !== null) {
             // Translation already exists, return success with no-op finisher
             return LocalizationResult::success(
@@ -137,7 +138,7 @@ readonly class ManualLocalizationHandler implements LocalizationHandlerInterface
 
         // If no UID was found in copy mapping, try to find the translated record
         if ($newUid === null) {
-            $translation = $this->localizationRepository->getRecordTranslation($type, $uid, $targetLanguage);
+            $translation = $this->findExistingTranslation($mode, $type, $record, $targetLanguage);
             $newUid = $translation?->getUid();
         }
 
@@ -149,6 +150,17 @@ readonly class ManualLocalizationHandler implements LocalizationHandlerInterface
                 ? new RedirectLocalizationFinisher($redirectUrl)
                 : new ReloadLocalizationFinisher()
         );
+    }
+
+    /**
+     * A copy in free mode is independent of the translations of the default language record.
+     */
+    private function findExistingTranslation(LocalizationMode $mode, string $type, array $record, int $targetLanguage): ?RawRecord
+    {
+        return match ($mode) {
+            LocalizationMode::TRANSLATE => $this->localizationRepository->getSharedRecordTranslation($type, $record, $targetLanguage),
+            LocalizationMode::COPY => $this->localizationRepository->getRecordTranslation($type, (int)$record['uid'], $targetLanguage),
+        };
     }
 
     /**

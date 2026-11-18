@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Tests\Functional\DataScenarios\Regular\WorkspacesPublishAll;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
 use TYPO3\CMS\Core\Tests\Functional\DataScenarios\Regular\AbstractActionWorkspacesTestCase;
 use TYPO3\TestingFramework\Core\Functional\Framework\Constraint\RequestSection\DoesNotHaveRecordConstraint;
@@ -352,6 +353,36 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
         self::assertThat($responseSections, new HasRecordConstraint()
             ->setTable(self::TABLE_Content)->setField('header')->setValues('[Translate to Deutsch:] [Translate to Dansk:] Regular Element #1', '[Translate to Deutsch:] [Translate to Dansk:] Regular Element #3'));
+    }
+
+    #[Test]
+    public function changeTranslationParentOfLocalizedContentAndLocalizeFormerParentKeepsOneLiveTranslation(): void
+    {
+        parent::changeTranslationParentOfLocalizedContentAndLocalizeFormerParent();
+        // Refusing to localize content 299 again is logged as error
+        $this->expectedErrorLogEntries = $this->recordIds['localizedContentId'] === null ? 1 : 0;
+        $this->actionService->publishWorkspace(self::VALUE_WorkspaceId);
+
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable(self::TABLE_Content);
+        $queryBuilder->getRestrictions()->removeAll();
+        $liveTranslationIds = $queryBuilder
+            ->select('uid')
+            ->from(self::TABLE_Content)
+            ->where(
+                $queryBuilder->expr()->eq('sys_language_uid', $queryBuilder->createNamedParameter(self::VALUE_LanguageId, Connection::PARAM_INT)),
+                $queryBuilder->expr()->eq('l18n_parent', $queryBuilder->createNamedParameter(self::VALUE_ContentIdThird, Connection::PARAM_INT)),
+                $queryBuilder->expr()->eq('t3ver_wsid', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
+                $queryBuilder->expr()->eq('deleted', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)),
+            )
+            ->orderBy('uid')
+            ->executeQuery()
+            ->fetchFirstColumn();
+        self::assertCount(
+            1,
+            $liveTranslationIds,
+            'Content ' . self::VALUE_ContentIdThird . ' must have exactly one live translation in language ' . self::VALUE_LanguageId
+            . ' after publishing, found: ' . implode(', ', $liveTranslationIds)
+        );
     }
 
     #[Test]

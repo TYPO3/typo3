@@ -1,0 +1,10 @@
+"pages"
+,"uid","pid","sorting","deleted","title","sys_language_uid","l10n_parent","is_siteroot"
+,1,0,256,0,"Root",0,0,1
+"tt_content"
+,"uid","pid","sorting","deleted","CType","colPos","header","sys_language_uid","l18n_parent","l10n_source"
+,1,1,256,0,"text",0,"X",0,0,0
+,2,1,512,0,"text",0,"Y",0,0,0
+,3,1,768,0,"text",0,"[DE] Copy of X, reconnected to Y",1,2,1
+,4,1,1024,0,"text",0,"W",0,0,0
+,5,1,1280,0,"text",0,"[DE] Free copy of W",1,0,4

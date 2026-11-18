@@ -27,12 +27,12 @@ use TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\DataHandling\Localization\TranslationIdentity;
 use TYPO3\CMS\Core\Domain\RawRecord;
 use TYPO3\CMS\Core\Domain\RecordFactory;
 use TYPO3\CMS\Core\Domain\RecordInterface;
 use TYPO3\CMS\Core\Schema\Capability\LanguageAwareSchemaCapability;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
-use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -53,14 +53,21 @@ readonly class LocalizationRepository
     public function __construct(
         protected TcaSchemaFactory $tcaSchemaFactory,
         protected RecordFactory $recordFactory,
+        protected TranslationIdentity $translationIdentity,
     ) {}
 
     /**
      * Get records for copy process
+     *
+     * Records which already have a translation in the target language are left out, see
+     * TranslationIdentity::getTranslationParent(): a copy in free mode counts for the record
+     * it was copied from. A translation in the source language is left out as well, if the
+     * default language record it is connected to has a translation in the target language.
      */
     public function getRecordsToCopyDatabaseResult(int $pageId, int $destLanguageId, int $languageId, int $workspaceId = 0): Result
     {
         $originalUids = [];
+        $schema = $this->tcaSchemaFactory->get('tt_content');
 
         // Get original uid of existing elements triggered language
         $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable('tt_content');
@@ -70,7 +77,7 @@ readonly class LocalizationRepository
             ->add(new WorkspaceRestriction($workspaceId));
 
         $originalUidsStatement = $queryBuilder
-            ->select('l10n_source')
+            ->select('l18n_parent', 'l10n_source')
             ->from('tt_content')
             ->where(
                 $queryBuilder->expr()->eq(
@@ -84,8 +91,11 @@ readonly class LocalizationRepository
             )
             ->executeQuery();
 
-        while ($origUid = $originalUidsStatement->fetchOne()) {
-            $originalUids[] = (int)$origUid;
+        while ($row = $originalUidsStatement->fetchAssociative()) {
+            $originalUid = $this->translationIdentity->getTranslationParent($schema, $row);
+            if ($originalUid > 0) {
+                $originalUids[] = $originalUid;
+            }
         }
 
         $queryBuilder
@@ -104,12 +114,11 @@ readonly class LocalizationRepository
             ->orderBy('sorting');
 
         if ($originalUids !== []) {
+            $originalUidsParameter = $queryBuilder->createNamedParameter($originalUids, Connection::PARAM_INT_ARRAY);
             $queryBuilder
                 ->andWhere(
-                    $queryBuilder->expr()->notIn(
-                        'uid',
-                        $queryBuilder->createNamedParameter($originalUids, Connection::PARAM_INT_ARRAY)
-                    )
+                    $queryBuilder->expr()->notIn('uid', $originalUidsParameter),
+                    $queryBuilder->expr()->notIn('l18n_parent', $originalUidsParameter)
                 );
         }
 
@@ -165,51 +174,35 @@ readonly class LocalizationRepository
             return null;
         }
 
-        // Resolve language ID
         $languageId = $language instanceof LanguageAspect ? $language->getId() : $language;
+        $row = $this->translationIdentity->findTranslationRows($schema, $uid, $pid, $languageId, [], $workspaceId, $includeDeletedRecords)[0] ?? null;
 
-        $languageCapability = $schema->getCapability(TcaSchemaCapability::Language);
+        return $row === null ? null : $this->recordFactory->createRawRecord($table, $row);
+    }
 
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable($table);
-        $queryBuilder->getRestrictions()->removeAll();
-
-        if (!$includeDeletedRecords) {
-            $queryBuilder->getRestrictions()->add(new DeletedRestriction());
-        }
-        $queryBuilder->getRestrictions()->add(new WorkspaceRestriction($workspaceId));
-
-        $queryBuilder
-            ->select('*')
-            ->from($table)
-            ->where(
-                $this->createTranslationParentConstraint($queryBuilder, $languageCapability, $uid),
-                $queryBuilder->expr()->eq(
-                    $languageCapability->getLanguageField()->getName(),
-                    $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)
-                )
-            )
-            ->setMaxResults(1);
-
-        // When a full record is provided, automatically filter by pid
-        if ($pid !== null) {
-            $queryBuilder->andWhere(
-                $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($pid, Connection::PARAM_INT))
-            );
-        }
-
-        $row = $queryBuilder->executeQuery()->fetchAssociative();
-
-        if ($row === false) {
+    /**
+     * Get the translation a record of any language has in another language.
+     *
+     * A connected translation shares its translations with the default language record, so they are
+     * looked up by the record it is connected to, see TranslationIdentity::getConnectedParent(). They
+     * are not looked up by the uid of the connected translation: a copy in free mode created from it
+     * is no translation of the default language record. Records which are not connected, such as
+     * default language records and copies in free mode, are looked up by their own uid.
+     *
+     * @param int|null $pid Only find translations on this page
+     * @internal not part of TYPO3 Core API
+     */
+    public function getSharedRecordTranslation(string $table, array $record, int $languageId, int $workspaceId = 0, ?int $pid = null): ?RawRecord
+    {
+        if (!$this->tcaSchemaFactory->has($table)) {
             return null;
         }
-
-        // Apply workspace overlay
-        BackendUtility::workspaceOL($table, $row, $workspaceId);
-        if (!is_array($row) || VersionState::tryFrom($row['t3ver_state'] ?? 0) === VersionState::DELETE_PLACEHOLDER) {
+        $schema = $this->tcaSchemaFactory->get($table);
+        if (!$schema->isLanguageAware()) {
             return null;
         }
-
-        return $this->recordFactory->createRawRecord($table, $row);
+        $translationOriginUid = $this->translationIdentity->getConnectedParent($schema, $record) ?: (int)($record['uid'] ?? 0);
+        return $this->getRecordTranslation($schema, ['uid' => $translationOriginUid, 'pid' => $pid], $languageId, $workspaceId);
     }
 
     /**
@@ -261,52 +254,10 @@ readonly class LocalizationRepository
             return [];
         }
 
-        $languageCapability = $schema->getCapability(TcaSchemaCapability::Language);
-        $languageFieldName = $languageCapability->getLanguageField()->getName();
-
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable($table);
-        $queryBuilder->getRestrictions()->removeAll();
-
-        if (!$includeDeletedRecords) {
-            $queryBuilder->getRestrictions()->add(new DeletedRestriction());
-        }
-        $queryBuilder->getRestrictions()->add(new WorkspaceRestriction($workspaceId));
-
-        $queryBuilder
-            ->select('*')
-            ->from($table)
-            ->where(
-                $this->createTranslationParentConstraint($queryBuilder, $languageCapability, $uid),
-                $queryBuilder->expr()->gt(
-                    $languageFieldName,
-                    $queryBuilder->createNamedParameter(LanguageMarker::DEFAULT_LANGUAGE, Connection::PARAM_INT)
-                )
-            );
-
-        // When a full record is provided, automatically filter by pid
-        if ($pid !== null) {
-            $queryBuilder->andWhere(
-                $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($pid, Connection::PARAM_INT))
-            );
-        }
-
-        if ($limitToLanguageIds !== []) {
-            $queryBuilder->andWhere(
-                $queryBuilder->expr()->in(
-                    $languageFieldName,
-                    $queryBuilder->createNamedParameter($limitToLanguageIds, Connection::PARAM_INT_ARRAY)
-                )
-            );
-        }
-
-        $result = $queryBuilder->executeQuery();
-
+        $languageFieldName = $schema->getCapability(TcaSchemaCapability::Language)->getLanguageField()->getName();
         $records = [];
-        while ($row = $result->fetchAssociative()) {
-            BackendUtility::workspaceOL($table, $row, $workspaceId);
-            if (is_array($row) && VersionState::tryFrom($row['t3ver_state'] ?? 0) !== VersionState::DELETE_PLACEHOLDER) {
-                $records[(int)$row[$languageFieldName]] = $this->recordFactory->createRawRecord($table, $row);
-            }
+        foreach ($this->translationIdentity->findTranslationRows($schema, $uid, $pid, null, $limitToLanguageIds, $workspaceId, $includeDeletedRecords) as $row) {
+            $records[(int)$row[$languageFieldName]] = $this->recordFactory->createRawRecord($table, $row);
         }
 
         return $records;
@@ -383,39 +334,13 @@ readonly class LocalizationRepository
     }
 
     /**
-     * Constraint matching all translations of the given record.
-     *
-     * `translationSource` (l10n_source) is preferred, since it is the more precise information for
-     * translation chains. It is however not maintained by all writes - a DataHandler datamap which
-     * creates a translation by only setting the language field and the transOrigPointerField leaves
-     * it empty - so such records are matched by their transOrigPointerField (l10n_parent) instead.
-     * Without that, valid translations would be invisible for callers like
-     * `DataHandler::localize()`, which uses this lookup to prevent duplicate translations.
+     * Constraint matching all translations of the given record, see TranslationIdentity::getTranslationParent().
      */
     protected function createTranslationParentConstraint(
         QueryBuilder $queryBuilder,
         LanguageAwareSchemaCapability $languageCapability,
         int $uid
     ): CompositeExpression|string {
-        $uidParameter = $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT);
-        $translationOriginPointerConstraint = $queryBuilder->expr()->eq(
-            $languageCapability->getTranslationOriginPointerField()->getName(),
-            $uidParameter
-        );
-        if (!$languageCapability->hasTranslationSourceField()) {
-            return $translationOriginPointerConstraint;
-        }
-        $translationSourceFieldName = $languageCapability->getTranslationSourceField()->getName();
-
-        return $queryBuilder->expr()->or(
-            $queryBuilder->expr()->eq($translationSourceFieldName, $uidParameter),
-            $queryBuilder->expr()->and(
-                $queryBuilder->expr()->eq(
-                    $translationSourceFieldName,
-                    $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)
-                ),
-                $translationOriginPointerConstraint
-            )
-        );
+        return $this->translationIdentity->createTranslationConstraint($queryBuilder, $languageCapability, [$uid]);
     }
 }

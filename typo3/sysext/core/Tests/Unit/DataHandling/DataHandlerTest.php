@@ -44,6 +44,7 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\DataHandling\DataHandlerCheckModifyAccessListHookInterface;
 use TYPO3\CMS\Core\DataHandling\DefaultValuesResolver;
 use TYPO3\CMS\Core\DataHandling\Localization\DataMapProcessor;
+use TYPO3\CMS\Core\DataHandling\Localization\TranslationIdentity;
 use TYPO3\CMS\Core\DataHandling\PageDoktypeRegistry;
 use TYPO3\CMS\Core\DataHandling\PagePermissionAssembler;
 use TYPO3\CMS\Core\DataHandling\ReferenceIndexUpdater;
@@ -126,6 +127,7 @@ final class DataHandlerTest extends UnitTestCase
             new FlexFormSchemaFactory(self::createStub(FlexFormTools::class), new FieldTypeFactory(), $this->tcaSchemaFactory),
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
             new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
+            new TranslationIdentity(self::createStub(ConnectionPool::class)),
         ];
         $this->subject = $this->getAccessibleMock(DataHandler::class, null, $constructorArguments);
         $this->subject->start([], [], new BackendUserAuthentication(), self::createStub(ReferenceIndexUpdater::class));
@@ -319,6 +321,7 @@ final class DataHandlerTest extends UnitTestCase
             new FlexFormSchemaFactory(self::createStub(FlexFormTools::class), new FieldTypeFactory(), $this->tcaSchemaFactory),
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
             new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
+            new TranslationIdentity(self::createStub(ConnectionPool::class)),
         ];
         $subject = $this->getAccessibleMock(DataHandler::class, null, $constructorArguments, '');
         $inputValue = 'myPassword';
@@ -1349,6 +1352,7 @@ final class DataHandlerTest extends UnitTestCase
             new FlexFormSchemaFactory(self::createStub(FlexFormTools::class), new FieldTypeFactory(), $this->tcaSchemaFactory),
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
             new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
+            new TranslationIdentity(self::createStub(ConnectionPool::class)),
         );
         $backendUser = self::createStub(BackendUserAuthentication::class);
         $backendUser->method('getRole')->willReturn(PrincipalRole::USER);
@@ -1390,6 +1394,7 @@ final class DataHandlerTest extends UnitTestCase
             new FlexFormSchemaFactory(self::createStub(FlexFormTools::class), new FieldTypeFactory(), $this->tcaSchemaFactory),
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
             new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
+            new TranslationIdentity(self::createStub(ConnectionPool::class)),
         );
         $backendUser = self::createStub(BackendUserAuthentication::class);
         $backendUser->method('getRole')->willReturn(PrincipalRole::USER);
@@ -1828,6 +1833,7 @@ final class DataHandlerTest extends UnitTestCase
             new FlexFormSchemaFactory(self::createStub(FlexFormTools::class), new FieldTypeFactory(), $this->tcaSchemaFactory),
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
             new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
+            new TranslationIdentity(self::createStub(ConnectionPool::class)),
         );
         self::assertEquals($expected, $subject->clearPrefixFromValue('testTable', $input));
     }

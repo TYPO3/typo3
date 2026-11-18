@@ -291,7 +291,7 @@ final readonly class StandardContentPreviewRenderer implements PreviewRendererIn
         }
 
         // record is localized - fetch the shortcut record translation, if available
-        $shortcutRecordLocalization = $this->localizationRepository->getRecordTranslation($tableName, $shortcutRecord, $targetLanguage);
+        $shortcutRecordLocalization = $this->localizationRepository->getSharedRecordTranslation($tableName, $shortcutRecord->getRawRecord()->toArray(), $targetLanguage, 0, $shortcutRecord->getPid());
         return $shortcutRecordLocalization ?? $shortcutRecord->getRawRecord();
     }
 

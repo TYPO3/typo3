@@ -303,6 +303,13 @@ final class ActionTest extends AbstractActionTestCase
     }
 
     #[Test]
+    public function localizeLocalizedContentOfLocalizedRelationsWithLocalizeReferencesAtParentLocalization(): void
+    {
+        parent::localizeLocalizedContentOfLocalizedRelationsWithLocalizeReferencesAtParentLocalization();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizeLocalizedContentOfLocalizedRelationsWLocalizeReferences.csv');
+    }
+
+    #[Test]
     public function copyLocalizedContentOfRelationWithLocalizeReferencesAtParentLocalization(): void
     {
         parent::copyLocalizedContentOfRelationWithLocalizeReferencesAtParentLocalization();
