@@ -116,6 +116,65 @@ final class ManualLocalizationHandlerTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function existingTranslationIsKeptWhenTranslatingFromDifferentTranslation(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Controller/Page/Fixtures/tt_content-danish-language.csv');
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $subject = $this->get(ManualLocalizationHandler::class);
+
+        // Translate record 4 (Danish) to German twice, the second run finds the German translation
+        foreach ([1, 2] as $run) {
+            $result = $subject->processLocalization(new LocalizationInstructions(
+                mainRecordType: 'tt_content',
+                recordUid: 4,
+                sourceLanguageId: self::LANGUAGE_PRESETS['DA']['id'],
+                targetLanguageId: self::LANGUAGE_PRESETS['DE']['id'],
+                mode: LocalizationMode::TRANSLATE,
+                additionalData: []
+            ));
+
+            self::assertTrue($result->isSuccess(), 'Localization should succeed in run ' . $run . ': ' . implode(', ', $result->errors));
+        }
+        self::assertInstanceOf(NoopLocalizationFinisher::class, $result->finisher);
+    }
+
+    #[Test]
+    public function translationIsCopiedToLanguageWithExistingConnectedTranslation(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Controller/Page/Fixtures/tt_content-danish-language.csv');
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $subject = $this->get(ManualLocalizationHandler::class);
+
+        // Record 4 (Danish) is connected to record 1. A copy in free mode is independent of the
+        // connected German translation of record 1.
+        foreach ([[1, 'EN', LocalizationMode::TRANSLATE], [4, 'DA', LocalizationMode::COPY]] as [$uid, $sourceLanguage, $mode]) {
+            $result = $subject->processLocalization(new LocalizationInstructions(
+                mainRecordType: 'tt_content',
+                recordUid: $uid,
+                sourceLanguageId: self::LANGUAGE_PRESETS[$sourceLanguage]['id'],
+                targetLanguageId: self::LANGUAGE_PRESETS['DE']['id'],
+                mode: $mode,
+                additionalData: []
+            ));
+            self::assertTrue($result->isSuccess(), implode(', ', $result->errors));
+        }
+        self::assertNotInstanceOf(NoopLocalizationFinisher::class, $result->finisher);
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable('tt_content');
+        $queryBuilder->getRestrictions()->removeByType(HiddenRestriction::class);
+        $copies = $queryBuilder
+            ->select('l18n_parent')
+            ->from('tt_content')
+            ->where($queryBuilder->expr()->eq('l10n_source', 4))
+            ->executeQuery()
+            ->fetchFirstColumn();
+        self::assertEquals([0], $copies);
+    }
+
+    #[Test]
     public function recordsGetCopiedFromDefaultLanguage(): void
     {
         $backendUser = $this->setUpBackendUser(1);

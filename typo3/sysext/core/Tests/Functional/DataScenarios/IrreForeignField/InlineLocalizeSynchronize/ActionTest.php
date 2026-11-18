@@ -33,13 +33,14 @@ final class ActionTest extends AbstractActionTestCase
     /**
      * Content element 297 and its two hotels are localized. The translation of hotel 3 is then
      * changed to point to hotel 2, which is no child of the default language content element.
-     * Synchronizing the translation removes it, which fails if the user may not modify hotels.
-     * The error must be reported.
+     * It is no translation of hotel 3 anymore, so synchronizing the translation removes it and
+     * localizes hotel 3 again, which both fail if the user may not modify hotels.
+     * The errors must be reported.
      */
     #[Test]
     public function synchronizeReportsErrorOfRemovingTranslatedChild(): void
     {
-        $this->expectedErrorLogEntries = 1;
+        $this->expectedErrorLogEntries = 2;
         $this->actionService->copyRecordToLanguage(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageId);
         $newTableIds = $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, self::VALUE_LanguageId);
         $localizedContentId = $newTableIds[self::TABLE_Content][self::VALUE_ContentIdFirst];
@@ -65,7 +66,10 @@ final class ActionTest extends AbstractActionTestCase
         );
 
         self::assertSame(
-            ['[1.2]: Attempt to modify table "' . self::TABLE_Hotel . '" without permission'],
+            [
+                '[1.6]: Attempt to localize record "' . self::TABLE_Hotel . ':' . self::VALUE_HotelIdFirst . '" without permission to modify table "' . self::TABLE_Hotel . '"',
+                '[1.2]: Attempt to modify table "' . self::TABLE_Hotel . '" without permission',
+            ],
             $this->actionService->getDataHandler()->errorLog
         );
     }

@@ -394,6 +394,32 @@ final class ActionTest extends AbstractActionTestCase
     }
 
     #[Test]
+    public function localizeContentFromNonDefaultLanguageIsRefusedIfTheDefaultLanguageRecordIsTranslatedAlready(): void
+    {
+        $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdThird, self::VALUE_LanguageIdSecond);
+        $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdThirdLocalized, self::VALUE_LanguageIdSecond);
+
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizeContentFromNonDefaultLanguageRefusedIfTranslated.csv');
+        $this->expectedErrorLogEntries = 1;
+    }
+
+    #[Test]
+    public function localizeContentFromNonDefaultLanguageIsRefusedIfTheDefaultLanguageRecordIsDeleted(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable(self::TABLE_Content)
+            ->update(self::TABLE_Content, ['deleted' => 1], ['uid' => self::VALUE_ContentIdThird]);
+
+        $newTableIds = $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdThirdLocalized, self::VALUE_LanguageIdSecond);
+
+        self::assertArrayNotHasKey(self::VALUE_ContentIdThirdLocalized, $newTableIds[self::TABLE_Content] ?? []);
+        self::assertSame(
+            ['[1.6]: Localization failed: Source record ' . self::TABLE_Content . ':' . self::VALUE_ContentIdThirdLocalized . ' is a translation of record ' . self::VALUE_ContentIdThird . ', which does not exist'],
+            $this->actionService->getDataHandler()->errorLog
+        );
+        $this->expectedErrorLogEntries = 1;
+    }
+
+    #[Test]
     public function localizeContentFromNonDefaultLanguage(): void
     {
         parent::localizeContentFromNonDefaultLanguage();

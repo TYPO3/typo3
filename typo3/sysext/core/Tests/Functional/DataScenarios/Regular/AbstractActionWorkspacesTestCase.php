@@ -317,6 +317,17 @@ abstract class AbstractActionWorkspacesTestCase extends AbstractActionTestCase
         $this->actionService->deleteRecord(self::TABLE_Content, 321);
     }
 
+    /**
+     * The translation of content 299 is connected to content 298 in the workspace,
+     * then content 299 is localized again. "localizedContentId" is null if localizing is refused.
+     */
+    public function changeTranslationParentOfLocalizedContentAndLocalizeFormerParent(): void
+    {
+        $this->actionService->modifyRecord(self::TABLE_Content, self::VALUE_ContentIdThirdLocalized, ['l18n_parent' => self::VALUE_ContentIdSecond]);
+        $localizedTableIds = $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdThird, self::VALUE_LanguageId);
+        $this->recordIds['localizedContentId'] = $localizedTableIds[self::TABLE_Content][self::VALUE_ContentIdThird] ?? null;
+    }
+
     public function modifyContentAndCreateNewVersion(): void
     {
         // Create a modified record

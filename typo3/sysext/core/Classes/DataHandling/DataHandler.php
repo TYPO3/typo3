@@ -49,6 +49,7 @@ use TYPO3\CMS\Core\DataHandling\Event\BeforeRemoveNonCopyableFieldsEvent;
 use TYPO3\CMS\Core\DataHandling\History\RecordHistoryStore;
 use TYPO3\CMS\Core\DataHandling\Localization\DataMapProcessor;
 use TYPO3\CMS\Core\DataHandling\Localization\State;
+use TYPO3\CMS\Core\DataHandling\Localization\TranslationIdentity;
 use TYPO3\CMS\Core\DataHandling\Model\CorrelationId;
 use TYPO3\CMS\Core\DataHandling\Model\RecordStateFactory;
 use TYPO3\CMS\Core\Domain\DateTimeFactory;
@@ -475,6 +476,7 @@ class DataHandler
         private readonly FlexFormSchemaFactory $flexFormSchemaFactory,
         private readonly RecordTypeResolver $recordTypeResolver,
         private readonly RecordFieldResolver $recordFieldResolver,
+        private readonly TranslationIdentity $translationIdentity,
     ) {}
 
     /**
@@ -4131,13 +4133,16 @@ class DataHandler
                 // No action required, if the referenced record is already in the target language, e.g. when a
                 // translated record is copied. Localizing it again would create another translation of its parent.
                 $languageField = $localizeTables[$item['table']];
-                $referencedRecord = BackendUtility::getRecord($item['table'], (int)$item['id'], $languageField);
+                $referencedRecord = BackendUtility::getRecord($item['table'], (int)$item['id']);
+                BackendUtility::workspaceOL($item['table'], $referencedRecord, $this->BE_USER->workspace);
                 if ((int)($referencedRecord[$languageField] ?? 0) === (int)$language) {
                     continue;
                 }
 
                 // Since select or group fields can reference many records, check whether there's already a localization.
-                $recordLocalization = $this->localizationRepository->getRecordTranslation($item['table'], (int)$item['id'], $language, $this->BE_USER->workspace);
+                $recordLocalization = is_array($referencedRecord)
+                    ? $this->localizationRepository->getSharedRecordTranslation($item['table'], $referencedRecord, (int)$language, $this->BE_USER->workspace)
+                    : null;
                 if ($recordLocalization) {
                     $dbAnalysis->itemArray[$index]['id'] = $recordLocalization->getUid();
                 } elseif ($this->isNestedElementCallRegistered($item['table'], $item['id'], 'localize-' . $language) === false) {
@@ -5000,8 +5005,15 @@ class DataHandler
 
         // Make sure that records which are translated from another language than the default language have a correct
         // localization source set themselves, before translating them to another language.
-        if ((int)$row[$translationOriginPointerFieldName] !== 0 && $row[$languageFieldName] > LanguageMarker::DEFAULT_LANGUAGE) {
-            $localizationParentRecord = BackendUtility::getRecord($table, $row[$translationOriginPointerFieldName]);
+        $localizationParentRecord = null;
+        $connectedParentUid = $this->translationIdentity->getConnectedParent($schema, $row);
+        if ($connectedParentUid > 0) {
+            $localizationParentRecord = BackendUtility::getRecord($table, $connectedParentUid);
+            BackendUtility::workspaceOL($table, $localizationParentRecord, $this->BE_USER->workspace);
+            if (!is_array($localizationParentRecord) || VersionState::tryFrom($localizationParentRecord['t3ver_state'] ?? 0) === VersionState::DELETE_PLACEHOLDER) {
+                $this->log($table, $uid, SystemLogDatabaseAction::LOCALIZE, null, SystemLogErrorClassification::USER_ERROR, 'Localization failed: Source record {table}:{uid} is a translation of record {originalRecordId}, which does not exist', null, ['table' => $table, 'uid' => $uid, 'originalRecordId' => $connectedParentUid]);
+                return false;
+            }
             if ((int)$localizationParentRecord[$languageFieldName] !== LanguageMarker::DEFAULT_LANGUAGE) {
                 $this->log($table, $localizationParentRecord['uid'], SystemLogDatabaseAction::LOCALIZE, null, SystemLogErrorClassification::USER_ERROR, 'Localization failed: Source record {table}:{originalRecordId} contained a reference to an original record that is not a default record (which is strange)', null, ['table' => $table, 'originalRecordId' => $localizationParentRecord['uid']]);
                 return false;
@@ -5014,7 +5026,14 @@ class DataHandler
             return false;
         }
 
-        $recordLocalization = $this->localizationRepository->getRecordTranslation($table, $row, $language, $this->BE_USER->workspace);
+        // A translation of a translation in connected mode points to the default language record,
+        // which must not have a translation in the target language yet
+        // @todo A record in another language without translation parent (a copy in free mode) has no default
+        //       language record to check against: localizing it creates a copy in free mode instead of a
+        //       translation, also in connected mode, see #86231 and
+        //       https://review.typo3.org/c/Packages/TYPO3.CMS/+/95043
+        $translationOrigin = (($this->useTransOrigPointerField || $table === 'pages') && is_array($localizationParentRecord)) ? $localizationParentRecord : $row;
+        $recordLocalization = $this->localizationRepository->getRecordTranslation($table, $translationOrigin, $language, $this->BE_USER->workspace);
         if ($recordLocalization) {
             $this->log(
                 $table,
@@ -8543,7 +8562,8 @@ class DataHandler
         // If there is a "before" record in source language, see if it is localized to target language.
         // If so, return uid of target language record.
         if ($previousRow = $queryBuilder->executeQuery()->fetchAssociative()) {
-            $previousLocalizedRecord = $this->localizationRepository->getRecordTranslation($table, ['uid' => $previousRow['uid'], 'pid' => $pid], $targetLanguage, $this->BE_USER->workspace);
+            $previousTranslationOrigin = $this->translationIdentity->getConnectedParent($schema, $previousRow) ?: (int)$previousRow['uid'];
+            $previousLocalizedRecord = $this->localizationRepository->getRecordTranslation($table, ['uid' => $previousTranslationOrigin, 'pid' => $pid], $targetLanguage, $this->BE_USER->workspace);
             if ($previousLocalizedRecord) {
                 $previousLocalizedRecordUid = $previousLocalizedRecord->getUid();
             }

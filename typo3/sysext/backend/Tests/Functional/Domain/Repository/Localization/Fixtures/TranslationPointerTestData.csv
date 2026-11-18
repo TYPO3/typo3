@@ -1,0 +1,28 @@
+"sys_workspace"
+,"uid","pid","title"
+,1,0,"Test Workspace"
+"pages"
+,"uid","pid","sorting","deleted","title","sys_language_uid","l10n_parent","t3ver_wsid","t3ver_oid","t3ver_state"
+,2001,0,256,0,"Page",0,0,0,0,0
+,2002,0,512,0,"Page with moved translation",0,0,0,0,0
+,2003,0,768,0,"Target page of moved translation",0,0,0,0,0
+"tt_content"
+,"uid","pid","sorting","deleted","header","sys_language_uid","l18n_parent","l10n_source","t3ver_wsid","t3ver_oid","t3ver_state"
+,2100,2001,256,0,"X",0,0,0,0,0,0
+,2101,2001,512,0,"Y",0,0,0,0,0,0
+,2102,2001,768,0,"[DE] Copy of X, reconnected to Y",1,2101,2100,0,0,0
+,2103,2001,1024,0,"[FR] Free copy of X",2,0,2100,0,0,0
+,2104,2001,1100,0,"[FR] Free copy of [DE] Copy of X",2,0,2102,0,0,0
+,2200,2001,1280,0,"Z",0,0,0,0,0,0
+,2201,2001,1536,0,"[DE] Z",1,2200,2200,0,0,0
+,2202,2001,1792,0,"[FR] Z, translated from [DE] Z",2,2200,2201,0,0,0
+,2300,2001,2048,0,"A",0,0,0,0,0,0
+,2301,2001,2304,0,"B",0,0,0,0,0,0
+,2302,2001,2560,0,"[DE] A",1,2300,2300,0,0,0
+,2303,2001,2560,0,"[DE] A, reconnected to B in workspace",1,2301,2300,1,2302,0
+,2400,2001,2816,0,"C",0,0,0,0,0,0
+,2401,2001,3072,0,"[DE] C",1,2400,2400,0,0,0
+,2402,2001,3328,0,"[DE] C, moved in workspace",1,2400,2400,1,2401,4
+,2500,2002,256,0,"D",0,0,0,0,0,0
+,2501,2002,512,0,"[DE] D",1,2500,2500,0,0,0
+,2502,2003,256,0,"[DE] D, moved to another page in workspace",1,2500,2500,1,2501,4

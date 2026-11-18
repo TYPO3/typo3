@@ -176,7 +176,8 @@ readonly class ContentFetcher
                     $languageTranslationInfo['mode'] = 'connected';
                     unset($untranslatedRecordUids[(int)$contentElement['l18n_parent']]);
                 }
-                if ((int)$contentElement['l10n_source'] > 0) {
+                // l18n_parent decides, l10n_source only counts for copies in free mode
+                if ((int)$contentElement['l18n_parent'] === 0 && (int)$contentElement['l10n_source'] > 0) {
                     unset($untranslatedRecordUids[(int)$contentElement['l10n_source']]);
                 }
             }

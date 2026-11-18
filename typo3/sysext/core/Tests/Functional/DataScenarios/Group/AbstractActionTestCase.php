@@ -237,6 +237,20 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
         $this->recordIds['localizedContentId'] = $newTableIds[self::TABLE_Content][self::VALUE_ContentIdLast];
     }
 
+    public function localizeLocalizedContentOfLocalizedRelationsWithLocalizeReferencesAtParentLocalization(): void
+    {
+        $GLOBALS['TCA']['tt_content']['columns'][self::FIELD_ContentElement]['config']['localizeReferencesAtParentLocalization'] = true;
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        $newTableIds = $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdLast, self::VALUE_LanguageId);
+        $localizedContentId = $newTableIds[self::TABLE_Content][self::VALUE_ContentIdLast];
+        $localizedElementId = $newTableIds[self::TABLE_Element][self::VALUE_ElementIdSecond];
+        // One element is translated from its translation, the other one from the default language
+        $this->actionService->localizeRecord(self::TABLE_Element, $localizedElementId, self::VALUE_LanguageIdSecond);
+        $this->actionService->localizeRecord(self::TABLE_Element, self::VALUE_ElementIdThird, self::VALUE_LanguageIdSecond);
+        $newTableIds = $this->actionService->localizeRecord(self::TABLE_Content, $localizedContentId, self::VALUE_LanguageIdSecond);
+        $this->recordIds['localizedContentId'] = $newTableIds[self::TABLE_Content][$localizedContentId];
+    }
+
     public function copyLocalizedContentOfRelationWithLocalizeReferencesAtParentLocalization(): void
     {
         // Create translated page first
