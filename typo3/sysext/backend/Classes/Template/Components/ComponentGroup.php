@@ -20,7 +20,7 @@ namespace TYPO3\CMS\Backend\Template\Components;
 final class ComponentGroup
 {
     /**
-     * @param array<string, ComponentInterface> $items
+     * @var array<string, ?ComponentInterface>
      */
     private array $items = [];
 
@@ -35,9 +35,7 @@ final class ComponentGroup
 
     public function remove(string $identifier): true
     {
-        if (isset($this->items[$identifier])) {
-            unset($this->items[$identifier]);
-        }
+        unset($this->items[$identifier]);
         return true;
     }
 
