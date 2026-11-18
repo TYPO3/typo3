@@ -708,6 +708,27 @@ final class PageRepositoryTest extends FunctionalTestCase
     }
 
     /**
+     * SQLite reads the unknown quoted identifier "_TRANSLATION_SOURCE" as a
+     * string literal, so without the purge this only fails on other DBMS.
+     */
+    #[Test]
+    public function versionOLKeepsLanguageOverlaidPageWithoutWorkspaceVersion(): void
+    {
+        $liveSubject = new PageRepository();
+        $overlaidRow = $liveSubject->getPageOverlay($liveSubject->getPage(1), 1);
+        self::assertInstanceOf(Page::class, $overlaidRow['_TRANSLATION_SOURCE']);
+        $expected = $overlaidRow;
+
+        $context = new Context();
+        $context->setAspect('workspace', new WorkspaceAspect(4));
+        $subject = new PageRepository($context);
+        $subject->versionOL('pages', $overlaidRow);
+
+        self::assertSame($expected, $overlaidRow);
+        self::assertSame('Wurzel 1', $overlaidRow['title']);
+    }
+
+    /**
      * @return array<string, array{0: bool}>
      */
     public static function versionOLForMovePointerWithoutLiveRecordDataProvider(): array
