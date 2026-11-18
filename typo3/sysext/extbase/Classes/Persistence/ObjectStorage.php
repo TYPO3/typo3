@@ -279,7 +279,7 @@ class ObjectStorage implements \Countable, \Iterator, \ArrayAccess
      */
     public function removeAll(ObjectStorage $storage): void
     {
-        foreach ($storage as $object) {
+        foreach ($storage->toArray() as $object) {
             $this->detach($object);
         }
     }

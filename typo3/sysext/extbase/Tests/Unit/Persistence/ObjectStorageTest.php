@@ -455,6 +455,39 @@ final class ObjectStorageTest extends UnitTestCase
         self::assertCount(1, $objectStorageToRemoveFrom);
     }
 
+    /**
+     * @return array<string, array{0: positive-int}>
+     */
+    public static function numberOfObjectsDataProvider(): array
+    {
+        return [
+            'two objects' => [2],
+            'three objects' => [3],
+            'ten objects' => [10],
+        ];
+    }
+
+    #[DataProvider('numberOfObjectsDataProvider')]
+    #[Test]
+    public function removeAllRemovesAllObjectsWhenGivenTheStorageItself(int $numberOfObjects): void
+    {
+        /** @var ObjectStorage<Entity> $objectStorage */
+        $objectStorage = new ObjectStorage();
+        $objects = [];
+        for ($i = 0; $i < $numberOfObjects; $i++) {
+            $objects[$i] = new Entity();
+            $objectStorage->attach($objects[$i]);
+        }
+        self::assertCount($numberOfObjects, $objectStorage);
+
+        $objectStorage->removeAll($objectStorage);
+
+        self::assertCount(0, $objectStorage);
+        foreach ($objects as $object) {
+            self::assertFalse($objectStorage->contains($object));
+        }
+    }
+
     #[Test]
     public function addAllAddsAllObjectsFromAnotherStorage(): void
     {
