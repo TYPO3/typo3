@@ -1756,7 +1756,7 @@ class GeneralUtility
     {
         $OK = false;
         // Remove trailing slash
-        $path = preg_replace('|/$|', '', $path) ?? '';
+        $path = rtrim($path, '/');
         $isWindows = DIRECTORY_SEPARATOR === '\\';
         if (file_exists($path)) {
             $OK = true;
