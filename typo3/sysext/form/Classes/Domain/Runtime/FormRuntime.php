@@ -165,6 +165,18 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
 
     private bool $honeypotNameIsMissing = false;
 
+    /**
+     * Property paths of the form values whose uploaded files were removed
+     * after the form state had been serialized
+     *
+     * @var list<string>
+     */
+    private array $propertyPathsWithRemovedFiles = [];
+
+    private ?Page $pageWithRemovedUploads = null;
+
+    private ?Result $removedUploadsValidationResult = null;
+
     public function __construct(
         protected readonly ContainerInterface $container,
         protected readonly ConfigurationManagerInterface $configurationManager,
@@ -251,6 +263,7 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
             }
             /* @phpstan-ignore unserialize.allowedClasses.insecure (Integrity check already happens via HMAC validation) */
             $this->formState = unserialize(base64_decode($serializedFormState), ['allowed_classes' => true]);
+            $this->propertyPathsWithRemovedFiles = $this->formState->removeMissingFiles();
         }
     }
 
@@ -300,6 +313,7 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
                 }
             }
         }
+        $this->resolveEarlierPageWithRemovedUploads();
         $this->dispatchCurrentPageInitializedEvent($this->lastDisplayedPage);
     }
 
@@ -488,11 +502,65 @@ class FormRuntime implements RootRenderableInterface, \ArrayAccess
         }
         if ($result->hasErrors() && !$this->userWentBackToPreviousStep()) {
             $this->currentPage = $this->lastDisplayedPage;
-            /** @var ExtbaseRequestParameters $extbaseRequestParameters */
-            $extbaseRequestParameters = clone $this->request->getAttribute('extbase');
-            $extbaseRequestParameters->setOriginalRequestMappingResults($result);
-            $this->request = $this->request->withAttribute('extbase', $extbaseRequestParameters);
+            $this->setOriginalRequestMappingResults($result);
         }
+        if ($this->removedUploadsValidationResult !== null && $this->currentPage === $this->pageWithRemovedUploads) {
+            $this->setOriginalRequestMappingResults($this->removedUploadsValidationResult);
+        }
+    }
+
+    private function setOriginalRequestMappingResults(Result $result): void
+    {
+        /** @var ExtbaseRequestParameters $extbaseRequestParameters */
+        $extbaseRequestParameters = clone $this->request->getAttribute('extbase');
+        $extbaseRequestParameters->setOriginalRequestMappingResults($result);
+        $this->request = $this->request->withAttribute('extbase', $extbaseRequestParameters);
+    }
+
+    /**
+     * An upload of an earlier page may have been removed after that page was
+     * submitted, see FormState::removeMissingFiles(). Validate the emptied
+     * fields again and show the first page they fail on, instead of letting
+     * the form continue or finish without a required upload.
+     */
+    private function resolveEarlierPageWithRemovedUploads(): void
+    {
+        if ($this->propertyPathsWithRemovedFiles === []) {
+            return;
+        }
+        $currentPageIndex = $this->currentPage?->getIndex() ?? count($this->formDefinition->getPages());
+        foreach ($this->formDefinition->getPages() as $page) {
+            if ($page->getIndex() >= $currentPageIndex) {
+                return;
+            }
+            if ($page === $this->lastDisplayedPage) {
+                continue;
+            }
+            $result = $this->validateRemovedUploadsOfPage($page);
+            if ($result->hasErrors()) {
+                $this->currentPage = $page;
+                $this->pageWithRemovedUploads = $page;
+                $this->removedUploadsValidationResult = $result;
+                return;
+            }
+        }
+    }
+
+    private function validateRemovedUploadsOfPage(Page $page): Result
+    {
+        $result = GeneralUtility::makeInstance(Result::class);
+        foreach ($page->getElementsRecursively() as $element) {
+            $propertyPath = $element->getIdentifier();
+            if (!in_array($propertyPath, $this->propertyPathsWithRemovedFiles, true)
+                || !$this->isRenderableEnabled($element)
+            ) {
+                continue;
+            }
+            $processingRule = $this->formDefinition->getProcessingRule($propertyPath);
+            $processingRule->process($this->formState->getFormValue($propertyPath));
+            $result->forProperty($this->getIdentifier() . '.' . $propertyPath)->merge($processingRule->getProcessingMessages());
+        }
+        return $result;
     }
 
     /**
