@@ -1,0 +1,7 @@
+"pages",,,,,,,,
+,"uid","pid","title","slug","doktype",,,
+,1,0,"Root Page","/",1,,,
+"tt_content",,,,,,,,
+,"uid","pid","CType","header","hidden","sys_language_uid","l18n_parent","l10n_source"
+,1,1,"text","Default",0,0,0,0
+,2,1,"text","Translation",0,1,1,1

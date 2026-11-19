@@ -28,6 +28,7 @@ use TYPO3\CMS\Backend\View\Event\PageContentPreviewRenderingEvent;
 use TYPO3\CMS\Backend\View\PageLayoutContext;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
+use TYPO3\CMS\Core\DataHandling\Localization\SynchronizedTranslationField;
 use TYPO3\CMS\Core\Domain\RecordInterface;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
@@ -384,6 +385,7 @@ class GridColumnItem
         $disabledFieldName = $this->getDisabledFieldName();
         return $disabledFieldName
             && $this->schema->hasField($disabledFieldName)
+            && !new SynchronizedTranslationField()->isSynchronized($this->schema, $disabledFieldName, $this->getRow())
             && (
                 !$this->schema->getField($disabledFieldName)->supportsAccessControl()
                 || $this->getBackendUser()->check('non_exclude_fields', $this->table . ':' . $disabledFieldName)

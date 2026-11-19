@@ -54,6 +54,8 @@ use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
+use TYPO3\CMS\Core\DataHandling\Localization\State;
+use TYPO3\CMS\Core\DataHandling\Localization\SynchronizedTranslationField;
 use TYPO3\CMS\Core\Domain\Persistence\RecordIdentityMap;
 use TYPO3\CMS\Core\Domain\Record;
 use TYPO3\CMS\Core\Domain\RecordFactory;
@@ -636,7 +638,12 @@ class DatabaseRecordList
         $selectFields = array_unique(array_merge($selectFields, $labelCapability->getLabelFieldNamesOfAllRecordTypes()));
         $fieldListFields = BackendUtility::getAllowedFieldsForTable($table, false);
         // Making sure that the fields in the field-list ARE in the field-list from TCA!
-        return array_intersect($selectFields, $fieldListFields);
+        $selectFields = array_intersect($selectFields, $fieldListFields);
+        if (State::isApplicable($table)) {
+            // SynchronizedTranslationField reads l10n_state, which getAllowedFieldsForTable() does not list
+            $selectFields[] = 'l10n_state';
+        }
+        return $selectFields;
     }
 
     /**
@@ -1847,7 +1854,11 @@ class DatabaseRecordList
             if (!empty($hiddenField)
                 && (!$schema->getField($hiddenField)->supportsAccessControl() || $backendUser->check('non_exclude_fields', $table . ':' . $hiddenField))
             ) {
-                if (!$permsEdit || $isDeletePlaceHolder || $this->isRecordCurrentBackendUser($record)) {
+                if (!$permsEdit
+                    || $isDeletePlaceHolder
+                    || $this->isRecordCurrentBackendUser($record)
+                    || new SynchronizedTranslationField()->isSynchronized($schema, $hiddenField, $record->getRawRecord()?->toArray() ?? [])
+                ) {
                     $hideButton = null;
                 } else {
                     $visibleTitle = $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_mod_web_list.xlf:hide' . ($table === 'pages' ? 'Page' : ''));

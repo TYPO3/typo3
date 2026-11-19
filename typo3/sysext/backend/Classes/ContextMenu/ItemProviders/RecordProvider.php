@@ -22,6 +22,7 @@ use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\JsConfirmation;
+use TYPO3\CMS\Core\DataHandling\Localization\SynchronizedTranslationField;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
@@ -566,6 +567,9 @@ class RecordProvider extends AbstractProvider
             return false;
         }
         $hiddenField = $this->getSchema()->getCapability(TcaSchemaCapability::RestrictionDisabledField)->getField();
+        if (new SynchronizedTranslationField()->isSynchronized($this->getSchema(), $hiddenField->getName(), $this->record)) {
+            return false;
+        }
         if (!$hiddenField->supportsAccessControl() || $this->backendUser->check('non_exclude_fields', $this->table . ':' . $hiddenField->getName())) {
             return (int)($this->record[$hiddenField->getName()] ?? 0) === $value;
         }
