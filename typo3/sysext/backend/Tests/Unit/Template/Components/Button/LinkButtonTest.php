@@ -85,4 +85,44 @@ final class LinkButtonTest extends UnitTestCase
         $isValid = $button->isValid();
         self::assertTrue($isValid);
     }
+
+    #[Test]
+    public function getLabelFallsBackToTitle(): void
+    {
+        $button = new LinkButton();
+        $button->setTitle('Edit page properties');
+        self::assertSame('Edit page properties', $button->getLabel());
+        $button->setLabel('Edit');
+        self::assertSame('Edit', $button->getLabel());
+    }
+
+    #[Test]
+    public function renderShowsTitleAsLabelTextIfNoLabelIsSet(): void
+    {
+        $button = new LinkButton();
+        $button->setTitle('Edit page properties')->setHref('/edit')->setShowLabelText(true);
+        $html = $button->render();
+        self::assertStringContainsString('title="Edit page properties"', $html);
+        self::assertStringEndsWith('> Edit page properties</a>', $html);
+    }
+
+    #[Test]
+    public function renderShowsLabelAsLabelTextAndKeepsTitle(): void
+    {
+        $button = new LinkButton();
+        $button->setTitle('Edit page properties')->setLabel('Edit')->setHref('/edit')->setShowLabelText(true);
+        $html = $button->render();
+        self::assertStringContainsString('title="Edit page properties"', $html);
+        self::assertStringEndsWith('> Edit</a>', $html);
+    }
+
+    #[Test]
+    public function renderDoesNotShowLabelIfLabelTextIsDisabled(): void
+    {
+        $button = new LinkButton();
+        $button->setTitle('Edit page properties')->setLabel('Edit')->setHref('/edit');
+        $html = $button->render();
+        self::assertStringContainsString('title="Edit page properties"', $html);
+        self::assertStringEndsWith('></a>', $html);
+    }
 }

@@ -48,6 +48,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 class InputButton extends AbstractButton
 {
     protected string $name = '';
+    protected string $label = '';
     protected string $value = '';
     protected string $form = '';
 
@@ -84,6 +85,24 @@ class InputButton extends AbstractButton
         return $this;
     }
 
+    /**
+     * Returns the visible text of the button, falls back to the title.
+     */
+    public function getLabel(): string
+    {
+        return $this->label !== '' ? $this->label : $this->getTitle();
+    }
+
+    /**
+     * Sets a short visible text, while the title is kept as description
+     * in the title attribute.
+     */
+    public function setLabel(string $label): static
+    {
+        $this->label = $label;
+        return $this;
+    }
+
     public function isValid(): bool
     {
         return trim($this->getName()) !== ''
@@ -107,7 +126,7 @@ class InputButton extends AbstractButton
         }
         $labelText = '';
         if ($this->showLabelText) {
-            $labelText = ' ' . $this->title;
+            $labelText = ' ' . $this->getLabel();
         }
         foreach ($this->attributes as $attributeName => $attributeValue) {
             $attributes[$attributeName] = $attributeValue;

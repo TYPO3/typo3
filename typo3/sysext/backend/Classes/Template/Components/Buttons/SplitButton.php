@@ -195,6 +195,8 @@ class SplitButton extends AbstractButton
             $attributes['href'] = $primary->getHref();
             $attributes['role'] = $primary->getRole();
             $attributes['title'] = $primary->getTitle();
+        } elseif ($primary instanceof InputButton && $primary->getLabel() !== $primary->getTitle()) {
+            $attributes['title'] = $primary->getTitle();
         }
 
         $attributesString = GeneralUtility::implodeAttributes($attributes, true);
@@ -202,12 +204,12 @@ class SplitButton extends AbstractButton
         if ($primary instanceof LinkButton) {
             $primaryButtonHTML = '<a ' . $attributesString . '>
             ' . ($primary->getIcon()?->render('inline') ?? '') . '
-                ' . htmlspecialchars($primary->getTitle()) . '
+                ' . htmlspecialchars($primary->getLabel()) . '
             </a>';
         } else {
             $primaryButtonHTML = '<button ' . $attributesString . ' type="submit">
             ' . ($primary->getIcon()?->render('inline') ?? '') . '
-                ' . htmlspecialchars($primary->getTitle()) . '
+                ' . htmlspecialchars($primary instanceof InputButton ? $primary->getLabel() : $primary->getTitle()) . '
             </button>';
         }
 
@@ -233,6 +235,9 @@ class SplitButton extends AbstractButton
                     $optionAttributes['class'] = $option->getClasses();
                 }
                 $optionAttributes['class'] = implode(' ', [$optionAttributes['class'] ?? '', 'dropdown-item']);
+                if ($option->getLabel() !== $option->getTitle()) {
+                    $optionAttributes['title'] = $option->getTitle();
+                }
                 $optionAttributesString = '';
                 foreach ($optionAttributes as $key => $value) {
                     $optionAttributesString .= ' ' . htmlspecialchars($key) . '="' . htmlspecialchars($value) . '"';
@@ -244,7 +249,7 @@ class SplitButton extends AbstractButton
                                 . ($option->getIcon()?->render('inline') ?? '')
                             . '</span>'
                             . '<span class="dropdown-item-column dropdown-item-column-title">'
-                                . htmlspecialchars($option->getTitle())
+                                . htmlspecialchars($option->getLabel())
                             . '</span>'
                         . '</span>'
                     . '</a>';

@@ -98,4 +98,44 @@ final class InputButtonTest extends UnitTestCase
         $isValid = $button->isValid();
         self::assertTrue($isValid);
     }
+
+    #[Test]
+    public function getLabelFallsBackToTitle(): void
+    {
+        $button = new InputButton();
+        $button->setTitle('Save and close the record');
+        self::assertSame('Save and close the record', $button->getLabel());
+        $button->setLabel('Save');
+        self::assertSame('Save', $button->getLabel());
+    }
+
+    #[Test]
+    public function renderShowsTitleAsLabelTextIfNoLabelIsSet(): void
+    {
+        $button = new InputButton();
+        $button->setTitle('Save and close the record')->setName('save')->setValue('1')->setShowLabelText(true);
+        $html = $button->render();
+        self::assertStringContainsString('title="Save and close the record"', $html);
+        self::assertStringEndsWith('> Save and close the record</button>', $html);
+    }
+
+    #[Test]
+    public function renderShowsLabelAsLabelTextAndKeepsTitle(): void
+    {
+        $button = new InputButton();
+        $button->setTitle('Save and close the record')->setLabel('Save')->setName('save')->setValue('1')->setShowLabelText(true);
+        $html = $button->render();
+        self::assertStringContainsString('title="Save and close the record"', $html);
+        self::assertStringEndsWith('> Save</button>', $html);
+    }
+
+    #[Test]
+    public function renderDoesNotShowLabelIfLabelTextIsDisabled(): void
+    {
+        $button = new InputButton();
+        $button->setTitle('Save and close the record')->setLabel('Save')->setName('save')->setValue('1');
+        $html = $button->render();
+        self::assertStringContainsString('title="Save and close the record"', $html);
+        self::assertStringEndsWith('></button>', $html);
+    }
 }

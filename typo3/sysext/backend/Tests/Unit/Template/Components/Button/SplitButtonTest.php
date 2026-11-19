@@ -210,4 +210,41 @@ final class SplitButtonTest extends UnitTestCase
             . '\s+linkbutton-title\s+</a>'
             . '@imsU', $html);
     }
+
+    #[Test]
+    public function splitButtonShowsLabelOfPrimaryButtonAndKeepsTitle(): void
+    {
+        $icon = new Icon();
+        $icon->setIdentifier('actions-document-save');
+        $icon->setSize(IconSize::SMALL);
+        $icon->setState(IconState::STATE_DEFAULT);
+        $icon->setMarkup('[actions-document-save]');
+
+        $primaryButton = new LinkButton()
+            ->setHref('/some/link')
+            ->setTitle('linkbutton-title')
+            ->setLabel('linkbutton-label')
+            ->setIcon($icon);
+        $saveButton = new InputButton()
+            ->setName('inputbutton-save')
+            ->setValue('inputbutton-value')
+            ->setIcon($icon)
+            ->setTitle('inputbutton-title')
+            ->setLabel('inputbutton-label');
+
+        $html = new SplitButton()
+            ->addItem($primaryButton, true)
+            ->addItem($saveButton)
+            ->render();
+
+        self::assertMatchesRegularExpression('@'
+            . '<a class="btn btn-sm btn-default " href="/some/link" role="button" title="linkbutton-title">'
+            . '.*</span>'
+            . '\s+linkbutton-label\s+</a>'
+            . '@imsU', $html);
+        self::assertMatchesRegularExpression('@'
+            . '<a href="#" data-name="inputbutton-save"[^>]* title="inputbutton-title">'
+            . '.*<span class="dropdown-item-column dropdown-item-column-title">inputbutton-label</span>'
+            . '@imsU', $html);
+    }
 }

@@ -47,6 +47,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 class LinkButton extends AbstractButton
 {
     protected string $href = '';
+    protected string $label = '';
 
     protected string $role = 'button';
 
@@ -85,6 +86,24 @@ class LinkButton extends AbstractButton
         return $this;
     }
 
+    /**
+     * Returns the visible text of the button, falls back to the title.
+     */
+    public function getLabel(): string
+    {
+        return $this->label !== '' ? $this->label : $this->getTitle();
+    }
+
+    /**
+     * Sets a short visible text, while the title is kept as description
+     * in the title attribute.
+     */
+    public function setLabel(string $label): static
+    {
+        $this->label = $label;
+        return $this;
+    }
+
     public function isValid(): bool
     {
         return trim($this->getHref()) !== ''
@@ -104,7 +123,7 @@ class LinkButton extends AbstractButton
         ];
         $labelText = '';
         if ($this->showLabelText) {
-            $labelText = ' ' . $this->title;
+            $labelText = ' ' . $this->getLabel();
         }
         foreach ($this->attributes as $attributeName => $attributeValue) {
             $attributes[$attributeName] = $attributeValue;
