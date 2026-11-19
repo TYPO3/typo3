@@ -645,4 +645,77 @@ final class DatabaseRecordListTest extends FunctionalTestCase
             ],
         ];
     }
+
+    #[Test]
+    #[DataProvider('visibilityToggleOfTranslationDataProvider')]
+    public function visibilityToggleOfTranslationIsRenderedOnlyIfDisabledFieldIsNotSynchronized(array $hiddenFieldTca, ?string $l10nState, bool $expected): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_users_record_list_editor.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
+        $this->get(ConnectionPool::class)->getConnectionForTable('be_groups')->update(
+            'be_groups',
+            ['non_exclude_fields' => 'tt_content:hidden', 'allowed_languages' => '0,1'],
+            ['uid' => 9]
+        );
+        $GLOBALS['TCA']['tt_content']['columns']['hidden'] = array_replace_recursive($GLOBALS['TCA']['tt_content']['columns']['hidden'], $hiddenFieldTca);
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        // editor
+        $backendUser = $this->setUpBackendUser(9);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $recordList = $this->get(DatabaseRecordList::class);
+        $recordList->setRequest(
+            (new ServerRequest('http://localhost/'))
+                ->withAttribute('route', new Route('/typo3/module/content/records', ['_identifier' => 'records']))
+        );
+        $record = new RawRecord(2, 1, [
+            'uid' => 2,
+            'pid' => 1,
+            'CType' => 'text',
+            'hidden' => 0,
+            'sys_language_uid' => 1,
+            'l18n_parent' => 1,
+            'l10n_state' => $l10nState,
+            'editlock' => 0,
+        ], new ComputedProperties(), 'tt_content.text');
+
+        $control = $recordList->makeControl($record);
+
+        self::assertSame($expected, str_contains($control, 'data-datahandler-action="visibility"'));
+    }
+
+    public static function visibilityToggleOfTranslationDataProvider(): array
+    {
+        return [
+            'translatable field' => [
+                'hiddenFieldTca' => [],
+                'l10nState' => null,
+                'expected' => true,
+            ],
+            'field with l10n_mode exclude' => [
+                'hiddenFieldTca' => ['l10n_mode' => 'exclude'],
+                'l10nState' => null,
+                'expected' => false,
+            ],
+            'synchronized field in parent state' => [
+                'hiddenFieldTca' => ['config' => ['behaviour' => ['allowLanguageSynchronization' => true]]],
+                'l10nState' => '{"hidden":"parent"}',
+                'expected' => false,
+            ],
+            'synchronized field in custom state' => [
+                'hiddenFieldTca' => ['config' => ['behaviour' => ['allowLanguageSynchronization' => true]]],
+                'l10nState' => '{"hidden":"custom"}',
+                'expected' => true,
+            ],
+        ];
+    }
+
+    #[Test]
+    public function fieldsToSelectContainLocalizationStateIfTableSynchronizesFields(): void
+    {
+        $GLOBALS['TCA']['tt_content']['columns']['hidden']['config']['behaviour']['allowLanguageSynchronization'] = true;
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        self::assertContains('l10n_state', $this->recordList->getFieldsToSelect('tt_content', []));
+    }
 }

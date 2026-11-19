@@ -29,11 +29,13 @@ use TYPO3\CMS\Backend\View\PageLayoutContext;
 use TYPO3\CMS\Backend\View\PageViewMode;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Domain\RecordFactory;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Package\PackageManager;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Fluid\Core\Rendering\RenderingContextFactory;
@@ -385,6 +387,51 @@ final class BackendLayoutRendererLanguageComparisonTest extends FunctionalTestCa
         self::assertStringContainsString('data-contextmenu-table="pages" data-contextmenu-uid="1100"', $html);
         self::assertStringContainsString('data-contextmenu-table="pages" data-contextmenu-uid="1101"', $html);
         self::assertStringContainsString('data-contextmenu-table="pages" data-contextmenu-uid="1102"', $html);
+    }
+
+    public static function visibilityToggleDataProvider(): array
+    {
+        return [
+            'translatable field' => [
+                'hiddenFieldTca' => [],
+                'l10nState' => null,
+                'expectedTranslationToggle' => true,
+            ],
+            'field with l10n_mode exclude' => [
+                'hiddenFieldTca' => ['l10n_mode' => 'exclude'],
+                'l10nState' => null,
+                'expectedTranslationToggle' => false,
+            ],
+            'synchronized field in parent state' => [
+                'hiddenFieldTca' => ['config' => ['behaviour' => ['allowLanguageSynchronization' => true]]],
+                'l10nState' => '{"hidden":"parent"}',
+                'expectedTranslationToggle' => false,
+            ],
+            'synchronized field in custom state' => [
+                'hiddenFieldTca' => ['config' => ['behaviour' => ['allowLanguageSynchronization' => true]]],
+                'l10nState' => '{"hidden":"custom"}',
+                'expectedTranslationToggle' => true,
+            ],
+        ];
+    }
+
+    #[DataProvider('visibilityToggleDataProvider')]
+    #[Test]
+    public function visibilityToggleOfConnectedTranslationIsRenderedOnlyIfDisabledFieldIsNotSynchronized(array $hiddenFieldTca, ?string $l10nState, bool $expectedTranslationToggle): void
+    {
+        $GLOBALS['TCA']['tt_content']['columns']['hidden'] = array_replace_recursive($GLOBALS['TCA']['tt_content']['columns']['hidden'], $hiddenFieldTca);
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        $this->get(ConnectionPool::class)->getConnectionForTable('tt_content')
+            ->update('tt_content', ['l10n_state' => $l10nState], ['header' => 'FR connected translation #1']);
+
+        $html = $this->renderLanguageComparisonView();
+
+        $defaultCell = $this->tableCellContaining('EN content default #1', $html);
+        $translationCell = $this->tableCellContaining('FR connected translation #1', $html);
+        self::assertNotSame('', $defaultCell);
+        self::assertNotSame('', $translationCell);
+        self::assertStringContainsString('content-element-visibility-toggle', $defaultCell);
+        self::assertSame($expectedTranslationToggle, str_contains($translationCell, 'content-element-visibility-toggle'));
     }
 
     private function tableRowContaining(string $needle, string $html): string
