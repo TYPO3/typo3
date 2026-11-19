@@ -17,7 +17,9 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Form\Tests\Functional\Mvc\Property\TypeConverter;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Domain\Model\FileReference;
@@ -68,6 +70,38 @@ final class PseudoFileReferenceTest extends FunctionalTestCase
         self::assertInstanceOf(PseudoFileReference::class, $restored);
         self::assertSame($fileUid, $restored->getOriginalResource()->getOriginalFile()->getUid());
         self::assertSame('test.pdf', $restored->getOriginalResource()->getOriginalFile()->getName());
+        self::assertFalse($restored->isResourceMissing());
+    }
+
+    public static function unserializationOfReferenceToRemovedFileMarksResourceAsMissingDataProvider(): \Generator
+    {
+        yield 'file deleted through FAL' => ['removeFromDiskOnly' => false];
+        yield 'file removed from disk only' => ['removeFromDiskOnly' => true];
+    }
+
+    /**
+     * The form state is restored in a later request than the one the file was
+     * removed in, so the file is loaded from the database again rather than
+     * taken from the runtime cache of the request that removed it.
+     */
+    #[DataProvider('unserializationOfReferenceToRemovedFileMarksResourceAsMissingDataProvider')]
+    #[Test]
+    public function unserializationOfReferenceToRemovedFileMarksResourceAsMissing(bool $removeFromDiskOnly): void
+    {
+        $subject = $this->createUploadedFileReference();
+        $serialized = serialize($subject);
+        $file = $subject->getOriginalResource()->getOriginalFile();
+        if ($removeFromDiskOnly) {
+            unlink($file->getForLocalProcessing(false));
+        } else {
+            $file->delete();
+        }
+        $this->get(CacheManager::class)->getCache('runtime')->flush();
+
+        $restored = unserialize($serialized, ['allowed_classes' => [PseudoFileReference::class]]);
+
+        self::assertInstanceOf(PseudoFileReference::class, $restored);
+        self::assertTrue($restored->isResourceMissing());
     }
 
     #[Test]

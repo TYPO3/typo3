@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Form\Tests\Functional\Mvc\Property\TypeConverter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
+use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -244,6 +245,120 @@ final class MultipleFileUploadTest extends FunctionalTestCase
 
         self::assertInstanceOf(FileReference::class, $result);
         self::assertSame('test-single-existing.pdf', $result->getOriginalResource()->getOriginalFile()->getName());
+    }
+
+    public static function convertFromReturnsNullForSubmittedFileThatNoLongerExistsDataProvider(): \Generator
+    {
+        yield 'file deleted through FAL' => ['removeFromDiskOnly' => false];
+        yield 'file removed from disk only' => ['removeFromDiskOnly' => true];
+    }
+
+    #[DataProvider('convertFromReturnsNullForSubmittedFileThatNoLongerExistsDataProvider')]
+    #[Test]
+    public function convertFromReturnsNullForSubmittedFileThatNoLongerExists(bool $removeFromDiskOnly): void
+    {
+        $subject = $this->get(UploadedFileReferenceConverter::class);
+        $hashService = $this->get(HashService::class);
+        $testFilePath = $this->createTestFile('test-single-removed.pdf');
+        $configuration = new PropertyMappingConfiguration();
+        $configuration->setTypeConverterOptions(
+            UploadedFileReferenceConverter::class,
+            [
+                UploadedFileReferenceConverter::CONFIGURATION_UPLOAD_FOLDER => '1:/user_upload/',
+                UploadedFileReferenceConverter::CONFIGURATION_UPLOAD_SEED => 'test-seed-single-removed',
+                UploadedFileReferenceConverter::CONFIGURATION_UPLOAD_CONFLICT_MODE => 'rename',
+            ]
+        );
+        /** @var FileReference $uploadedFile */
+        $uploadedFile = $subject->convertFrom(
+            [
+                'error' => \UPLOAD_ERR_OK,
+                'name' => 'test-single-removed.pdf',
+                'type' => 'application/pdf',
+                'tmp_name' => $testFilePath,
+                'size' => filesize($testFilePath),
+            ],
+            FileReference::class,
+            [],
+            $configuration
+        );
+        $file = $uploadedFile->getOriginalResource()->getOriginalFile();
+        $resourcePointer = $hashService->appendHmac('file:' . $file->getUid(), HashScope::ResourcePointer->prefix());
+        if ($removeFromDiskOnly) {
+            unlink($file->getForLocalProcessing(false));
+        } else {
+            $file->delete();
+        }
+        $this->get(CacheManager::class)->getCache('runtime')->flush();
+
+        $source = [
+            '__submittedFiles' => [
+                0 => ['submittedFile' => ['resourcePointer' => $resourcePointer]],
+            ],
+        ];
+        $result = $subject->convertFrom($source, FileReference::class, [], $configuration);
+
+        self::assertNull($result);
+    }
+
+    #[Test]
+    public function convertFromSkipsSubmittedFilesThatNoLongerExistInMultipleUploads(): void
+    {
+        $subject = $this->get(UploadedFileReferenceConverter::class);
+        $hashService = $this->get(HashService::class);
+        $testFilePath1 = $this->createTestFile('test-multiple-kept.pdf');
+        $testFilePath2 = $this->createTestFile('test-multiple-removed.pdf');
+        $configuration = new PropertyMappingConfiguration();
+        $configuration->setTypeConverterOptions(
+            UploadedFileReferenceConverter::class,
+            [
+                UploadedFileReferenceConverter::CONFIGURATION_UPLOAD_FOLDER => '1:/user_upload/',
+                UploadedFileReferenceConverter::CONFIGURATION_UPLOAD_SEED => 'test-seed-multiple-removed',
+                UploadedFileReferenceConverter::CONFIGURATION_UPLOAD_CONFLICT_MODE => 'rename',
+            ]
+        );
+        /** @var ObjectStorage<FileReference> $uploadedFiles */
+        $uploadedFiles = $subject->convertFrom(
+            [
+                [
+                    'error' => \UPLOAD_ERR_OK,
+                    'name' => 'test-multiple-kept.pdf',
+                    'type' => 'application/pdf',
+                    'tmp_name' => $testFilePath1,
+                    'size' => filesize($testFilePath1),
+                ],
+                [
+                    'error' => \UPLOAD_ERR_OK,
+                    'name' => 'test-multiple-removed.pdf',
+                    'type' => 'application/pdf',
+                    'tmp_name' => $testFilePath2,
+                    'size' => filesize($testFilePath2),
+                ],
+            ],
+            ObjectStorage::class,
+            [],
+            $configuration
+        );
+        [$keptFile, $removedFile] = array_map(
+            static fn(FileReference $fileReference) => $fileReference->getOriginalResource()->getOriginalFile(),
+            $uploadedFiles->toArray()
+        );
+        $resourcePointer1 = $hashService->appendHmac('file:' . $keptFile->getUid(), HashScope::ResourcePointer->prefix());
+        $resourcePointer2 = $hashService->appendHmac('file:' . $removedFile->getUid(), HashScope::ResourcePointer->prefix());
+        $removedFile->delete();
+        $this->get(CacheManager::class)->getCache('runtime')->flush();
+
+        $source = [
+            '__submittedFiles' => [
+                0 => ['submittedFile' => ['resourcePointer' => $resourcePointer1]],
+                1 => ['submittedFile' => ['resourcePointer' => $resourcePointer2]],
+            ],
+        ];
+        $result = $subject->convertFrom($source, ObjectStorage::class, [], $configuration);
+
+        self::assertInstanceOf(ObjectStorage::class, $result);
+        self::assertCount(1, $result);
+        self::assertSame('test-multiple-kept.pdf', $result->toArray()[0]->getOriginalResource()->getOriginalFile()->getName());
     }
 
     #[Test]

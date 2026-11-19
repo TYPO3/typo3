@@ -23,6 +23,8 @@ namespace TYPO3\CMS\Form\Domain\Runtime;
 
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
+use TYPO3\CMS\Extbase\Persistence\ObjectStorage;
+use TYPO3\CMS\Form\Mvc\Property\TypeConverter\PseudoFileReference;
 
 /**
  * The current state of the form which is attached to the {@link FormRuntime}
@@ -103,6 +105,46 @@ class FormState
         } catch (MissingArrayPathException $exception) {
             return null;
         }
+    }
+
+    /**
+     * Removes uploaded files that no longer exist, see PseudoFileReference::isResourceMissing()
+     *
+     * @return list<string> property paths of the form values a file was removed from
+     */
+    public function removeMissingFiles(): array
+    {
+        $removedPropertyPaths = [];
+        $this->formValues = $this->removeMissingFilesFromValues($this->formValues, '', $removedPropertyPaths);
+        return $removedPropertyPaths;
+    }
+
+    /**
+     * @param list<string> $removedPropertyPaths
+     */
+    private function removeMissingFilesFromValues(array $values, string $parentPath, array &$removedPropertyPaths): array
+    {
+        foreach ($values as $key => $value) {
+            $propertyPath = $parentPath . $key;
+            if ($value instanceof PseudoFileReference && $value->isResourceMissing()) {
+                $values[$key] = null;
+                $removedPropertyPaths[] = $propertyPath;
+            } elseif ($value instanceof ObjectStorage) {
+                $existingFiles = new ObjectStorage();
+                foreach ($value as $file) {
+                    if (!$file instanceof PseudoFileReference || !$file->isResourceMissing()) {
+                        $existingFiles->attach($file);
+                    }
+                }
+                if ($existingFiles->count() !== $value->count()) {
+                    $values[$key] = $existingFiles;
+                    $removedPropertyPaths[] = $propertyPath;
+                }
+            } elseif (is_array($value)) {
+                $values[$key] = $this->removeMissingFilesFromValues($value, $propertyPath . '.', $removedPropertyPaths);
+            }
+        }
+        return $values;
     }
 
     public function getHoneypotName(int $pageIndex): ?string

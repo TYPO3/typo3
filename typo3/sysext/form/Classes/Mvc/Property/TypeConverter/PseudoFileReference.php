@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Form\Mvc\Property\TypeConverter;
 
+use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Domain\Model\FileReference;
@@ -34,6 +35,8 @@ use TYPO3\CMS\Extbase\Domain\Model\FileReference;
  */
 class PseudoFileReference extends FileReference
 {
+    private bool $resourceMissing = false;
+
     public function __serialize(): array
     {
         // in case this is a persisted file reference, use it directly as reference
@@ -53,20 +56,35 @@ class PseudoFileReference extends FileReference
     public function __unserialize(array $data): void
     {
         $factory = GeneralUtility::makeInstance(ResourceFactory::class);
-        if (($data['_uid'] ?? 0) > 0) {
-            $this->originalResource = $factory->getFileReferenceObject((int)$data['_uid']);
-        } elseif (($data['_uidLocal'] ?? 0) > 0) {
-            $this->originalResource = $factory->createFileReferenceObject([
-                'uid_local' => (int)$data['_uidLocal'],
-                'uid_foreign' => 0,
-                'uid' => 0,
-                'crop' => null,
-            ]);
-        } else {
-            throw new \LogicException(
-                sprintf('Cannot unserialize %s', static::class),
-                1613216548
-            );
+        try {
+            if (($data['_uid'] ?? 0) > 0) {
+                $this->originalResource = $factory->getFileReferenceObject((int)$data['_uid']);
+            } elseif (($data['_uidLocal'] ?? 0) > 0) {
+                $this->originalResource = $factory->createFileReferenceObject([
+                    'uid_local' => (int)$data['_uidLocal'],
+                    'uid_foreign' => 0,
+                    'uid' => 0,
+                    'crop' => null,
+                ]);
+            } else {
+                throw new \LogicException(
+                    sprintf('Cannot unserialize %s', static::class),
+                    1613216548
+                );
+            }
+            $this->resourceMissing = !$this->originalResource->getOriginalFile()->exists();
+        } catch (ResourceDoesNotExistException) {
+            $this->resourceMissing = true;
         }
+    }
+
+    /**
+     * The file was removed after this reference had been serialized, e.g. by
+     * the "remove" option of an upload field or by the DeleteUploads finisher,
+     * and an older page of the form is submitted again.
+     */
+    public function isResourceMissing(): bool
+    {
+        return $this->resourceMissing;
     }
 }

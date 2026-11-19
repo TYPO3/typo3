@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Exception\Crypto\InvalidHashStringException;
 use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
+use TYPO3\CMS\Core\Resource\Exception\ResourceDoesNotExistException;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileReference as CoreFileReference;
 use TYPO3\CMS\Core\Resource\Folder;
@@ -342,10 +343,14 @@ class UploadedFileReferenceConverter extends AbstractTypeConverter implements Lo
                             (int)$resourcePointer,
                         );
                     }
-                    $resourcePublicationSlot->add($resource->getOriginalResource()->getOriginalFile());
+                    $file = $resource->getOriginalResource()->getOriginalFile();
+                    if (!$file->exists()) {
+                        return null;
+                    }
+                    $resourcePublicationSlot->add($file);
                     return $resource;
-                } catch (\InvalidArgumentException) {
-                    // No file uploaded and resource pointer is invalid – discard.
+                } catch (\InvalidArgumentException|ResourceDoesNotExistException) {
+                    // No file uploaded and resource pointer is invalid or its file was removed – discard.
                 }
             }
             return null;
