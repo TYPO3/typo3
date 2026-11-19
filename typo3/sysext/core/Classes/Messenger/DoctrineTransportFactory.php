@@ -21,13 +21,17 @@ use Doctrine\DBAL\DriverManager;
 use Symfony\Component\Messenger\Bridge\Doctrine\Transport\Connection;
 use Symfony\Component\Messenger\Bridge\Doctrine\Transport\DoctrineTransport;
 use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 
 /**
  * @internal not part of TYPO3 Core API
  */
 final class DoctrineTransportFactory
 {
-    public function __construct(private SerializerInterface $serializer) {}
+    public function __construct(
+        private SerializerInterface $serializer,
+        private ConnectionPool $connectionPool,
+    ) {}
 
     public function createTransport(array $options = []): DoctrineTransport
     {
@@ -37,8 +41,11 @@ final class DoctrineTransportFactory
         }
 
         // use native doctrine dbal connection instead of TYPO3s overwritten one
-        // as the overwritten querybuilder is not fully compatible with symfony messenger
-        $connection = DriverManager::getConnection($GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Default']);
+        // as the overwritten querybuilder is not fully compatible with symfony messenger.
+        // The parameters are resolved like for the TYPO3 connection, without connecting.
+        $connectionParams = $this->connectionPool->getConnectionParamsByName(ConnectionPool::DEFAULT_CONNECTION_NAME);
+        unset($connectionParams['wrapperClass']);
+        $connection = DriverManager::getConnection($connectionParams);
         $doctrineTransportConnection = new Connection($options, $connection);
         return new DoctrineTransport($doctrineTransportConnection, $this->serializer);
     }

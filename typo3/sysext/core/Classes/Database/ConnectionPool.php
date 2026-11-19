@@ -138,6 +138,17 @@ class ConnectionPool
         return static::$connections[$connectionName];
     }
 
+    /**
+     * Returns the resolved parameters of a configured connection, as they are used
+     * to create the TYPO3 connection, without creating or opening a connection.
+     *
+     * @internal only to be used by TYPO3 Core, e.g. to create a native Doctrine DBAL connection.
+     */
+    public function getConnectionParamsByName(string $connectionName): array
+    {
+        return $this->getConnectionParams($connectionName);
+    }
+
     protected function getConnectionParams(string $connectionName): array
     {
         $connectionParams = $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections'][$connectionName] ?? [];
