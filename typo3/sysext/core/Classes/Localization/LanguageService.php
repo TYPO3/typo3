@@ -44,7 +44,6 @@ use TYPO3\CMS\Core\Utility\PathUtility;
  * ```
  *
  * @phpstan-import-type TranslationLabel from LocalizationFactory
- * @phpstan-type TranslationFile array<string, TranslationLabel>
  * @phpstan-type LabelOverrides array<string, string>
  * @phpstan-type TypoScriptLabels array<string, LabelOverrides>
  */
@@ -59,14 +58,18 @@ class LanguageService implements TranslatorInterface
     protected ?Locale $locale = null;
 
     /**
-     * @var array<string, TypoScriptLabels>
+     * TypoScript labels of the current locale and its dependencies, by language file or translation domain
+     *
+     * @var array<string, LabelOverrides>
      */
-    protected array $overrideLabels = [];
+    private array $overrideLabels = [];
 
     /**
-     * @var array<string, TypoScriptLabels>
+     * TypoScript labels used where neither the language file nor its translations have a label
+     *
+     * @var array<string, LabelOverrides>
      */
-    protected array $defaultLabels = [];
+    private array $defaultLabels = [];
 
     /**
      * @internal use LanguageServiceFactory instead
@@ -97,24 +100,6 @@ class LanguageService implements TranslatorInterface
             $this->locale = $this->locales->createLocale($languageKey);
         }
         $this->lang = $this->getTypo3LanguageKey();
-    }
-
-    /**
-     * Returns the label with key $index from the $LOCAL_LANG array used as the second argument
-     *
-     * @param string $index Label key
-     * @param TranslationFile $localLanguage $LOCAL_LANG array to get label key from
-     */
-    protected function getLLL(string $index, array $localLanguage, bool $returnNullIfNotSet = false): ?string
-    {
-        if (isset($localLanguage[$this->lang][$index])) {
-            $value = is_string($localLanguage[$this->lang][$index])
-                ? $localLanguage[$this->lang][$index]
-                : $localLanguage[$this->lang][$index][0];
-        } else {
-            $value = $returnNullIfNotSet ? null : '';
-        }
-        return $value;
     }
 
     /**
@@ -291,17 +276,14 @@ class LanguageService implements TranslatorInterface
                     E_USER_DEPRECATED
                 );
             }
-            $labelsFromDomain = $this->readLLfile($domain);
-            // Use default-labels as base, in case there is a missing label in domain:
-            // Attention: This merges mixed values.
-            // * TypoScriptLabels $this->defaultLabels[$domain] contains flattened values only
-            // * TranslationFile $labelsFromDomain might contain unflattened values
-            // * TypoScriptLabels $this->overrideLabels[$domain] contains flattened values only
-            $labelsFromDomain = array_replace_recursive($this->defaultLabels[$domain] ?? [], $labelsFromDomain);
-            $labelsFromDomain = array_replace_recursive($labelsFromDomain, $this->overrideLabels[$domain] ?? []);
-            $result = $this->getLLL($id, $labelsFromDomain, true);
+            $labels = array_replace_recursive(
+                $this->defaultLabels[$domain] ?? [],
+                $this->getLabels($domain),
+                $this->overrideLabels[$domain] ?? []
+            );
+            $result = $this->getLabelValue($id, $labels);
             if ($result === null) {
-                $result = $this->getLLL($id . '.x-unused', $labelsFromDomain, true);
+                $result = $this->getLabelValue($id . '.x-unused', $labels);
                 if ($result !== null) {
                     // Only log deprecations when the label is written to the cache for the first time
                     trigger_error(
@@ -382,42 +364,37 @@ class LanguageService implements TranslatorInterface
      */
     public function getLabelsFromResource(string $fileReferenceOrDomain): array
     {
+        $labels = $this->getLabels($fileReferenceOrDomain);
         $labelArray = [];
-        $labelsFromFile = $this->readLLfile($fileReferenceOrDomain);
-        foreach ($labelsFromFile['default'] as $key => $value) {
-            $labelArray[$key] = $this->getLLL($key, $labelsFromFile);
+        // The identifiers of the source labels define the label set, translations only provide the values
+        foreach ($this->getLabels($fileReferenceOrDomain, new Locale('default')) as $key => $_) {
+            $labelArray[$key] = $this->getLabelValue($key, $labels) ?? '';
         }
         return $labelArray;
     }
 
     /**
-     * Includes a locallang file and returns the labels found inside.
-     *
-     * @param string $fileReferenceOrDomain Input is a file-reference to be a 'local_lang' file containing a $LOCAL_LANG array
-     * @return TranslationFile value of $LOCAL_LANG found in the included file, empty if none found
+     * @return TranslationLabel
      */
-    protected function readLLfile(string $fileReferenceOrDomain): array
+    private function getLabels(string $fileReferenceOrDomain, ?Locale $locale = null): array
     {
-        // Translate a possible domain into a fileReference
-        $cacheIdentifier = 'labels_file_' . md5($fileReferenceOrDomain . (string)$this->locale);
-        $cacheEntry = $this->runtimeCache->get($cacheIdentifier);
-        if (is_array($cacheEntry)) {
-            return $cacheEntry;
+        $locale ??= $this->locale ?? new Locale('en');
+        $cacheIdentifier = 'labels_resource_' . md5($fileReferenceOrDomain . $locale);
+        $labels = $this->runtimeCache->get($cacheIdentifier);
+        if (!is_array($labels)) {
+            $labels = $this->localizationFactory->getLabels($fileReferenceOrDomain, $locale);
+            $this->runtimeCache->set($cacheIdentifier, $labels);
         }
-        $mainLanguageKey = $this->getTypo3LanguageKey();
+        return $labels;
+    }
 
-        $allLabels = [
-            $mainLanguageKey => $this->localizationFactory->getParsedData($fileReferenceOrDomain, $this->locale),
-        ];
-        if (!isset($allLabels['default'])) {
-            // Ensure default labels are additionally set.
-            // @todo: Remove with use of Symfony Translator catalogue format.
-            //        Replace the use of 'array-keys' of 'default' in LanguageService::getLabelsFromResource()
-            $allLabels['default'] = $this->localizationFactory->getParsedData($fileReferenceOrDomain, 'default');
-        }
-
-        $this->runtimeCache->set($cacheIdentifier, $allLabels);
-        return $allLabels;
+    /**
+     * @param TranslationLabel $labels
+     */
+    private function getLabelValue(string $id, array $labels): ?string
+    {
+        $value = $labels[$id] ?? null;
+        return is_array($value) ? ($value[0] ?? null) : $value;
     }
 
     /**
@@ -428,17 +405,10 @@ class LanguageService implements TranslatorInterface
      */
     public function overrideLabels(string $fileRef, array $labels): void
     {
-        $mainLanguageKey = $this->getTypo3LanguageKey();
+        $this->defaultLabels[$fileRef] = $labels['default'] ?? [];
 
-        /** @var TypoScriptLabels $localLanguageDefault */
-        $localLanguageDefault = [
-            $mainLanguageKey => $labels['default'] ?? [],
-        ];
-        $this->defaultLabels[$fileRef] = $localLanguageDefault;
-
-        /** @var LabelOverrides $localLabels */
         $localLabels = [];
-        $allLocales = array_merge([$mainLanguageKey], $this->locale->getDependencies());
+        $allLocales = array_merge([$this->getTypo3LanguageKey()], $this->locale->getDependencies());
         $allLocales = array_unique($allLocales);
         $allLocales = array_reverse($allLocales);
         foreach ($allLocales as $language) {
@@ -446,9 +416,7 @@ class LanguageService implements TranslatorInterface
                 $localLabels = array_replace($localLabels, $labels[$language]);
             }
         }
-        /** @var TypoScriptLabels $localLanguage */
-        $localLanguage = [$mainLanguageKey => $localLabels];
-        $this->overrideLabels[$fileRef] = $localLanguage;
+        $this->overrideLabels[$fileRef] = $localLabels;
     }
 
     /**

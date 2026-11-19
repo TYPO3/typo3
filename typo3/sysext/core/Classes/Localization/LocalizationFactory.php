@@ -31,15 +31,12 @@ use TYPO3\CMS\Core\Localization\Exception\FileNotFoundException;
  *
  * What it does:
  * - Caches on a system-level cache
- * - Handles loading default (= english) before translated files
+ * - Handles the fallback chain of a locale: its dependencies, followed by "en" and "default"
  * - Handles file name juggling of translated files.
  * - Handles localization overrides via $GLOBALS['TYPO3_CONF_VARS']['LANG']['resourceOverrides']
  *
  * This class only deals with full files, "resources" a.k.a. "translation domains" right now. It does not care about
  * the actual identifier WITHIN this label bag.
- *
- * The main issue with this class is that it does not resolve proper dependencies, thus the fallback logic
- * is marode. You can see this when checking for ArrayUtility both here and in LanguageService.
  *
  * @phpstan-type TranslationPlural array<int, string>
  * @phpstan-type TranslationLabel array<string, string|TranslationPlural>
@@ -116,6 +113,27 @@ readonly class LocalizationFactory
             // Load language data with fallback "en" and "default", as these are always implicitly the default fallback dependencies.
             $locale = new Locale($locale);
         }
+        return $this->resolveLabels($fileReference, $locale, $renewCache);
+    }
+
+    /**
+     * Returns all labels of a language file or translation domain for a locale. The fallback
+     * chain of the locale - its dependencies, followed by "en" and "default" - is already
+     * applied, so a label missing in the locale holds the value of the first fallback having it.
+     *
+     * @internal Not part of TYPO3 Core API. Use LanguageService or TranslatorInterface instead.
+     * @return TranslationLabel
+     */
+    public function getLabels(string $fileReferenceOrDomain, Locale $locale): array
+    {
+        return $this->resolveLabels($fileReferenceOrDomain, $locale, false);
+    }
+
+    /**
+     * @return TranslationLabel
+     */
+    protected function resolveLabels(string $fileReference, Locale $locale, bool $renewCache): array
+    {
         $languageKey = $locale->getName();
 
         [$fileReference, $domainName, $allLanguageKeysAsOrderedFallback] = $this->computeFileDomainAndFallbacks($fileReference, $locale);

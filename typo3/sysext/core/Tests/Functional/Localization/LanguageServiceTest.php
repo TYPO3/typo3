@@ -24,6 +24,7 @@ use TYPO3\CMS\Core\Cache\Backend\NullBackend;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Localization\Locale;
+use TYPO3\CMS\Core\Localization\LocalizationFactory;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -780,5 +781,88 @@ final class LanguageServiceTest extends FunctionalTestCase
             'label2' => 'Ceci est le libellé no. 2',
             'label3' => 'Ceci est mon 3e libellé',
         ]);
+    }
+
+    public static function getLabelsFromResourceAppliesFallbackOfLocaleDataProvider(): \Generator
+    {
+        // The identifiers of the source file define the label set, translations only provide the values
+        $englishLabels = [
+            'label1' => 'This is label #1',
+            'label2' => 'This is label #2',
+            'label3' => 'This is label #3',
+            'label4.x-unused' => 'This is label #4 is deprecated',
+            'label5.x-unused' => 'This is label #5 is deprecated in english.',
+            'label6' => 'This is label #6 is deprecated in french.',
+            'deprecated_label.x-unused' => 'This is label is deprecated',
+        ];
+        $frenchLabels = [
+            'label1' => 'Ceci est le libellé no. 1',
+            'label2' => 'Ceci est le libellé no. 2',
+            'label3' => 'Ceci est le libellé no. 3',
+        ];
+        yield 'english' => ['en', $englishLabels];
+        yield 'default' => ['default', $englishLabels];
+        yield 'missing translation' => ['de', $englishLabels];
+        yield 'available translation' => ['fr', array_replace($englishLabels, $frenchLabels)];
+        yield 'translation of dependency' => ['fr-CA', array_replace($englishLabels, $frenchLabels)];
+    }
+
+    #[DataProvider('getLabelsFromResourceAppliesFallbackOfLocaleDataProvider')]
+    #[Test]
+    public function getLabelsFromResourceAppliesFallbackOfLocale(string $locale, array $expectedLabels): void
+    {
+        $subject = $this->get(LanguageServiceFactory::class)->create($locale);
+        self::assertEquals($expectedLabels, $subject->getLabelsFromResource(self::LANGUAGE_FILE));
+        self::assertEquals($expectedLabels, $subject->getLabelsFromResource('test_localization.messages'));
+    }
+
+    #[Test]
+    public function localizationFactoryGetLabelsAppliesFallbackChainOfLocale(): void
+    {
+        $labels = $this->get(LocalizationFactory::class)->getLabels('test_localization.messages', new Locale('fr-CA', ['fr']));
+        self::assertEquals([
+            'label1' => 'Ceci est le libellé no. 1',
+            'label2' => 'Ceci est le libellé no. 2',
+            'label3' => 'Ceci est le libellé no. 3',
+            'label4.x-unused' => 'This is label #4 is deprecated',
+            'label5' => 'Cette étiquette n° 5 est obsolète en anglais.',
+            'label5.x-unused' => 'This is label #5 is deprecated in english.',
+            'label6' => 'This is label #6 is deprecated in french.',
+            'label6.x-unused' => 'Cette étiquette n° 6 est obsolète en français.',
+            'deprecated_label.x-unused' => 'This is label is deprecated',
+        ], $labels);
+    }
+
+    #[Test]
+    public function overrideLabelsAppliesTypoScriptLabelsOfLocaleAndItsDependencies(): void
+    {
+        $subject = $this->get(LanguageServiceFactory::class)->create('fr-CA');
+        $subject->overrideLabels(self::LANGUAGE_FILE, [
+            'default' => [
+                'label3' => 'TypoScript default label 3',
+                'label7' => 'TypoScript default label 7',
+            ],
+            'fr' => [
+                'label1' => 'TypoScript fr label 1',
+                'label2' => 'TypoScript fr label 2',
+            ],
+            'fr-CA' => [
+                'label2' => 'TypoScript fr-CA label 2',
+            ],
+        ]);
+        self::assertSame('TypoScript fr label 1', $subject->sL('LLL:' . self::LANGUAGE_FILE . ':label1'));
+        self::assertSame('TypoScript fr-CA label 2', $subject->sL('LLL:' . self::LANGUAGE_FILE . ':label2'));
+        self::assertSame('Ceci est le libellé no. 3', $subject->sL('LLL:' . self::LANGUAGE_FILE . ':label3'));
+        self::assertSame('TypoScript default label 7', $subject->sL('LLL:' . self::LANGUAGE_FILE . ':label7'));
+        self::assertSame('', $subject->sL('LLL:' . self::LANGUAGE_FILE . ':label8'));
+    }
+
+    #[Test]
+    public function overrideLabelsKeepsLabelExplicitlyEmptiedViaTypoScript(): void
+    {
+        $subject = $this->get(LanguageServiceFactory::class)->create('fr');
+        $subject->overrideLabels(self::LANGUAGE_FILE, ['fr' => ['label1' => '']]);
+        self::assertSame('', $subject->translate('label1', self::LANGUAGE_FILE));
+        self::assertSame('Fallback', $subject->translate('label1', self::LANGUAGE_FILE, default: 'Fallback'));
     }
 }
