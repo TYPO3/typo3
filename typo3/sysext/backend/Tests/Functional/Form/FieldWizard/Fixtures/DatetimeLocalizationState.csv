@@ -1,0 +1,4 @@
+"pages"
+,"uid","pid","sorting","title","starttime","endtime","deleted","sys_language_uid","l10n_parent","l10n_source","l10n_state","perms_everybody"
+,1,0,128,"Default page",1457103519,0,0,0,0,0,,31
+,2,0,128,"Translated page",1457103519,0,0,1,1,1,"{""starttime"":""parent"",""endtime"":""parent""}",31

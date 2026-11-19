@@ -19,6 +19,8 @@ namespace TYPO3\CMS\Backend\Form\FieldWizard;
 
 use TYPO3\CMS\Backend\Form\AbstractNode;
 use TYPO3\CMS\Core\DataHandling\Localization\State;
+use TYPO3\CMS\Core\Domain\DateTimeFactory;
+use TYPO3\CMS\Core\Domain\DateTimeFormat;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
@@ -70,10 +72,10 @@ class LocalizationStateSelector extends AbstractNode
                 ) {
                     $languageUidOfSourceRow = $this->data['sourceLanguageRow'][$languageField];
                     $sourceLanguageTitle = $this->data['systemLanguageRows'][$languageUidOfSourceRow]['title'] ?? '';
-                    $fieldValueInSourceRow = $this->data['sourceLanguageRow'][$fieldName] ?? null;
+                    $fieldValueInSourceRow = $this->formatFieldValue($this->data['sourceLanguageRow'][$fieldName] ?? null);
                 }
             }
-            $fieldValueInParentRow = (string)$this->data['defaultLanguageRow'][$fieldName];
+            $fieldValueInParentRow = (string)$this->formatFieldValue($this->data['defaultLanguageRow'][$fieldName]);
         }
 
         $fieldElementName = 'data[' . htmlspecialchars($this->data['tableName']) . ']'
@@ -146,6 +148,23 @@ class LocalizationStateSelector extends AbstractNode
         )->instance($fieldElementName);
         $result['html'] = implode(LF, $html);
         return $result;
+    }
+
+    /**
+     * Datetime elements work with ISO 8601 values in local time, not with database values
+     */
+    private function formatFieldValue(mixed $value): mixed
+    {
+        $config = $this->data['processedTca']['columns'][$this->data['fieldName']]['config'];
+        if ($value === null || ($config['type'] ?? '') !== 'datetime') {
+            return $value;
+        }
+        try {
+            $datetime = DateTimeFactory::createFromDatabaseValueAndTCAConfig($value, $config);
+        } catch (\InvalidArgumentException) {
+            return '';
+        }
+        return $datetime?->format(DateTimeFormat::ISO8601_LOCALTIME) ?? '';
     }
 
     protected function getLanguageService(): LanguageService
