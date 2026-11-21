@@ -35,34 +35,16 @@ test.describe.serial('Workspace Module', () => {
     });
   });
 
-  test('Edit page title in workspace', async ({ page, backend, workspace }) => {
+  test('Edit page title in workspace', async ({ backend, workspace }) => {
     await backend.gotoModule('web_layout');
     await backend.pageTree.open(testPageTitle);
 
     await test.step('Rename page via editable page title', async () => {
       const editablePageTitle = backend.contentFrame.locator('typo3-backend-editable-page-title');
-      await expect(editablePageTitle).toBeAttached({ timeout: 10000 });
-
-      // Click edit button
-      await editablePageTitle.evaluate((el: Element) => {
-        el.shadowRoot?.querySelector<HTMLElement>('[data-action="edit"]')?.click();
-      });
-
-      // Wait for input and fill new title
-      await page.waitForTimeout(300);
-      await editablePageTitle.evaluate((el: Element, title: string) => {
-        const input = el.shadowRoot?.querySelector('input');
-        if (input) {
-          input.value = title;
-        }
-      }, modifiedPageTitle);
-
-      // Click save button
-      await editablePageTitle.evaluate((el: Element) => {
-        el.shadowRoot?.querySelector<HTMLElement>('[data-action="save"]')?.click();
-      });
-
-      await page.waitForLoadState('networkidle');
+      await editablePageTitle.locator('button[data-action="edit"]').click();
+      await editablePageTitle.locator('input[name="newPageTitle"]').fill(modifiedPageTitle);
+      await editablePageTitle.locator('button[data-action="save"]').click();
+      await expect(editablePageTitle.getByRole('heading')).toHaveText(modifiedPageTitle);
     });
 
     await test.step('Verify change in Workspaces module', async () => {

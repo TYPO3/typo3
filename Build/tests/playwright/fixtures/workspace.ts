@@ -11,12 +11,10 @@ export class Workspace {
   readonly selector: Locator;
   readonly dropdownMenu: Locator;
   readonly dropdownTrigger: Locator;
-  private readonly page: Page;
 
   constructor(page: Page) {
-    this.page = page;
-    this.indicator = this.page.locator('typo3-backend-workspace-top-indicator');
-    this.selector = this.page.locator('typo3-backend-workspace-selector');
+    this.indicator = page.locator('typo3-backend-workspace-top-indicator');
+    this.selector = page.locator('typo3-backend-workspace-selector');
     this.dropdownMenu = this.selector.locator('.dropdown-menu');
     this.dropdownTrigger = this.selector.locator('button.workspace-selector');
   }
@@ -84,7 +82,7 @@ export class Workspace {
   async switchTo(workspaceName: string): Promise<void> {
     await this.openDropdown();
     await this.selector.locator('.dropdown-item', { hasText: workspaceName }).click();
-    await this.page.waitForLoadState('networkidle');
+    await this.expectSelectorToShow(workspaceName);
   }
 
   /**
@@ -111,9 +109,7 @@ export class Workspace {
    * Verify the selector shows the expected workspace name
    */
   async expectSelectorToShow(workspaceName: string): Promise<void> {
-    await expect(this.selector).toBeAttached();
-    const selectorText = await this.getSelectorWorkspaceName();
-    expect(selectorText?.trim()).toContain(workspaceName);
+    await expect(this.selector.locator('.workspace-selector-name')).toContainText(workspaceName);
   }
 
   /**
