@@ -28,6 +28,7 @@ use TYPO3\CMS\Backend\Module\ModuleRegistry;
 use TYPO3\CMS\Backend\Routing\RouteAccess;
 use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Core\Attribute\AsNonSchedulableCommand;
+use TYPO3\CMS\Core\Console\TreeBrowser\TreeBrowserInterface;
 
 /**
  * Debug backend routes, including module routes, AJAX routes and regular routes.
@@ -41,6 +42,8 @@ class DebugBackendRoutesCommand extends Command
     public function __construct(
         private readonly Router $router,
         private readonly ModuleRegistry $moduleRegistry,
+        private readonly TreeBrowserInterface $browser,
+        private readonly BackendRoutesTree $routesTree,
     ) {
         parent::__construct();
     }
@@ -71,6 +74,12 @@ class DebugBackendRoutesCommand extends Command
                 'a',
                 InputOption::VALUE_REQUIRED,
                 'Limit routes by access: anonymous, authenticated or authenticated-without-token'
+            )
+            ->addOption(
+                'interactive',
+                'i',
+                InputOption::VALUE_NONE,
+                'Browse the routes in the terminal (needs typo3/cms-lowlevel), the route name is printed when leaving with q'
             );
     }
 
@@ -81,6 +90,7 @@ class DebugBackendRoutesCommand extends Command
         $filter = $input->getOption('filter');
         $limit = $input->getOption('limit');
         $access = $input->getOption('access');
+        $interactive = (bool)$input->getOption('interactive');
 
         // Validate limit option
         if ($limit !== null) {
@@ -96,6 +106,16 @@ class DebugBackendRoutesCommand extends Command
             if ($access === null) {
                 $io->error('Invalid access. Valid options are: ' . implode(', ', array_column(RouteAccess::cases(), 'value')));
                 return Command::FAILURE;
+            }
+        }
+
+        if ($interactive) {
+            $problem = $jsonOutput
+                ? '--json does not apply to --interactive. Leave out one of them.'
+                : $this->browser->problem($input, $output, 'Leave it out for the table, or use --json.');
+            if ($problem !== null) {
+                $io->getErrorStyle()->error($problem);
+                return Command::INVALID;
             }
         }
 
@@ -124,7 +144,13 @@ class DebugBackendRoutesCommand extends Command
         // Sort routes by name
         ksort($routes);
 
-        if ($jsonOutput) {
+        if ($interactive) {
+            $result = $this->browser->run($this->routesTree->create($routes), $input, $output);
+            if ($result === null) {
+                return TreeBrowserInterface::EXIT_INTERRUPTED;
+            }
+            $output->writeln((string)$result->path[0], OutputInterface::OUTPUT_RAW);
+        } elseif ($jsonOutput) {
             $this->outputJson($routes, $output);
         } else {
             $this->outputTable($routes, $io, $output);

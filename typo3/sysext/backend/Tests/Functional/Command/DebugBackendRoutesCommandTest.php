@@ -44,4 +44,23 @@ final class DebugBackendRoutesCommandTest extends AbstractCommandTestCase
 
         self::assertSame(1, $result['status']);
     }
+
+    #[Test]
+    public function interactiveModeRefusesJson(): void
+    {
+        $result = $this->executeConsoleCommand('debug:backend:routes --interactive --json');
+
+        self::assertSame(2, $result['status']);
+        self::assertStringContainsString('--json does not apply to --interactive', $result['stderr']);
+    }
+
+    #[Test]
+    public function interactiveModeWithoutLowlevelNamesThePackage(): void
+    {
+        $result = $this->executeConsoleCommand('debug:backend:routes -i --filter=login');
+
+        self::assertSame(2, $result['status']);
+        self::assertStringContainsString('Interactive mode needs the package typo3/cms-lowlevel', $result['stderr']);
+        self::assertSame('', $result['stdout']);
+    }
 }
