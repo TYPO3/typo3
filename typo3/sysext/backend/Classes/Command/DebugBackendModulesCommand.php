@@ -30,6 +30,7 @@ use TYPO3\CMS\Backend\Module\ModuleFactory;
 use TYPO3\CMS\Backend\Module\ModuleInterface;
 use TYPO3\CMS\Backend\Module\ModuleRegistry;
 use TYPO3\CMS\Core\Attribute\AsNonSchedulableCommand;
+use TYPO3\CMS\Core\Console\TreeBrowser\TreeBrowserInterface;
 use TYPO3\CMS\Core\Core\BootService;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
@@ -50,6 +51,8 @@ class DebugBackendModulesCommand extends Command
         private readonly BootService $bootService,
         private readonly ModuleFactory $moduleFactory,
         private readonly LanguageServiceFactory $languageServiceFactory,
+        private readonly TreeBrowserInterface $browser,
+        private readonly BackendModulesTree $modulesTree,
     ) {
         $this->languageService = $GLOBALS['LANG'] = $this->languageServiceFactory->create('en');
         // Note: We cannot directly use autowire of 'backend.modules' because that
@@ -73,12 +76,28 @@ class DebugBackendModulesCommand extends Command
                 'c',
                 InputOption::VALUE_NONE,
                 'Only show core extensions'
+            )
+            ->addOption(
+                'interactive',
+                'i',
+                InputOption::VALUE_NONE,
+                'Browse the modules in the terminal (needs typo3/cms-lowlevel), the module identifier is printed when leaving with q'
             );
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
+        $interactive = (bool)$input->getOption('interactive');
+        if ($interactive) {
+            $problem = $input->getOption('csv-export')
+                ? '--csv-export does not apply to --interactive. Leave out one of them.'
+                : $this->browser->problem($input, $output, 'Leave it out for the table, or use --csv-export.');
+            if ($problem !== null) {
+                $io->getErrorStyle()->error($problem);
+                return Command::INVALID;
+            }
+        }
         $degraded = false;
         try {
             $container = $this->bootService->getContainer();
@@ -110,6 +129,19 @@ class DebugBackendModulesCommand extends Command
 
         $registry = GeneralUtility::makeInstance(ModuleRegistry::class, $initializedModulesFromPackages);
         $modules = $registry->getModules();
+
+        if ($interactive) {
+            $result = $this->browser->run(
+                $this->modulesTree->create($title, $modules, $modulesFromPackages, $this->languageService),
+                $input,
+                $output
+            );
+            if ($result === null) {
+                return TreeBrowserInterface::EXIT_INTERRUPTED;
+            }
+            $output->writeln((string)$result->path[0], OutputInterface::OUTPUT_RAW);
+            return Command::SUCCESS;
+        }
 
         $linearTree = [];
         $headers = [
