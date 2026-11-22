@@ -126,6 +126,31 @@ right corner you can change the mode to - for example - vertical split:
 Clicking on the "List view" tab leads you to the same view as the
 *Workspaces* module.
 
+.. _users-guide-preview-highlight-changes:
+
+Highlighting changes in the preview
+"""""""""""""""""""""""""""""""""""
+
+..  versionadded:: 15.0
+    :changelog: feature-110816-1790589606
+
+The notification of the workspace preview in the frontend has the checkbox
+"Highlight changes". It shows how many records on the page have a version
+in the current workspace. When you check it, the changed records get an
+outline:
+
+*   new records: a solid line
+*   modified records: a dashed line
+*   moved records: a dotted line
+
+In modified and moved records, inserted words are highlighted, and removed
+words are struck through. Deleted records are not shown in the preview, so
+they are not highlighted. Your browser remembers whether the checkbox is
+checked.
+
+A preview link that is opened without a backend login only shows the
+outlines, without the highlighted words.
+
 
 .. _users-guide-preview-link:
 
