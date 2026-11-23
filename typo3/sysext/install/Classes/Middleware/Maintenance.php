@@ -116,7 +116,7 @@ class Maintenance implements MiddlewareInterface
         }
         if ($actionName === 'showLogin') {
             if (!$this->checkEnableInstallToolFile()) {
-                throw new \RuntimeException('Not authorized', 1505564888);
+                return new HtmlResponse('', 403);
             }
             $controller = $this->container->get(LoginController::class);
             return $controller->showLoginAction($request);
@@ -142,7 +142,7 @@ class Maintenance implements MiddlewareInterface
             ]);
         } elseif ($actionName === 'checkLogin') {
             if (!$this->checkEnableInstallToolFile() && !$this->sessionService->isAuthorizedBackendUserSession($request)) {
-                throw new \RuntimeException('Not authorized', 1505563556);
+                return new HtmlResponse('', 403);
             }
             if ($this->sessionService->isAuthorized($request)) {
                 $this->sessionService->refreshSession();
@@ -158,10 +158,10 @@ class Maintenance implements MiddlewareInterface
                 ]);
             }
         } elseif ($actionName === 'login') {
-            $this->sessionService->initializeSession();
             if (!$this->checkEnableInstallToolFile()) {
-                throw new \RuntimeException('Not authorized', 1505567462);
+                return new HtmlResponse('', 403);
             }
+            $this->sessionService->initializeSession();
             $this->checkSessionToken($request);
             $this->checkSessionLifetime($request);
             $password = $request->getParsedBody()['install']['password'] ?? null;
