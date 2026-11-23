@@ -20,7 +20,7 @@ There are four tabs in the **Debug** section.
 ..  _debug-events:
 
 Events
-------
+======
 
 The Events list shows all events that were dispatched while the current page
 was rendered. A developer can use this list while extending TYPO3 to find out
@@ -38,7 +38,7 @@ about the event's parameters.
 ..  _debug-log:
 
 Log
----
+===
 
 The log tab shows all log entries that were generated during the current
 request. You can adjust the log levels and grouping in the settings.
@@ -55,7 +55,7 @@ settings.
 ..  _debug-page-title:
 
 Page title
-----------
+==========
 
 TYPO3 has a concept of “Page Title Providers”. The section “Page title”
 displays all registered providers that were checked for the current
@@ -65,7 +65,7 @@ page. This helps to debug where the currently used page title is coming from.
 ..  _debug-query-information:
 
 Query Information
------------------
+=================
 
 Displays a list of SQL queries that were generated on the current page and
 their performance.

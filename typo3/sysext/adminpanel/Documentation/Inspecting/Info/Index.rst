@@ -18,7 +18,7 @@ about the page. There are four tabs in the Info section.
 ..  _info-general:
 
 General
--------
+=======
 
 The **General** tab displays general TYPO3 related information about the
 current page.
@@ -47,7 +47,7 @@ Total Parsetime
 ..  _info-php:
 
 PHP
----
+===
 
 Information about the PHP installation on the server. This helps developers to
 quickly analyze available PHP Extensions, global constants or version
@@ -56,7 +56,7 @@ constraints.
 ..  _info-request:
 
 REQUEST
--------
+=======
 
 This tab contains global PHP request information, for example the current
 content of the $_COOKIE variable and the $_SERVER variable.
@@ -68,7 +68,7 @@ and find ini file paths or the IP address with which a user accesses the site.
 ..  _info-user-int:
 
 USER_INT
---------
+========
 
 This is the detail view of the UserIntObjects section of the **General**
 tab. If there are USER_INT objects, an integrator or developer can see details
