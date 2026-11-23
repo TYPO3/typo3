@@ -22,7 +22,9 @@ use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\StorageRepository;
+use TYPO3\CMS\Core\Tests\Functional\Domain\Repository\Fixtures\QueryCountingMiddleware;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\View\ViewInterface;
 use TYPO3\CMS\Filelist\FileList;
@@ -37,6 +39,14 @@ final class FileListTest extends FunctionalTestCase
 {
     protected array $coreExtensionsToLoad = ['filelist'];
 
+    protected array $configurationToUseInTestInstance = [
+        'DB' => [
+            'globalDriverMiddlewares' => [
+                'typo3-tests/query-counting' => ['target' => QueryCountingMiddleware::class],
+            ],
+        ],
+    ];
+
     /**
      * @var array<string, non-empty-string>
      */
@@ -50,6 +60,44 @@ final class FileListTest extends FunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/Fixtures/be_users.csv');
         $backendUser = $this->setUpBackendUser(1);
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+    }
+
+    #[Test]
+    public function sortingByReferencesQueriesEachFileOnlyOnce(): void
+    {
+        $storage = $this->get(StorageRepository::class)->findByUid(1);
+        $connection = $this->getConnectionPool()->getConnectionForTable('sys_refindex');
+        $files = [];
+        $referencedFileUids = [];
+        for ($uid = 1; $uid <= 100; ++$uid) {
+            $files[$uid] = new File(['uid' => $uid, 'name' => "file-$uid.txt"], $storage);
+            if ($uid % 3 === 0) {
+                $connection->insert('sys_refindex', [
+                    'hash' => md5((string)$uid),
+                    'tablename' => 'tt_content',
+                    'ref_table' => 'sys_file',
+                    'ref_uid' => $uid,
+                ]);
+                $referencedFileUids[] = $uid;
+            }
+        }
+        $request = new ServerRequest('http://localhost/');
+        $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
+        $fileList = new class ($request) extends FileList {
+            public function sortResources(array $resources, string $sortField): array
+            {
+                return parent::sortResources($resources, $sortField);
+            }
+        };
+        $fileList->sortDirection = SortDirection::ASCENDING;
+
+        $queryCountBeforeSort = QueryCountingMiddleware::$count;
+        $sorted = $fileList->sortResources($files, '_REF_');
+        $queryCount = QueryCountingMiddleware::$count - $queryCountBeforeSort;
+
+        $unreferencedFileUids = array_diff(array_keys($files), $referencedFileUids);
+        self::assertSame([...$unreferencedFileUids, ...$referencedFileUids], array_keys($sorted));
+        self::assertSame(100, $queryCount);
     }
 
     #[Test]
