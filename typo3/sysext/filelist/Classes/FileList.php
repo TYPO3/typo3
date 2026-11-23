@@ -1641,7 +1641,8 @@ class FileList
         $collator->setAttribute(\Collator::NUMERIC_COLLATION, \Collator::ON);
 
         $sortMultiplier = $this->sortDirection === SortDirection::DESCENDING ? -1 : 1;
-        uksort($resources, function (int $index1, int $index2) use ($sortField, $sortMultiplier, $resources, $collator) {
+        $sortingValues = [];
+        uksort($resources, function (int $index1, int $index2) use ($sortField, $sortMultiplier, $resources, $collator, &$sortingValues) {
             $resource1 = $resources[$index1];
             $resource2 = $resources[$index2];
 
@@ -1654,10 +1655,9 @@ class FileList
             }
 
             // Sort by value first
-            $result = (int)$collator->compare(
-                $this->getSortingValue($resource1, $sortField),
-                $this->getSortingValue($resource2, $sortField)
-            );
+            $value1 = $sortingValues[$index1] ??= $this->getSortingValue($resource1, $sortField);
+            $value2 = $sortingValues[$index2] ??= $this->getSortingValue($resource2, $sortField);
+            $result = (int)$collator->compare($value1, $value2);
 
             // Use index as tiebreaker for stable sorting
             if ($result === 0) {
