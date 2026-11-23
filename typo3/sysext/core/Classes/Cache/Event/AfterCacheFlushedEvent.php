@@ -21,9 +21,11 @@ use TYPO3\CMS\Core\Cache\Flush\CacheFlushResult;
 
 /**
  * Dispatched once after CacheFlusher flushed caches, e.g. for changed records
- * in DataHandler or via the clear cache actions of the backend. Use it for
- * follow-up work such as purging a reverse proxy or CDN by the flushed cache
- * tags. The "cache:flush" command only dispatches CacheFlushEvent.
+ * in DataHandler, via the clear cache actions of the backend, "Flush cache" in
+ * the install tool or the commands "cache:flush" and "cache:flushtags". Use it
+ * for follow-up work such as purging a reverse proxy or CDN by the flushed
+ * cache tags. "cache:flush --group=di" flushes the dependency injection cache
+ * only and dispatches no event.
  */
 final readonly class AfterCacheFlushedEvent
 {
