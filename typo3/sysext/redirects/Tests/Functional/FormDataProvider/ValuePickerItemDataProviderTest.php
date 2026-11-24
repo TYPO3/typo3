@@ -105,6 +105,37 @@ final class ValuePickerItemDataProviderTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function addDataAddsHostsOfSitesBelowTheWebMountAsNonAdmin(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SitesBelowWebMount.csv');
+        $this->createSites();
+        $this->writeSiteConfiguration(
+            'site-a',
+            $this->buildSiteConfiguration(101, 'https://domain-a.test/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', 'https://domain-a.test/'),
+            ],
+        );
+        $this->writeSiteConfiguration(
+            'site-b',
+            $this->buildSiteConfiguration(102, 'https://domain-b.test/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', 'https://domain-b.test/'),
+            ],
+        );
+        $this->setUpBackendUser(4);
+
+        $expected = $this->sysRedirectResultSet;
+        $expected['processedTca']['columns']['source_host']['config']['valuePicker']['items'] = [
+            ['label' => '*', 'value' => '*'],
+            ['label' => 'domain-a.test', 'value' => 'domain-a.test'],
+            ['label' => 'domain-b.test', 'value' => 'domain-b.test'],
+        ];
+
+        self::assertSame($expected, $this->subject->addData($this->sysRedirectResultSet));
+    }
+
+    #[Test]
     public function addDataDoesNotChangeResultSetIfNoSitesAreFound(): void
     {
         $actualResult = $this->subject->addData($this->sysRedirectResultSet);

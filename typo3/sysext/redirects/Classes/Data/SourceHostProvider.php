@@ -20,10 +20,9 @@ namespace TYPO3\CMS\Redirects\Data;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
-use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
-use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\Site\WebMountSiteFinder;
 
 /**
  * Data provider for source hosts in sys_redirect records
@@ -33,7 +32,7 @@ use TYPO3\CMS\Core\Site\SiteFinder;
 final readonly class SourceHostProvider
 {
     public function __construct(
-        private SiteFinder $siteFinder,
+        private WebMountSiteFinder $webMountSiteFinder,
         #[Autowire(service: 'cache.runtime')]
         private FrontendInterface $cache,
     ) {}
@@ -85,19 +84,9 @@ final readonly class SourceHostProvider
             $hosts = [];
         }
 
-        if ($backendUser->isAdmin()) {
-            foreach ($this->siteFinder->getAllSites() as $site) {
-                $hosts = $this->addSiteHosts($hosts, $site, $site->getAllLanguages(), $includeAllBaseVariants);
-            }
-        } else {
-            foreach ($backendUser->getWebmounts() as $pageId) {
-                try {
-                    $site = $this->siteFinder->getSiteByPageId($pageId);
-                    $hosts = $this->addSiteHosts($hosts, $site, $site->getAvailableLanguages($backendUser), $includeAllBaseVariants);
-                } catch (SiteNotFoundException) {
-                    // Ignore unavailable sites
-                }
-            }
+        foreach ($this->webMountSiteFinder->getSitesForBackendUser($backendUser) as $site) {
+            $languages = $backendUser->isAdmin() ? $site->getAllLanguages() : $site->getAvailableLanguages($backendUser);
+            $hosts = $this->addSiteHosts($hosts, $site, $languages, $includeAllBaseVariants);
         }
 
         sort($hosts, SORT_NATURAL);
