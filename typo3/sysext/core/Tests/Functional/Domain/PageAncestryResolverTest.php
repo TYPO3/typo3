@@ -21,7 +21,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Form\FormDataProvider\DatabasePageRootline;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Domain\Page;
+use TYPO3\CMS\Core\Domain\PageAncestry;
 use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\RootlineUtility;
@@ -164,6 +167,44 @@ final class PageAncestryResolverTest extends FunctionalTestCase
         $resolver = $this->get(PageAncestryResolver::class);
         self::assertSame($resolver->resolve(3, 0), $resolver->resolve(3, 0));
         self::assertNotSame($resolver->resolve(3, 0), $resolver->resolve(3, 1));
+    }
+
+    public static function preloadedAncestriesMatchTheAncestriesOfResolveDataProvider(): iterable
+    {
+        yield 'live' => [0];
+        yield 'workspace' => [1];
+    }
+
+    /**
+     * The page IDs cover a complete ancestry, a deleted ancestor, a page deleted in the
+     * workspace, a moved page, a page new in the workspace, a cycle and a missing page.
+     */
+    #[Test]
+    #[DataProvider('preloadedAncestriesMatchTheAncestriesOfResolveDataProvider')]
+    public function preloadedAncestriesMatchTheAncestriesOfResolve(int $workspaceId): void
+    {
+        $pageIds = [3, 5, 9, 7, 12, 20, 4711];
+        $resolver = $this->get(PageAncestryResolver::class);
+        $resolver->preload($pageIds, $workspaceId);
+        $preloaded = array_map(static fn(int $pageId): PageAncestry => $resolver->resolve($pageId, $workspaceId), $pageIds);
+        $this->get(CacheManager::class)->getCache('runtime')->flush();
+
+        foreach ($pageIds as $index => $pageId) {
+            $expected = $resolver->resolve($pageId, $workspaceId);
+            self::assertSame($expected->getPageIds(), $preloaded[$index]->getPageIds(), 'Page ' . $pageId);
+            self::assertSame($expected->isComplete(), $preloaded[$index]->isComplete(), 'Page ' . $pageId);
+            self::assertSame($expected->toLegacyRootLine(), $preloaded[$index]->toLegacyRootLine(), 'Page ' . $pageId);
+        }
+    }
+
+    #[Test]
+    public function resolveReturnsThePreloadedAncestry(): void
+    {
+        $resolver = $this->get(PageAncestryResolver::class);
+        $resolver->preload([3], 0);
+        $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['pid' => 1], ['uid' => 3]);
+
+        self::assertSame([3, 2, 1], $resolver->resolve(3, 0)->getPageIds());
     }
 
     public static function legacyRootLineMatchesBackendUtilityDataProvider(): iterable

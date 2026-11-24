@@ -53,7 +53,7 @@ readonly class PageAncestryResolver
     public function resolve(int|Page $page, int $workspaceId, bool $includeDeleted = false): PageAncestry
     {
         $pageId = $page instanceof Page ? $page->getUid() : $page;
-        $cacheIdentifier = 'page-ancestry-' . $pageId . '-' . $workspaceId . '-' . (int)$includeDeleted;
+        $cacheIdentifier = $this->getCacheIdentifier($pageId, $workspaceId, $includeDeleted);
         $ancestry = $this->runtimeCache->get($cacheIdentifier);
         if ($ancestry instanceof PageAncestry) {
             return $ancestry;
@@ -75,14 +75,49 @@ readonly class PageAncestryResolver
                 return $ancestry;
             }
         }
-        $ancestry = new PageAncestry(
+        $ancestry = $this->createAncestry($pageId, $records);
+        $this->runtimeCache->set($cacheIdentifier, $ancestry);
+        return $ancestry;
+    }
+
+    /**
+     * Resolves the ancestries of several pages with one database query, resolve() then
+     * returns them from the cache. A page without ancestry, such as a page new in another
+     * workspace, is left to resolve().
+     *
+     * @param list<int> $pageIds
+     */
+    public function preload(array $pageIds, int $workspaceId, bool $includeDeleted = false): void
+    {
+        $uncachedPageIds = array_filter(
+            array_unique($pageIds),
+            fn(int $pageId): bool => !$this->runtimeCache->has($this->getCacheIdentifier($pageId, $workspaceId, $includeDeleted)),
+        );
+        $ancestries = $this->pageAncestryRepository->findAncestries($uncachedPageIds, $workspaceId, $includeDeleted, true);
+        foreach ($ancestries as $pageId => $records) {
+            $this->runtimeCache->set(
+                $this->getCacheIdentifier($pageId, $workspaceId, $includeDeleted),
+                $this->createAncestry($pageId, $records),
+            );
+        }
+    }
+
+    private function getCacheIdentifier(int $pageId, int $workspaceId, bool $includeDeleted): string
+    {
+        return 'page-ancestry-' . $pageId . '-' . $workspaceId . '-' . (int)$includeDeleted;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $records
+     */
+    private function createAncestry(int $pageId, array $records): PageAncestry
+    {
+        return new PageAncestry(
             $pageId,
             $records,
             $this->resolvePermissions($records),
             fn(array $record): Page => $this->createPage($record),
         );
-        $this->runtimeCache->set($cacheIdentifier, $ancestry);
-        return $ancestry;
     }
 
     private function findWorkspaceOfNewPage(int $pageId, bool $includeDeleted): ?int

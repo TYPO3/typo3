@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Core\Domain\Repository;
 
 use Doctrine\DBAL\Exception as DoctrineException;
 use Doctrine\DBAL\Platforms\TrimMode;
+use Doctrine\DBAL\Result;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -99,6 +100,72 @@ readonly class PageAncestryRepository
         if ($pageId === 0) {
             return;
         }
+        $result = $this->executeAncestryQuery([$pageId], $workspaceId, $includeDeleted, $includeWorkspaceDeletedPages);
+        try {
+            while ($record = $result->fetchAssociative()) {
+                if ($this->isCycle($record)) {
+                    throw new CircularRootLineException(
+                        'Circular connection in rootline for page with uid ' . $pageId . ' found. '
+                        . 'Check your mountpoint configuration and page data with pid value pointing to a sub page.',
+                        1343464103
+                    );
+                }
+                if ($this->exceedsMaxLevel($record)) {
+                    throw new BrokenRootLineException(
+                        sprintf(
+                            'Broken rootline. Could not resolve full rootline for uid %s. '
+                            . 'Reached max traversal level %s without ending on pid 0.',
+                            $pageId,
+                            self::MAX_TRAVERSAL_LEVELS,
+                        ),
+                        1722118090,
+                    );
+                }
+                yield $this->cleanRecord($record);
+            }
+        } finally {
+            $result->free();
+        }
+    }
+
+    /**
+     * Returns the ancestries of several pages with one query. Each ancestry holds the records
+     * that findAncestry() yields for the page, up to a circular or a broken root line.
+     * A page without ancestry, such as a page new in another workspace, is missing in the result.
+     *
+     * A page shared by several ancestries is the same array in each of them.
+     *
+     * @param list<int> $pageIds
+     * @return array<int, list<array<string, mixed>>> The ancestries with the page ID as key
+     * @throws DoctrineException
+     */
+    public function findAncestries(array $pageIds, int $workspaceId, bool $includeDeleted = false, bool $includeWorkspaceDeletedPages = false): array
+    {
+        $pageIds = array_values(array_unique(array_filter($pageIds)));
+        if ($pageIds === []) {
+            return [];
+        }
+        $result = $this->executeAncestryQuery($pageIds, $workspaceId, $includeDeleted, $includeWorkspaceDeletedPages);
+        $ancestries = [];
+        $brokenPageIds = [];
+        $cleanedRecords = [];
+        foreach ($result->iterateAssociative() as $record) {
+            $pageId = (int)$record['__CTE_START_UID__'];
+            if (isset($brokenPageIds[$pageId]) || $this->isCycle($record) || $this->exceedsMaxLevel($record)) {
+                $brokenPageIds[$pageId] = true;
+                continue;
+            }
+            $cleanedRecords[$record['uid']] ??= $this->cleanRecord($record);
+            $ancestries[$pageId][] = $cleanedRecords[$record['uid']];
+        }
+        return $ancestries;
+    }
+
+    /**
+     * @param list<int> $pageIds
+     */
+    private function executeAncestryQuery(array $pageIds, int $workspaceId, bool $includeDeleted, bool $includeWorkspaceDeletedPages): Result
+    {
         $cte = $this->createQueryBuilder('pages');
         $cte->getRestrictions()->removeAll();
         $expr = $cte->expr();
@@ -121,7 +188,7 @@ readonly class PageAncestryRepository
                 // due to having level based data in the traversal part they would be distinct anyway. Duplicates are
                 // sorted out by the implemented ancestor guard - see self::createTraversalQueryBuilder().
                 false,
-                $this->createInitialQueryBuilder($cte, $pageId, $workspaceId, $includeDeleted, $includeWorkspaceDeletedPages),
+                $this->createInitialQueryBuilder($cte, $pageIds, $workspaceId, $includeDeleted, $includeWorkspaceDeletedPages),
                 $this->createTraversalQueryBuilder($cte, $workspaceId, $includeDeleted, $includeWorkspaceDeletedPages),
                 [
                     // data fields
@@ -135,6 +202,7 @@ readonly class PageAncestryRepository
                     $cte->quoteIdentifier('__CTE_LEVEL__'),
                     $cte->quoteIdentifier('__CTE_PATH__'),
                     $cte->quoteIdentifier('__CTE_IS_CYCLE__'),
+                    $cte->quoteIdentifier('__CTE_START_UID__'),
                 ],
             )
             ->select(...[
@@ -148,11 +216,13 @@ readonly class PageAncestryRepository
                 'cte.__CTE_PATH__',
                 'cte.__CTE_IS_CYCLE__',
                 'cte.__CTE_LEVEL__',
+                'cte.__CTE_START_UID__',
             ])
             ->from('cte')
             // The recursive CTE builds up the CTE level starting from current record as level 1 and incrementing the
             // level for each parent record, ordering by level ascending yields the page first and the root page last.
-            ->orderBy('cte.__CTE_LEVEL__', 'ASC')
+            ->orderBy('cte.__CTE_START_UID__', 'ASC')
+            ->addOrderBy('cte.__CTE_LEVEL__', 'ASC')
             ->addOrderBy('cte.uid', 'ASC')
             ->innerJoin(
                 'cte',
@@ -160,32 +230,17 @@ readonly class PageAncestryRepository
                 'finalpages',
                 $expr->eq('finalpages.uid', $cte->quoteIdentifier('cte.__CTE_JOIN_UID__'))
             );
-        $result = $cte->executeQuery();
-        try {
-            while ($record = $result->fetchAssociative()) {
-                if ((bool)($record['__CTE_IS_CYCLE__'] ?? false)) {
-                    throw new CircularRootLineException(
-                        'Circular connection in rootline for page with uid ' . $pageId . ' found. '
-                        . 'Check your mountpoint configuration and page data with pid value pointing to a sub page.',
-                        1343464103
-                    );
-                }
-                if ((int)($record['__CTE_LEVEL__'] ?? 0) >= self::MAX_TRAVERSAL_LEVELS && (int)$record['pid'] !== 0) {
-                    throw new BrokenRootLineException(
-                        sprintf(
-                            'Broken rootline. Could not resolve full rootline for uid %s. '
-                            . 'Reached max traversal level %s without ending on pid 0.',
-                            $pageId,
-                            self::MAX_TRAVERSAL_LEVELS,
-                        ),
-                        1722118090,
-                    );
-                }
-                yield $this->cleanRecord($record);
-            }
-        } finally {
-            $result->free();
-        }
+        return $cte->executeQuery();
+    }
+
+    private function isCycle(array $record): bool
+    {
+        return (bool)($record['__CTE_IS_CYCLE__'] ?? false);
+    }
+
+    private function exceedsMaxLevel(array $record): bool
+    {
+        return (int)($record['__CTE_LEVEL__'] ?? 0) >= self::MAX_TRAVERSAL_LEVELS && (int)$record['pid'] !== 0;
     }
 
     /**
@@ -198,6 +253,7 @@ readonly class PageAncestryRepository
             $record['__CTE_PATH__'],
             $record['__CTE_IS_CYCLE__'],
             $record['__CTE_LEVEL__'],
+            $record['__CTE_START_UID__'],
         );
         foreach (['_ORIG_uid', '_ORIG_pid'] as $nullableField) {
             if (array_key_exists($nullableField, $record) && $record[$nullableField] === null) {
@@ -216,8 +272,10 @@ readonly class PageAncestryRepository
      * Creates the QueryBuilder for the recursive CTE initial part within {@see self::findAncestry()}.
      *
      * Not to be used standalone. {@see self::findAncestry()} method docblock for overall CTE information.
+     *
+     * @param list<int> $pageIds
      */
-    private function createInitialQueryBuilder(QueryBuilder $cte, int $pageId, int $workspaceId, bool $includeDeleted, bool $includeWorkspaceDeletedPages): QueryBuilder
+    private function createInitialQueryBuilder(QueryBuilder $cte, array $pageIds, int $workspaceId, bool $includeDeleted, bool $includeWorkspaceDeletedPages): QueryBuilder
     {
         $expr = $cte->expr();
         $initial = $this->createQueryBuilder('pages');
@@ -244,10 +302,11 @@ readonly class PageAncestryRepository
                     $expr->castText($cte->quoteIdentifier('uid'), '__CTE_PATH__'),
                     // Because of Postgres we need to have this cte colum boolean type and thus needing a comparison here
                     $expr->castInt('0 <> 0', '__CTE_IS_CYCLE__'),
+                    $expr->as($cte->quoteIdentifier('uid'), '__CTE_START_UID__'),
                 ])
                 ->from('pages')
                 ->where(...[
-                    $expr->eq('uid', $cte->createNamedParameter($pageId, Connection::PARAM_INT)),
+                    $expr->in('uid', $cte->createNamedParameter($pageIds, Connection::PARAM_INT_ARRAY)),
                     // only select live workspace
                     $expr->eq('t3ver_wsid', $cte->createNamedParameter(0, Connection::PARAM_INT)),
                 ]);
@@ -308,6 +367,7 @@ readonly class PageAncestryRepository
                 $expr->castText($cte->quoteIdentifier('live.uid'), '__CTE_PATH__'),
                 // Because of Postgres we need to have this cte colum boolean type and thus needing a comparison here
                 $expr->castInt('0 <> 0', '__CTE_IS_CYCLE__'),
+                $expr->as($cte->quoteIdentifier('source.uid'), '__CTE_START_UID__'),
             ])
             ->from('pages', 'source')
             ->innerJoin(
@@ -370,7 +430,7 @@ readonly class PageAncestryRepository
                 ),
             )
             ->where(...[
-                $expr->eq('source.uid', $cte->createNamedParameter($pageId, Connection::PARAM_INT)),
+                $expr->in('source.uid', $cte->createNamedParameter($pageIds, Connection::PARAM_INT_ARRAY)),
                 $expr->in('source.t3ver_wsid', $cte->createNamedParameter([0, $workspaceId], Connection::PARAM_INT_ARRAY)),
                 $this->createWorkspaceDeletedPagesConstraint($cte, 'workspace', $includeWorkspaceDeletedPages),
             ]);
@@ -429,6 +489,7 @@ readonly class PageAncestryRepository
                         ),
                         '__CTE_IS_CYCLE__'
                     ),
+                    $expr->as($cte->quoteIdentifier('c.__CTE_START_UID__'), '__CTE_START_UID__'),
                 ])
                 ->from('cte', 'c')
                 ->innerJoin(
@@ -531,6 +592,7 @@ readonly class PageAncestryRepository
                     ),
                     '__CTE_IS_CYCLE__'
                 ),
+                $expr->as($cte->quoteIdentifier('traversal_c.__CTE_START_UID__'), '__CTE_START_UID__'),
             ])
             ->from('cte', 'traversal_c')
             ->innerJoin(

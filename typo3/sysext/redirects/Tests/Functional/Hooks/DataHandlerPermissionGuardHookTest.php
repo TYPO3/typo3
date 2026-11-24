@@ -20,11 +20,18 @@ namespace TYPO3\CMS\Redirects\Tests\Functional\Hooks;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class DataHandlerPermissionGuardHookTest extends FunctionalTestCase
 {
+    use SiteBasedTestTrait;
+
+    protected const LANGUAGE_PRESETS = [
+        'EN' => ['id' => 0, 'title' => 'English', 'locale' => 'en_US.UTF8'],
+    ];
+
     protected array $coreExtensionsToLoad = ['redirects'];
 
     protected function setUp(): void
@@ -76,5 +83,43 @@ final class DataHandlerPermissionGuardHookTest extends FunctionalTestCase
         self::assertSame([], $dataHandler->errorLog);
         $record = BackendUtility::getRecord('sys_redirect', 3, 'target', '', false);
         self::assertSame('https://example.com/updated', $record['target']);
+    }
+
+    #[Test]
+    public function nonAdminUserCanEditRedirectWithSourceHostOfSiteBelowWebMount(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SitesBelowWebMount.csv');
+        $this->writeSiteConfiguration(
+            'site-a',
+            $this->buildSiteConfiguration(101, 'https://domain-a.test/'),
+            [$this->buildDefaultLanguageConfiguration('EN', '/')]
+        );
+        $this->setUpBackendUser(2);
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['sys_redirect' => [4 => ['disabled' => 1]]], []);
+        $dataHandler->process_datamap();
+
+        self::assertSame([], $dataHandler->errorLog);
+        $record = BackendUtility::getRecord('sys_redirect', 4, 'disabled', '', false);
+        self::assertSame(1, (int)$record['disabled']);
+    }
+
+    #[Test]
+    public function nonAdminUserCannotEditRedirectWithSourceHostOfSiteOutsideWebMount(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SitesBelowWebMount.csv');
+        $this->writeSiteConfiguration(
+            'site-outside',
+            $this->buildSiteConfiguration(200, 'https://domain-outside.test/'),
+            [$this->buildDefaultLanguageConfiguration('EN', '/')]
+        );
+        $this->setUpBackendUser(2);
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['sys_redirect' => [5 => ['disabled' => 1]]], []);
+        $dataHandler->process_datamap();
+
+        self::assertNotSame([], $dataHandler->errorLog);
+        $record = BackendUtility::getRecord('sys_redirect', 5, 'disabled', '', false);
+        self::assertSame(0, (int)$record['disabled']);
     }
 }
