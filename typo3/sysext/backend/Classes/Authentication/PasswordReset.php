@@ -81,6 +81,7 @@ readonly class PasswordReset
         private UriBuilder $uriBuilder,
         private SessionManager $sessionManager,
         private RateLimiterFactoryInterface $rateLimiterFactory,
+        private RateLimiterFactoryInterface $failedResetRateLimiterFactory,
     ) {}
 
     /**
@@ -266,15 +267,11 @@ readonly class PasswordReset
 
     /**
      * Validates all query parameters / GET parameters of the given request against the token.
+     * A failed validation for a user with a pending reset is added to "sys_log".
      */
-    public function isValidResetTokenFromRequest(ServerRequestInterface $request): bool
+    public function isValidResetTokenFromRequest(ServerRequestInterface $request, Context $context): bool
     {
-        $user = $this->findValidUserForToken(
-            (string)($request->getQueryParams()['t'] ?? ''),
-            (string)($request->getQueryParams()['i'] ?? ''),
-            (int)($request->getQueryParams()['e'] ?? 0)
-        );
-        return $user !== null;
+        return $this->findValidUserForRequest($request, $context) !== null;
     }
 
     /**
@@ -282,15 +279,48 @@ readonly class PasswordReset
      *
      * @return array|null the BE User database record
      */
-    protected function findValidUserForToken(string $token, string $identity, int $expirationTimestamp): ?array
+    protected function findValidUserForRequest(ServerRequestInterface $request, Context $context): ?array
     {
-        // Early return if token expired
-        if ($expirationTimestamp < time()) {
+        $token = (string)($request->getQueryParams()['t'] ?? '');
+        $identity = (string)($request->getQueryParams()['i'] ?? '');
+        $expirationTimestamp = (int)($request->getQueryParams()['e'] ?? 0);
+
+        $user = $this->findUserForIdentity($identity);
+        if ($user === null) {
+            // No user found, no log to sys_log in order to avoid log flooding
+            $this->logger->warning('Password reset not possible. Valid user for token not found.');
             return null;
         }
 
+        if ((string)($user['password_reset_token'] ?? '') === '') {
+            // The identity of a reset link can be computed from the email address of a user,
+            // so a user without a pending reset is not logged to sys_log either
+            $this->logger->warning('Password reset not possible for user \'{username}\'. No password reset is pending.', ['username' => $user['username'], 'user_id' => (int)$user['uid']]);
+            return null;
+        }
+
+        // Validate hash by rebuilding the hash from the parameters and the URL and see if this matches against the stored password_reset_token
+        $hash = $this->hashService->hmac($token . '|' . $expirationTimestamp . '|' . $user['email'] . '|' . $user['uid'], 'password-reset', HashAlgo::SHA3_256);
+        if (!$this->passwordHashFactory->getDefaultHashInstance('BE')->checkPassword($hash, $user['password_reset_token'] ?? '')) {
+            $this->logger->warning('Password reset not possible for user \'{username}\'. The reset token is invalid.', ['username' => $user['username'], 'user_id' => (int)$user['uid']]);
+            $this->logFailedReset($request, $context, $user, 'invalidToken', SystemLogErrorClassification::SECURITY_NOTICE);
+            return null;
+        }
+
+        if ($expirationTimestamp < $context->getAspect('date')->get('timestamp')) {
+            $this->logger->info('Password reset not possible for user \'{username}\'. The reset token has expired.', ['username' => $user['username'], 'user_id' => (int)$user['uid']]);
+            $this->logFailedReset($request, $context, $user, 'expiredToken', SystemLogErrorClassification::WARNING);
+            return null;
+        }
+        return $user;
+    }
+
+    /**
+     * Fetch the user record whose email address and uid match the identity hash of the reset link
+     */
+    protected function findUserForIdentity(string $identity): ?array
+    {
         $user = null;
-        // Find the token in the database
         $queryBuilder = $this->getPreparedQueryBuilder();
 
         $queryBuilder
@@ -317,12 +347,6 @@ readonly class PasswordReset
         if (!is_array($user) || empty($user)) {
             return null;
         }
-
-        // Validate hash by rebuilding the hash from the parameters and the URL and see if this matches against the stored password_reset_token
-        $hash = $this->hashService->hmac($token . '|' . $expirationTimestamp . '|' . $user['email'] . '|' . $user['uid'], 'password-reset', HashAlgo::SHA3_256);
-        if (!$this->passwordHashFactory->getDefaultHashInstance('BE')->checkPassword($hash, $user['password_reset_token'] ?? '')) {
-            return null;
-        }
         return $user;
     }
 
@@ -333,31 +357,30 @@ readonly class PasswordReset
      */
     public function resetPassword(ServerRequestInterface $request, Context $context): bool
     {
-        $expirationTimestamp = (int)($request->getQueryParams()['e'] ?? '');
-        $identityHash = (string)($request->getQueryParams()['i'] ?? '');
-        $token = (string)($request->getQueryParams()['t'] ?? '');
         $newPassword = (string)($request->getParsedBody()['password'] ?? '');
         $newPasswordRepeat = (string)($request->getParsedBody()['passwordrepeat'] ?? '');
 
-        $user = $this->findValidUserForToken($token, $identityHash, $expirationTimestamp);
+        $user = $this->findValidUserForRequest($request, $context);
         if ($user === null) {
-            $this->logger->warning('Password reset not possible. Valid user for token not found.');
             return false;
         }
         $userId = (int)$user['uid'];
 
         if ($newPassword === '') {
             $this->logger->debug('Password reset not possible because an empty password was provided.');
+            $this->logFailedReset($request, $context, $user, 'emptyPassword', SystemLogErrorClassification::WARNING);
             return false;
         }
 
         if ($newPassword !== $newPasswordRepeat) {
             $this->logger->debug('Password reset not possible because new password and new password repeat do not match.');
+            $this->logFailedReset($request, $context, $user, 'passwordMismatch', SystemLogErrorClassification::WARNING);
             return false;
         }
 
         if (!$this->isValidPassword($newPassword, $user)) {
             $this->logger->debug('The new password does not match all requirements of the password policy.');
+            $this->logFailedReset($request, $context, $user, 'passwordPolicy', SystemLogErrorClassification::WARNING);
             return false;
         }
 
@@ -423,6 +446,30 @@ readonly class PasswordReset
             );
         }
         return $queryBuilder;
+    }
+
+    /**
+     * @param string $reason one of "invalidToken", "expiredToken", "emptyPassword", "passwordMismatch", "passwordPolicy"
+     * @param int $error see SystemLogErrorClassification
+     */
+    protected function logFailedReset(ServerRequestInterface $request, Context $context, array $user, string $reason, int $error): void
+    {
+        if (!$this->failedResetRateLimiterFactory->create((string)$user['uid'])->consume()->isAccepted()) {
+            return;
+        }
+        $this->log(
+            'Password reset failed for user %s (reason: %s)',
+            SystemLogLoginAction::PASSWORD_RESET_FAILED,
+            $error,
+            (int)$user['uid'],
+            [
+                'username' => $user['username'],
+                'reason' => $reason,
+                'email' => $user['email'],
+            ],
+            NormalizedParams::createFromRequest($request)->getRemoteAddress(),
+            $context
+        );
     }
 
     /**

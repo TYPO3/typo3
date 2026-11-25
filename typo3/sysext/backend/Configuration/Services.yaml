@@ -75,6 +75,16 @@ services:
         limit: 3
         interval: '30 minutes'
 
+  backendPasswordResetFailure.rateLimiterFactory:
+    class: TYPO3\CMS\Core\RateLimiter\RateLimiterFactory
+    arguments:
+      $config:
+        id: 'backend-password-reset-failure'
+        policy: 'sliding_window'
+        limit: 5
+        interval: '30 minutes'
+
   TYPO3\CMS\Backend\Authentication\PasswordReset:
     arguments:
       $rateLimiterFactory: '@backendPasswordRecovery.rateLimiterFactory'
+      $failedResetRateLimiterFactory: '@backendPasswordResetFailure.rateLimiterFactory'
