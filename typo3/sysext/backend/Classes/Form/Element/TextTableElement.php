@@ -221,6 +221,7 @@ class TextTableElement extends AbstractFormElement
         $row = $this->data['databaseRow'];
         $delimiter = (is_array($row['table_delimiter'] ?? '') && ($row['table_delimiter'][0] ?? false)) ? chr((int)$row['table_delimiter'][0]) : '|';
         $enclosure = (is_array($row['table_enclosure'] ?? '') && ($row['table_enclosure'][0] ?? false)) ? chr((int)$row['table_enclosure'][0]) : '';
+        $recordFormElementName = 'data[' . $this->data['tableName'] . '][' . $row['uid'] . ']';
 
         return sprintf(
             '<typo3-formengine-table-wizard %s></typo3-formengine-table-wizard>',
@@ -230,6 +231,8 @@ class TextTableElement extends AbstractFormElement
                 'selector' => '#' . $dataId,
                 'delimiter' => $delimiter,
                 'enclosure' => $enclosure,
+                'delimiter-field' => $recordFormElementName . '[table_delimiter]',
+                'enclosure-field' => $recordFormElementName . '[table_enclosure]',
             ], true)
         );
     }
