@@ -15,6 +15,7 @@
  * Module: @typo3/form/backend/form-editor
  */
 import Notification from '@typo3/backend/notification';
+import '@typo3/backend/number-input-wheel-guard';
 import * as Core from '@typo3/form/backend/form-editor/core';
 import { cloneDeep } from 'lodash-es';
 import type { JavaScriptItemPayload } from '@typo3/core/java-script-item-processor';

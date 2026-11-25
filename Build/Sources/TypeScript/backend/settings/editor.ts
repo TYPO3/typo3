@@ -22,6 +22,7 @@ import AjaxRequest from '@typo3/core/ajax/ajax-request';
 import { copyToClipboard } from '@typo3/backend/copy-to-clipboard';
 import { markdown } from '@typo3/core/directive/markdown';
 import '@typo3/backend/settings/editor/editable-setting';
+import '@typo3/backend/number-input-wheel-guard';
 import { SettingsMode, sanitizeSettingsMode } from '@typo3/backend/settings/enum/settings-mode.enum';
 import '@typo3/backend/element/icon-element';
 import labels from '~labels/backend.settingseditor';
