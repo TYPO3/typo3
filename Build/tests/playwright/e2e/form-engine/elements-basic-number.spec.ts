@@ -1,4 +1,4 @@
-import { test } from '../../fixtures/setup-fixtures';
+import { test, expect } from '../../fixtures/setup-fixtures';
 import { ElementsBasicInputTestData, ElementsBasicInputValidationData } from '../../fixtures/form-engine';
 import { openElementsBasicEditor } from '../../helper/form-engine-elements';
 
@@ -60,3 +60,16 @@ for (const data of numberValidation) {
     await backend.formEngine.runInputFieldValidationTest(data);
   });
 }
+
+test('elements_basic number field keeps its value when scrolling over the focused field', async ({ backend, page }) => {
+  const field = backend.formEngine.elementsBasicFormSection('number_2').locator('input[data-formengine-input-name]').first();
+  await field.fill('12');
+  await expect(field).toHaveValue('12');
+  await expect(field).toBeFocused();
+
+  await field.hover();
+  await page.mouse.wheel(0, -100);
+
+  await expect(field).toHaveValue('12');
+  await expect(field).not.toBeFocused();
+});
