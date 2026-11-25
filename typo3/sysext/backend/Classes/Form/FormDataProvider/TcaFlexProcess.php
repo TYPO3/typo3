@@ -502,6 +502,27 @@ class TcaFlexProcess implements FormDataProviderInterface
                 $inputToFlexFormSegment['databaseRow'][$languageField] = $result['databaseRow'][$languageField];
             }
 
+            if (!empty($tcaEditColumns)) {
+                $inputToFlexFormSegment['command'] = 'edit';
+                $inputToFlexFormSegment['processedTca']['columns'] = $tcaEditColumns;
+                $flexSegmentResult = $formDataCompiler->compile($inputToFlexFormSegment, $formDataGroup);
+
+                foreach ($tcaEditColumns as $dataStructureFieldName => $_) {
+                    // Set data value result
+                    if (array_key_exists($dataStructureFieldName, $flexSegmentResult['databaseRow'])) {
+                        $result['databaseRow'][$fieldName]
+                            ['data'][$dataStructureSheetName]['lDEF'][$dataStructureFieldName]['vDEF']
+                            = $flexSegmentResult['databaseRow'][$dataStructureFieldName];
+                    }
+                    // Set TCA structure result
+                    $result['processedTca']['columns'][$fieldName]['config']['ds']
+                        ['sheets'][$dataStructureSheetName]['ROOT']['el'][$dataStructureFieldName]
+                        = $flexSegmentResult['processedTca']['columns'][$dataStructureFieldName];
+                }
+                // Fields without a stored value see the processed values of the stored ones
+                $inputToFlexFormSegment['databaseRow'] = $flexSegmentResult['databaseRow'];
+            }
+
             if (!empty($tcaNewColumns)) {
                 // @todo: this has the same problem in scenario "a field was added later" as flex section container
                 $tcaDefaultsOfSheet = $this->getTcaDefaultsOfFlexSheet($result, $fieldName, $dataStructureSheetName);
@@ -527,25 +548,6 @@ class TcaFlexProcess implements FormDataProviderInterface
                     $result['processedTca']['columns'][$fieldName]['config']['ds']
                         ['sheets'][$dataStructureSheetName]['ROOT']['el'][$dataStructureFieldName]
                         = $processedFieldDefinition;
-                }
-            }
-
-            if (!empty($tcaEditColumns)) {
-                $inputToFlexFormSegment['command'] = 'edit';
-                $inputToFlexFormSegment['processedTca']['columns'] = $tcaEditColumns;
-                $flexSegmentResult = $formDataCompiler->compile($inputToFlexFormSegment, $formDataGroup);
-
-                foreach ($tcaEditColumns as $dataStructureFieldName => $_) {
-                    // Set data value result
-                    if (array_key_exists($dataStructureFieldName, $flexSegmentResult['databaseRow'])) {
-                        $result['databaseRow'][$fieldName]
-                            ['data'][$dataStructureSheetName]['lDEF'][$dataStructureFieldName]['vDEF']
-                            = $flexSegmentResult['databaseRow'][$dataStructureFieldName];
-                    }
-                    // Set TCA structure result
-                    $result['processedTca']['columns'][$fieldName]['config']['ds']
-                        ['sheets'][$dataStructureSheetName]['ROOT']['el'][$dataStructureFieldName]
-                        = $flexSegmentResult['processedTca']['columns'][$dataStructureFieldName];
                 }
             }
         }
