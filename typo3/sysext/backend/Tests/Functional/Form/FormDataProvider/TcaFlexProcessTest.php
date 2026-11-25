@@ -26,6 +26,7 @@ use TYPO3\CMS\Backend\Form\FormDataProvider\TcaFiles;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaFlexProcess;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaInlineConfiguration;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaRadioItems;
+use TYPO3\CMS\Backend\Form\FormDataProvider\TcaSelectItems;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageService;
@@ -1250,6 +1251,116 @@ final class TcaFlexProcessTest extends FunctionalTestCase
         }))->willReturnArgument(0);
 
         (new TcaFlexProcess())->addData($input);
+    }
+
+    public static function addDataProvidesProcessedValueOfSiblingFieldToItemsProcFuncDataProvider(): \Generator
+    {
+        yield 'sibling field stored, field itself not yet stored' => [
+            ['board' => ['vDEF' => 'b1']],
+        ];
+        yield 'sibling field and field itself stored' => [
+            ['board' => ['vDEF' => 'b1'], 'list' => ['vDEF' => '']],
+        ];
+    }
+
+    #[DataProvider('addDataProvidesProcessedValueOfSiblingFieldToItemsProcFuncDataProvider')]
+    #[Test]
+    public function addDataProvidesProcessedValueOfSiblingFieldToItemsProcFunc(array $storedValues): void
+    {
+        $siblingValue = null;
+        $input = [
+            'request' => new ServerRequest(),
+            'tableName' => 'aTable',
+            'selectTreeCompileItems' => false,
+            'effectivePid' => 0,
+            'databaseRow' => [
+                'uid' => 5,
+                'aField' => [
+                    'data' => [
+                        'sDEF' => [
+                            'lDEF' => $storedValues,
+                        ],
+                    ],
+                ],
+                'pointerField' => 'aFlex',
+            ],
+            'processedTca' => [
+                'columns' => [
+                    'aField' => [
+                        'config' => [
+                            'type' => 'flex',
+                            'ds_pointerField' => 'pointerField',
+                            'dataStructureIdentifier' => '{"type":"tca","tableName":"aTable","fieldName":"aField","dataStructureKey":"aFlex"}',
+                            'ds' => [
+                                'sheets' => [
+                                    'sDEF' => [
+                                        'ROOT' => [
+                                            'type' => 'array',
+                                            'el' => [
+                                                'board' => [
+                                                    'label' => 'board',
+                                                    'config' => [
+                                                        'type' => 'select',
+                                                        'renderType' => 'selectSingle',
+                                                        'items' => [
+                                                            ['label' => 'Board 1', 'value' => 'b1'],
+                                                        ],
+                                                    ],
+                                                ],
+                                                'list' => [
+                                                    'label' => 'list',
+                                                    'config' => [
+                                                        'type' => 'select',
+                                                        'renderType' => 'selectSingle',
+                                                        'items' => [
+                                                            ['label' => '', 'value' => ''],
+                                                        ],
+                                                        'itemsProcFunc' => static function (array $parameters) use (&$siblingValue): void {
+                                                            $siblingValue = $parameters['row']['board'] ?? null;
+                                                        },
+                                                    ],
+                                                ],
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            'pageTsConfig' => [
+                'TCEFORM.' => [
+                    'aTable.' => [
+                        'aField.' => [
+                            'aFlex.' => [
+                                'sDEF.' => [
+                                    'list.' => [
+                                        'itemsProcFunc.' => [
+                                            'avoidPageTsConfigLookup' => '1',
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+        $input = $this->addTcaSchemata($input);
+
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['formDataGroup']['flexFormSegment'] = [
+            TcaSelectItems::class => [],
+        ];
+
+        $languageService = self::createStub(LanguageService::class);
+        $GLOBALS['LANG'] = $languageService;
+        $languageService->method('sL')->willReturnArgument(0);
+        $this->backendUserMock->method('isAdmin')->willReturn(true);
+
+        (new TcaFlexProcess())->addData($input);
+
+        self::assertSame(['b1'], $siblingValue);
     }
 
     private function addTcaSchemata(array $result): array

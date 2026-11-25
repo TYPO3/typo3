@@ -471,13 +471,12 @@ class TcaFlexProcess implements FormDataProviderInterface
                 $inputToFlexFormSegment['databaseRow'][$languageField] = $result['databaseRow'][$languageField];
             }
 
-            if (!empty($tcaNewColumns)) {
-                // @todo: this has the same problem in scenario "a field was added later" as flex section container
-                $inputToFlexFormSegment['command'] = 'new';
-                $inputToFlexFormSegment['processedTca']['columns'] = $tcaNewColumns;
+            if (!empty($tcaEditColumns)) {
+                $inputToFlexFormSegment['command'] = 'edit';
+                $inputToFlexFormSegment['processedTca']['columns'] = $tcaEditColumns;
                 $flexSegmentResult = $formDataCompiler->compile($inputToFlexFormSegment, $formDataGroup);
 
-                foreach ($tcaNewColumns as $dataStructureFieldName => $_) {
+                foreach ($tcaEditColumns as $dataStructureFieldName => $_) {
                     // Set data value result
                     if (array_key_exists($dataStructureFieldName, $flexSegmentResult['databaseRow'])) {
                         $result['databaseRow'][$fieldName]
@@ -489,14 +488,17 @@ class TcaFlexProcess implements FormDataProviderInterface
                         ['sheets'][$dataStructureSheetName]['ROOT']['el'][$dataStructureFieldName]
                         = $flexSegmentResult['processedTca']['columns'][$dataStructureFieldName];
                 }
+                // Fields without a stored value see the processed values of the stored ones
+                $inputToFlexFormSegment['databaseRow'] = $flexSegmentResult['databaseRow'];
             }
 
-            if (!empty($tcaEditColumns)) {
-                $inputToFlexFormSegment['command'] = 'edit';
-                $inputToFlexFormSegment['processedTca']['columns'] = $tcaEditColumns;
+            if (!empty($tcaNewColumns)) {
+                // @todo: this has the same problem in scenario "a field was added later" as flex section container
+                $inputToFlexFormSegment['command'] = 'new';
+                $inputToFlexFormSegment['processedTca']['columns'] = $tcaNewColumns;
                 $flexSegmentResult = $formDataCompiler->compile($inputToFlexFormSegment, $formDataGroup);
 
-                foreach ($tcaEditColumns as $dataStructureFieldName => $_) {
+                foreach ($tcaNewColumns as $dataStructureFieldName => $_) {
                     // Set data value result
                     if (array_key_exists($dataStructureFieldName, $flexSegmentResult['databaseRow'])) {
                         $result['databaseRow'][$fieldName]
