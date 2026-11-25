@@ -1,0 +1,20 @@
+"pages",,,,,,,,,,,,,
+,"uid","pid","title","hidden","starttime","endtime","deleted","t3ver_oid","t3ver_wsid","t3ver_state","sys_language_uid","l10n_parent"
+,3000,1,"Translation visible in live and workspace",0,0,0,0,0,0,0,0,0
+,3010,1,"Translation visible in live and workspace (L1)",0,0,0,0,0,0,0,1,3000
+,3020,1,"Translation visible in live and workspace (L1, workspace)",0,0,0,0,3010,1,0,1,3000
+,3001,1,"Translation hidden in live, visible in workspace",0,0,0,0,0,0,0,0,0
+,3011,1,"Translation hidden in live, visible in workspace (L1)",1,0,0,0,0,0,0,1,3001
+,3021,1,"Translation hidden in live, visible in workspace (L1, workspace)",0,0,0,0,3011,1,0,1,3001
+,3002,1,"Translation visible in live, hidden in workspace",0,0,0,0,0,0,0,0,0
+,3012,1,"Translation visible in live, hidden in workspace (L1)",0,0,0,0,0,0,0,1,3002
+,3022,1,"Translation visible in live, hidden in workspace (L1, workspace)",1,0,0,0,3012,1,0,1,3002
+,3003,1,"Translation hidden in live, no workspace version",0,0,0,0,0,0,0,0,0
+,3013,1,"Translation hidden in live, no workspace version (L1)",1,0,0,0,0,0,0,1,3003
+,3004,1,"Translation expired in live, visible in workspace",0,0,0,0,0,0,0,0,0
+,3014,1,"Translation expired in live, visible in workspace (L1)",0,0,1,0,0,0,0,1,3004
+,3024,1,"Translation expired in live, visible in workspace (L1, workspace)",0,0,0,0,3014,1,0,1,3004
+,3005,1,"Translation new in workspace, visible",0,0,0,0,0,0,0,0,0
+,3025,1,"Translation new in workspace, visible (L1, workspace)",0,0,0,0,0,1,1,1,3005
+,3006,1,"Translation new in workspace, hidden",0,0,0,0,0,0,0,0,0
+,3026,1,"Translation new in workspace, hidden (L1, workspace)",1,0,0,0,0,1,1,1,3006

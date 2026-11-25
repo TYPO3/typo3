@@ -549,6 +549,58 @@ final class PageRepositoryTest extends FunctionalTestCase
         self::assertSame($expected, $subject->checkIfPageIsHidden($pageId, new LanguageAspect(0)));
     }
 
+    public static function getPageOverlayInWorkspaceDataProvider(): array
+    {
+        return [
+            'translation visible in live and workspace' => [3000, 'Translation visible in live and workspace (L1, workspace)'],
+            'translation hidden in live, visible in workspace' => [3001, 'Translation hidden in live, visible in workspace (L1, workspace)'],
+            'translation visible in live, hidden in workspace' => [3002, null],
+            'translation hidden in live, no workspace version' => [3003, null],
+            'translation expired in live, visible in workspace' => [3004, 'Translation expired in live, visible in workspace (L1, workspace)'],
+            'translation new in workspace, visible' => [3005, 'Translation new in workspace, visible (L1, workspace)'],
+            'translation new in workspace, hidden' => [3006, null],
+        ];
+    }
+
+    #[DataProvider('getPageOverlayInWorkspaceDataProvider')]
+    #[Test]
+    public function getPageOverlayInWorkspaceConsidersVisibilityOfWorkspaceVersion(int $pageId, ?string $expectedTitle): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/getPageOverlayInWorkspace.csv');
+        $context = new Context();
+        $context->setAspect('workspace', new WorkspaceAspect(1));
+        $subject = new PageRepository($context);
+
+        $row = $subject->getPageOverlay($pageId, 1);
+
+        self::assertSame($expectedTitle, $row['title'] ?? null);
+    }
+
+    public static function getPageOverlayInLiveWorkspaceDataProvider(): array
+    {
+        return [
+            'translation visible in live and workspace' => [3000, 'Translation visible in live and workspace (L1)'],
+            'translation hidden in live, visible in workspace' => [3001, null],
+            'translation visible in live, hidden in workspace' => [3002, 'Translation visible in live, hidden in workspace (L1)'],
+            'translation hidden in live, no workspace version' => [3003, null],
+            'translation expired in live, visible in workspace' => [3004, null],
+            'translation new in workspace, visible' => [3005, null],
+            'translation new in workspace, hidden' => [3006, null],
+        ];
+    }
+
+    #[DataProvider('getPageOverlayInLiveWorkspaceDataProvider')]
+    #[Test]
+    public function getPageOverlayInLiveWorkspaceIgnoresWorkspaceVersions(int $pageId, ?string $expectedTitle): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/getPageOverlayInWorkspace.csv');
+        $subject = new PageRepository(new Context());
+
+        $row = $subject->getPageOverlay($pageId, 1);
+
+        self::assertSame($expectedTitle, $row['title'] ?? null);
+    }
+
     private function assertOverlayRow($row): void
     {
         self::assertIsArray($row);
