@@ -28,4 +28,5 @@ class Login
     public const SEND_FAILURE_WARNING_EMAIL = 4;
     public const PASSWORD_RESET_REQUEST = 5;
     public const PASSWORD_RESET_ACCOMPLISHED = 6;
+    public const PASSWORD_RESET_FAILED = 7;
 }

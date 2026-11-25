@@ -123,7 +123,7 @@ class ResetPasswordController
         }
         $this->initialize($request);
         $this->initializeResetPasswordView($request);
-        if (!$this->passwordReset->isValidResetTokenFromRequest($request)) {
+        if (!$this->passwordReset->isValidResetTokenFromRequest($request, $this->context)) {
             $this->view->assign('invalidToken', true);
         }
         $this->pageRenderer->setBodyContent('<body>' . $this->view->render('Login/ResetPasswordForm'));
@@ -140,13 +140,11 @@ class ResetPasswordController
         if (!$this->passwordReset->isEnabled()) {
             return $this->redirectToLoginForm($request);
         }
-        // Token is invalid
-        if (!$this->passwordReset->isValidResetTokenFromRequest($request)) {
-            return $this->passwordResetAction($request);
-        }
         $this->initialize($request);
         $this->initializeResetPasswordView($request);
-        if ($this->passwordReset->resetPassword($request, $this->context)) {
+        if (!$this->passwordReset->isValidResetTokenFromRequest($request, $this->context)) {
+            $this->view->assign('invalidToken', true);
+        } elseif ($this->passwordReset->resetPassword($request, $this->context)) {
             $this->view->assign('resetExecuted', true);
         } else {
             $this->view->assign('error', true);
