@@ -44,62 +44,13 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 #[Autoconfigure(public: true)]
 class ClearCacheToolbarItem implements ToolbarItemInterface, RequestAwareToolbarItemInterface
 {
-    /**
-     * @var list<CacheAction>
-     */
-    protected array $cacheActions = [];
-
-    /**
-     * @var list<non-empty-string>
-     */
-    protected array $optionValues = [];
-
     private ServerRequestInterface $request;
 
     public function __construct(
-        UriBuilder $uriBuilder,
-        EventDispatcherInterface $eventDispatcher,
+        private readonly UriBuilder $uriBuilder,
+        private readonly EventDispatcherInterface $eventDispatcher,
         private readonly BackendViewFactory $backendViewFactory,
-    ) {
-        $isAdmin = $this->getBackendUser()->isAdmin();
-        $userTsConfig = $this->getBackendUser()->getTSConfig();
-
-        // Clear all page-related caches
-        if ($isAdmin || ($userTsConfig['options.']['clearCache.']['pages'] ?? false)) {
-            $this->cacheActions[] = [
-                'id' => 'pages',
-                'title' => 'core.cache:group.pages.label',
-                'description' => 'core.cache:group.pages.description',
-                'endpoint' => (string)$uriBuilder->buildUriFromRoute('ajax_clearcache_group_pages'),
-                'severity' => 'success',
-                'iconIdentifier' => 'actions-bolt-alt',
-            ];
-            $this->optionValues[] = 'pages';
-        }
-
-        // Clearing of all caches is only shown if explicitly enabled via TSConfig
-        // or if BE-User is admin and the TSconfig explicitly disables the possibility for admins.
-        // This is useful for big production systems where admins accidentally could slow down the system.
-        if (($userTsConfig['options.']['clearCache.']['all'] ?? false)
-            || ($isAdmin && (bool)($userTsConfig['options.']['clearCache.']['all'] ?? true))
-        ) {
-            $this->cacheActions[] = [
-                'id' => 'all',
-                'title' => 'core.cache:group.all.label',
-                'description' => 'core.cache:group.all.description',
-                'endpoint' => (string)$uriBuilder->buildUriFromRoute('ajax_clearcache_group_all'),
-                'severity' => 'danger',
-                'iconIdentifier' => 'actions-bolt-alt',
-            ];
-            $this->optionValues[] = 'all';
-        }
-
-        $event = new ModifyClearCacheActionsEvent($this->cacheActions, $this->optionValues);
-        $event = $eventDispatcher->dispatch($event);
-        $this->cacheActions = $event->getCacheActions();
-
-        $this->optionValues = $event->getCacheActionIdentifiers();
-    }
+    ) {}
 
     public function setRequest(ServerRequestInterface $request): void
     {
@@ -115,7 +66,7 @@ class ClearCacheToolbarItem implements ToolbarItemInterface, RequestAwareToolbar
         if ($backendUser->isAdmin()) {
             return true;
         }
-        foreach ($this->optionValues as $value) {
+        foreach ($this->resolveCacheActions()->getCacheActionIdentifiers() as $value) {
             if ($backendUser->getTSConfig()['options.']['clearCache.'][$value] ?? false) {
                 return true;
             }
@@ -129,10 +80,11 @@ class ClearCacheToolbarItem implements ToolbarItemInterface, RequestAwareToolbar
     public function getItem(): string
     {
         $view = $this->backendViewFactory->create($this->request);
-        if ($this->hasDropDown()) {
+        $cacheActions = $this->resolveCacheActions()->getCacheActions();
+        if (count($cacheActions) > 1) {
             return $view->render('ToolbarItems/ClearCacheToolbarItem');
         }
-        $cacheAction = end($this->cacheActions);
+        $cacheAction = end($cacheActions);
         $view->assignMultiple([
             'endpoint'  => $cacheAction['endpoint'],
             'title' => $cacheAction['title'],
@@ -147,7 +99,7 @@ class ClearCacheToolbarItem implements ToolbarItemInterface, RequestAwareToolbar
     public function getDropDown(): string
     {
         $view = $this->backendViewFactory->create($this->request);
-        $view->assign('cacheActions', $this->cacheActions);
+        $view->assign('cacheActions', $this->resolveCacheActions()->getCacheActions());
         return $view->render('ToolbarItems/ClearCacheToolbarItemDropDown');
     }
 
@@ -164,7 +116,7 @@ class ClearCacheToolbarItem implements ToolbarItemInterface, RequestAwareToolbar
      */
     public function hasDropDown(): bool
     {
-        return count($this->cacheActions) > 1;
+        return count($this->resolveCacheActions()->getCacheActions()) > 1;
     }
 
     /**
@@ -173,6 +125,49 @@ class ClearCacheToolbarItem implements ToolbarItemInterface, RequestAwareToolbar
     public function getIndex(): int
     {
         return 20;
+    }
+
+    /**
+     * The service is shared, so the actions are resolved for the current backend user on every call.
+     */
+    protected function resolveCacheActions(): ModifyClearCacheActionsEvent
+    {
+        $isAdmin = $this->getBackendUser()->isAdmin();
+        $userTsConfig = $this->getBackendUser()->getTSConfig();
+        $cacheActions = [];
+        $cacheActionIdentifiers = [];
+
+        // Clear all page-related caches
+        if ($isAdmin || ($userTsConfig['options.']['clearCache.']['pages'] ?? false)) {
+            $cacheActions[] = [
+                'id' => 'pages',
+                'title' => 'core.cache:group.pages.label',
+                'description' => 'core.cache:group.pages.description',
+                'endpoint' => (string)$this->uriBuilder->buildUriFromRoute('ajax_clearcache_group_pages'),
+                'severity' => 'success',
+                'iconIdentifier' => 'actions-bolt-alt',
+            ];
+            $cacheActionIdentifiers[] = 'pages';
+        }
+
+        // Clearing of all caches is only shown if explicitly enabled via TSConfig
+        // or if BE-User is admin and the TSconfig explicitly disables the possibility for admins.
+        // This is useful for big production systems where admins accidentally could slow down the system.
+        if (($userTsConfig['options.']['clearCache.']['all'] ?? false)
+            || ($isAdmin && (bool)($userTsConfig['options.']['clearCache.']['all'] ?? true))
+        ) {
+            $cacheActions[] = [
+                'id' => 'all',
+                'title' => 'core.cache:group.all.label',
+                'description' => 'core.cache:group.all.description',
+                'endpoint' => (string)$this->uriBuilder->buildUriFromRoute('ajax_clearcache_group_all'),
+                'severity' => 'danger',
+                'iconIdentifier' => 'actions-bolt-alt',
+            ];
+            $cacheActionIdentifiers[] = 'all';
+        }
+
+        return $this->eventDispatcher->dispatch(new ModifyClearCacheActionsEvent($cacheActions, $cacheActionIdentifiers));
     }
 
     protected function getBackendUser(): BackendUserAuthentication
