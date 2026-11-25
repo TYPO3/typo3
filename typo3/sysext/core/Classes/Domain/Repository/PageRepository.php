@@ -600,6 +600,14 @@ readonly class PageRepository
         $queryBuilder->setRestrictions(GeneralUtility::makeInstance(FrontendRestrictionContainer::class, $this->context));
         // Because "fe_group" is an exclude field, so it is synced between overlays, the group restriction is removed for language overlays of pages
         $queryBuilder->getRestrictions()->removeByType(FrontendGroupRestriction::class);
+        if ((int)$this->context->getPropertyFromAspect('workspace', 'id') > 0) {
+            // A live overlay must not be dropped for being hidden or scheduled while its workspace version
+            // is visible: versionOL() checks the visibility of the version that is used in the end
+            $queryBuilder->getRestrictions()
+                ->removeByType(HiddenRestriction::class)
+                ->removeByType(StartTimeRestriction::class)
+                ->removeByType(EndTimeRestriction::class);
+        }
 
         $candidates = [];
         $maxChunk = PlatformInformation::getMaxBindParameters($queryBuilder->getConnection()->getDatabasePlatform());
