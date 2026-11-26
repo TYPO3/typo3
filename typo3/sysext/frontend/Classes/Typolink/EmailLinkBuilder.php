@@ -21,6 +21,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
+use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Page\DefaultJavaScriptAssetTrait;
 use TYPO3\CMS\Core\Utility\MathUtility;
 
@@ -35,6 +36,7 @@ class EmailLinkBuilder implements LoggerAwareInterface, TypolinkBuilderInterface
 
     public function __construct(
         private readonly LinkService $linkService,
+        private readonly AssetCollector $assetCollector,
     ) {}
 
     public function buildLink(
@@ -89,7 +91,7 @@ class EmailLinkBuilder implements LoggerAwareInterface, TypolinkBuilderInterface
                 'data-mailto-vector' => $spamProtectEmailAddresses,
             ];
             $mailToUrl = '#';
-            $this->addDefaultFrontendJavaScript($request);
+            $this->addDefaultFrontendJavaScript($request, $this->assetCollector);
             $atLabel = '(at)';
             if (($atLabelFromConfig = trim($frontendTypoScriptConfigArray['spamProtectEmailAddresses_atSubst'] ?? '')) !== '') {
                 $atLabel = $atLabelFromConfig;

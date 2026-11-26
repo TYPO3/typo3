@@ -54,6 +54,7 @@ use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Package\PackageManager;
+use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Resource\Exception\InvalidPathException;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileReference;
@@ -4735,7 +4736,7 @@ content="benni">',
     {
         $linkService = $this->getMockBuilder(LinkService::class)->disableOriginalConstructor()->getMock();
         $linkService->expects($this->once())->method('resolve')->with('foo')->willThrowException(new InvalidPathException('', 1666303735));
-        $linkFactory = new LinkFactory($linkService, $this->get(EventDispatcherInterface::class), $this->get(TypoLinkCodecService::class), new NullLogger());
+        $linkFactory = new LinkFactory($linkService, $this->get(EventDispatcherInterface::class), $this->get(TypoLinkCodecService::class), new NullLogger(), $this->get(AssetCollector::class));
         $this->get('service_container')->set(LinkFactory::class, $linkFactory);
         $subject = $this->get(ContentObjectRenderer::class);
         $subject->setRequest($this->getPreparedRequest());
@@ -4749,7 +4750,7 @@ content="benni">',
         $linkService->expects($this->once())->method('resolve')->with('foo')->willThrowException(new InvalidPathException('', 1666303765));
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->atLeastOnce())->method('warning')->with('The link could not be generated', self::anything());
-        $linkFactory = new LinkFactory($linkService, $this->get(EventDispatcherInterface::class), $this->get(TypoLinkCodecService::class), $logger);
+        $linkFactory = new LinkFactory($linkService, $this->get(EventDispatcherInterface::class), $this->get(TypoLinkCodecService::class), $logger, $this->get(AssetCollector::class));
         $this->get('service_container')->set(LinkFactory::class, $linkFactory);
         $subject = $this->get(ContentObjectRenderer::class);
         $subject->setRequest($this->getPreparedRequest());

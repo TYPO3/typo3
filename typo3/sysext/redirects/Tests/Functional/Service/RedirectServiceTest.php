@@ -37,6 +37,7 @@ use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
 use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Log\LogManager;
+use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
@@ -141,6 +142,7 @@ final class RedirectServiceTest extends FunctionalTestCase
             $this->get(PageTsConfigFactory::class),
             $this->get(ConnectionPool::class),
             $this->get(TcaSchemaFactory::class),
+            $this->get(PageRenderer::class),
         );
 
         // Assert correct redirect is matched
@@ -1033,6 +1035,7 @@ final class RedirectServiceTest extends FunctionalTestCase
             $this->get(PageTsConfigFactory::class),
             $this->get(ConnectionPool::class),
             $this->get(TcaSchemaFactory::class),
+            $this->get(PageRenderer::class),
         );
 
         $redirectMatch = $redirectService->matchRedirect($uri->getHost(), $uri->getPath(), $uri->getQuery());

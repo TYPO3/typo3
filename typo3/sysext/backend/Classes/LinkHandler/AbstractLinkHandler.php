@@ -57,17 +57,23 @@ abstract class AbstractLinkHandler
     protected ViewInterface $view;
 
     /**
-     * @var PageRenderer
+     * @var PageRenderer|null
      */
     protected $pageRenderer;
 
     public function __construct() {}
 
+    public function injectPageRenderer(PageRenderer $pageRenderer): void
+    {
+        $this->pageRenderer = $pageRenderer;
+    }
+
     public function initialize(AbstractLinkBrowserController $linkBrowser, $identifier, array $configuration)
     {
         $this->linkBrowser = $linkBrowser;
         $this->iconFactory = GeneralUtility::makeInstance(IconFactory::class);
-        $this->pageRenderer = GeneralUtility::makeInstance(PageRenderer::class);
+        // Link handlers of extensions that are not registered as public services are created without injection
+        $this->pageRenderer ??= GeneralUtility::makeInstance(PageRenderer::class);
     }
 
     /**

@@ -24,6 +24,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\LinkHandling\Exception\UnknownLinkHandlerException;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
+use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Page\DefaultJavaScriptAssetTrait;
 use TYPO3\CMS\Core\Resource\Exception\InvalidPathException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -44,6 +45,7 @@ readonly class LinkFactory
         protected EventDispatcherInterface $eventDispatcher,
         protected TypoLinkCodecService $typoLinkCodecService,
         protected LoggerInterface $logger,
+        protected AssetCollector $assetCollector,
     ) {}
 
     /**
@@ -255,7 +257,7 @@ readonly class LinkFactory
             ];
             $linkResult = $linkResult->withAttributes($JSwindowAttrs);
             $linkResult = $linkResult->withAttribute('target', $target);
-            $this->addDefaultFrontendJavaScript($contentObjectRenderer->getRequest());
+            $this->addDefaultFrontendJavaScript($contentObjectRenderer->getRequest(), $this->assetCollector);
         }
         return $linkResult;
     }

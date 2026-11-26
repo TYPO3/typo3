@@ -17,15 +17,20 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Redirects\Hooks;
 
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Core\Page\PageRenderer;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * @internal
  */
-final class DispatchNotificationHook
+#[Autoconfigure(public: true)]
+final readonly class DispatchNotificationHook
 {
+    public function __construct(
+        private PageRenderer $pageRenderer,
+    ) {}
+
     /**
      * Called as a hook in \TYPO3\CMS\Backend\Utility\BackendUtility::getUpdateSignalDetails
      * calls a JS function to send the slug change notification
@@ -34,7 +39,7 @@ final class DispatchNotificationHook
      */
     public function dispatchNotification(&$params)
     {
-        $javaScriptRenderer = GeneralUtility::makeInstance(PageRenderer::class)->getJavaScriptRenderer();
+        $javaScriptRenderer = $this->pageRenderer->getJavaScriptRenderer();
         // @todo refactor to directly invoke the redirects slugChanged() method
         // instead of dispatching an event that is only catched by the event dispatcher itself
         $instruction = JavaScriptModuleInstruction::create('@typo3/redirects/event-handler.js')

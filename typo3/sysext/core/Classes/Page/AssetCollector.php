@@ -17,7 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Page;
 
-use TYPO3\CMS\Core\SingletonInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 
 /**
@@ -35,10 +35,11 @@ use TYPO3\CMS\Core\Utility\ArrayUtility;
  * - Add a single CSS snippet or CSS file per content block, but assure that the CSS is only added once to the output.
  *
  * Note on the implementation:
- * - We use a Singleton to make use of the AssetCollector throughout Frontend process (similar to PageRenderer).
+ * - The AssetCollector is a shared service to make use of it throughout the Frontend process (similar to PageRenderer).
  * - Although this is not optimal, I don't see any other way to do so in the current code.
  */
-class AssetCollector implements SingletonInterface
+#[Autoconfigure(public: true)]
+class AssetCollector
 {
     protected array $javaScripts = [];
     protected array $inlineJavaScripts = [];

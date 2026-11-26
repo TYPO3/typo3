@@ -42,6 +42,7 @@ use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
 use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Page\PageLayoutResolver;
+use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Resource\Exception\InvalidPathException;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Folder;
@@ -134,6 +135,7 @@ final class RedirectServiceTest extends UnitTestCase
             $this->createPageTsConfigFactory(),
             self::createStub(ConnectionPool::class),
             self::createStub(TcaSchemaFactory::class),
+            self::createStub(PageRenderer::class),
         );
     }
 
@@ -312,6 +314,7 @@ final class RedirectServiceTest extends UnitTestCase
                 $this->createPageTsConfigFactory(),
                 self::createStub(ConnectionPool::class),
                 self::createStub(TcaSchemaFactory::class),
+                self::createStub(PageRenderer::class),
             ])
             ->getMock();
 

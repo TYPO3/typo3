@@ -78,6 +78,7 @@ readonly class RedirectService
         private PageTsConfigFactory $pageTsConfigFactory,
         private ConnectionPool $connectionPool,
         private TcaSchemaFactory $tcaSchemaFactory,
+        private PageRenderer $pageRenderer,
     ) {}
 
     /**
@@ -502,14 +503,13 @@ readonly class RedirectService
         $originalRequest = $originalRequest->withAttribute('routing', $pageArguments)->withAttribute('site', $site);
         $pageInformation = $this->pageInformationFactory->create($originalRequest);
         $originalRequest = $originalRequest->withAttribute('frontend.page.information', $pageInformation);
-        $pageRenderer = GeneralUtility::makeInstance(PageRenderer::class);
         $language = $originalRequest->getAttribute('language') ?? $originalRequest->getAttribute('site')->getDefaultLanguage();
         if ($language->hasCustomTypo3Language()) {
             $locale = $this->locales->createLocale($language->getTypo3Language());
         } else {
             $locale = $language->getLocale();
         }
-        $pageRenderer->setLanguage($locale, $originalRequest);
+        $this->pageRenderer->setLanguage($locale, $originalRequest);
         $expressionMatcherVariables = $this->getExpressionMatcherVariables($site, $originalRequest);
         $frontendTypoScript = $this->frontendTypoScriptFactory->createSettingsAndSetupConditions(
             $site,

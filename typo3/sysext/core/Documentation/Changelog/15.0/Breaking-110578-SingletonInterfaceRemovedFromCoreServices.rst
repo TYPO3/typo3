@@ -48,7 +48,9 @@ These classes do not implement :php-short:`\TYPO3\CMS\Core\SingletonInterface` a
 -   :php:`\TYPO3\CMS\Core\Log\LogManager`
 -   :php:`\TYPO3\CMS\Core\Messaging\FlashMessageService`
 -   :php:`\TYPO3\CMS\Core\MetaTag\MetaTagManagerRegistry`
+-   :php:`\TYPO3\CMS\Core\Page\AssetCollector`
 -   :php:`\TYPO3\CMS\Core\Page\ImportMapFactory`
+-   :php:`\TYPO3\CMS\Core\Page\PageRenderer`
 -   :php:`\TYPO3\CMS\Core\PageTitle\PageTitleProviderManager`
 -   :php:`\TYPO3\CMS\Core\Registry`
 -   :php:`\TYPO3\CMS\Core\Resource\Collection\FileCollectionRegistry`

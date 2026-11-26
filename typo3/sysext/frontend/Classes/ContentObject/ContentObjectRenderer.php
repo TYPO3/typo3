@@ -52,6 +52,7 @@ use TYPO3\CMS\Core\Imaging\ImageResource;
 use TYPO3\CMS\Core\Localization\DateFormatter;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Localization\Locales;
+use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Page\DefaultJavaScriptAssetTrait;
 use TYPO3\CMS\Core\Page\PageLayoutResolver;
 use TYPO3\CMS\Core\Resource\AbstractFile;
@@ -384,6 +385,7 @@ class ContentObjectRenderer
         private readonly TcaSchemaFactory $tcaSchemaFactory,
         private readonly PageRepository $pageRepository,
         private readonly ImageSourceResolver $imageSourceResolver,
+        private readonly AssetCollector $assetCollector,
     ) {}
 
     public function setRequest(ServerRequestInterface $request): void
@@ -979,7 +981,7 @@ class ContentObjectRenderer
                     trim($typoScriptConfigArray['ATagParams'] ?? '') ? ' ' . trim($typoScriptConfigArray['ATagParams']) : ''
                 );
                 $a2 = '</a>';
-                $this->addDefaultFrontendJavaScript($this->getRequest());
+                $this->addDefaultFrontendJavaScript($this->getRequest(), $this->assetCollector);
             } else {
                 $conf['linkParams.']['directImageLink'] = (bool)($conf['directImageLink'] ?? false);
                 $conf['linkParams.']['parameter'] = $url;

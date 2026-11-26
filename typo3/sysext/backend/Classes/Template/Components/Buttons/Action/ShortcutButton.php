@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Template\Components\Buttons\Action;
 
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
@@ -63,6 +64,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * It is no longer detected and does not suppress the automatic shortcut button.
  * Use DocHeaderComponent::setShortcutContext() instead.
  */
+#[Autoconfigure(public: true, shared: false)]
 class ShortcutButton implements ButtonInterface, PositionInterface
 {
     protected string $routeIdentifier = '';
@@ -77,6 +79,10 @@ class ShortcutButton implements ButtonInterface, PositionInterface
     protected bool $copyUrlToClipboard = true;
 
     protected bool $disabled = false;
+
+    public function __construct(
+        protected readonly PageRenderer $pageRenderer,
+    ) {}
 
     public function getRouteIdentifier(): string
     {
@@ -164,7 +170,6 @@ class ShortcutButton implements ButtonInterface, PositionInterface
 
         $routeIdentifier = $this->routeIdentifier;
         $arguments = $this->arguments;
-        $pageRenderer = GeneralUtility::makeInstance(PageRenderer::class);
 
         // The route parameter is not needed, since this is already provided with the $routeIdentifier
         unset($arguments['route']);
@@ -177,7 +182,7 @@ class ShortcutButton implements ButtonInterface, PositionInterface
 
         if ($canCreateBookmark && !$this->copyUrlToClipboard) {
             // Load the bookmark button custom element
-            $pageRenderer->loadJavaScriptModule('@typo3/backend/bookmark/element/bookmark-button-element.js');
+            $this->pageRenderer->loadJavaScriptModule('@typo3/backend/bookmark/element/bookmark-button-element.js');
 
             return $this->renderBookmarkButton($routeIdentifier, $encodedArguments);
         }
@@ -189,7 +194,7 @@ class ShortcutButton implements ButtonInterface, PositionInterface
         // Bookmark Button
         if ($canCreateBookmark) {
             // Load the bookmark button custom element
-            $pageRenderer->loadJavaScriptModule('@typo3/backend/bookmark/element/bookmark-button-element.js');
+            $this->pageRenderer->loadJavaScriptModule('@typo3/backend/bookmark/element/bookmark-button-element.js');
 
             $bookmarkItem = $componentFactory->createDropDownGeneric();
             $bookmarkItem->setTag('typo3-backend-bookmark-button');
@@ -203,7 +208,7 @@ class ShortcutButton implements ButtonInterface, PositionInterface
 
         // Clipboard Button
         if ($this->copyUrlToClipboard) {
-            $pageRenderer->loadJavaScriptModule('@typo3/backend/copy-to-clipboard.js');
+            $this->pageRenderer->loadJavaScriptModule('@typo3/backend/copy-to-clipboard.js');
             $clipboardItem = $componentFactory->createDropDownItem();
             $clipboardItem->setTag('typo3-copy-to-clipboard');
             $clipboardItem->setLabel($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.copyCurrentUrl'));

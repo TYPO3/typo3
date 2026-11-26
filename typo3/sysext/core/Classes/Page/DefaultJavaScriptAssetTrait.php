@@ -28,20 +28,19 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 trait DefaultJavaScriptAssetTrait
 {
-    protected function addDefaultFrontendJavaScript(ServerRequestInterface $request): void
+    protected function addDefaultFrontendJavaScript(ServerRequestInterface $request, AssetCollector $assetCollector): void
     {
         // `config.removeDefaultJS = 1` - remove default JavaScript, no action required
         if ($this->shallRemoveDefaultFrontendJavaScript($request)) {
             return;
         }
         $filePath = 'EXT:frontend/Resources/Public/JavaScript/default_frontend.js';
-        $collector = GeneralUtility::makeInstance(AssetCollector::class);
         // `config.removeDefaultJS = external` - persist JavaScript to `typo3temp/assets/`
         if ($this->shallExportDefaultFrontendJavaScript($request)) {
             $source = file_get_contents(GeneralUtility::getFileAbsFileName($filePath));
             $filePath = GeneralUtility::writeJavaScriptContentToTemporaryFile((string)$source);
         }
-        $collector->addJavaScript('frontend-default', $filePath, ['async' => 'async']);
+        $assetCollector->addJavaScript('frontend-default', $filePath, ['async' => 'async']);
     }
 
     protected function shallRemoveDefaultFrontendJavaScript(ServerRequestInterface $request): bool

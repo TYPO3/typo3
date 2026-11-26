@@ -42,6 +42,7 @@ use TYPO3\CMS\Core\SystemResource\Publishing\SystemResourcePublisherInterface;
 use TYPO3\CMS\Core\SystemResource\SystemResourceFactory;
 use TYPO3\CMS\Core\Tests\Functional\Fixtures\DummyFileCreationService;
 use TYPO3\CMS\Core\Type\DocType;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\PathUtility;
 use TYPO3\CMS\Core\Utility\StringUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -90,6 +91,13 @@ final class PageRendererTest extends FunctionalTestCase
         return new ServerRequest('https://www.example.com/')
             ->withAttribute('applicationType', $requestType)
             ->withAttribute('normalizedParams', $normalizedParams);
+    }
+
+    #[Test]
+    public function makeInstanceReturnsSharedContainerInstances(): void
+    {
+        self::assertSame($this->get(PageRenderer::class), GeneralUtility::makeInstance(PageRenderer::class));
+        self::assertSame($this->get(AssetCollector::class), GeneralUtility::makeInstance(AssetCollector::class));
     }
 
     #[Test]

@@ -82,8 +82,9 @@ final readonly class PrepareTypoScriptFrontendRendering implements MiddlewareInt
         private ErrorController $errorController,
         private TimeTracker $timeTracker,
         private PageInformationFactory $pageInformationFactory,
-        // injecting this central stateful singleton. this is usually a smell, but ok in this case as exception.
+        // injecting these central stateful services. this is usually a smell, but ok in this case as exception.
         private PageRenderer $pageRenderer,
+        private AssetCollector $assetCollector,
         private Locales $locales,
     ) {}
 
@@ -211,8 +212,7 @@ final readonly class PrepareTypoScriptFrontendRendering implements MiddlewareInt
             }
             if ($pageCacheRow['assetCollectorState'] ?? false) {
                 $assetCollectorState = unserialize($pageCacheRow['assetCollectorState'], ['allowed_classes' => false]);
-                $assetCollector = GeneralUtility::makeInstance(AssetCollector::class);
-                $assetCollector->updateState($assetCollectorState);
+                $this->assetCollector->updateState($assetCollectorState);
             }
             // Restore the current tags and add them to the CacheTageCollector
             $lifetime = $pageParts->getPageCacheExpireTimestamp() - $GLOBALS['EXEC_TIME'];

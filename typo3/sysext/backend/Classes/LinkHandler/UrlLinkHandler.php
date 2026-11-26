@@ -18,12 +18,14 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Backend\LinkHandler;
 
 use Psr\Http\Message\ServerRequestInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
 /**
  * Link to an arbitrary external URL.
  *
  * @internal This class is a specific LinkHandler implementation and is not part of the TYPO3's Core API.
  */
+#[Autoconfigure(public: true, shared: false)]
 class UrlLinkHandler extends AbstractLinkHandler implements LinkHandlerInterface
 {
     /**
