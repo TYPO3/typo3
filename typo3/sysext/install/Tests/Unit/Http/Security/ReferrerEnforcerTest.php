@@ -134,6 +134,43 @@ final class ReferrerEnforcerTest extends UnitTestCase
         self::assertStringContainsString('id="referrer-refresh"', (string)$response->getBody());
     }
 
+    public static function referrerOfDifferentOriginOnSameHostIsRejectedDataProvider(): array
+    {
+        return [
+            'TLS terminated at an untrusted reverse proxy' => [
+                'http://example.org/?__typo3_install',
+                'https://example.org/?__typo3_install',
+            ],
+            'different port' => [
+                'https://example.org:8443/?__typo3_install',
+                'https://example.org/?__typo3_install',
+            ],
+        ];
+    }
+
+    #[DataProvider('referrerOfDifferentOriginOnSameHostIsRejectedDataProvider')]
+    #[Test]
+    public function referrerOfDifferentOriginOnSameHostIsRejectedAfterRefresh(string $requestUri, string $referrer): void
+    {
+        $this->expectException(InvalidReferrerException::class);
+        $this->expectExceptionCode(1795700617);
+        $this->expectExceptionMessage('reverseProxyIP');
+        $subject = $this->buildSubject();
+        $request = $this->buildPreparedRequest('/index.php', $requestUri, $referrer)
+            ->withQueryParams(['referrer-refresh' => (string)(time() + 5)]);
+        $subject->handle($request, ['flags' => ['required', 'refresh-always']]);
+    }
+
+    #[DataProvider('referrerOfDifferentOriginOnSameHostIsRejectedDataProvider')]
+    #[Test]
+    public function referrerOfDifferentOriginOnSameHostIsRefreshedOnce(string $requestUri, string $referrer): void
+    {
+        $subject = $this->buildSubject();
+        $request = $this->buildPreparedRequest('/index.php', $requestUri, $referrer);
+        $response = $subject->handle($request, ['flags' => ['required', 'refresh-always']]);
+        self::assertStringContainsString('id="referrer-refresh"', (string)$response->getBody());
+    }
+
     #[Test]
     public function missingReferrerIsHandled(): void
     {
@@ -188,7 +225,7 @@ final class ReferrerEnforcerTest extends UnitTestCase
     {
         $requestUriInstance = new Uri($requestUri);
         $headers = [
-            'HTTP_HOST' => $requestUriInstance->getHost(),
+            'HTTP_HOST' => $requestUriInstance->getHost() . ($requestUriInstance->getPort() !== null ? ':' . $requestUriInstance->getPort() : ''),
             'HTTP_REFERER' => $referrer,
             'SCRIPT_NAME' => $scriptName,
             'REQUEST_URI' => $requestUriInstance->getPath() . ($requestUriInstance->getQuery() ? '?' . $requestUriInstance->getQuery() : ''),

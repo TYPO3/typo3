@@ -17,7 +17,9 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Install\Http\Security;
 
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Http\Security\InvalidReferrerException;
 use TYPO3\CMS\Core\Http\Security\ReferrerEnforcer as CoreReferrerEnforcer;
 use TYPO3\CMS\Core\Http\Uri;
 
@@ -34,6 +36,52 @@ use TYPO3\CMS\Core\Http\Uri;
  */
 readonly class ReferrerEnforcer extends CoreReferrerEnforcer
 {
+    public function handle(ServerRequestInterface $request, array $options): ?ResponseInterface
+    {
+        if (($options['flags'] ?? []) !== [] && isset($request->getQueryParams()['referrer-refresh'])) {
+            $this->assertReferrerOriginMatchesRequestHost($request);
+        }
+        return parent::handle($request, $options);
+    }
+
+    /**
+     * A referrer on the very same host, but with a different scheme or port, means the
+     * request host TYPO3 resolved differs from the one the client sees. This is only
+     * checked after a referrer refresh took place, since another one cannot resolve it.
+     */
+    private function assertReferrerOriginMatchesRequestHost(ServerRequestInterface $request): void
+    {
+        $referrer = $request->getServerParams()['HTTP_REFERER'] ?? '';
+        if ($referrer === '') {
+            return;
+        }
+        try {
+            $referrerUri = new Uri($referrer);
+            $requestHostUri = new Uri($this->resolveRequestHost($request));
+        } catch (\InvalidArgumentException) {
+            return;
+        }
+        if (strcasecmp($referrerUri->getHost(), $requestHostUri->getHost()) !== 0) {
+            return;
+        }
+        $referrerOrigin = (string)$referrerUri->withPath('')->withQuery('')->withFragment('')->withUserInfo('');
+        $requestOrigin = (string)$requestHostUri->withPath('')->withQuery('')->withFragment('')->withUserInfo('');
+        if (strcasecmp($referrerOrigin, $requestOrigin) === 0) {
+            return;
+        }
+        throw new InvalidReferrerException(
+            sprintf(
+                'Invalid referrer for Install Tool: The referrer origin "%s" does not match the request origin "%s"'
+                . ' TYPO3 resolved. If TYPO3 runs behind a reverse proxy, configure'
+                . ' $GLOBALS[\'TYPO3_CONF_VARS\'][\'SYS\'][\'reverseProxyIP\'] and, if the proxy terminates'
+                . ' TLS, $GLOBALS[\'TYPO3_CONF_VARS\'][\'SYS\'][\'reverseProxySSL\'].',
+                $referrerOrigin,
+                $requestOrigin
+            ),
+            1795700617
+        );
+    }
+
     protected function resolveReferrerType(ServerRequestInterface $request): int
     {
         $normalizedParams = $request->getAttribute('normalizedParams');
