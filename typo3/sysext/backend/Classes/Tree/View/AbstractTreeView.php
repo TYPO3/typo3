@@ -383,9 +383,13 @@ abstract class AbstractTreeView
                     QueryHelper::stripLogicalOperatorPrefix($this->clause)
                 );
 
-        foreach (QueryHelper::parseOrderBy($this->orderByFields) as $orderPair) {
+        $orderBys = QueryHelper::parseOrderBy($this->orderByFields);
+        foreach ($orderBys as $orderPair) {
             [$fieldName, $order] = $orderPair;
             $queryBuilder->addOrderBy($fieldName, $order);
+        }
+        if (!in_array('uid', array_column($orderBys, 0), true)) {
+            $queryBuilder->addOrderBy('uid', 'ASC');
         }
 
         return $queryBuilder->executeQuery();

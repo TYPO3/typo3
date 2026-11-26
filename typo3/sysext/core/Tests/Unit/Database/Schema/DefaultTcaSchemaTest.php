@@ -1102,6 +1102,18 @@ final class DefaultTcaSchemaTest extends UnitTestCase
     }
 
     #[Test]
+    public function enrichAddsT3verWsidPidIndex(): void
+    {
+        $tca['aTable']['ctrl'] = [
+            'versioningWS' => true,
+        ];
+        $subject = new DefaultTcaSchema($this->getPreparedTcaSchemaFactory($tca));
+        $result = $subject->enrich(['aTable' => $this->defaultTable]);
+        $expectedIndex = new Index('t3ver_wsid_pid', ['t3ver_wsid', 'pid']);
+        self::assertEquals($expectedIndex, $result['aTable']->getIndex('t3ver_wsid_pid'));
+    }
+
+    #[Test]
     public function enrichAddsSimpleMmForSelect(): void
     {
         $this->mockDefaultConnectionPlatformInConnectionPool();

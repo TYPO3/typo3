@@ -487,6 +487,15 @@ class DefaultTcaSchema
             ) {
                 $tables[$tableName]->addIndex(['t3ver_oid', 't3ver_wsid'], 't3ver_oid');
             }
+
+            // workspaces index on t3ver_wsid and pid fields: a lookup of the versions of one workspace,
+            // such as the pages holding its changes, reads this index instead of the whole table.
+            // The t3ver_oid index starts with t3ver_oid and cannot serve such a lookup.
+            if ($schema->isWorkspaceAware()
+                && !$this->isIndexDefinedForTable($tables, $tableName, 't3ver_wsid_pid')
+            ) {
+                $tables[$tableName]->addIndex(['t3ver_wsid', 'pid'], 't3ver_wsid_pid');
+            }
         }
 
         return $tables;

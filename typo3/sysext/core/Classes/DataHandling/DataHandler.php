@@ -4295,8 +4295,9 @@ class DataHandler
         // If $destPid is < 0, get the pid of the record with uid equal to abs($destPid)
         // @todo: getTSconfig_pidValue() may return -1 or -2, which is an ugly interface and not handled below properly.
         $tscPID = BackendUtility::getTSconfig_pidValue($table, $uid, $destPid) ?? 0;
-        // Get the localized records to be copied
-        $l10nRecords = $queryBuilder->executeQuery()->fetchAllAssociative();
+        // Get the localized records to be copied. Ordered by uid, so the copies get their
+        // uids in the order of the originals, whatever index the database uses.
+        $l10nRecords = $queryBuilder->orderBy('uid')->executeQuery()->fetchAllAssociative();
         if (empty($l10nRecords)) {
             return;
         }
@@ -4839,11 +4840,13 @@ class DataHandler
             ->add(GeneralUtility::makeInstance(DeletedRestriction::class))
             ->add(GeneralUtility::makeInstance(WorkspaceRestriction::class, $this->BE_USER->workspace));
 
+        // Ordered by uid, so the localized records are moved in the same order on every database
         $l10nRecords = $queryBuilder->select('uid', $languageField)
             ->from($table)
             ->where(
                 $queryBuilder->expr()->eq($transOrigPointerFieldName, $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT, ':pointer'))
             )
+            ->orderBy('uid')
             ->executeQuery()
             ->fetchAllAssociative();
 
