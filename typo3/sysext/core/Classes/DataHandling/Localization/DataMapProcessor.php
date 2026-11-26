@@ -1243,10 +1243,12 @@ class DataMapProcessor
                     1487192370
                 );
             }
+            // Ordered by uid, so the dependent elements are synchronized in the same order on every database
             $statement = $queryBuilder
                 ->select(...array_values($fieldNames))
                 ->from($tableName)
                 ->andWhere(...$predicates)
+                ->orderBy('uid')
                 ->executeQuery();
             while ($record = $statement->fetchAssociative()) {
                 $dependentElements[] = $record;
