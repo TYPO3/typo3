@@ -27,6 +27,7 @@ use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Page\PageRenderer;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 
 /**
  * A factory class creating backend related ModuleTemplate view objects.
@@ -43,6 +44,7 @@ final readonly class ModuleTemplateFactory
         private ExtensionConfiguration $extensionConfiguration,
         private BackendViewFactory $viewFactory,
         private ComponentFactory $componentFactory,
+        private SystemResourceIdentifierFactory $systemResourceIdentifierFactory,
     ) {}
 
     public function create(ServerRequestInterface $request): ModuleTemplate
@@ -57,6 +59,7 @@ final readonly class ModuleTemplateFactory
             $this->viewFactory->create($request),
             $this->componentFactory,
             $request,
+            $this->systemResourceIdentifierFactory,
         );
     }
 }

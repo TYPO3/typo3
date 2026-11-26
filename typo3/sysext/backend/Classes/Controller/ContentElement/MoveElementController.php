@@ -31,6 +31,7 @@ use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -48,7 +49,8 @@ final readonly class MoveElementController
         private PageRenderer $pageRenderer,
         private BackendViewFactory $backendViewFactory,
         private LanguageServiceFactory $languageServiceFactory,
-        private ExtensionConfiguration $extensionConfiguration
+        private ExtensionConfiguration $extensionConfiguration,
+        private SystemResourceIdentifierFactory $systemResourceIdentifierFactory,
     ) {}
 
     public function mainAction(ServerRequestInterface $request): ResponseInterface
@@ -57,7 +59,8 @@ final readonly class MoveElementController
             $this->pageRenderer,
             $this->extensionConfiguration,
             $request,
-            $this->languageServiceFactory->createFromUserPreferences($this->getBackendUser())
+            $this->languageServiceFactory->createFromUserPreferences($this->getBackendUser()),
+            $this->systemResourceIdentifierFactory,
         );
         $view = $this->backendViewFactory->create($request);
         $queryParams = $request->getQueryParams();

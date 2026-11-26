@@ -32,6 +32,10 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 class SiteTcaConfiguration
 {
+    public function __construct(
+        private readonly PackageManager $packageManager,
+    ) {}
+
     /**
      * Returns a "fake TCA" array that is syntactically identical to
      * "normal" TCA, but is not available as $GLOBALS['TCA']. During
@@ -43,7 +47,7 @@ class SiteTcaConfiguration
     public function getTca(): array
     {
         $GLOBALS['SiteConfiguration'] = [];
-        $activePackages = GeneralUtility::makeInstance(PackageManager::class)->getActivePackages();
+        $activePackages = $this->packageManager->getActivePackages();
         // First load "full table" files from Configuration/SiteConfiguration
         $finder = new Finder()->files()->depth(0)->name('*.php');
         $hasDirectoryEntries = false;

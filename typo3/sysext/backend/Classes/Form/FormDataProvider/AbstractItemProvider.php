@@ -32,7 +32,6 @@ use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Messaging\FlashMessage;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
-use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Resource\FileRepository;
 use TYPO3\CMS\Core\Schema\Capability\RootLevelCapability;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
@@ -63,6 +62,7 @@ abstract class AbstractItemProvider
     private ConnectionPool $connectionPool;
     private ItemProcessingService $itemProcessingService;
     private EnvPlaceholderProcessor $envPlaceholderProcessor;
+    private SystemResourceIdentifierFactory $systemResourceIdentifierFactory;
 
     public function injectIconFactory(IconFactory $iconFactory): void
     {
@@ -92,6 +92,11 @@ abstract class AbstractItemProvider
     public function injectEnvPlaceholderProcessor(EnvPlaceholderProcessor $envPlaceholderProcessor): void
     {
         $this->envPlaceholderProcessor = $envPlaceholderProcessor;
+    }
+
+    public function injectSystemResourceIdentifierFactory(SystemResourceIdentifierFactory $systemResourceIdentifierFactory): void
+    {
+        $this->systemResourceIdentifierFactory = $systemResourceIdentifierFactory;
     }
 
     /**
@@ -264,10 +269,8 @@ abstract class AbstractItemProvider
         // @todo this needs to be replaced with usage of the yet to be created
         //       System Resource API that can handle folders
         //       This will then remove the need to use internal SystemResourceIdentifierFactory here
-        $packageManager = GeneralUtility::makeInstance(PackageManager::class);
-        $identifierFactory = new SystemResourceIdentifierFactory($packageManager);
         try {
-            $resourceIdentifier = $identifierFactory->create($folderResource);
+            $resourceIdentifier = $this->systemResourceIdentifierFactory->create($folderResource);
             if (!$resourceIdentifier instanceof PackageResourceIdentifier) {
                 throw new InvalidSystemResourceIdentifierException('Only package identifiers are allowed', 1764503770);
             }

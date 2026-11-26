@@ -20,7 +20,6 @@ namespace TYPO3\CMS\Backend\Template;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Localization\LanguageService;
-use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\SystemResource\Exception\CanNotResolvePublicResourceException;
 use TYPO3\CMS\Core\SystemResource\Exception\CanNotResolveSystemResourceException;
@@ -56,6 +55,7 @@ trait PageRendererBackendSetupTrait
         ExtensionConfiguration $extensionConfiguration,
         ServerRequestInterface $request,
         LanguageService $languageService,
+        SystemResourceIdentifierFactory $systemResourceIdentifierFactory,
     ): void {
         $pageRenderer->setLanguage($languageService->getLocale(), $request);
         $pageRenderer->setMetaTag('name', 'viewport', 'width=device-width, initial-scale=1');
@@ -65,22 +65,20 @@ trait PageRendererBackendSetupTrait
             $pageRenderer->setNonce($nonce);
             $pageRenderer->setApplyNonceHint(true);
         }
-        $this->loadStylesheets($pageRenderer);
+        $this->loadStylesheets($pageRenderer, $systemResourceIdentifierFactory);
     }
 
     /**
      * Load all registered stylesheets from $GLOBALS['TYPO3_CONF_VARS']['BE']['stylesheets']
      */
-    protected function loadStylesheets(PageRenderer $pageRenderer): void
+    protected function loadStylesheets(PageRenderer $pageRenderer, SystemResourceIdentifierFactory $systemResourceIdentifierFactory): void
     {
         // @todo this needs to be replaced with usage of the yet to be created
         //       System Resource API that can handle folders
         //       This will then remove the need to use internal SystemResourceIdentifierFactory here
-        $packageManager = GeneralUtility::makeInstance(PackageManager::class);
-        $identifierFactory = new SystemResourceIdentifierFactory($packageManager);
         foreach ($GLOBALS['TYPO3_CONF_VARS']['BE']['stylesheets'] ?? [] as $potentialResourceIdentifier) {
             try {
-                $resourceIdentifier = $identifierFactory->create($potentialResourceIdentifier);
+                $resourceIdentifier = $systemResourceIdentifierFactory->create($potentialResourceIdentifier);
             } catch (InvalidSystemResourceIdentifierException) {
                 continue;
             }

@@ -38,6 +38,7 @@ use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\SysLog\Action\Login;
 use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
 use TYPO3\CMS\Core\SysLog\Type as SystemLogType;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 
 /**
  * Controller to provide a multi-factor authentication endpoint.
@@ -58,6 +59,7 @@ class MfaController extends AbstractMfaController
         protected readonly LoggerInterface $logger,
         protected readonly BackendViewFactory $backendViewFactory,
         protected readonly EventDispatcherInterface $eventDispatcher,
+        protected readonly SystemResourceIdentifierFactory $systemResourceIdentifierFactory,
     ) {}
 
     /**
@@ -91,7 +93,7 @@ class MfaController extends AbstractMfaController
      */
     protected function authAction(ServerRequestInterface $request, MfaProviderManifestInterface $mfaProvider): ResponseInterface
     {
-        $this->setUpBasicPageRendererForBackend($this->pageRenderer, $this->extensionConfiguration, $request, $this->getLanguageService());
+        $this->setUpBasicPageRendererForBackend($this->pageRenderer, $this->extensionConfiguration, $request, $this->getLanguageService(), $this->systemResourceIdentifierFactory);
         $this->pageRenderer->setTitle('TYPO3 CMS Login: ' . ($GLOBALS['TYPO3_CONF_VARS']['SYS']['sitename'] ?? ''));
         $this->pageRenderer->loadJavaScriptModule('bootstrap');
         $view = $this->backendViewFactory->create($request);

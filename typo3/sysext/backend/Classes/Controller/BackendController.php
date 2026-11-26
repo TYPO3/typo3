@@ -51,6 +51,7 @@ use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Routing\BackendEntryPointResolver;
 use TYPO3\CMS\Core\SystemResource\Exception\SystemResourceException;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 use TYPO3\CMS\Core\SystemResource\Publishing\SystemResourcePublisherInterface;
 use TYPO3\CMS\Core\SystemResource\SystemResourceFactory;
 use TYPO3\CMS\Core\SystemResource\Type\SystemResourceInterface;
@@ -85,6 +86,7 @@ readonly class BackendController
         protected DateConfigurationFactory $dateConfigurationFactory,
         protected SystemResourceFactory $systemResourceFactory,
         protected SystemResourcePublisherInterface $systemResourcePublisher,
+        protected SystemResourceIdentifierFactory $systemResourceIdentifierFactory,
     ) {}
 
     /**
@@ -97,7 +99,7 @@ readonly class BackendController
         // apply nonce hint for elements that are shown in a modal
         $pageRenderer->setApplyNonceHint(true);
 
-        $this->setUpBasicPageRendererForBackend($pageRenderer, $this->extensionConfiguration, $request, $this->getLanguageService());
+        $this->setUpBasicPageRendererForBackend($pageRenderer, $this->extensionConfiguration, $request, $this->getLanguageService(), $this->systemResourceIdentifierFactory);
 
         $javaScriptRenderer = $pageRenderer->getJavaScriptRenderer();
         $javaScriptRenderer->addGlobalAssignment(['window' => [

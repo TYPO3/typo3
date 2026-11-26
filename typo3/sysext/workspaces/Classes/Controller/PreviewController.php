@@ -44,6 +44,7 @@ use TYPO3\CMS\Core\Routing\InvalidRouteArgumentsException;
 use TYPO3\CMS\Core\Routing\UnableToLinkToPageException;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Frontend\Preview\PreviewSimulatorCalculator;
 use TYPO3\CMS\Workspaces\Service\WorkspaceService;
@@ -71,6 +72,7 @@ final readonly class PreviewController
         private PreviewSimulatorCalculator $previewSimulatorCalculator,
         private PreviewHostsResolver $previewHostsResolver,
         private PreviewFrameSources $previewFrameSources,
+        private SystemResourceIdentifierFactory $systemResourceIdentifierFactory,
     ) {}
 
     /**
@@ -89,7 +91,8 @@ final readonly class PreviewController
             $this->pageRenderer,
             $this->extensionConfiguration,
             $request,
-            $this->languageServiceFactory->createFromUserPreferences($this->getBackendUser())
+            $this->languageServiceFactory->createFromUserPreferences($this->getBackendUser()),
+            $this->systemResourceIdentifierFactory,
         );
         $view = $this->backendViewFactory->create($request, ['typo3/cms-workspaces']);
 

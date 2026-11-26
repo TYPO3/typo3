@@ -47,6 +47,7 @@ use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Routing\BackendEntryPointResolver;
 use TYPO3\CMS\Core\Security\RequestToken;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\View\ViewFactoryData;
 use TYPO3\CMS\Core\View\ViewFactoryInterface;
@@ -83,6 +84,7 @@ readonly class LoginController
         protected ConnectionPool $connectionPool,
         protected AuthenticationStyleInformation $authenticationStyleInformation,
         protected ViewFactoryInterface $viewFactory,
+        protected SystemResourceIdentifierFactory $systemResourceIdentifierFactory,
     ) {}
 
     /**
@@ -161,7 +163,7 @@ readonly class LoginController
             'loginNewsItems' => $this->getSystemNews(),
         ];
 
-        $this->setUpBasicPageRendererForBackend($this->pageRenderer, $this->extensionConfiguration, $request, $languageService);
+        $this->setUpBasicPageRendererForBackend($this->pageRenderer, $this->extensionConfiguration, $request, $languageService, $this->systemResourceIdentifierFactory);
         $this->pageRenderer->setTitle('TYPO3 CMS Login: ' . ($GLOBALS['TYPO3_CONF_VARS']['SYS']['sitename'] ?? ''));
 
         $loginProviderConfiguration = $this->loginProviderResolver->getLoginProviderConfigurationByIdentifier($loginProviderIdentifier);

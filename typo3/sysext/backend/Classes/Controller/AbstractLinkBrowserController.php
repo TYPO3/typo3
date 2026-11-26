@@ -37,6 +37,7 @@ use TYPO3\CMS\Core\Http\HtmlResponse;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Service\DependencyOrderingService;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\View\ViewInterface;
 
@@ -110,6 +111,7 @@ abstract class AbstractLinkBrowserController
     protected PageRenderer $pageRenderer;
     protected UriBuilder $uriBuilder;
     protected ExtensionConfiguration $extensionConfiguration;
+    protected SystemResourceIdentifierFactory $systemResourceIdentifierFactory;
     protected BackendViewFactory $backendViewFactory;
     protected EventDispatcherInterface $eventDispatcher;
 
@@ -131,6 +133,11 @@ abstract class AbstractLinkBrowserController
     public function injectExtensionConfiguration(ExtensionConfiguration $extensionConfiguration): void
     {
         $this->extensionConfiguration = $extensionConfiguration;
+    }
+
+    public function injectSystemResourceIdentifierFactory(SystemResourceIdentifierFactory $systemResourceIdentifierFactory): void
+    {
+        $this->systemResourceIdentifierFactory = $systemResourceIdentifierFactory;
     }
 
     public function injectBackendViewFactory(BackendViewFactory $backendViewFactory): void
@@ -158,7 +165,7 @@ abstract class AbstractLinkBrowserController
      */
     public function mainAction(ServerRequestInterface $request): ResponseInterface
     {
-        $this->setUpBasicPageRendererForBackend($this->pageRenderer, $this->extensionConfiguration, $request, $this->getLanguageService());
+        $this->setUpBasicPageRendererForBackend($this->pageRenderer, $this->extensionConfiguration, $request, $this->getLanguageService(), $this->systemResourceIdentifierFactory);
         $this->pageRenderer->addInlineLanguageLabelFile('EXT:core/Resources/Private/Language/locallang_misc.xlf');
         $this->pageRenderer->addInlineLanguageLabelFile('EXT:core/Resources/Private/Language/locallang_core.xlf');
 

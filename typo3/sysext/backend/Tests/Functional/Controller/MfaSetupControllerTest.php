@@ -36,6 +36,7 @@ use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Page\PageRenderer;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class MfaSetupControllerTest extends FunctionalTestCase
@@ -74,6 +75,7 @@ final class MfaSetupControllerTest extends FunctionalTestCase
             new NullLogger(),
             $this->get(BackendViewFactory::class),
             $this->get(FlashMessageService::class),
+            $this->get(SystemResourceIdentifierFactory::class),
         );
         $this->subject->injectMfaProviderRegistry($this->get(MfaProviderRegistry::class));
         $this->hashService = new HashService();

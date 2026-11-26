@@ -53,6 +53,7 @@ readonly class LanguagePackService
         private SystemResourcePublisherInterface $resourcePublisher,
         private Locales $locales,
         private LanguagePackStatesStore $languagePackStatesStore,
+        private PackageManager $packageManager,
     ) {}
 
     /**
@@ -112,8 +113,7 @@ readonly class LanguagePackService
     public function getExtensionLanguagePackDetails(): array
     {
         $activeLanguages = $this->getActiveLanguages();
-        $packageManager = GeneralUtility::makeInstance(PackageManager::class);
-        $activePackages = $packageManager->getActivePackages();
+        $activePackages = $this->packageManager->getActivePackages();
         $extensions = [];
         foreach ($activePackages as $package) {
             $path = $package->getPackagePath();
@@ -177,8 +177,7 @@ readonly class LanguagePackService
         if (!array_key_exists($iso, $availableLanguages) || !in_array($iso, $activeLanguages, true)) {
             throw new \RuntimeException('Language iso code ' . (string)$iso . ' not available or active', 1520117054);
         }
-        $packageManager = GeneralUtility::makeInstance(PackageManager::class);
-        $package = $packageManager->getActivePackages()[$key] ?? null;
+        $package = $this->packageManager->getActivePackages()[$key] ?? null;
         if (!$package) {
             throw new \RuntimeException('Extension ' . (string)$key . ' not loaded', 1520117245);
         }

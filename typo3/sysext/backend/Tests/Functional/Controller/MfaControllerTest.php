@@ -34,6 +34,7 @@ use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Log\Logger;
 use TYPO3\CMS\Core\Page\PageRenderer;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class MfaControllerTest extends FunctionalTestCase
@@ -69,7 +70,8 @@ final class MfaControllerTest extends FunctionalTestCase
             $this->get(ExtensionConfiguration::class),
             new Logger('testing'),
             $this->get(BackendViewFactory::class),
-            $this->get(EventDispatcherInterface::class)
+            $this->get(EventDispatcherInterface::class),
+            $this->get(SystemResourceIdentifierFactory::class),
         );
         $this->subject->injectMfaProviderRegistry($this->get(MfaProviderRegistry::class));
         $normalizedParams = self::createStub(NormalizedParams::class);

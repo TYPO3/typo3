@@ -28,6 +28,7 @@ use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\View\ViewInterface;
 
@@ -53,6 +54,7 @@ abstract class AbstractElementBrowser
 
     protected ?ServerRequestInterface $request = null;
     protected ViewInterface $view;
+    protected SystemResourceIdentifierFactory $systemResourceIdentifierFactory;
 
     public function __construct(
         protected readonly IconFactory $iconFactory,
@@ -64,12 +66,17 @@ abstract class AbstractElementBrowser
         protected readonly ComponentFactory $componentFactory,
     ) {}
 
+    public function injectSystemResourceIdentifierFactory(SystemResourceIdentifierFactory $systemResourceIdentifierFactory): void
+    {
+        $this->systemResourceIdentifierFactory = $systemResourceIdentifierFactory;
+    }
+
     /**
      * Main initialization
      */
     protected function initialize(ServerRequestInterface $request)
     {
-        $this->setUpBasicPageRendererForBackend($this->pageRenderer, $this->extensionConfiguration, $this->getRequest(), $this->getLanguageService());
+        $this->setUpBasicPageRendererForBackend($this->pageRenderer, $this->extensionConfiguration, $this->getRequest(), $this->getLanguageService(), $this->systemResourceIdentifierFactory);
         $view = $this->backendViewFactory->create($request);
         $this->view = $view;
         $this->pageRenderer->loadJavaScriptModule('@typo3/backend/element-browser.js');

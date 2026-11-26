@@ -67,6 +67,7 @@ readonly class ImportController
         protected ExtendedFileUtility $fileProcessor,
         protected ResourceFactory $resourceFactory,
         protected ComponentFactory $componentFactory,
+        protected PackageManager $packageManager,
     ) {}
 
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
@@ -271,7 +272,7 @@ readonly class ImportController
                 'Initialisation/data.t3d',
                 'Initialisation/data.xml',
             ];
-            $activePackages = GeneralUtility::makeInstance(PackageManager::class)->getActivePackages();
+            $activePackages = $this->packageManager->getActivePackages();
             foreach ($activePackages as $package) {
                 foreach ($possibleImportFiles as $possibleImportFile) {
                     if (!file_exists($package->getPackagePath() . $possibleImportFile)) {

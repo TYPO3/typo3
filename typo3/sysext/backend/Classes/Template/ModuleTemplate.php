@@ -37,6 +37,7 @@ use TYPO3\CMS\Core\Messaging\FlashMessageQueue;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Core\Page\PageRenderer;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\View\ResponsableViewInterface;
@@ -80,6 +81,7 @@ final class ModuleTemplate implements ViewInterface, ResponsableViewInterface
         protected readonly ViewInterface $view,
         protected readonly ComponentFactory $componentFactory,
         protected readonly ServerRequestInterface $request,
+        protected readonly SystemResourceIdentifierFactory $systemResourceIdentifierFactory,
     ) {
         $module = $request->getAttribute('module');
         if ($module instanceof ModuleInterface) {
@@ -95,7 +97,7 @@ final class ModuleTemplate implements ViewInterface, ResponsableViewInterface
         }
         $this->flashMessageQueue = $flashMessageService->getMessageQueueByIdentifier();
         $this->docHeaderComponent = GeneralUtility::makeInstance(DocHeaderComponent::class);
-        $this->setUpBasicPageRendererForBackend($pageRenderer, $extensionConfiguration, $request, $this->getLanguageService());
+        $this->setUpBasicPageRendererForBackend($pageRenderer, $extensionConfiguration, $request, $this->getLanguageService(), $systemResourceIdentifierFactory);
     }
 
     /**

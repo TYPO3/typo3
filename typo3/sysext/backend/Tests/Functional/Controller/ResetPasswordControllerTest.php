@@ -38,6 +38,7 @@ use TYPO3\CMS\Core\Information\Typo3Information;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Page\PageRenderer;
+use TYPO3\CMS\Core\SystemResource\Identifier\SystemResourceIdentifierFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class ResetPasswordControllerTest extends FunctionalTestCase
@@ -75,6 +76,7 @@ final class ResetPasswordControllerTest extends FunctionalTestCase
             $this->get(AuthenticationStyleInformation::class),
             new ExtensionConfiguration(),
             $this->get(BackendViewFactory::class),
+            $this->get(SystemResourceIdentifierFactory::class),
         );
 
         $normalizedParams = self::createStub(NormalizedParams::class);
@@ -105,6 +107,7 @@ final class ResetPasswordControllerTest extends FunctionalTestCase
             $this->get(AuthenticationStyleInformation::class),
             new ExtensionConfiguration(),
             $this->get(BackendViewFactory::class),
+            $this->get(SystemResourceIdentifierFactory::class),
         );
     }
 
