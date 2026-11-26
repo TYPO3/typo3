@@ -24,7 +24,7 @@ use TYPO3\CMS\Extbase\Property\PropertyMappingConfigurationInterface;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 
 /**
- * Converter which transforms from different input formats into DateTime objects.
+ * Converter which transforms from different input formats into DateTime or DateTimeImmutable objects.
  *
  * Source can be either a string or an array. The date string is expected to be formatted
  * according to DEFAULT_DATE_FORMAT.
@@ -43,7 +43,7 @@ use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
  *   'dateFormat' => '<dateFormat>'
  *  );
  *
- * By using an array as source you can also override time and timezone of the created DateTime object::
+ * By using an array as source you can also override time and timezone of the created date object::
  *
  *  array(
  *   'date' => '<dateString>',
@@ -77,10 +77,10 @@ class DateTimeConverter extends AbstractTypeConverter
     public const string DEFAULT_DATE_FORMAT = \DateTimeInterface::W3C;
 
     /**
-     * Converts $source to a \DateTime using the configured dateFormat
+     * Converts $source to a \DateTime or \DateTimeImmutable using the configured dateFormat
      *
-     * @param string|int|array $source the string to be converted to a \DateTime object
-     * @param string $targetType must be "DateTime"
+     * @param string|int|array $source the string to be converted to a \DateTime or \DateTimeImmutable object
+     * @param string $targetType must be "DateTime" or "DateTimeImmutable" (or a subclass of one of them)
      * @param array $convertedChildProperties not used currently
      * @throws TypeConverterException
      * @internal only to be used within Extbase, not part of TYPO3 Core API.
@@ -90,7 +90,7 @@ class DateTimeConverter extends AbstractTypeConverter
         string $targetType,
         array $convertedChildProperties = [],
         ?PropertyMappingConfigurationInterface $configuration = null
-    ): \DateTime|Error|null {
+    ): \DateTimeInterface|Error|null {
         $dateFormat = $this->getDefaultDateFormat($configuration);
         if (is_string($source)) {
             $dateAsString = $source;
@@ -142,7 +142,9 @@ class DateTimeConverter extends AbstractTypeConverter
             return $this->createNotRecognizedError($dateAsString, $dateFormat);
         }
         if (is_array($source)) {
-            $date = $this->overrideTimeIfSpecified($date, $source);
+            $date = $date instanceof \DateTimeImmutable
+                ? $this->overrideTimeOfImmutableIfSpecified($date, $source)
+                : $this->overrideTimeIfSpecified($date, $source);
         }
         return $date;
     }
@@ -209,5 +211,13 @@ class DateTimeConverter extends AbstractTypeConverter
         $minute = isset($source['minute']) ? (int)$source['minute'] : 0;
         $second = isset($source['second']) ? (int)$source['second'] : 0;
         return $date->setTime($hour, $minute, $second);
+    }
+
+    private function overrideTimeOfImmutableIfSpecified(\DateTimeImmutable $date, array $source): \DateTimeImmutable
+    {
+        if (!isset($source['hour']) && !isset($source['minute']) && !isset($source['second'])) {
+            return $date;
+        }
+        return $date->setTime((int)($source['hour'] ?? 0), (int)($source['minute'] ?? 0), (int)($source['second'] ?? 0));
     }
 }

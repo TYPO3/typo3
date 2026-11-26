@@ -61,6 +61,10 @@ services:
         priority: 10
         target: DateTime
         sources: string,integer,array
+      - name: extbase.type_converter
+        priority: 10
+        target: DateTimeImmutable
+        sources: string,integer,array
 
   TYPO3\CMS\Extbase\Property\TypeConverter\EnumConverter:
     tags:

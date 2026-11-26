@@ -383,4 +383,134 @@ final class DateTimeConverterTest extends UnitTestCase
         self::assertInstanceOf($className, $date);
         self::assertSame('Bar', $date->foo());
     }
+
+    /**
+     * \DateTimeImmutable as target type converts a string in the default format.
+     */
+    #[Test]
+    public function convertFromConvertsStringToDateTimeImmutable(): void
+    {
+        // Given a W3C formatted string
+        // When it is converted to \DateTimeImmutable
+        $date = $this->converter->convertFrom('1980-12-13T20:15:07+01:23', \DateTimeImmutable::class);
+
+        // Then an immutable date with the same value is returned
+        self::assertInstanceOf(\DateTimeImmutable::class, $date);
+        self::assertSame('1980-12-13T20:15:07+01:23', $date->format(\DateTimeInterface::W3C));
+    }
+
+    /**
+     * The configured dateFormat applies to \DateTimeImmutable as well.
+     */
+    #[Test]
+    public function convertFromUsesConfiguredDateFormatForDateTimeImmutable(): void
+    {
+        // Given a custom date format in the mapping configuration
+        $configuration = new PropertyMappingConfiguration();
+        $configuration->setTypeConverterOption(DateTimeConverter::class, DateTimeConverter::CONFIGURATION_DATE_FORMAT, 'd.m.Y H:i:s P');
+
+        // When a string in that format is converted to \DateTimeImmutable
+        $date = $this->converter->convertFrom('13.12.1980 20:15:07 +01:00', \DateTimeImmutable::class, [], $configuration);
+
+        // Then the value is parsed with the custom format
+        self::assertInstanceOf(\DateTimeImmutable::class, $date);
+        self::assertSame('1980-12-13T20:15:07+01:00', $date->format(\DateTimeInterface::W3C));
+    }
+
+    /**
+     * An integer timestamp is converted to \DateTimeImmutable when the timestamp format 'U' is configured.
+     */
+    #[Test]
+    public function convertFromConvertsIntegerToDateTimeImmutable(): void
+    {
+        // Given a unix timestamp and a configured timestamp format 'U'
+        $configuration = new PropertyMappingConfiguration();
+        $configuration->setTypeConverterOption(DateTimeConverter::class, DateTimeConverter::CONFIGURATION_DATE_FORMAT, 'U');
+
+        // When it is converted to \DateTimeImmutable
+        $date = $this->converter->convertFrom(1308174051, \DateTimeImmutable::class, [], $configuration);
+
+        // Then the value is the matching date in UTC
+        self::assertInstanceOf(\DateTimeImmutable::class, $date);
+        self::assertSame('2011-06-15T21:40:51+00:00', $date->format(\DateTimeInterface::W3C));
+    }
+
+    /**
+     * The timezone of an array source is applied to a \DateTimeImmutable.
+     */
+    #[Test]
+    public function convertFromAppliesTimezoneOfArraySourceToDateTimeImmutable(): void
+    {
+        // Given an array source with a timezone
+        $source = ['date' => '2011-06-15 21:40:51', 'dateFormat' => 'Y-m-d H:i:s', 'timezone' => 'Europe/Berlin'];
+
+        // When it is converted to \DateTimeImmutable
+        $date = $this->converter->convertFrom($source, \DateTimeImmutable::class);
+
+        // Then the date is in the given timezone
+        self::assertInstanceOf(\DateTimeImmutable::class, $date);
+        self::assertSame('2011-06-15T21:40:51+02:00', $date->format(\DateTimeInterface::W3C));
+    }
+
+    /**
+     * Hour, minute and second of an array source replace the time of a \DateTimeImmutable.
+     */
+    #[Test]
+    public function convertFromOverridesTimeOfDateTimeImmutable(): void
+    {
+        // Given an array source with a date and explicit time parts
+        $source = ['date' => '2011-06-15', 'dateFormat' => 'Y-m-d', 'hour' => '7', 'minute' => '8', 'second' => '9'];
+
+        // When it is converted to \DateTimeImmutable
+        $date = $this->converter->convertFrom($source, \DateTimeImmutable::class);
+
+        // Then the time parts are taken from the source
+        self::assertInstanceOf(\DateTimeImmutable::class, $date);
+        self::assertSame('07:08:09', $date->format('H:i:s'));
+        self::assertSame('2011-06-15', $date->format('Y-m-d'));
+    }
+
+    /**
+     * An invalid string yields the same error as for \DateTime.
+     */
+    #[Test]
+    public function convertFromReturnsErrorForInvalidStringWithDateTimeImmutable(): void
+    {
+        // Given a string that does not match the default format
+        // When it is converted to \DateTimeImmutable
+        $error = $this->converter->convertFrom('1980-12-13', \DateTimeImmutable::class);
+
+        // Then the "not recognized" error is returned
+        self::assertInstanceOf(Error::class, $error);
+        self::assertSame(1307719788, $error->getCode());
+    }
+
+    /**
+     * An empty string is converted to null, as for \DateTime.
+     */
+    #[Test]
+    public function convertFromReturnsNullForEmptyStringWithDateTimeImmutable(): void
+    {
+        // Given an empty string
+        // When it is converted to \DateTimeImmutable
+        // Then null is returned
+        self::assertNull($this->converter->convertFrom('', \DateTimeImmutable::class));
+    }
+
+    /**
+     * Subclasses of \DateTimeImmutable are instantiated as the requested class.
+     */
+    #[Test]
+    public function convertFromSupportsDateTimeImmutableSubClasses(): void
+    {
+        // Given a subclass of \DateTimeImmutable as target type
+        $className = new class ('now') extends \DateTimeImmutable {}::class;
+
+        // When a string is converted to it
+        $date = $this->converter->convertFrom('2005-08-15T15:52:01+00:00', $className);
+
+        // Then an instance of the subclass is returned
+        self::assertInstanceOf($className, $date);
+        self::assertSame('2005-08-15T15:52:01+00:00', $date->format(\DateTimeInterface::W3C));
+    }
 }

@@ -58,6 +58,11 @@ class BlogController extends ActionController
         return $this->htmlResponse($blog->getTitle());
     }
 
+    public function testDateTimeImmutableAction(\DateTimeImmutable $date): ResponseInterface
+    {
+        return $this->htmlResponse($date->format(\DateTimeInterface::W3C));
+    }
+
     public function testFormAction(): ResponseInterface
     {
         return $this->htmlResponse('testFormAction');

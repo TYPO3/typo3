@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Extbase\Tests\Functional\Property\TypeConverter;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 use TYPO3\CMS\Extbase\Property\Exception;
 use TYPO3\CMS\Extbase\Property\PropertyMapper;
 use TYPO3\CMS\Extbase\Property\PropertyMappingConfiguration;
@@ -326,5 +327,98 @@ final class DateTimeConverterTest extends FunctionalTestCase
             \DateTime::class,
             $propertyMapperConfiguration
         );
+    }
+
+    /**
+     * The same converter serves \DateTimeImmutable as target type.
+     */
+    #[Test]
+    public function convertDefaultDateFormatStringToDateTimeImmutable(): void
+    {
+        // Given a W3C formatted string
+        $propertyMapper = $this->get(PropertyMapper::class);
+
+        // When it is converted to \DateTimeImmutable
+        $dateTime = $propertyMapper->convert('2019-12-07T19:07:02+00:00', \DateTimeImmutable::class);
+
+        // Then an immutable date with the same value is returned
+        self::assertInstanceOf(\DateTimeImmutable::class, $dateTime);
+        self::assertSame('2019-12-07T19:07:02+00:00', $dateTime->format(\DateTimeInterface::W3C));
+    }
+
+    /**
+     * Invalid input to \DateTimeImmutable produces the same error message as for \DateTime.
+     */
+    #[Test]
+    public function convertFromReturnsAnErrorWhenConvertingIntegersToDateTimeImmutable(): void
+    {
+        // Given an integer which is not a valid date for the default format
+        $propertyMapper = $this->get(PropertyMapper::class);
+
+        // When it is converted to \DateTimeImmutable
+        $dateTime = $propertyMapper->convert(0, \DateTimeImmutable::class);
+
+        // Then nothing is returned and the "not recognized" error is recorded
+        self::assertNull($dateTime);
+        self::assertSame(
+            'The date "%s" was not recognized (for format "%s").',
+            $propertyMapper->getMessages()->getFirstError()->getMessage()
+        );
+    }
+
+    /**
+     * A \DateTimeImmutable property of a submitted object is mapped from a string.
+     */
+    #[Test]
+    public function convertMapsDateTimeImmutablePropertyOfObject(): void
+    {
+        // Given an entity with a \DateTimeImmutable property
+        $model = new class extends AbstractEntity {
+            protected ?\DateTimeImmutable $date = null;
+
+            public function getDate(): ?\DateTimeImmutable
+            {
+                return $this->date;
+            }
+
+            public function setDate(\DateTimeImmutable $date): void
+            {
+                $this->date = $date;
+            }
+        };
+
+        // When it is mapped from an array containing a date string
+        $object = $this->get(PropertyMapper::class)->convert(
+            ['date' => '2019-12-07T19:07:02+00:00'],
+            get_class($model)
+        );
+
+        // Then the property holds the converted \DateTimeImmutable
+        self::assertInstanceOf(get_class($model), $object);
+        self::assertInstanceOf(\DateTimeImmutable::class, $object->getDate());
+        self::assertSame('2019-12-07T19:07:02+00:00', $object->getDate()->format(\DateTimeInterface::W3C));
+    }
+
+    /**
+     * An integer timestamp maps to \DateTimeImmutable when the format 'U' is configured.
+     */
+    #[Test]
+    public function convertMapsIntegerTimestampToDateTimeImmutableWithConfiguredFormat(): void
+    {
+        // Given a timestamp and a configured timestamp format 'U'
+        $propertyMapperConfiguration = new PropertyMappingConfiguration();
+        $propertyMapperConfiguration->setTypeConverterOption(
+            DateTimeConverter::class,
+            DateTimeConverter::CONFIGURATION_DATE_FORMAT,
+            'U'
+        );
+        $propertyMapper = $this->get(PropertyMapper::class);
+
+        // When it is converted to \DateTimeImmutable
+        $date = $propertyMapper->convert(1308174051, \DateTimeImmutable::class, $propertyMapperConfiguration);
+
+        // Then an immutable date with the matching value in UTC is returned
+        self::assertInstanceOf(\DateTimeImmutable::class, $date);
+        self::assertSame('2011-06-15T21:40:51+00:00', $date->format(\DateTimeInterface::W3C));
     }
 }

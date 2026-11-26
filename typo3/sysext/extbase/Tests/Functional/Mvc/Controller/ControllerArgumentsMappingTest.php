@@ -170,4 +170,22 @@ final class ControllerArgumentsMappingTest extends FunctionalTestCase
             self::assertEquals(404, $exception->getResponse()->getStatusCode());
         }
     }
+
+    /**
+     * A string request argument is mapped to the \DateTimeImmutable parameter of the action.
+     */
+    #[Test]
+    public function actionReceivesDateTimeImmutableArgumentFromString(): void
+    {
+        // Given a request with a W3C formatted string for a \DateTimeImmutable action parameter
+        $this->request = $this->request->withControllerActionName('testDateTimeImmutable');
+        $this->request = $this->request->withArgument('date', '2019-12-07T19:07:02+00:00');
+
+        // When the request is processed
+        $response = $this->controller->processRequest($this->request);
+
+        // Then the action rendered the formatted date
+        $response->getBody()->rewind();
+        self::assertSame('2019-12-07T19:07:02+00:00', $response->getBody()->getContents());
+    }
 }
