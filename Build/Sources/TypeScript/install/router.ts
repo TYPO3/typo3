@@ -138,8 +138,10 @@ class Router {
           const data = await response.resolve();
           if (data.success === true) {
             this.executeSilentTemplateFileUpdate();
-          } else {
+          } else if (data.success === false) {
             this.executeSilentConfigurationUpdate();
+          } else {
+            this.showUnexpectedResponseError();
           }
         },
         (error: AjaxResponse): void => {
@@ -157,8 +159,10 @@ class Router {
           const data = await response.resolve();
           if (data.success === true) {
             this.executeSilentExtensionConfigurationSynchronization();
-          } else {
+          } else if (data.success === false) {
             this.executeSilentTemplateFileUpdate();
+          } else {
+            this.showUnexpectedResponseError();
           }
         },
         (error: AjaxResponse): void => {
@@ -419,6 +423,16 @@ class Router {
     if (infoElement !== undefined && infoElement instanceof HTMLElement) {
       infoElement.innerText = info;
     }
+  }
+
+  private showUnexpectedResponseError(): void {
+    this.rootContainer.replaceChildren(
+      InfoBox.create(
+        Severity.error,
+        'The Install Tool received an unexpected response',
+        'If TYPO3 runs behind a reverse proxy, make sure [SYS][reverseProxyIP] and [SYS][reverseProxySSL] are configured.'
+      )
+    );
   }
 
   private preAccessCheck(): void {
