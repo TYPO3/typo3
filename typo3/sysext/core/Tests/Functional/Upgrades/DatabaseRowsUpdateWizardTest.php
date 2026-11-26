@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Tests\Functional\Upgrades;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Upgrades\DatabaseRowsUpdateWizard;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -39,6 +40,43 @@ final class DatabaseRowsUpdateWizardTest extends FunctionalTestCase
         self::assertFalse($subject->updateNecessary());
 
         self::assertSame('Updated by row updater', $this->getAllRecords('tt_content')[0]['header']);
+    }
+
+    #[Test]
+    public function rowsBeyondOneChunkAreUpdated(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
+        $rows = [];
+        for ($uid = 1; $uid <= 5001; $uid++) {
+            $rows[] = [$uid, 0, 'Original'];
+            if (count($rows) === 500) {
+                $connection->bulkInsert('tt_content', $rows, ['uid', 'pid', 'header']);
+                $rows = [];
+            }
+        }
+        $connection->bulkInsert('tt_content', $rows, ['uid', 'pid', 'header']);
+
+        $this->get(DatabaseRowsUpdateWizard::class)->executeUpdate();
+
+        $headers = array_column($this->getAllRecords('tt_content'), 'header', 'uid');
+        self::assertCount(5001, $headers);
+        self::assertSame(['Updated by row updater'], array_values(array_unique($headers)));
+    }
+
+    #[Test]
+    public function updateResumesAfterStoredStartPosition(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable('tt_content');
+        $connection->bulkInsert('tt_content', [[1, 0, 'Original'], [2, 0, 'Original'], [3, 0, 'Original']], ['uid', 'pid', 'header']);
+        $this->get(Registry::class)->set('installUpdateRows', 'rowUpdatePosition', ['table' => 'tt_content', 'uid' => 2]);
+
+        $this->get(DatabaseRowsUpdateWizard::class)->executeUpdate();
+
+        self::assertSame(
+            [1 => 'Original', 2 => 'Original', 3 => 'Updated by row updater'],
+            array_column($this->getAllRecords('tt_content'), 'header', 'uid')
+        );
+        self::assertSame([], $this->get(Registry::class)->get('installUpdateRows', 'rowUpdatePosition', []));
     }
 
     #[Test]

@@ -48,6 +48,11 @@ use TYPO3\CMS\Core\Upgrades\RowUpdater\RowUpdaterInterface;
 #[UpgradeWizard('databaseRowsUpdateWizard')]
 class DatabaseRowsUpdateWizard implements UpgradeWizardInterface, RepeatableInterface
 {
+    /**
+     * @var positive-int
+     */
+    private const int ROW_CHUNK_SIZE = 5000;
+
     public function __construct(
         private readonly RowUpdaterService $rowUpdaterService,
         private readonly TcaSchemaFactory $tcaSchemaFactory,
@@ -156,19 +161,8 @@ class DatabaseRowsUpdateWizard implements UpgradeWizardInterface, RepeatableInte
         // a row updater changed a fields
         foreach ($tableToUpdaterList as $table => $updaters) {
             $connectionForTable = $this->connectionPool->getConnectionForTable($table);
-            $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
-            $queryBuilder->getRestrictions()->removeAll();
-            $queryBuilder->select('*')
-                ->from($table)
-                ->orderBy('uid');
-            if ($table === $startPosition['table']) {
-                $queryBuilder->where(
-                    $queryBuilder->expr()->gt('uid', $queryBuilder->createNamedParameter($startPosition['uid']))
-                );
-            }
-            $statement = $queryBuilder->executeQuery();
             $rowCountWithoutUpdate = 0;
-            while ($row = $statement->fetchAssociative()) {
+            foreach ($this->fetchRowsInChunks($table, $table === $startPosition['table'] ? (int)$startPosition['uid'] : 0) as $row) {
                 $rowBefore = $row;
                 foreach ($updaters as $updaterInfo) {
                     $updater = $updaterInfo['updater'];
@@ -234,6 +228,38 @@ class DatabaseRowsUpdateWizard implements UpgradeWizardInterface, RepeatableInte
         }
 
         return true;
+    }
+
+    /**
+     * Yields all rows of a table with a uid greater than $lastUid, ordered by uid.
+     *
+     * Database drivers buffer the complete result set on the client, so rows are
+     * read with keyset pagination on the primary key instead of a single query.
+     * An unbuffered query is no option, since the caller writes to the same
+     * connection while iterating. Rows the caller updates or deletes are at or
+     * below the cursor and do not shift the following chunks.
+     *
+     * @return \Generator<array<string, mixed>>
+     */
+    private function fetchRowsInChunks(string $table, int $lastUid): \Generator
+    {
+        do {
+            $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
+            $queryBuilder->getRestrictions()->removeAll();
+            $rows = $queryBuilder->select('*')
+                ->from($table)
+                ->where(
+                    $queryBuilder->expr()->gt('uid', $queryBuilder->createNamedParameter($lastUid, Connection::PARAM_INT))
+                )
+                ->orderBy('uid')
+                ->setMaxResults(self::ROW_CHUNK_SIZE)
+                ->executeQuery()
+                ->fetchAllAssociative();
+            foreach ($rows as $row) {
+                $lastUid = (int)$row['uid'];
+                yield $row;
+            }
+        } while (count($rows) === self::ROW_CHUNK_SIZE);
     }
 
     /**
