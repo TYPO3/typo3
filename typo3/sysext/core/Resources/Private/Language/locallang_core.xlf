@@ -1186,10 +1186,10 @@
         <source>Deactivate %s</source>
       </trans-unit>
       <trans-unit id="buttons.deactivateMfa.confirmation.text">
-        <source>Deactivate all active providers? This action cannot be undone. Caution: This will affect all users and decrease the security of the system.</source>
+        <source>Deactivate all active providers for this user? This action cannot be undone and lowers the security of this user's account.</source>
       </trans-unit>
       <trans-unit id="buttons.deactivateMfaProvider.confirmation.text">
-        <source>Deactivate %s? This action cannot be undone. Caution: This will affect all users and decrease the security of the system.</source>
+        <source>Deactivate %s for this user? This action cannot be undone and lowers the security of this user's account.</source>
       </trans-unit>
       <trans-unit id="slugCreation.success.page">
         <source>This page will be reachable via %s</source>
