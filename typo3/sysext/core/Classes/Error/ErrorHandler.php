@@ -20,6 +20,7 @@ use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LogLevel;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Http\NormalizedParams;
@@ -40,6 +41,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 class ErrorHandler implements ErrorHandlerInterface, LoggerAwareInterface
 {
+    use AnonymizeTokenTrait;
     use LoggerAwareTrait;
 
     protected const ERROR_LEVEL_LABELS = [
@@ -163,8 +165,18 @@ class ErrorHandler implements ErrorHandlerInterface, LoggerAwareInterface
                 $logLevel = LogLevel::NOTICE;
         }
 
+        $requestUrl = null;
+        $logContext = [];
+        if (!Environment::isCli()) {
+            $normalizedParams = NormalizedParams::createFromServerParams($_SERVER);
+            $requestUrl = $this->anonymizeToken($normalizedParams->getRequestUrl());
+            $logContext = [
+                'request_url' => $requestUrl,
+                'request_user_agent' => $normalizedParams->getHttpUserAgent(),
+            ];
+        }
         if ($this->logger) {
-            $this->logger->log($logLevel, $message);
+            $this->logger->log($logLevel, $message, $logContext);
         }
 
         try {
@@ -177,7 +189,7 @@ class ErrorHandler implements ErrorHandlerInterface, LoggerAwareInterface
         if ($errorLevel & ($GLOBALS['TYPO3_CONF_VARS']['SYS']['belogErrorReporting'] ?? 0)) {
             // Silently catch in case an error occurs before a database connection exists.
             try {
-                $this->writeLog($message, $logLevel);
+                $this->writeLog($requestUrl === null ? $message : $message . '. Requested URL: ' . $requestUrl, $logLevel);
             } catch (\Exception $e) {
             }
         }

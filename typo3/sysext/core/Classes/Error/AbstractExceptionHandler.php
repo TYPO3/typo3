@@ -37,6 +37,7 @@ use TYPO3\CMS\Core\Utility\HttpUtility;
  */
 abstract class AbstractExceptionHandler implements ExceptionHandlerInterface, SingletonInterface, LoggerAwareInterface
 {
+    use AnonymizeTokenTrait;
     use LoggerAwareTrait;
 
     public const CONTEXT_WEB = 'WEB';
@@ -119,7 +120,8 @@ abstract class AbstractExceptionHandler implements ExceptionHandlerInterface, Si
                     && ApplicationType::fromRequest($GLOBALS['TYPO3_REQUEST'])->isFrontend()
                     ? 'FE'
                     : 'BE';
-                $requestUrl = $this->anonymizeToken(NormalizedParams::createFromServerParams($_SERVER)->getRequestUrl());
+                $normalizedParams = NormalizedParams::createFromServerParams($_SERVER);
+                $requestUrl = $this->anonymizeToken($normalizedParams->getRequestUrl());
                 $this->logger->critical('Core: Exception handler ({mode}: {application_mode}): {exception_class}, code #{exception_code}, file {file}, line {line}: {message}', [
                     'mode' => $mode,
                     'application_mode' => $applicationMode,
@@ -129,6 +131,7 @@ abstract class AbstractExceptionHandler implements ExceptionHandlerInterface, Si
                     'line' => $exception->getLine(),
                     'message' => $exception->getMessage(),
                     'request_url' => $requestUrl,
+                    'request_user_agent' => $normalizedParams->getHttpUserAgent(),
                     'exception' => $this->logExceptionStackTrace ? $exception : null,
                 ]);
             }
@@ -241,14 +244,5 @@ abstract class AbstractExceptionHandler implements ExceptionHandlerInterface, Si
     protected function getBackendUser(): ?BackendUserAuthentication
     {
         return $GLOBALS['BE_USER'] ?? null;
-    }
-
-    /**
-     * Replaces the generated token with a generic equivalent
-     */
-    protected function anonymizeToken(string $requestedUrl): string
-    {
-        $pattern = '/(?:(?<=[tT]oken=)|(?<=[tT]oken%3D))(?:[0-9a-fA-F]{64}|[0-9a-fA-F]{40})/';
-        return preg_replace($pattern, '--AnonymizedToken--', $requestedUrl);
     }
 }

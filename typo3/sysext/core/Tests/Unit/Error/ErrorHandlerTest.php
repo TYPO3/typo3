@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\WithoutErrorHandler;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LoggerTrait;
 use Psr\Log\LogLevel;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Error\ErrorHandler;
 use TYPO3\CMS\Core\Error\ErrorHandlerInterface;
 use TYPO3\CMS\Core\Log\LogManager;
@@ -42,9 +43,13 @@ final class ErrorHandlerTest extends UnitTestCase
     protected const DEFAULT_ERROR_HANDLER_LEVELS = E_ALL & ~(2048 /* deprecated E_STRICT */ | E_NOTICE | E_COMPILE_WARNING | E_COMPILE_ERROR | E_CORE_WARNING | E_CORE_ERROR | E_PARSE | E_ERROR);
     protected const DEFAULT_EXCEPTIONAL_ERROR_LEVELS = E_ALL & ~(2048 /* deprecated E_STRICT */ | E_NOTICE | E_COMPILE_WARNING | E_COMPILE_ERROR | E_CORE_WARNING | E_CORE_ERROR | E_PARSE | E_ERROR | E_DEPRECATED | E_USER_DEPRECATED | E_WARNING | E_USER_ERROR | E_USER_NOTICE | E_USER_WARNING);
 
+    protected bool $backupEnvironment = true;
+
     private LoggerInterface $trackingLogger;
 
     protected bool $resetSingletonInstances = true;
+
+    private array $serverBackup = [];
 
     /**
      * Sets up this test case.
@@ -52,6 +57,7 @@ final class ErrorHandlerTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->serverBackup = $_SERVER;
 
         $this->trackingLogger = new class implements LoggerInterface {
             use LoggerTrait;
@@ -66,6 +72,12 @@ final class ErrorHandlerTest extends UnitTestCase
                 ];
             }
         };
+    }
+
+    protected function tearDown(): void
+    {
+        $_SERVER = $this->serverBackup;
+        parent::tearDown();
     }
 
     // @phpstan-ignore attributes.forbidden.methodScope (to avoid inconsistencies when testing our custom error handler)
@@ -133,6 +145,73 @@ final class ErrorHandlerTest extends UnitTestCase
          *    self::assertEquals($errorsLogLevel, $logManager->getLogger('TYPO3.CMS.php_errors')->records[0]['level']);
          * }
          */
+    }
+
+    public static function requestUrlInLogContextDataProvider(): iterable
+    {
+        yield 'web request with anonymized token' => [
+            'cli' => false,
+            'expectedContext' => [
+                'request_url' => 'https://example.com/typo3/module/web/layout?token=--AnonymizedToken--&id=1',
+                'request_user_agent' => 'ExampleBot/1.0',
+            ],
+        ];
+        yield 'command line' => [
+            'cli' => true,
+            'expectedContext' => [],
+        ];
+    }
+
+    // @phpstan-ignore attributes.forbidden.methodScope (to avoid inconsistencies when testing our custom error handler)
+    #[WithoutErrorHandler]
+    #[Test]
+    #[DataProvider('requestUrlInLogContextDataProvider')]
+    public function errorLogEntryContainsRequestUrlOnlyInWebContext(bool $cli, array $expectedContext): void
+    {
+        Environment::initialize(
+            Environment::getContext(),
+            $cli,
+            Environment::isComposerMode(),
+            Environment::getProjectPath(),
+            Environment::getPublicPath(),
+            Environment::getVarPath(),
+            Environment::getConfigPath(),
+            Environment::getCurrentScript(),
+            Environment::isWindows() ? 'WINDOWS' : 'UNIX'
+        );
+        $_SERVER['HTTP_HOST'] = 'example.com';
+        $_SERVER['REQUEST_URI'] = '/typo3/module/web/layout?token=' . str_repeat('a', 40) . '&id=1';
+        $_SERVER['SCRIPT_NAME'] = '/index.php';
+        $_SERVER['HTTPS'] = 'on';
+        $_SERVER['HTTP_USER_AGENT'] = 'ExampleBot/1.0';
+        $logger = new class implements LoggerInterface {
+            use LoggerTrait;
+            public array $records = [];
+
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->records[] = [
+                    'level' => $level,
+                    'message' => $message,
+                    'context' => $context,
+                ];
+            }
+        };
+
+        $subject = new ErrorHandler(self::DEFAULT_ERROR_HANDLER_LEVELS);
+        $subject->setLogger($logger);
+        $subject->handleError(E_WARNING, 'A bad thing happened', 'foo.php', 42);
+
+        self::assertSame(
+            [
+                [
+                    'level' => LogLevel::WARNING,
+                    'message' => 'Core: Error handler (BE): PHP Warning: A bad thing happened in foo.php line 42',
+                    'context' => $expectedContext,
+                ],
+            ],
+            $logger->records
+        );
     }
 
     public static function errorTests(): iterable
