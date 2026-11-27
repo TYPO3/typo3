@@ -21,6 +21,14 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Resource\Driver\DriverInterface;
+use TYPO3\CMS\Core\Resource\File as CoreFile;
+use TYPO3\CMS\Core\Resource\FileReference as CoreFileReference;
+use TYPO3\CMS\Core\Resource\Folder as CoreFolder;
+use TYPO3\CMS\Core\Resource\ResourceStorage;
+use TYPO3\CMS\Extbase\Domain\Model\File;
+use TYPO3\CMS\Extbase\Domain\Model\FileReference;
+use TYPO3\CMS\Extbase\Domain\Model\Folder;
 use TYPO3\CMS\Extbase\Error\Error;
 use TYPO3\CMS\Extbase\Error\Result;
 use TYPO3\CMS\Extbase\Reflection\ReflectionService;
@@ -35,6 +43,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use TYPO3Tests\TestValidators\Domain\Model\AnotherModel;
 use TYPO3Tests\TestValidators\Domain\Model\MixedSymfonyModel;
 use TYPO3Tests\TestValidators\Domain\Model\Model;
+use TYPO3Tests\TestValidators\Domain\Model\ModelWithCoreFileCollectionProperty;
 use TYPO3Tests\TestValidators\Domain\Model\ModelWithIgnoredValidationAndValidateProperty;
 use TYPO3Tests\TestValidators\Domain\Model\ModelWithIgnoredValidationProperty;
 use TYPO3Tests\TestValidators\Domain\Model\ModelWithTransientAndIgnoredValidationProperty;
@@ -462,6 +471,57 @@ final class ValidatorResolverTest extends FunctionalTestCase
             }
         }
         self::assertSame(['title' => [NotEmptyValidator::class]], $validatorClassNamesByProperty);
+    }
+
+    public static function resourceClassesDataProvider(): \Generator
+    {
+        yield 'Extbase file reference' => [FileReference::class];
+        yield 'Extbase file' => [File::class];
+        yield 'Extbase folder' => [Folder::class];
+        yield 'core file reference' => [CoreFileReference::class];
+        yield 'core file' => [CoreFile::class];
+        yield 'core folder' => [CoreFolder::class];
+    }
+
+    #[DataProvider('resourceClassesDataProvider')]
+    #[Test]
+    public function resourceClassesGetNoBaseValidators(string $className): void
+    {
+        $subject = $this->get(ValidatorResolver::class);
+
+        $conjunction = $subject->getBaseValidatorConjunction($className);
+
+        self::assertCount(0, $conjunction);
+    }
+
+    #[Test]
+    public function validatingAFileModelWithAnOriginalResourceSucceeds(): void
+    {
+        $fileModel = new File();
+        $fileModel->setOriginalResource($this->createCoreFile());
+        $subject = $this->get(ValidatorResolver::class);
+
+        $result = $subject->getBaseValidatorConjunction(File::class)->validate($fileModel);
+
+        self::assertFalse($result->hasErrors());
+    }
+
+    #[Test]
+    public function validatingACollectionOfCoreFilesSucceeds(): void
+    {
+        $model = new ModelWithCoreFileCollectionProperty();
+        $model->addFile($this->createCoreFile());
+        $subject = $this->get(ValidatorResolver::class);
+
+        $result = $subject->getBaseValidatorConjunction(ModelWithCoreFileCollectionProperty::class)->validate($model);
+
+        self::assertFalse($result->hasErrors());
+    }
+
+    private function createCoreFile(): CoreFile
+    {
+        $storage = new ResourceStorage(self::createStub(DriverInterface::class), ['identifier' => 1]);
+        return new CoreFile(['identifier' => '/file.txt', 'name' => 'file.txt'], $storage);
     }
 
     private function assertErrorObjectsAreSame(array $expectedErrorResults, array $results): void

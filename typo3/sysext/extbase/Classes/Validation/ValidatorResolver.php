@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Extbase\Validation;
 use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Log\LogManager;
+use TYPO3\CMS\Core\Resource\ResourceInterface;
 use TYPO3\CMS\Core\SingletonInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Reflection\ClassSchema\TypeAdapter;
@@ -85,8 +86,12 @@ class ValidatorResolver
         if (!isset($this->baseValidatorConjunctions[$targetClassName])) {
             $conjunctionValidator = GeneralUtility::makeInstance(ConjunctionValidator::class);
             $this->baseValidatorConjunctions[$targetClassName] = $conjunctionValidator;
-            // The simpleType check reduces lookups to the class loader
-            if (!TypeHandlingUtility::isSimpleType($targetClassName) && class_exists($targetClassName)) {
+            // The simpleType check reduces lookups to the class loader.
+            // Core resource objects are not domain models, and their internals have no getters.
+            if (!TypeHandlingUtility::isSimpleType($targetClassName)
+                && class_exists($targetClassName)
+                && !is_a($targetClassName, ResourceInterface::class, true)
+            ) {
                 $this->buildBaseValidatorConjunction($conjunctionValidator, $targetClassName, $request);
             }
         }
