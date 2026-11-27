@@ -122,6 +122,41 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
     }
 
     #[Test]
+    public function copyLocalizedParentContent(): void
+    {
+        parent::copyLocalizedParentContent();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/copyLocalizedParentContent.csv');
+    }
+
+    #[Test]
+    public function copyParentContentLocalizedFromTranslation(): void
+    {
+        parent::copyParentContentLocalizedFromTranslation();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/copyParentContentLocalizedFromTranslation.csv');
+    }
+
+    #[Test]
+    public function copyPageWithLocalizedParentContent(): void
+    {
+        parent::copyPageWithLocalizedParentContent();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/copyPageWithLocalizedParentContent.csv');
+    }
+
+    #[Test]
+    public function localizeParentContentAndCopyLocalizedParentContentInOneCommandMap(): void
+    {
+        parent::localizeParentContentAndCopyLocalizedParentContentInOneCommandMap();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/localizeParentContentNCopyLocalizedParentContent.csv');
+    }
+
+    #[Test]
+    public function copyLocalizedParentContentWithModifiedHotels(): void
+    {
+        parent::copyLocalizedParentContentWithModifiedHotels();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/copyLocalizedParentContentWithModifiedHotels.csv');
+    }
+
+    #[Test]
     public function copyParentContentToDifferentPage(): void
     {
         parent::copyParentContentToDifferentPage();

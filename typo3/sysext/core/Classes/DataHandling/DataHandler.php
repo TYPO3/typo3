@@ -3971,6 +3971,12 @@ class DataHandler
         } elseif ($relationFieldType !== false) {
             $value = $this->copyRecord_processRelation($table, $uid, $field, $value, $row, $conf, $realDestPid, $language, $workspaceOptions);
         }
+        $isTranslationSourceField = $this->getTranslationSourceFieldName($table) === $field;
+        $hasTranslationSource = (int)$value > 0;
+        $isVersionCopy = $workspaceOptions !== [];
+        if ($isTranslationSourceField && $hasTranslationSource && !$isVersionCopy) {
+            $this->registerDBList[$table][$uid][$field] = $value;
+        }
         // For "flex" fieldtypes we need to traverse the structure for two reasons: If there are file references they have to be prepended with absolute paths and if there are database reference they MIGHT need to be remapped (still done in remapListedDBRecords())
         if (isset($conf['type']) && $conf['type'] === 'flex') {
             // Get current value array:
@@ -4347,6 +4353,17 @@ class DataHandler
             $languageSourceMap[$record['uid']] = $newUid;
         }
         $this->copy_remapTranslationSourceField($table, $l10nRecords, $languageSourceMap);
+    }
+
+    private function getTranslationSourceFieldName(string $table): ?string
+    {
+        $schema = $this->tcaSchemaFactory->get($table);
+        if (!$schema->isLanguageAware()) {
+            return null;
+        }
+        /** @var LanguageAwareSchemaCapability $languageCapability */
+        $languageCapability = $schema->getCapability(TcaSchemaCapability::Language);
+        return $languageCapability->hasTranslationSourceField() ? $languageCapability->getTranslationSourceField()->getName() : null;
     }
 
     /**
@@ -7053,6 +7070,13 @@ class DataHandler
                         ? $schema->getCapability(TcaSchemaCapability::Language)->getTranslationOriginPointerField()->getName()
                         : '';
                     foreach ($fields as $fieldName => $value) {
+                        if ($this->getTranslationSourceFieldName($table) === $fieldName) {
+                            $newSourceUid = $this->copyMappingArray_merged[$table][(int)$value] ?? null;
+                            if ($newSourceUid !== null) {
+                                $newData[$fieldName] = $newSourceUid;
+                            }
+                            continue;
+                        }
                         $fieldType = $this->resolveFieldAndRespectColumnsOverrides($table, $fieldName, $newRecord);
                         if ($fieldType === null) {
                             continue;

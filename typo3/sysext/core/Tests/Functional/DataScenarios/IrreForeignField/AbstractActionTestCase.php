@@ -195,6 +195,82 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
     }
 
     /**
+     * Translates content element 297 with its hotels in live and copies it, which copies
+     * the translation along. In workspace tests the copy is made in the workspace.
+     *
+     * See DataSet/copyLocalizedParentContent.csv
+     */
+    public function copyLocalizedParentContent(): void
+    {
+        $this->setWorkspaceId(0);
+        $this->actionService->copyRecordToLanguage(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageId);
+        $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, self::VALUE_LanguageId);
+        $this->setWorkspaceId(static::VALUE_WorkspaceId);
+        $newTableIds = $this->actionService->copyRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, self::VALUE_PageId);
+        $this->recordIds['newContentId'] = $newTableIds[self::TABLE_Content][self::VALUE_ContentIdFirst];
+        $this->recordIds['newHotelId'] = $newTableIds[self::TABLE_Hotel][self::VALUE_HotelIdFirst];
+    }
+
+    /**
+     * Translates content element 297 into language 1 and translates that translation into
+     * language 2, so the hotels of language 2 have the hotels of language 1 as translation
+     * source. Then copies the content element with both translations.
+     *
+     * See DataSet/copyParentContentLocalizedFromTranslation.csv
+     */
+    public function copyParentContentLocalizedFromTranslation(): void
+    {
+        $this->setWorkspaceId(0);
+        $this->actionService->copyRecordToLanguage(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageId);
+        $this->actionService->copyRecordToLanguage(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageIdSecond);
+        $newTableIds = $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, self::VALUE_LanguageId);
+        $this->actionService->localizeRecord(self::TABLE_Content, $newTableIds[self::TABLE_Content][self::VALUE_ContentIdFirst], self::VALUE_LanguageIdSecond);
+        $this->setWorkspaceId(static::VALUE_WorkspaceId);
+        $newTableIds = $this->actionService->copyRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, self::VALUE_PageId);
+        $this->recordIds['newContentId'] = $newTableIds[self::TABLE_Content][self::VALUE_ContentIdFirst];
+    }
+
+    /**
+     * Translates content element 297 with its hotels in live and copies the page, which copies
+     * the translation along. In workspace tests the copy is made in the workspace.
+     *
+     * See DataSet/copyPageWithLocalizedParentContent.csv
+     */
+    public function copyPageWithLocalizedParentContent(): void
+    {
+        $this->setWorkspaceId(0);
+        $this->actionService->copyRecordToLanguage(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageId);
+        $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, self::VALUE_LanguageId);
+        $this->setWorkspaceId(static::VALUE_WorkspaceId);
+        $newTableIds = $this->actionService->copyRecord(self::TABLE_Page, self::VALUE_PageId, self::VALUE_PageIdTarget);
+        $this->recordIds['newPageId'] = $newTableIds[self::TABLE_Page][self::VALUE_PageId];
+    }
+
+    /**
+     * Content element 298 is translated in live. One command map then localizes content element
+     * 297 and copies content element 298 with its translation, so the copy mapping array is
+     * filled with localized and with copied records.
+     *
+     * See DataSet/localizeParentContentNCopyLocalizedParentContent.csv
+     */
+    public function localizeParentContentAndCopyLocalizedParentContentInOneCommandMap(): void
+    {
+        $this->setWorkspaceId(0);
+        $this->actionService->copyRecordToLanguage(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageId);
+        $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdLast, self::VALUE_LanguageId);
+        $this->setWorkspaceId(static::VALUE_WorkspaceId);
+        $this->actionService->invoke(
+            [],
+            [
+                self::TABLE_Content => [
+                    self::VALUE_ContentIdFirst => ['localize' => self::VALUE_LanguageId],
+                    self::VALUE_ContentIdLast => ['copy' => self::VALUE_PageId],
+                ],
+            ]
+        );
+    }
+
+    /**
      * See DataSet/localizeParentContentSynchronization.csv
      */
     public function localizeParentContentWithLanguageSynchronization(): void

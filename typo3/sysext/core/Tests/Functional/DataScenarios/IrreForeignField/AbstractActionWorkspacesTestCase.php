@@ -38,6 +38,27 @@ abstract class AbstractActionWorkspacesTestCase extends AbstractActionTestCase
         $this->recordIds['newPageId'] = $newTableIds[self::TABLE_Page][self::VALUE_PageIdWithNestedHotel];
     }
 
+    /**
+     * Translates content element 297 with its hotels in live, modifies the first hotel and its
+     * translation in the workspace, which creates workspace versions of both, and copies the
+     * content element in the workspace. The copied translation must point to the copied hotel
+     * and never to the uid of a workspace version.
+     *
+     * See DataSet/copyLocalizedParentContentWithModifiedHotels.csv
+     */
+    public function copyLocalizedParentContentWithModifiedHotels(): void
+    {
+        $this->setWorkspaceId(0);
+        $this->actionService->copyRecordToLanguage(self::TABLE_Page, self::VALUE_PageId, self::VALUE_LanguageId);
+        $newTableIds = $this->actionService->localizeRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, self::VALUE_LanguageId);
+        $localizedHotelId = $newTableIds[self::TABLE_Hotel][self::VALUE_HotelIdFirst];
+        $this->setWorkspaceId(static::VALUE_WorkspaceId);
+        $this->actionService->modifyRecord(self::TABLE_Hotel, self::VALUE_HotelIdFirst, ['title' => 'Testing #1']);
+        $this->actionService->modifyRecord(self::TABLE_Hotel, $localizedHotelId, ['title' => 'Testing #2']);
+        $newTableIds = $this->actionService->copyRecord(self::TABLE_Content, self::VALUE_ContentIdFirst, self::VALUE_PageId);
+        $this->recordIds['newContentId'] = $newTableIds[self::TABLE_Content][self::VALUE_ContentIdFirst];
+    }
+
     public function createAndLocalizeParentContentWithHotelAndOfferChildrenAndDiscardLocalizedParent(): void
     {
         $newTableIds = $this->actionService->createNewRecords(
