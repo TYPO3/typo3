@@ -111,14 +111,15 @@ readonly class FileDumpController
             $file = $file->process(ProcessedFile::CONTEXT_IMAGECROPSCALEMASK, $processingInstructions);
         }
 
-        return $this->applyContentSecurityPolicy(
+        $response = $file->getStorage()->streamFile(
             $file,
-            $file->getStorage()->streamFile(
-                $file,
-                (bool)($parameters['dl'] ?? false),
-                $parameters['fn'] ?? null
-            )
+            (bool)($parameters['dl'] ?? false),
+            $parameters['fn'] ?? null
         );
+        if (!$file->getStorage()->isPublic()) {
+            $response = $response->withHeader('Cache-Control', 'no-cache, no-store');
+        }
+        return $this->applyContentSecurityPolicy($file, $response);
     }
 
     protected function buildParametersFromRequest(ServerRequestInterface $request): array

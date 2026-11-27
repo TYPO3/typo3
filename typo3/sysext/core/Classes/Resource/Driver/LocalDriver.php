@@ -698,9 +698,6 @@ class LocalDriver extends AbstractFlysystemDriver
                 'Content-Type' => $mimeType,
                 'Content-Length' => (string)$fileInfo['size'],
                 'Last-Modified' => gmdate('D, d M Y H:i:s', $fileInfo['mtime']) . ' GMT',
-                // Cache-Control header is needed here to solve an issue with browser IE8 and lower
-                // See for more information: http://support.microsoft.com/kb/323308
-                'Cache-Control' => '',
             ]
         );
     }

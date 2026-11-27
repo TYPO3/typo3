@@ -1889,9 +1889,6 @@ class ResourceStorage implements ResourceStorageInterface
             'Content-Type' => $overrideMimeType ?: $file->getMimeType(),
             'Content-Length' => (string)$file->getSize(),
             'Last-Modified' => gmdate('D, d M Y H:i:s', array_pop($fileInfo)) . ' GMT',
-            // Cache-Control header is needed here to solve an issue with browser IE8 and lower
-            // See for more information: http://support.microsoft.com/kb/323308
-            'Cache-Control' => '',
         ];
 
         return new Response($stream, 200, $headers);
