@@ -50,6 +50,7 @@ final class FileDumpControllerTest extends FunctionalTestCase
      * Fixture layout (uids deliberately colliding across tables):
      *   sys_file uid=1                 -> harmless.jpg
      *   sys_file uid=2                 -> secret.jpg
+     *   sys_file uid=3                 -> harmless.jpg in storage 2 (non-public)
      *   sys_file_reference uid=1       -> uid_local=2 (secret.jpg)   <- collides with sys_file uid 1
      *   sys_file_reference uid=2       -> uid_local=1 (harmless.jpg) <- legitimate
      *   sys_file_processedfile uid=1   -> original=2 (secret.jpg)    <- collides with sys_file uid 1
@@ -124,6 +125,28 @@ final class FileDumpControllerTest extends FunctionalTestCase
         $response = $this->controller->dumpAction($this->buildRequest($parameters, $token));
 
         self::assertSame(403, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function fileOfNonPublicStorageIsNotCached(): void
+    {
+        $parameters = ['eID' => 'dumpFile', 't' => 'f', 'f' => 3];
+        $token = $this->createToken($parameters);
+        $response = $this->controller->dumpAction($this->buildRequest($parameters, $token));
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('no-cache, no-store', $response->getHeaderLine('Cache-Control'));
+    }
+
+    #[Test]
+    public function fileOfPublicStorageIsSentWithoutCacheControl(): void
+    {
+        $parameters = ['eID' => 'dumpFile', 't' => 'f', 'f' => 1];
+        $token = $this->createToken($parameters);
+        $response = $this->controller->dumpAction($this->buildRequest($parameters, $token));
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertFalse($response->hasHeader('Cache-Control'));
     }
 
     private function createToken(array $parameters): string
