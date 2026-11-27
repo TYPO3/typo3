@@ -36,3 +36,24 @@ test('Live search shows empty result info and Escape clears the field', async ({
   await dialog.locator(searchFieldSelector).press('Escape');
   await expect(dialog.locator(searchFieldSelector)).toHaveValue('');
 });
+
+test('Live search pagination can be operated by keyboard', async ({ page }) => {
+  await page.goto('module/web/layout');
+  await page.locator(toolbarItemSelector).click();
+
+  const dialog = page.locator('typo3-backend-modal > dialog');
+  await expect(dialog).toBeVisible();
+
+  await dialog.locator(searchFieldSelector).fill('styleguide');
+
+  const pagination = dialog.locator('typo3-backend-live-search-result-pagination');
+  const currentPage = pagination.locator('[aria-current="page"]');
+  await expect(currentPage).toHaveText('1');
+
+  const secondPage = pagination.getByRole('button', { name: '2', exact: true });
+  await secondPage.focus();
+  await expect(secondPage).toBeFocused();
+  await secondPage.press('Enter');
+
+  await expect(currentPage).toHaveText('2');
+});
