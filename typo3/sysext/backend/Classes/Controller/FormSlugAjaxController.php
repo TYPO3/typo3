@@ -79,7 +79,7 @@ readonly class FormSlugAjaxController extends AbstractFormEngineAjaxController
         $this->checkRequest($request);
 
         $queryParameters = $request->getParsedBody() ?? [];
-        $values = $queryParameters['values'];
+        $values = (array)($queryParameters['values'] ?? []);
         $mode = $queryParameters['mode'];
         $tableName = (string)($queryParameters['tableName'] ?? '');
         $pid = (int)$queryParameters['pageId'];
