@@ -256,11 +256,11 @@ class CommandUtility
         if (!Environment::isWindows()) {
             $output = null;
             $returnValue = 0;
-            $cmd = @self::exec('which ' . self::escapeShellArgument($cmd), $output, $returnValue);
+            $filePath = @self::exec('which ' . self::escapeShellArgument($cmd), $output, $returnValue);
 
-            if ($returnValue === 0) {
-                self::$applications[$cmd]['app'] = $cmd;
-                self::$applications[$cmd]['path'] = PathUtility::dirname($cmd) . '/';
+            if ($returnValue === 0 && $filePath) {
+                self::$applications[$cmd]['app'] = PathUtility::basename($filePath);
+                self::$applications[$cmd]['path'] = PathUtility::dirname($filePath) . '/';
                 self::$applications[$cmd]['valid'] = true;
                 return true;
             }
