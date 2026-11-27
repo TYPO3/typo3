@@ -221,6 +221,29 @@ final class CommandUtilityTest extends UnitTestCase
         self::assertStringContainsString('php', $command);
     }
 
+    #[RequiresOperatingSystem('Linux|Darwin')]
+    #[Test]
+    public function getCommandReturnsPathOfCommandOnlyFoundByWhich(): void
+    {
+        // A directory on PATH, but not in the search paths of CommandUtility
+        $directory = sys_get_temp_dir() . '/typo3-command-utility-' . bin2hex(random_bytes(4));
+        $command = basename($directory);
+        mkdir($directory);
+        file_put_contents($directory . '/' . $command, "#!/bin/sh\nexit 0\n");
+        chmod($directory . '/' . $command, 0755);
+        $originalPath = (string)getenv('PATH');
+        putenv('PATH=' . $directory . ':' . $originalPath);
+        try {
+            self::assertTrue(CommandUtility::checkCommand($command));
+            self::assertSame($directory . '/' . $command, CommandUtility::getCommand($command));
+            self::assertSame($directory . '/' . $command, CommandUtility::getCommand($command));
+        } finally {
+            putenv('PATH=' . $originalPath);
+            unlink($directory . '/' . $command);
+            rmdir($directory);
+        }
+    }
+
     public static function escapeShellArgumentKeepsAllBytesDataProvider(): array
     {
         return [
