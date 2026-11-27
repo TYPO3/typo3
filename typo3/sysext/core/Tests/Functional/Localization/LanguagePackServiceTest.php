@@ -17,6 +17,10 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Tests\Functional\Localization;
 
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Request;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Localization\LanguagePackService;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -41,5 +45,18 @@ final class LanguagePackServiceTest extends FunctionalTestCase
     {
         $details = $this->get(LanguagePackService::class)->getExtensionLanguagePackDetails();
         self::assertArrayHasKey('core', $details);
+    }
+
+    #[Test]
+    public function languagePackDownloadReturnsFailedOnTransferError(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['LANG']['availableLocales'] = ['de'];
+        $GLOBALS['TYPO3_CONF_VARS']['HTTP']['handler'] = HandlerStack::create(new MockHandler([
+            new ConnectException('cURL error 28: Operation timed out', new Request('GET', 'https://localize.typo3.org/')),
+        ]));
+
+        $result = $this->get(LanguagePackService::class)->languagePackDownload('core', 'de');
+
+        self::assertSame('failed', $result);
     }
 }

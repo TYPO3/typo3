@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Localization;
 
+use GuzzleHttp\Exception\GuzzleException;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
@@ -206,31 +207,40 @@ readonly class LanguagePackService
 
         $packResult = $packExists ? 'update' : 'new';
 
-        $operationResult = false;
-
-        $response = $this->requestFactory->request($languagePackBaseUrl . $packageUrl, 'GET', ['http_errors' => false]);
-        if ($response->getStatusCode() === 200) {
-            $languagePackContent = $response->getBody()->getContents();
-            if (!empty($languagePackContent)) {
-                $operationResult = true;
-                if ($packExists) {
-                    $operationResult = GeneralUtility::rmdir($absoluteExtractionPath, true);
-                }
-                if ($operationResult) {
-                    GeneralUtility::mkdir_deep(Environment::getVarPath() . '/transient/');
-                    $operationResult = GeneralUtility::writeFileToTypo3tempDir($absolutePathToZipFile, $languagePackContent) === null;
-                }
-                $this->unzipTranslationFile($absolutePathToZipFile, $absoluteLanguagePath);
-                if ($operationResult) {
-                    $operationResult = unlink($absolutePathToZipFile);
-                }
-            }
-        } else {
+        $requestUrl = $languagePackBaseUrl . $packageUrl;
+        try {
+            $response = $this->requestFactory->request($requestUrl, 'GET', ['http_errors' => false]);
+        } catch (GuzzleException $e) {
+            $this->logger->warning('Requesting {request} failed: {message}', [
+                'request' => $requestUrl,
+                'message' => $e->getMessage(),
+            ]);
+            return 'failed';
+        }
+        if ($response->getStatusCode() !== 200) {
             $this->logger->warning('Requesting {request} was not successful, got status code {status} ({reason})', [
-                'request' => $languagePackBaseUrl . $packageUrl,
+                'request' => $requestUrl,
                 'status' => $response->getStatusCode(),
                 'reason' => $response->getReasonPhrase(),
             ]);
+            return 'failed';
+        }
+        $languagePackContent = $response->getBody()->getContents();
+        if (empty($languagePackContent)) {
+            return 'failed';
+        }
+
+        $operationResult = true;
+        if ($packExists) {
+            $operationResult = GeneralUtility::rmdir($absoluteExtractionPath, true);
+        }
+        if ($operationResult) {
+            GeneralUtility::mkdir_deep(Environment::getVarPath() . '/transient/');
+            $operationResult = GeneralUtility::writeFileToTypo3tempDir($absolutePathToZipFile, $languagePackContent) === null;
+        }
+        $this->unzipTranslationFile($absolutePathToZipFile, $absoluteLanguagePath);
+        if ($operationResult) {
+            $operationResult = unlink($absolutePathToZipFile);
         }
         if (!$operationResult) {
             $packResult = 'failed';
