@@ -3069,7 +3069,6 @@ typo3-backend-live-search-hint p{margin-bottom:0}
 typo3-backend-live-search-result-pagination nav{border-top:var(--typo3-livesearch-border-width) solid var(--typo3-livesearch-border-color);padding:var(--typo3-livesearch-padding)}
 typo3-backend-live-search-result-pagination nav>:first-child{margin-top:0}
 typo3-backend-live-search-result-pagination nav>:last-child{margin-bottom:0}
-typo3-backend-live-search-result-page{cursor:pointer}
 typo3-backend-live-search-result-container{contain:size;display:flex;flex-direction:row;flex-grow:1}
 typo3-backend-live-search-result-container>.alert{align-self:flex-start;flex:1 1 auto;margin:var(--typo3-livesearch-padding)}
 typo3-backend-live-search-result-item-container,typo3-backend-live-search-result-item-detail-container{flex-basis:50%;flex-grow:1;overflow:auto;padding:var(--typo3-livesearch-padding);position:relative}
