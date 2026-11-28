@@ -48,7 +48,9 @@ describe('@typo3/core/ajax/ajax-request', (): void => {
 
   it('sends POST request with empty object', (): void => {
     (new AjaxRequest('https://example.com')).post({});
-    expect(fetchStub).calledWithMatch(new Request('https://example.com/', { method: 'POST', body: '' }));
+    const request = fetchStub.firstCall.args[0] as Request;
+    expect(request.method).to.equal('POST');
+    expect(request.headers.get('Content-Type')).to.equal(null);
   });
 
   it('reports unauthorized responses to the top frame', async (): Promise<void> => {
