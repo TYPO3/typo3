@@ -30,6 +30,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
+use TYPO3\CMS\Core\Domain\PagePath;
 use TYPO3\CMS\Core\Http\HtmlResponse;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
@@ -55,6 +57,7 @@ final readonly class MovePageController
         private LanguageServiceFactory $languageServiceFactory,
         private ExtensionConfiguration $extensionConfiguration,
         private ConnectionPool $connectionPool,
+        private PageAncestryResolver $pageAncestryResolver,
     ) {}
 
     public function mainAction(ServerRequestInterface $request): ResponseInterface
@@ -118,13 +121,13 @@ final readonly class MovePageController
                 'record' => $elementRow,
                 'recordTooltip' => BackendUtility::getRecordIconAltText($elementRow, 'pages', false),
                 'recordTitle' => BackendUtility::getRecordTitle('pages', $elementRow),
-                'recordPath' => BackendUtility::getRecordPath($pageIdToMove, $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW), 0),
+                'recordPath' => $this->resolvePagePath($pageIdToMove),
             ],
             'target' => [
                 'record' => $targetRow,
                 'recordTooltip' => BackendUtility::getRecordIconAltText($targetRow, 'pages', false),
                 'recordTitle' => BackendUtility::getRecordTitle('pages', $targetRow),
-                'recordPath' => BackendUtility::getRecordPath($targetPid, $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW), 0),
+                'recordPath' => $this->resolvePagePath($targetPid),
             ],
             'positions' => [
                 'above' => $this->getTargetForAboveInsert($targetRow),
@@ -204,6 +207,11 @@ final readonly class MovePageController
             ->fetchOne();
 
         return $count > 0;
+    }
+
+    private function resolvePagePath(int $pageId): PagePath
+    {
+        return $this->pageAncestryResolver->resolveShownPath($this->getBackendUser(), $pageId);
     }
 
     private function getBackendUser(): BackendUserAuthentication

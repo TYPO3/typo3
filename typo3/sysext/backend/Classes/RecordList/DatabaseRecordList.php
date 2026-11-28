@@ -46,6 +46,7 @@ use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Backend\View\BackendLayoutView;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Backend\View\Event\ModifyDatabaseQueryForRecordListingEvent;
+use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -56,6 +57,7 @@ use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
 use TYPO3\CMS\Core\DataHandling\Localization\State;
 use TYPO3\CMS\Core\DataHandling\Localization\SynchronizedTranslationField;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Domain\Persistence\RecordIdentityMap;
 use TYPO3\CMS\Core\Domain\Record;
 use TYPO3\CMS\Core\Domain\RecordFactory;
@@ -450,6 +452,8 @@ class DatabaseRecordList
         protected readonly LocalizationRepository $localizationRepository,
         protected readonly BackendLayoutView $backendLayoutView,
         protected readonly LinkService $linkService,
+        protected readonly PageAncestryResolver $pageAncestryResolver,
+        protected readonly PagePathRenderer $pagePathRenderer,
     ) {
         $this->calcPerms = new Permission();
     }
@@ -2321,7 +2325,12 @@ class DatabaseRecordList
     public function recPath(int $pid): mixed
     {
         if (!isset($this->recPath_cache[$pid])) {
-            $this->recPath_cache[$pid] = BackendUtility::getRecordPath($pid, $this->perms_clause, 20);
+            $backendUser = $this->getBackendUserAuthentication();
+            $hiddenPageIds = GeneralUtility::intExplode(',', (string)($backendUser->getTSConfig()['options.']['hideRecords.']['pages'] ?? ''), true);
+            $this->recPath_cache[$pid] = $this->pagePathRenderer->renderText(
+                $this->pageAncestryResolver->resolveShownPath($backendUser, $pid)->endBelow($hiddenPageIds),
+                20
+            );
         }
         return $this->recPath_cache[$pid];
     }

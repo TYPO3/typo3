@@ -20,17 +20,18 @@ namespace TYPO3\CMS\Backend\Service;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Domain\RecordFactory;
 use TYPO3\CMS\Core\Domain\RecordInterface;
 use TYPO3\CMS\Core\LinkHandling\PageTypeLinkResolver;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
-use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
@@ -46,6 +47,8 @@ readonly class PageLinkMessageProvider
         protected RecordFactory $recordFactory,
         protected UriBuilder $uriBuilder,
         protected TcaSchemaFactory $tcaSchemaFactory,
+        protected PageAncestryResolver $pageAncestryResolver,
+        protected PagePathRenderer $pagePathRenderer,
     ) {}
 
     /**
@@ -157,8 +160,10 @@ readonly class PageLinkMessageProvider
             ];
         }
         $linkToPid = $this->uriBuilder->buildUriFromRoute('web_layout', ['id' => $linkInfo['pageuid']]);
-        $path = BackendUtility::getRecordPath($linkInfo['pageuid'], $backendUser->getPagePermsClause(Permission::PAGE_SHOW), 1000);
-        $linkedPath = '<a href="' . htmlspecialchars((string)$linkToPid) . '">' . htmlspecialchars($path) . '</a>';
+        $path = $this->pagePathRenderer->renderHtml(
+            $this->pageAncestryResolver->resolveShownPath($backendUser, (int)$linkInfo['pageuid'])
+        );
+        $linkedPath = '<a href="' . htmlspecialchars((string)$linkToPid) . '">' . $path . '</a>';
         if (MathUtility::canBeInterpretedAsInteger($linkInfo['fragment'] ?? false)) {
             return [
                 'message' => $this->generateLinkToContentElement((int)$linkInfo['fragment'], $request, $linkedPath),

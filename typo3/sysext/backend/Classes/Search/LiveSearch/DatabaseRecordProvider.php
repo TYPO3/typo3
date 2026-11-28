@@ -30,6 +30,7 @@ use TYPO3\CMS\Backend\Search\LiveSearch\SearchDemand\DemandPropertyName;
 use TYPO3\CMS\Backend\Search\LiveSearch\SearchDemand\SearchDemand;
 use TYPO3\CMS\Backend\Tree\Repository\PageTreeRepository;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -37,6 +38,7 @@ use TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
@@ -76,6 +78,8 @@ final class DatabaseRecordProvider implements SearchProviderInterface
         private readonly SearchableSchemaFieldsCollector $searchableSchemaFieldsCollector,
         private readonly TcaSchemaFactory $tcaSchemaFactory,
         private readonly ConnectionPool $connectionPool,
+        private readonly PageAncestryResolver $pageAncestryResolver,
+        private readonly PagePathRenderer $pagePathRenderer,
     ) {
         $this->languageService = $this->languageServiceFactory->createFromUserPreferences($this->getBackendUser());
         $this->userPermissions = $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW);
@@ -314,7 +318,7 @@ final class DatabaseRecordProvider implements SearchProviderInterface
                 'inWorkspace' => $hasWorkspaceCapability && $row['t3ver_wsid'] > 0,
             ];
             if ($rootLevelCapability->canExistOnPages()) {
-                $extraData['breadcrumb'] = BackendUtility::getRecordPath($row['pid'], 'AND ' . $this->userPermissions, 0);
+                $extraData['breadcrumb'] = $this->pagePathRenderer->renderText($this->pageAncestryResolver->resolveShownPath($this->getBackendUser(), (int)$row['pid']));
             }
 
             $language = null;

@@ -28,6 +28,9 @@ use TYPO3\CMS\Core\Authentication\Event\ModifyPagePermissionsEvent;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
+use TYPO3\CMS\Core\Domain\Page;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
+use TYPO3\CMS\Core\Domain\PagePath;
 use TYPO3\CMS\Core\Domain\Record\PagePermissions;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\CMS\Core\Security\Authorization\Page\PageAccessContext;
@@ -205,6 +208,20 @@ final class PagePermissionEvaluatorTest extends FunctionalTestCase
         $this->get(CacheManager::class)->getCache('runtime')->flush();
         self::assertNull($backendUser->isInWebMount(3));
         self::assertStringContainsString(' <> 2', $backendUser->getPagePermsClause(Permission::PAGE_SHOW));
+    }
+
+    #[Test]
+    public function clauseOfListenersEndsThePagePathShownToTheUser(): void
+    {
+        $backendUser = $this->setUpBackendUser(2);
+        $pageAncestryResolver = $this->get(PageAncestryResolver::class);
+        $pageIds = static fn(PagePath $path): array => array_map(static fn(Page $page): int => $page->getUid(), $path->getPages());
+        self::assertSame([1, 2, 3], $pageIds($pageAncestryResolver->resolveShownPath($backendUser, 3)));
+        $this->addListener(ModifyPagePermissionConstraintEvent::class, static function (ModifyPagePermissionConstraintEvent $event): void {
+            $event->addConstraint($event->getExpressionBuilder()->neq($event->getTableAlias() . '.uid', 2));
+        });
+        $this->get(CacheManager::class)->getCache('runtime')->flush();
+        self::assertSame([3], $pageIds($pageAncestryResolver->resolveShownPath($backendUser, 3)));
     }
 
     #[Test]

@@ -21,10 +21,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 use TYPO3\CMS\Recycler\Controller\RecyclerAjaxController;
+use TYPO3\CMS\Recycler\Service\RecyclerService;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
@@ -47,6 +49,16 @@ final class RecyclerAjaxControllerTest extends FunctionalTestCase
         $this->importCSVDataSet(dirname(__DIR__) . '/Fixtures/Database/pages.csv');
 
         $this->subject = $this->get(RecyclerAjaxController::class);
+    }
+
+    #[Test]
+    public function pathOfDeletedRecordMarksDeletedPages(): void
+    {
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($this->setUpBackendUser(1));
+        $records = $this->get(RecyclerService::class)->getDeletedRecords(1, 'pages', 99, '', 1, 100)['groupedRecords']['pages']['records'];
+        $paths = array_column($records, 'path', 'uid');
+        self::assertSame('/Root/', $paths[3]);
+        self::assertSame('/Root<span class="text-danger">/Dummy 1-4 (deleted)/</span>', $paths[5]);
     }
 
     #[Test]

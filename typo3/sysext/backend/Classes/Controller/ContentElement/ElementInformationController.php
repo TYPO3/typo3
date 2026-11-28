@@ -664,7 +664,6 @@ class ElementInformationController
                 $line['parentRecordTitle'] = $parentRecordTitle;
                 $line['title'] = $schema->getTitle($lang->sL(...)) ?: $row['tablename'];
                 $line['labelForTableColumn'] = $this->getLabelForTableColumn($schema, $row['field']);
-                $line['path'] = BackendUtility::getRecordPath($record['pid'], '', 0, 0);
                 $line['actions'] = $this->getRecordActions($schema, $row['recuid'], $request);
             } else {
                 $line['row'] = $row;
@@ -745,7 +744,6 @@ class ElementInformationController
                 $line['recordTitle'] = BackendUtility::getRecordTitle($row['ref_table'], $record);
                 $line['title'] = $schema->getTitle($lang->sL(...));
                 $line['labelForTableColumn'] = $this->getLabelForTableColumn($schema, $row['field']);
-                $line['path'] = BackendUtility::getRecordPath($record['pid'], '', 0);
                 $line['actions'] = $this->getRecordActions($schema, $row['ref_uid'], $request);
             } else {
                 $line['row'] = $row;

@@ -20,6 +20,7 @@ use Doctrine\DBAL\Types\Type;
 use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Backend\Configuration\TranslationConfigurationProvider;
 use TYPO3\CMS\Backend\Domain\Model\Element\ImmediateActionElement;
+use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
@@ -36,6 +37,7 @@ use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\RelationHandler;
 use TYPO3\CMS\Core\Domain\DateTimeFactory;
 use TYPO3\CMS\Core\Domain\PageAncestryResolver;
+use TYPO3\CMS\Core\Domain\PagePath;
 use TYPO3\CMS\Core\Domain\RecordInterface;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
@@ -504,14 +506,30 @@ class BackendUtility
             if (($pageinfo['uid'] ?? false) && static::getBackendUserAuthentication()->isInWebMount($pageinfo, $perms_clause)) {
                 self::workspaceOL('pages', $pageinfo);
                 if (is_array($pageinfo)) {
-                    $recordPathResultArray = self::getRecordPath((int)$pageinfo['uid'], $perms_clause, 15, 1000);
-                    $pageinfo['_thePath'] = $recordPathResultArray[0];
-                    $pageinfo['_thePathFull'] = $recordPathResultArray[1];
+                    $pagePath = self::resolvePagePathForClause((int)$pageinfo['uid'], (string)$perms_clause);
+                    $pagePathRenderer = GeneralUtility::makeInstance(PagePathRenderer::class);
+                    $pageinfo['_thePath'] = $pagePathRenderer->renderText($pagePath, 15);
+                    $pageinfo['_thePathFull'] = $pagePathRenderer->renderText($pagePath, 1000);
                     return $pageinfo;
                 }
             }
         }
         return false;
+    }
+
+    /**
+     * The path of a page for the legacy API taking a permission clause: the whole path in the
+     * workspace of the user without a clause, otherwise the path shown to the user. Any other
+     * clause, such as the edit permissions of the user, is treated as the show permissions.
+     */
+    private static function resolvePagePathForClause(int $uid, string $permsClause): PagePath
+    {
+        $backendUser = static::getBackendUserAuthentication();
+        $pageAncestryResolver = GeneralUtility::makeInstance(PageAncestryResolver::class);
+        if (in_array(QueryHelper::stripLogicalOperatorPrefix($permsClause), ['', '1=1'], true)) {
+            return $pageAncestryResolver->resolvePath($uid, (int)($backendUser->workspace ?? 0));
+        }
+        return $pageAncestryResolver->resolveShownPath($backendUser, $uid);
     }
 
     /**
@@ -844,7 +862,7 @@ class BackendUtility
             $parts[] = $lang->sL($schema->hasField('url') ? $schema->getField('url')->getLabel() : '') . ' ' . ($row['url'] ?? '');
         } elseif ($row['doktype'] == PageRepository::DOKTYPE_SHORTCUT) {
             if ($perms_clause) {
-                $label = self::getRecordPath((int)($row['shortcut'] ?? 0), $perms_clause, 20);
+                $label = GeneralUtility::makeInstance(PagePathRenderer::class)->renderText(self::resolvePagePathForClause((int)($row['shortcut'] ?? 0), (string)$perms_clause), 20);
             } else {
                 $row['shortcut'] = (int)($row['shortcut'] ?? 0);
                 $lRec = self::getRecordWSOL('pages', $row['shortcut'], 'title');
@@ -858,7 +876,7 @@ class BackendUtility
         } elseif ($row['doktype'] == PageRepository::DOKTYPE_MOUNTPOINT) {
             if ((int)$row['mount_pid'] > 0) {
                 if ($perms_clause) {
-                    $label = self::getRecordPath((int)$row['mount_pid'], $perms_clause, 20);
+                    $label = GeneralUtility::makeInstance(PagePathRenderer::class)->renderText(self::resolvePagePathForClause((int)$row['mount_pid'], (string)$perms_clause), 20);
                 } else {
                     $lRec = self::getRecordWSOL('pages', (int)$row['mount_pid'], 'title');
                     $label = ($lRec['title'] ?? '') . ' (id=' . $row['mount_pid'] . ')';
@@ -1553,7 +1571,10 @@ class BackendUtility
                     $fVnew = self::datetime((int)$fV);
                 } elseif ($fN === 'pid') {
                     // Fetches the path with no regard to the users permissions to select pages.
-                    $fVnew = self::getRecordPath((int)$fV, '1=1', 20);
+                    $fVnew = GeneralUtility::makeInstance(PagePathRenderer::class)->renderText(
+                        GeneralUtility::makeInstance(PageAncestryResolver::class)->resolvePath((int)$fV, (int)(static::getBackendUserAuthentication()->workspace ?? 0)),
+                        20
+                    );
                 } else {
                     $fVnew = $fV;
                 }

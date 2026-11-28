@@ -22,8 +22,10 @@ use TYPO3\CMS\Backend\Domain\Repository\Localization\LocalizationRepository;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Backend\View\BackendLayout\Grid\GridColumnItem;
 use TYPO3\CMS\Backend\View\BackendLayoutView;
+use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Domain\RawRecord;
 use TYPO3\CMS\Core\Domain\Record;
 use TYPO3\CMS\Core\Imaging\IconFactory;
@@ -32,7 +34,6 @@ use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
-use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -54,6 +55,8 @@ final readonly class StandardContentPreviewRenderer implements PreviewRendererIn
         private LocalizationRepository $localizationRepository,
         private BackendLayoutView $backendLayoutView,
         private IconFactory $iconFactory,
+        private PageAncestryResolver $pageAncestryResolver,
+        private PagePathRenderer $pagePathRenderer,
     ) {}
 
     public function renderPageModulePreviewHeader(GridColumnItem $item): string
@@ -152,9 +155,9 @@ final readonly class StandardContentPreviewRenderer implements PreviewRendererIn
                             $shortcutRecord->getUid(),
                             '1'
                         );
-                        $pathToContainingPage = BackendUtility::getRecordPath($row['pid'], $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW), 0);
+                        $pathToContainingPage = $this->renderShownPagePath((int)$row['pid']);
                         $title = BackendUtility::getRecordTitle($shortcutTableName, $row);
-                        $itemContent = htmlspecialchars($title) . ' <span class="text-variant">[' . $shortcutRecord->getUid() . '] ' . htmlspecialchars($pathToContainingPage) . '</span>';
+                        $itemContent = htmlspecialchars($title) . ' <span class="text-variant">[' . $shortcutRecord->getUid() . '] ' . $pathToContainingPage . '</span>';
                         $shortcutContent .= '<li class="list-group-item">'
                             . $icon
                             . ' '
@@ -315,11 +318,18 @@ final readonly class StandardContentPreviewRenderer implements PreviewRendererIn
             $pageRecord = BackendUtility::getRecord($table, $uid);
             if ($pageRecord) {
                 $title = BackendUtility::getRecordTitle($table, $pageRecord);
-                $pathToContainingPage = BackendUtility::getRecordPath($pageRecord['pid'], $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW), 0);
-                $content .= '<li class="list-group-item">' . htmlspecialchars($title) . ' <span class="text-variant">[' . $uid . '] ' . htmlspecialchars($pathToContainingPage) . '</span></li>';
+                $pathToContainingPage = $this->renderShownPagePath((int)$pageRecord['pid']);
+                $content .= '<li class="list-group-item">' . htmlspecialchars($title) . ' <span class="text-variant">[' . $uid . '] ' . $pathToContainingPage . '</span></li>';
             }
         }
         return $content ? '<ul class="list-group">' . $content . '</ul>' : '';
+    }
+
+    private function renderShownPagePath(int $pageId): string
+    {
+        return $this->pagePathRenderer->renderHtml(
+            $this->pageAncestryResolver->resolveShownPath($this->getBackendUser(), $pageId)
+        );
     }
 
     private function getBackendUser(): BackendUserAuthentication

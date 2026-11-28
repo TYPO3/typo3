@@ -23,6 +23,8 @@ use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Exception\RfcComplianceException;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Backend\View\PagePathRenderer;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Mail\MailerInterface;
 use TYPO3\CMS\Core\Mail\TemplatedEmailFactory;
 use TYPO3\CMS\Core\Routing\UnableToLinkToPageException;
@@ -50,6 +52,8 @@ readonly class StageChangeNotification
         private TemplatedEmailFactory $emailFactory,
         private LoggerInterface $logger,
         private TcaSchemaFactory $tcaSchemaFactory,
+        private PageAncestryResolver $pageAncestryResolver,
+        private PagePathRenderer $pagePathRenderer,
     ) {}
 
     /**
@@ -85,10 +89,11 @@ readonly class StageChangeNotification
             // in workspaces fails. No preview link in this case.
         }
 
+        $pagePath = $this->pageAncestryResolver->resolvePath($pageUid, (int)($message->workspaceRecord['uid'] ?? 0));
         $viewPlaceholders = [
             'pageId' => $pageUid,
             'workspace' => $message->workspaceRecord,
-            'rootLine' => BackendUtility::getRecordPath($pageUid, '', 20),
+            'rootLine' => $this->pagePathRenderer->renderText($pagePath, 20),
             'currentUser' => $message->currentUserRecord,
             'additionalMessage' => $message->comment,
             'recordTitle' => $recordTitle,

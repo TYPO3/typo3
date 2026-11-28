@@ -18,9 +18,11 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Reports\Service;
 
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Pagination\QueryBuilderPaginator;
 use TYPO3\CMS\Core\Pagination\SimplePagination;
 use TYPO3\CMS\Core\Schema\Exception\InvalidSchemaTypeException;
@@ -41,6 +43,7 @@ final readonly class ContentStatisticsService
         private TcaSchemaFactory $tcaSchemaFactory,
         private ConnectionPool $connectionPool,
         private SchemaLabelResolver $schemaLabelResolver,
+        private PageAncestryResolver $pageAncestryResolver,
     ) {}
 
     public function collectStatistic(): array
@@ -107,7 +110,7 @@ final readonly class ContentStatisticsService
 
         $rows = $paginator->getPaginatedItems();
         foreach ($rows as &$row) {
-            $row['path'] = BackendUtility::getRecordPath($row['pid'], '', 0);
+            $row['path'] = $this->pageAncestryResolver->resolvePath((int)$row['pid'], (int)$this->getBackendUser()->workspace);
             $row['tstamp_formatted'] = BackendUtility::datetime($row['tstamp']);
         }
 
@@ -180,5 +183,10 @@ final readonly class ContentStatisticsService
         }
 
         return $counts;
+    }
+
+    private function getBackendUser(): BackendUserAuthentication
+    {
+        return $GLOBALS['BE_USER'];
     }
 }

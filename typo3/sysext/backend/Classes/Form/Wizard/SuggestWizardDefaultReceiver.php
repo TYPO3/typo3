@@ -17,6 +17,7 @@ namespace TYPO3\CMS\Backend\Form\Wizard;
 
 use TYPO3\CMS\Backend\Tree\Repository\PageTreeRepository;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression;
@@ -24,6 +25,7 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
@@ -351,15 +353,9 @@ class SuggestWizardDefaultReceiver
     protected function getRecordPath(array &$row, $uid): string
     {
         $titleLimit = max($this->config['maxPathTitleLength'] ?? 0, 0);
-        if (($this->mmForeignTable ?: $this->table) === 'pages') {
-            $path = BackendUtility::getRecordPath($uid, '', $titleLimit);
-            // For pages we only want the first (n-1) parts of the path,
-            // because the n-th part is the page itself
-            $path = substr($path, 0, (int)strrpos($path, '/', -2)) . '/';
-        } else {
-            $path = BackendUtility::getRecordPath($row['pid'], '', $titleLimit);
-        }
-        return $path;
+        // For pages, the pid is the parent page, so the path ends above the page itself
+        $pagePath = GeneralUtility::makeInstance(PageAncestryResolver::class)->resolvePath((int)$row['pid'], (int)$this->getBackendUser()->workspace);
+        return GeneralUtility::makeInstance(PagePathRenderer::class)->renderText($pagePath, (int)$titleLimit);
     }
 
     /**

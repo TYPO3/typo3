@@ -24,11 +24,13 @@ use TYPO3\CMS\Backend\Configuration\TranslationConfigurationProvider;
 use TYPO3\CMS\Backend\Module\ModuleProvider;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Backend\View\ValueFormatter\FlexFormValueFormatter;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\RelationHandler;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Domain\DateTimeFactory;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
@@ -85,6 +87,8 @@ readonly class GridDataService
         private Avatar $avatar,
         private TranslationConfigurationProvider $translationConfigurationProvider,
         private CollectionService $dependencyCollectionService,
+        private PageAncestryResolver $pageAncestryResolver,
+        private PagePathRenderer $pagePathRenderer,
     ) {}
 
     /**
@@ -375,7 +379,7 @@ readonly class GridDataService
                     'icon_Workspace' => $iconWorkspace->getIdentifier(),
                     'icon_Workspace_Overlay' => $iconWorkspace->getOverlayIcon()?->getIdentifier() ?? '',
                     'comments' => $commentsForRecord,
-                    'path_Live' => BackendUtility::getRecordPath($liveRecord['pid'], '', 999),
+                    'path_Live' => $this->renderPagePath((int)$liveRecord['pid']),
                     'label_Stage' => $currentStage !== null ? $currentStage->title : '',
                     'label_PrevStage' => $previousStageSendToTitle ? ['title' => $previousStageSendToTitle] : false,
                     'label_NextStage' => $nextStageSendToTitle ? ['title' => $nextStageSendToTitle] : false,
@@ -480,7 +484,7 @@ readonly class GridDataService
                 $versionArray['label_Stage'] = $currentStageTitle;
                 $versionArray['value_nextStage'] = $nextStage->uid ?? 0;
                 $versionArray['value_prevStage'] = $previousStage->uid ?? 0;
-                $versionArray['path_Workspace'] = BackendUtility::getRecordPath((int)$record['wspid'], '', 0);
+                $versionArray['path_Workspace'] = $this->renderPagePath((int)$record['wspid']);
                 $versionArray['lastChanged'] = '';
                 if (array_key_exists('tstamp', $versionRecord)) {
                     // @todo: Avoid hard coded access to 'tstamp' and use table TCA 'ctrl' 'tstamp' value instead, if set.
@@ -918,6 +922,13 @@ readonly class GridDataService
             'live' => $liveInformation,
             'differences' => $differences,
         ];
+    }
+
+    private function renderPagePath(int $pageId): string
+    {
+        return $this->pagePathRenderer->renderText(
+            $this->pageAncestryResolver->resolvePath($pageId, (int)$this->getBackendUser()->workspace)
+        );
     }
 
     protected function getBackendUser(): BackendUserAuthentication

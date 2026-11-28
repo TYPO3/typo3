@@ -21,7 +21,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Imaging\IconFactory;
@@ -48,6 +50,8 @@ final readonly class LinkPreviewController
         private LinkService $linkService,
         private SiteFinder $siteFinder,
         private IconFactory $iconFactory,
+        private PageAncestryResolver $pageAncestryResolver,
+        private PagePathRenderer $pagePathRenderer,
     ) {}
 
     public function resolveAction(ServerRequestInterface $request): ResponseInterface
@@ -99,7 +103,9 @@ final readonly class LinkPreviewController
         }
         BackendUtility::workspaceOL('pages', $page);
         $result['title'] = (string)$page['title'];
-        $result['path'] = BackendUtility::getRecordPath($pageUid, $permissionsClause, 1000);
+        $result['path'] = $this->pagePathRenderer->renderText(
+            $this->pageAncestryResolver->resolveShownPath($backendUser, $pageUid)
+        );
         $result['icon'] = $this->iconFactory->getIconForRecord('pages', $page, IconSize::SMALL)->getIdentifier();
         $parameters = [];
         parse_str($linkDetails['parameters'] ?? '', $parameters);

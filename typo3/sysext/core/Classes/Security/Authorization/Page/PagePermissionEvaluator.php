@@ -30,6 +30,7 @@ use TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression;
 use TYPO3\CMS\Core\Database\Query\Expression\ExpressionBuilder;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
+use TYPO3\CMS\Core\Domain\PageAncestry;
 use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Domain\Record\PagePermissions;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
@@ -195,6 +196,34 @@ final readonly class PagePermissionEvaluator
         }
         $pageId = (int)$row['uid'];
         return $this->selectPageIds([$pageId], $this->getClause($context, Permission::PAGE_SHOW), $useDeleteClause) === [$pageId];
+    }
+
+    /**
+     * Ends an ancestry below the first page not shown to the user, as BackendUtility::BEgetRootLine()
+     * with the show permission clause of the user does. The pages are checked with the permission
+     * settings of the live pages, or with the show permission clause of the user while a listener of
+     * the ModifyPagePermissionConstraintEvent or the deprecated getPagePermsClause hook is registered.
+     */
+    public function sliceToShownPages(PageAccessContext $context, PageAncestry $ancestry): PageAncestry
+    {
+        if ($context->isAdmin) {
+            return $ancestry;
+        }
+        $pageIds = $ancestry->getPageIds();
+        if ($this->hasConstraintListeners() || $this->hasHooks('getPagePermsClause')) {
+            $shownPageIds = $this->selectPageIds($pageIds, $this->getClause($context, Permission::PAGE_SHOW), false);
+            $isShown = static fn(int $pageId): bool => in_array($pageId, $shownPageIds, true);
+        } else {
+            $isShown = fn(int $pageId): bool => $this->isGranted($context, $ancestry->getPermissions($pageId), Permission::PAGE_SHOW);
+        }
+        $length = 0;
+        foreach ($pageIds as $pageId) {
+            if (!$isShown($pageId)) {
+                break;
+            }
+            $length++;
+        }
+        return $ancestry->slice($length);
     }
 
     /**

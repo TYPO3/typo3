@@ -1,5 +1,6 @@
 <html
     xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    xmlns:be="http://typo3.org/ns/TYPO3/CMS/Backend/ViewHelpers"
     xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers"
     data-namespace-typo3-fluid="true"
 >
@@ -10,7 +11,7 @@
     <h2>
         <f:translate key="LLL:EXT:backend/Resources/Private/Language/Wizards/move_page.xlf:headline" arguments="{0: element.recordTitle, 1: element.record.uid}" />
     </h2>
-    <p><f:translate key="LLL:EXT:backend/Resources/Private/Language/Wizards/move_page.xlf:currentPath" /> {element.recordPath}</p>
+    <p><f:translate key="LLL:EXT:backend/Resources/Private/Language/Wizards/move_page.xlf:currentPath" /> <be:pagePath path="{element.recordPath}" /></p>
     <input type="hidden" name="elementRecordTitle" id="elementRecordTitle" value="{element.recordTitle}" />
 
     <div class="form-row">
@@ -38,7 +39,7 @@
                         <strong>{target.recordTitle} [{target.record.uid}]</strong>
                     </div>
                     <div class="page-position-target-meta">
-                        <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.path" />: {target.recordPath}
+                        <f:translate key="LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.path" />: <be:pagePath path="{target.recordPath}" />
                     </div>
                 </div>
             </f:then>

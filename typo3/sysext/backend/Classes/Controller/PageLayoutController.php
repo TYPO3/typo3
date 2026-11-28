@@ -42,6 +42,7 @@ use TYPO3\CMS\Backend\View\BackendLayoutView;
 use TYPO3\CMS\Backend\View\Drawing\BackendLayoutRenderer;
 use TYPO3\CMS\Backend\View\Drawing\DrawingConfiguration;
 use TYPO3\CMS\Backend\View\PageLayoutContext;
+use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Backend\View\PageViewMode;
 use TYPO3\CMS\Backend\View\RecordIdentityRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -50,6 +51,7 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
@@ -97,6 +99,8 @@ class PageLayoutController
         private readonly Context $context,
         private readonly RecordIdentityRenderer $recordIdentityRenderer,
         private readonly PageLanguageInformationService $pageLanguageInformationService,
+        private readonly PageAncestryResolver $pageAncestryResolver,
+        private readonly PagePathRenderer $pagePathRenderer,
     ) {}
 
     public function mainAction(ServerRequestInterface $request): ResponseInterface
@@ -399,8 +403,10 @@ class PageLayoutController
                 $message = htmlspecialchars($message);
                 if ($targetPage !== []) {
                     $linkToPid = $this->uriBuilder->buildUriFromRoute('web_layout', ['id' => $targetPage['uid']]);
-                    $path = BackendUtility::getRecordPath($targetPage['uid'], $backendUser->getPagePermsClause(Permission::PAGE_SHOW), 1000);
-                    $linkedPath = '<a href="' . htmlspecialchars((string)$linkToPid) . '">' . htmlspecialchars($path) . '</a>';
+                    $path = $this->pagePathRenderer->renderHtml(
+                        $this->pageAncestryResolver->resolveShownPath($backendUser, (int)$targetPage['uid'])
+                    );
+                    $linkedPath = '<a href="' . htmlspecialchars((string)$linkToPid) . '">' . $path . '</a>';
                     $message .= sprintf(htmlspecialchars($languageService->sL('LLL:EXT:backend/Resources/Private/Language/locallang_layout.xlf:pageIsInternalLinkMessage')), $linkedPath);
                     $message .= ' (' . htmlspecialchars($languageService->sL($this->schemaLabelResolver->getLabelForFieldValue('pages', 'shortcut_mode', (string)$shortcutMode, $pageRecord))) . ')';
                     $state = ContextualFeedbackSeverity::INFO;

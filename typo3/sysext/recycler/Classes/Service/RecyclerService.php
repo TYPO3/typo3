@@ -24,6 +24,7 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
@@ -54,6 +55,7 @@ final readonly class RecyclerService
         private RecordHistory $recordHistory,
         private TcaSchemaFactory $tcaSchemaFactory,
         private SiteFinder $siteFinder,
+        private PageAncestryResolver $pageAncestryResolver,
     ) {}
 
     /**
@@ -281,35 +283,11 @@ final readonly class RecyclerService
     private function getRecordPath(int $uid): string
     {
         $output = '/';
-        if ($uid === 0) {
-            return $output;
-        }
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
-        $queryBuilder->getRestrictions()->removeAll();
-
-        $loopCheck = 100;
-        while ($loopCheck > 0) {
-            $loopCheck--;
-
-            $row = $queryBuilder
-                ->select('uid', 'pid', 'title', 'deleted', 't3ver_oid', 't3ver_wsid', 't3ver_state')
-                ->from('pages')
-                ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)))
-                ->executeQuery()
-                ->fetchAssociative();
-            if (is_array($row)) {
-                BackendUtility::workspaceOL('pages', $row);
-                if (is_array($row)) {
-                    $uid = (int)$row['pid'];
-                    $output = '/' . htmlspecialchars(GeneralUtility::fixed_lgd_cs($row['title'], 1000)) . $output;
-                    if ($row['deleted']) {
-                        $output = '<span class="text-danger">' . $output . '</span>';
-                    }
-                } else {
-                    break;
-                }
-            } else {
-                break;
+        $pagePath = $this->pageAncestryResolver->resolvePath($uid, (int)$this->getBackendUser()->workspace, true);
+        foreach (array_reverse($pagePath->getPages()) as $page) {
+            $output = '/' . htmlspecialchars((string)$page->getRawRecord()->get('title')) . $output;
+            if ($page->getSystemProperties()?->isDeleted()) {
+                $output = '<span class="text-danger">' . $output . '</span>';
             }
         }
         return $output;

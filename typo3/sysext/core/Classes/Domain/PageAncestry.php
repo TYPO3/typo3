@@ -137,6 +137,19 @@ final class PageAncestry implements \IteratorAggregate, \Countable
         return $rootLine;
     }
 
+    /**
+     * Returns the ancestry limited to its first pages, starting with the page itself.
+     *
+     * @internal Used to end an ancestry at the first page the user must not see.
+     */
+    public function slice(int $length): self
+    {
+        if ($length >= count($this->records)) {
+            return $this;
+        }
+        return new self($this->pageId, array_slice($this->records, 0, max($length, 0)), $this->permissions, $this->pageFactory);
+    }
+
     private function getPageAt(int $index): Page
     {
         return $this->pages[$index] ??= ($this->pageFactory)($this->records[$index]);

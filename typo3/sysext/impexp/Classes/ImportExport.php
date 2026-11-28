@@ -19,10 +19,12 @@ namespace TYPO3\CMS\Impexp;
 
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\DataHandling\PageDoktypeRegistry;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
@@ -1095,9 +1097,8 @@ abstract class ImportExport
     protected function getRecordPath(int $pid): string
     {
         if (!isset($this->cacheGetRecordPath[$pid])) {
-            $this->cacheGetRecordPath[$pid] = (string)BackendUtility::getRecordPath(
-                $pid,
-                $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW),
+            $this->cacheGetRecordPath[$pid] = GeneralUtility::makeInstance(PagePathRenderer::class)->renderText(
+                GeneralUtility::makeInstance(PageAncestryResolver::class)->resolveShownPath($this->getBackendUser(), $pid),
                 20
             );
         }
