@@ -74,6 +74,41 @@ test.describe.serial('Workspace Module', () => {
     });
   });
 
+  test('Stage buttons of the preview stay within a narrow viewport', async ({ page, backend }) => {
+    await backend.gotoModule('page_preview');
+    await backend.pageTree.open(modifiedPageTitle);
+    const previewUrl = await backend.contentFrame.locator('a[href*="/workspace/preview-control"]').first().getAttribute('href');
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(previewUrl);
+    const stageButtons = page.locator('.t3js-stage-buttons .btn');
+    await expect(stageButtons).toHaveCount(3);
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test('Notice of a page created in the workspace stays within a narrow viewport', async ({ page, backend }) => {
+    const newPageTitle = `Workspace New Page ${backend.getUnixTimestamp()}`;
+    await backend.gotoModule('web_layout');
+    await backend.pageTree.isReady();
+    await backend.pageTree.dragNewPageTo(backend.pageTree.tree.locator('.node', { hasText: 'styleguide TCA demo' }));
+    await PageWizard.createDefaultPageAfterDrag(backend.modal, newPageTitle);
+
+    await backend.gotoModule('page_preview');
+    await backend.pageTree.open('styleguide TCA demo', newPageTitle);
+    const previewUrl = await backend.contentFrame.locator('a[href*="/workspace/preview-control"]').first().getAttribute('href');
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(previewUrl);
+    const notice = page.locator('.typo3-workspace-topbar-action-mode > span');
+    await expect(notice).toContainText('has no live counterpart');
+
+    const box = await notice.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+    expect(await notice.evaluate((element: HTMLElement) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  });
+
   test('Publish changes via mass action', async ({ page, backend }) => {
     await backend.gotoModule('workspaces_publish');
     await backend.pageTree.open(modifiedPageTitle);

@@ -14,6 +14,7 @@
     --typo3-workspace-topbar-gap: 1.5rem;
     display: grid;
     grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
     height: 100vh;
 }
 
@@ -89,9 +90,14 @@
 
 .typo3-workspace-topbar-action {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     white-space: nowrap;
     gap: .5rem;
+}
+
+.typo3-workspace-topbar-action-mode > span {
+    white-space: normal;
 }
 
 .typo3-workspace-preview {
