@@ -16,6 +16,7 @@ import '@typo3/backend/form-engine/element/select-tree.js';
 import type { SelectTree } from '@typo3/backend/form-engine/element/select-tree.js';
 import type { TreeNodeInterface } from '@typo3/backend/tree/tree-node.js';
 import { expect } from '@open-wc/testing';
+import { stub } from 'sinon';
 import type { } from 'mocha';
 
 describe('@typo3/backend/form-engine/element/select-tree', () => {
@@ -116,6 +117,49 @@ describe('@typo3/backend/form-engine/element/select-tree', () => {
       ];
       tree.filter('creme');
       expect(visibleNodes()).to.eql(['Süßwaren', 'Crème brûlée']);
+    });
+  });
+
+  describe('selection mode of the tree', () => {
+    const renderTree = async (validation: {[key: string]: unknown}): Promise<HTMLElement> => {
+      tree.nodes = [];
+      tree.settings.validation = validation;
+      stub(tree, 'loadData').resolves();
+      document.body.append(tree);
+      await tree.updateComplete;
+      return tree.querySelector<HTMLElement>('[role="tree"]')!;
+    };
+
+    afterEach((): void => {
+      tree.remove();
+    });
+
+    it('is multi-selectable when more than one item may be selected', async (): Promise<void> => {
+      const treeElement = await renderTree({ maxItems: 3 });
+      expect(treeElement.getAttribute('aria-multiselectable')).to.equal('true');
+    });
+
+    it('is single-selectable when only one item may be selected', async (): Promise<void> => {
+      const treeElement = await renderTree({ maxItems: 1 });
+      expect(treeElement.hasAttribute('aria-multiselectable')).to.equal(false);
+    });
+
+    it('exposes no selection state for an unselected item that cannot be selected', async (): Promise<void> => {
+      const treeElement = await renderTree({ maxItems: 3 });
+      tree.settings.unselectableElements = ['locked', 'lockedChecked'];
+      tree.nodes = ['free', 'locked', 'lockedChecked'].map((identifier: string): TreeNodeInterface => ({
+        ...createNode(identifier, identifier, []),
+        checked: identifier === 'lockedChecked',
+        __treeParents: [],
+        labels: [],
+        statusInformation: [],
+      }));
+      await tree.updateComplete;
+
+      expect(Array.from(
+        treeElement.querySelectorAll('[role="treeitem"]'),
+        (element: Element): string|null => element.getAttribute('aria-selected')
+      )).to.eql(['false', null, 'true']);
     });
   });
 });
