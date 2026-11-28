@@ -288,6 +288,21 @@ final class SlugServiceTest extends FunctionalTestCase
         self::assertSame([], $this->get(ReferenceIndex::class)->updateIndex(true)['errors']);
     }
 
+    #[Test]
+    public function settingSlugOfPageWithEmptySlugViaDataHandlerDoesNotCreateRedirect(): void
+    {
+        $this->buildBaseSite();
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SimplePages.csv');
+        $this->setPageSlug(3, '');
+
+        $dataHandler = $this->get(DataHandler::class);
+        $dataHandler->start(['pages' => [3 => ['slug' => '/features']]], []);
+        $dataHandler->process_datamap();
+
+        self::assertSame([], $dataHandler->errorLog);
+        self::assertSame([], $this->getAllRecords('sys_redirect'));
+    }
+
     /**
      * Slug modifiers registered as "postModifiers" may build a slug from something else than the
      * plain parent slug, so they have to be applied when sub page slugs are rebuilt as well.

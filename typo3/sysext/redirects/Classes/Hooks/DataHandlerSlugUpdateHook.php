@@ -86,6 +86,7 @@ class DataHandlerSlugUpdateHook
             || $table !== 'pages'
             || $status !== 'update'
             || empty($fieldArray['slug'])
+            || ($persistedChangedItem->getOriginal()['slug'] ?? '') === ''
             || $persistedChangedItem->getOriginal()['slug'] === $fieldArray['slug']
             || $this->isNestedHookInvocation($dataHandler)
         ) {
