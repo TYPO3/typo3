@@ -64,8 +64,10 @@ readonly class RecordHistoryRollback
                 foreach ($data as $key => $action) {
                     $elParts = explode(':', $key);
                     if ((int)$action === 1) {
-                        // inserted records should be deleted
-                        $commandMapArray[$elParts[0]][$elParts[1]]['delete'] = 1;
+                        // Inserted records are deleted. An inserted workspace version of a live record is
+                        // discarded instead, as "delete" with its uid would delete the live record.
+                        $command = $this->isVersionOfLiveRecord($elParts[0], (int)$elParts[1]) ? 'discard' : 'delete';
+                        $commandMapArray[$elParts[0]][$elParts[1]][$command] = 1;
                         // When the record is deleted, the contents of the record do not need to be updated
                         unset(
                             $diff['oldData'][$key],
@@ -91,7 +93,7 @@ readonly class RecordHistoryRollback
             }
             foreach ($moves as $key => $previousPosition) {
                 [$moveTable, $moveUid] = explode(':', $key);
-                if (isset($commandMapArray[$moveTable][$moveUid]['delete'])) {
+                if (isset($commandMapArray[$moveTable][$moveUid]['delete']) || isset($commandMapArray[$moveTable][$moveUid]['discard'])) {
                     // The record is removed by this rollback, so it must not be moved anywhere
                     continue;
                 }
@@ -187,5 +189,14 @@ readonly class RecordHistoryRollback
 
         // Nothing came before it, so the record was the first one on that page
         return $predecessor === false ? $previousPageId : -(int)$predecessor;
+    }
+
+    private function isVersionOfLiveRecord(string $table, int $uid): bool
+    {
+        if (!$this->tcaSchemaFactory->has($table) || !$this->tcaSchemaFactory->get($table)->isWorkspaceAware()) {
+            return false;
+        }
+        $record = BackendUtility::getRecord($table, $uid, 't3ver_oid', '', false);
+        return (int)($record['t3ver_oid'] ?? 0) > 0;
     }
 }
