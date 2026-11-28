@@ -33,11 +33,4 @@ interface DomainObjectInterface
     public function setPid(int $pid): void;
 
     public function getPid(): ?int;
-
-    /**
-     * @return array<non-empty-string, mixed>
-     *
-     * @internal
-     */
-    public function _getProperties(): array;
 }

@@ -98,23 +98,6 @@ abstract class AbstractDomainObject implements DomainObjectInterface
     }
 
     /**
-     * @return array<non-empty-string, mixed> a hash map of property names and property values.
-     *
-     * @internal
-     */
-    public function _getProperties(): array
-    {
-        // Read in the scope of the entity class, so its own private properties are included
-        $properties = (fn(): array => get_object_vars($this))->call($this);
-        foreach ($properties as $propertyName => $propertyValue) {
-            if (str_starts_with($propertyName, '_')) {
-                unset($properties[$propertyName]);
-            }
-        }
-        return $properties;
-    }
-
-    /**
      * @return non-empty-string
      */
     public function __toString(): string

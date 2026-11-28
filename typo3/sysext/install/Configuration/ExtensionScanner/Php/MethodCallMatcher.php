@@ -29,6 +29,13 @@ return [
             'Breaking-110762-FileStoragesAreConfiguredInAFileInsteadOfTheDatabase.rst',
         ],
     ],
+    'TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject->_getProperties' => [
+        'numberOfMandatoryArguments' => 0,
+        'maximumNumberOfArguments' => 0,
+        'restFiles' => [
+            'Breaking-111652-DomainObjectIsNewAndGetPropertiesRemoved.rst',
+        ],
+    ],
     'TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject->_memorizeCleanState' => [
         'numberOfMandatoryArguments' => 0,
         'maximumNumberOfArguments' => 1,
@@ -75,7 +82,7 @@ return [
         'numberOfMandatoryArguments' => 0,
         'maximumNumberOfArguments' => 0,
         'restFiles' => [
-            'Breaking-111652-DomainObjectIsNewRemoved.rst',
+            'Breaking-111652-DomainObjectIsNewAndGetPropertiesRemoved.rst',
         ],
     ],
     'TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject->_setClone' => [
