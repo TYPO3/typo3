@@ -10,13 +10,20 @@
         </f:link.typolink>
 
         <div class="header__menu-button">
-            <f:variable name="buttonLabelAndIcons">
-                <f:translate domain="theme_camino.messages" key="menu.label"/>
-                <f:render partial="Icon" arguments="{icon: 'menu'}"/>
-                <f:render partial="Icon" arguments="{icon: 'close'}"/>
-            </f:variable>
-
-            <f:render partial="Button" arguments="{label: buttonLabelAndIcons, jsClass: 'JS_header-menu-button', richLabel: 1}"/>
+            <button
+                type="button"
+                class="button JS_header-menu-button"
+                aria-expanded="false"
+                aria-controls="navigation"
+            >
+                <span class="button__content">
+                    <span class="button__text">
+                        <f:translate domain="theme_camino.messages" key="menu.label"/>
+                        <f:render partial="Icon" arguments="{icon: 'menu'}"/>
+                        <f:render partial="Icon" arguments="{icon: 'close'}"/>
+                    </span>
+                </span>
+            </button>
         </div>
 
         <div class="header__menu" id="navigation" >
@@ -38,30 +45,34 @@
 </header>
 
 <f:section name="MainMenuItem">
-    <li class="header__nav-list-item JS_header-nav-list-item">
+    <li class="header__nav-list-item JS_header-nav-list-item {f:if(condition: item.hasSubpages, then: 'header__nav-list-item--has-subnav')}">
         <f:link.typolink
             parameter="{item.link}"
-            class="header__nav-item {f:if(condition: '{item.active}', then: 'header__nav-item--active')} {f:if(condition: item.hasSubpages, then: 'header__nav-item--has-subnav JS_header_subnav_link')}"
-            additionalAttributes="{f:if(condition: item.hasSubpages, then: {data-target: 'subnavigation-{item.data.uid}'})}"
+            class="header__nav-item JS_header-nav-item {f:if(condition: '{item.active}', then: 'header__nav-item--active')} {f:if(condition: item.hasSubpages, then: 'header__nav-item--has-subnav')}"
+            additionalAttributes="{f:if(condition: item.current, then: {aria-current: 'page'})}"
         >
             {item.title}
-            <f:if condition="{item.hasSubpages}">
-                <f:render partial="Icon" arguments="{icon: 'chevron'}"/>
-            </f:if>
         </f:link.typolink>
 
         <f:if condition="{item.hasSubpages}">
-            <ul class="header__subnav JS_header-subnav" id="subnavigation-{item.data.uid}">
-                <li class="header__subnav-list-item header__subnav-list-item--back">
-                    <button class="header__subnav-item header__subnav-item--back JS_header-nav-back">
-                        <f:render partial="Icon" arguments="{icon: 'arrow-left'}"/>
-                        {item.title}
-                    </button>
-                </li>
+            <button
+                type="button"
+                class="header__subnav-toggle JS_header-subnav-toggle"
+                aria-expanded="false"
+                aria-controls="subnavigation-{item.data.uid}"
+                aria-label="{f:translate(domain: 'theme_camino.messages', key: 'menu.submenu.toggle', arguments: {0: item.title})}"
+            >
+                <f:render partial="Icon" arguments="{icon: 'chevron'}"/>
+            </button>
 
-                <f:for each="{item.children}" as="subitem" iteration="iterator">
+            <ul class="header__subnav JS_header-subnav" id="subnavigation-{item.data.uid}">
+                <f:for each="{item.children}" as="subitem">
                     <li class="header__subnav-list-item">
-                        <f:link.typolink parameter="{subitem.link}" class="header__subnav-item">
+                        <f:link.typolink
+                            parameter="{subitem.link}"
+                            class="header__subnav-item {f:if(condition: subitem.active, then: 'header__subnav-item--active')}"
+                            additionalAttributes="{f:if(condition: subitem.current, then: {aria-current: 'page'})}"
+                        >
                             {subitem.title}
                         </f:link.typolink>
                     </li>
