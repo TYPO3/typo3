@@ -86,6 +86,14 @@ final class DebugExceptionHandlerTest extends UnitTestCase
                 'http://localhost/typo3/index.php?M=foo&moduleToken=5f1f7d447f22886e8ea206693b0d530ccd6b2b36&returnUrl=%2Ftypo3%2Findex%2Ephp%3FM%3Dfoo%26moduleToken%3D5f1f7d447f22886e8ea206693b0d530ccd6b2b36',
                 'http://localhost/typo3/index.php?M=foo&moduleToken=--AnonymizedToken--&returnUrl=%2Ftypo3%2Findex%2Ephp%3FM%3Dfoo%26moduleToken%3D--AnonymizedToken--',
             ],
+            'url with SHA3-256 token' => [
+                'http://localhost/typo3/module/web/layout?token=0b1c2d3e4f5a69788796a5b4c3d2e1f00112233445566778899aabbccddeeff0&id=1',
+                'http://localhost/typo3/module/web/layout?token=--AnonymizedToken--&id=1',
+            ],
+            'url with encoded SHA3-256 token' => [
+                'http://localhost/typo3/module/web/layout?returnUrl=%2Ftypo3%3Ftoken%3D0b1c2d3e4f5a69788796a5b4c3d2e1f00112233445566778899aabbccddeeff0%26id%3D1',
+                'http://localhost/typo3/module/web/layout?returnUrl=%2Ftypo3%3Ftoken%3D--AnonymizedToken--%26id%3D1',
+            ],
             'url with valid token in the middle' => [
                 'http://localhost/typo3/index.php?M=foo&moduleToken=5f1f7d447f22886e8ea206693b0d530ccd6b2b36&param=asdf',
                 'http://localhost/typo3/index.php?M=foo&moduleToken=--AnonymizedToken--&param=asdf',
