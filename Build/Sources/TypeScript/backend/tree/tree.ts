@@ -760,7 +760,7 @@ export class Tree extends LitElement {
     });
 
     return html`
-      <div class="nodes-list" role="tree" style="${styleMap({ 'height': (this.displayNodes.length * this.nodeHeight) + 'px' })}">
+      <div class="nodes-list" role="tree" aria-multiselectable="${ifDefined(this.isMultiSelectable() ? 'true' : null)}" style="${styleMap({ 'height': (this.displayNodes.length * this.nodeHeight) + 'px' })}">
         ${repeat(visibleNodes, (node: TreeNodeInterface) => this.getNodeTreeIdentifier(node), (node: TreeNodeInterface) => html`
           <div
             class="${this.getNodeClasses(node).join(' ')}"
@@ -772,6 +772,7 @@ export class Tree extends LitElement {
             aria-level="${(this.getNodeDepth(node) + 1)}"
             aria-setsize="${this.getNodeSetsize(node)}"
             aria-posinset="${this.getNodePositionInSet(node)}"
+            aria-selected="${ifDefined(node.checked ? 'true' : (this.isNodeSelectable(node) ? 'false' : null))}"
             data-id="${this.getNodeIdentifier(node)}"
             data-tree-id="${this.getNodeTreeIdentifier(node)}"
             style="top: ${node.__y + 'px'}; height: ${this.nodeHeight + 'px'};"
@@ -823,6 +824,10 @@ export class Tree extends LitElement {
         node.checked = false;
       }
     });
+  }
+
+  protected isMultiSelectable(): boolean {
+    return false;
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

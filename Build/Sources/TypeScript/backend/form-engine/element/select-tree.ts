@@ -153,6 +153,10 @@ export class SelectTree extends Tree
     return !this.settings.readOnlyMode && this.settings.unselectableElements.indexOf(node.identifier) === -1;
   }
 
+  protected override isMultiSelectable(): boolean {
+    return Number(this.settings.validation?.maxItems) !== 1;
+  }
+
   /**
    * Add checkbox before the icon
    */

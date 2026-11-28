@@ -217,3 +217,37 @@ describe('tree focus after the nodes were replaced', () => {
     tree.remove();
   });
 });
+
+describe('tree item selection state', () => {
+  const getSelectionStates = (tree: TestTree): Record<string, string|null> => Object.fromEntries(
+    Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+      .map(element => [element.dataset.id ?? '', element.getAttribute('aria-selected')])
+  );
+
+  const selectNode = async (tree: TestTree, node: TreeNodeInterface): Promise<void> => {
+    tree.selectNode(node, false);
+    tree.requestUpdate();
+    await tree.updateComplete;
+  };
+
+  it('exposes the selected tree item with aria-selected', async () => {
+    const tree = document.createElement('typo3-test-storage-tree') as TestTree;
+    stub(tree, 'getNodeStatus').returns({ expanded: true });
+    tree.nodes = tree.enhance([
+      { identifier: '1', depth: 0, loaded: true, hasChildren: true },
+      { identifier: '2', depth: 1, loaded: true, hasChildren: false },
+      { identifier: '3', depth: 1, loaded: true, hasChildren: false },
+    ] as unknown as TreeNodeInterface[]);
+    document.body.append(tree);
+    await tree.updateComplete;
+
+    expect(getSelectionStates(tree)).to.deep.equal({ '1': 'false', '2': 'false', '3': 'false' });
+
+    await selectNode(tree, tree.nodes[1]);
+    expect(getSelectionStates(tree)).to.deep.equal({ '1': 'false', '2': 'true', '3': 'false' });
+
+    await selectNode(tree, tree.nodes[2]);
+    expect(getSelectionStates(tree)).to.deep.equal({ '1': 'false', '2': 'false', '3': 'true' });
+    tree.remove();
+  });
+});
