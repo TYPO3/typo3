@@ -83,6 +83,7 @@ use TYPO3\CMS\Core\Schema\Field\InlineFieldType;
 use TYPO3\CMS\Core\Schema\Field\RelationalFieldTypeInterface;
 use TYPO3\CMS\Core\Schema\FlexFormSchemaFactory;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
+use TYPO3\CMS\Core\Schema\RecordFieldResolver;
 use TYPO3\CMS\Core\Schema\RecordTypeResolver;
 use TYPO3\CMS\Core\Schema\RelationshipType;
 use TYPO3\CMS\Core\Schema\Struct\SelectItemCollection;
@@ -428,6 +429,7 @@ class DataHandler
         private readonly DefaultValuesResolver $defaultValuesResolver,
         private readonly FlexFormSchemaFactory $flexFormSchemaFactory,
         private readonly RecordTypeResolver $recordTypeResolver,
+        private readonly RecordFieldResolver $recordFieldResolver,
     ) {}
 
     /**
@@ -828,7 +830,7 @@ class DataHandler
                     if (!empty($this->autoVersionIdMap[$table][$id])) {
                         // For the reason that creating a new version of this record, automatically
                         // created related child records (e.g. "IRRE"), update the accordant field:
-                        $this->getVersionizedIncomingFieldArray($table, $id, $incomingFieldArray, $registerDBList);
+                        $this->getVersionizedIncomingFieldArray($table, $id, $incomingFieldArray, $registerDBList, $currentRecord);
                         // Use the new id of the copied/versioned record:
                         $id = $this->autoVersionIdMap[$table][$id];
                     } elseif (($errorCode = $this->workspaceCannotEditRecord($table, $currentRecord))) {
@@ -867,7 +869,7 @@ class DataHandler
                             $registerDBList = array_merge($registerDBList, $tce->registerDBList);
                             // For the reason that creating a new version of this record, automatically
                             // created related child records (e.g. "IRRE"), update the accordant field:
-                            $this->getVersionizedIncomingFieldArray($table, $id, $incomingFieldArray, $registerDBList);
+                            $this->getVersionizedIncomingFieldArray($table, $id, $incomingFieldArray, $registerDBList, $currentRecord);
                             // Use the new id of the copied/versioned record:
                             $id = $this->autoVersionIdMap[$table][$id];
                         } else {
@@ -1248,11 +1250,7 @@ class DataHandler
         if (!$schema->hasField($field)) {
             return null;
         }
-        $recordType = $this->recordTypeResolver->getRecordType($table, $record);
-        if ($recordType !== null && $schema->getSubSchema($recordType)->hasField($field)) {
-            return $schema->getSubSchema($recordType)->getField($field);
-        }
-        return $schema->getField($field);
+        return $this->recordFieldResolver->getField($schema, $field, $record);
     }
 
     /**
@@ -6120,12 +6118,12 @@ class DataHandler
      */
     protected function undeleteRecordRelations(string $table, int $uid, array $record): void
     {
-        $schema = $this->tcaSchemaFactory->get($table);
+        $fields = $this->recordFieldResolver->getFields($table, $record);
         foreach ($record as $fieldName => $value) {
-            if (!$schema->hasField($fieldName)) {
+            $fieldInformation = $fields[$fieldName];
+            if ($fieldInformation === null) {
                 continue;
             }
-            $fieldInformation = $schema->getField($fieldName);
             $fieldConfig = $fieldInformation->getConfiguration();
             $fieldType = $fieldInformation->getType();
             $foreignTable = (string)($fieldInformation->getConfiguration()['foreign_table'] ?? '');
@@ -6344,13 +6342,13 @@ class DataHandler
      */
     protected function discardRecordRelations(string $table, array $record): void
     {
-        $schema = $this->tcaSchemaFactory->get($table);
+        $fields = $this->recordFieldResolver->getFields($table, $record);
         foreach ($record as $fieldName => $value) {
-            if (!$schema->hasField($fieldName)) {
+            /** @var InlineFieldType|FileFieldType|null $fieldType */
+            $fieldType = $fields[$fieldName];
+            if ($fieldType === null) {
                 continue;
             }
-            /** @var InlineFieldType|FileFieldType $fieldType */
-            $fieldType = $schema->getField($fieldName);
             $fieldConfig = $fieldType->getConfiguration();
 
             if ($fieldType->isType(TableColumnType::INLINE, TableColumnType::FILE)) {
@@ -6430,10 +6428,7 @@ class DataHandler
             }
             $fieldType = $this->tcaSchemaFactory->get($row['tablename'])->getField($row['field']);
             // @todo: "select" may be affected too, but it has no coverage to show this, yet?
-            if ($fieldType instanceof GroupFieldType
-                && !$this->isManyToManyField($fieldType)
-                && ($fieldType->allowsAllSchemata() || in_array($table, $fieldType->getAllowedSchemaNames(), true))
-            ) {
+            if ($fieldType instanceof GroupFieldType && !$this->isManyToManyField($fieldType)) {
                 // Note it would be possible to a) update multiple records with only one DB call, and b) combine the
                 // select and update to a single update query by doing the CSV manipulation as string function in sql.
                 // That's harder to get right though and probably not *that* beneficial performance-wise since we're
@@ -6441,9 +6436,15 @@ class DataHandler
                 // be considered after we drop TCA 'prepend_tname' handling and always rely only on "table_name_uid"
                 // variant for CSV storage.
 
-                // Get that record
-                $recordReferencingDiscardedRecord = BackendUtility::getRecord($row['tablename'], $row['recuid'], $row['field']);
+                // Get that record, including its record type
+                $recordReferencingDiscardedRecord = BackendUtility::getRecord($row['tablename'], $row['recuid']);
                 if (!$recordReferencingDiscardedRecord) {
+                    continue;
+                }
+                $fieldType = $this->recordFieldResolver->getField($row['tablename'], $row['field'], $recordReferencingDiscardedRecord);
+                if (!$fieldType instanceof GroupFieldType
+                    || (!$fieldType->allowsAllSchemata() && !in_array($table, $fieldType->getAllowedSchemaNames(), true))
+                ) {
                     continue;
                 }
                 // Drop "uid" and "table_name_uid" from list
@@ -6673,21 +6674,24 @@ class DataHandler
         if (!$this->tcaSchemaFactory->has($table)) {
             return;
         }
-        $schema = $this->tcaSchemaFactory->get($table);
         $toDeleteRegistry = [];
         $toUpdateRegistry = [];
-        foreach ($schema->getFields() as $fieldType) {
-            $dbFieldConfig = $fieldType->getConfiguration();
-            if ($this->isManyToManyField($fieldType) && $this->isReferenceField($dbFieldConfig)) {
-                $toDeleteRegistry[] = $dbFieldConfig;
-                $toUpdateRegistry[] = $dbFieldConfig;
+        // MM tables attached to the live record are deleted, those attached to the workspace record are updated
+        foreach ($this->recordFieldResolver->getFields($table, $liveRecord) as $fieldType) {
+            if ($this->isManyToManyField($fieldType) && $this->isReferenceField($fieldType->getConfiguration())) {
+                $toDeleteRegistry[] = $fieldType->getConfiguration();
             }
             if ($fieldType instanceof FlexFormFieldType) {
-                // Find possible mm tables attached to live record flex from data structures, mark as to delete
                 foreach ($this->getManyToManyFlexFormSheetFields($table, $fieldType, $liveRecord) as $sheetField) {
                     $toDeleteRegistry[] = $sheetField->getConfiguration();
                 }
-                // Find possible mm tables attached to workspace record flex from data structures, mark as to update uid
+            }
+        }
+        foreach ($this->recordFieldResolver->getFields($table, $workspaceRecord) as $fieldType) {
+            if ($this->isManyToManyField($fieldType) && $this->isReferenceField($fieldType->getConfiguration())) {
+                $toUpdateRegistry[] = $fieldType->getConfiguration();
+            }
+            if ($fieldType instanceof FlexFormFieldType) {
                 foreach ($this->getManyToManyFlexFormSheetFields($table, $fieldType, $workspaceRecord) as $sheetField) {
                     $toUpdateRegistry[] = $sheetField->getConfiguration();
                 }
@@ -7416,19 +7420,20 @@ class DataHandler
      * @param int $id Uid of the parent record
      * @param array $incomingFieldArray Reference to the incomingFieldArray of process_datamap
      * @param array $registerDBList Reference to the $registerDBList array that was created/updated by versionizing calls to DataHandler in process_datamap.
+     * @param array $currentRecord The current record of the parent, which is needed to determine its record type
      * @internal should only be used from within DataHandler
      */
-    public function getVersionizedIncomingFieldArray($table, $id, &$incomingFieldArray, &$registerDBList): void
+    public function getVersionizedIncomingFieldArray($table, $id, &$incomingFieldArray, &$registerDBList, array $currentRecord = []): void
     {
         if (!isset($registerDBList[$table][$id]) || !is_array($registerDBList[$table][$id])) {
             return;
         }
-        $schema = $this->tcaSchemaFactory->get($table);
+        $fields = $this->recordFieldResolver->getFields($table, array_replace($currentRecord, $incomingFieldArray));
         foreach ($incomingFieldArray as $field => $value) {
-            if (!($registerDBList[$table][$id][$field] ?? false) || !$schema->hasField($field)) {
+            $fieldInformation = $fields[$field];
+            if (!($registerDBList[$table][$id][$field] ?? false) || $fieldInformation === null) {
                 continue;
             }
-            $fieldInformation = $schema->getField($field);
             // Only children owned by the record are versionized along with it, so only they can
             // have received a new uid. Relations to independent records - "select", "group",
             // "category" - must keep the live uid: Their version is gone after publishing, which
@@ -8263,18 +8268,14 @@ class DataHandler
     }
 
     /**
-     * Use type-specific sub-schema fields if available, otherwise main schema fields
+     * All fields of the table, with the field of the type-specific sub-schema where it defines one
      */
     protected function getTypeSpecificFields(string $table, array $row): FieldCollection
     {
         if (!$this->tcaSchemaFactory->has($table)) {
             return new FieldCollection([]);
         }
-        $schema = $this->tcaSchemaFactory->get($table);
-        $recordType = $this->recordTypeResolver->getRecordType($schema->getName(), $row);
-        return $recordType !== null
-            ? $schema->getSubSchema($recordType)->getFields()
-            : $schema->getFields();
+        return $this->recordFieldResolver->getFields($table, $row);
     }
 
     /**
@@ -8415,13 +8416,13 @@ class DataHandler
                 $placeholderDiffSourceField = $languageCapability->getDiffSourceField()->getName();
             }
         }
+        $fields = $this->recordFieldResolver->getFields($schema, array_replace($currentRecord, $fieldArray));
         // Unset the fields which are similar:
         foreach ($fieldArray as $col => $val) {
             $isManyToManyField = false;
             $isNullField = false;
 
-            if ($schema->hasField($col)) {
-                $fieldType = $schema->getField($col);
+            if (($fieldType = $fields[$col]) !== null) {
                 $isManyToManyField = $this->isManyToManyField($fieldType);
                 $isNullField = $fieldType->isNullable();
             }
@@ -9626,20 +9627,19 @@ class DataHandler
                 $languageField = $schema->getCapability(TcaSchemaCapability::Language)->getLanguageField()->getName();
                 // The data structure of a flex field may depend on any field of the parent
                 $hasFlexFormFields = count($schema->getFields(static fn(FieldTypeInterface $field): bool => $field instanceof FlexFormFieldType)) > 0;
-                $parentRows = [];
-                $parentLanguages = [];
-                foreach (array_keys($ids) as $id) {
-                    $parent = BackendUtility::getRecord($table, $id, $hasFlexFormFields ? '*' : [$languageField]);
-                    if ($parent !== null) {
-                        $parentRows[$id] = $parent;
-                        $parentLanguages[$id] = (int)$parent[$languageField];
-                    }
+                $parentFields = [$languageField];
+                if ($schema->supportsSubSchema()) {
+                    $parentFields[] = $schema->getSubSchemaTypeInformation()->getFieldName();
                 }
-                foreach ($schema->getFields() as $field) {
-                    if ($field instanceof FlexFormFieldType) {
-                        // Inline and file fields within the sheets of a flex field
-                        foreach ($parentLanguages as $id => $language) {
-                            $parent = $parentRows[$id];
+                foreach (array_keys($ids) as $id) {
+                    $parent = BackendUtility::getRecord($table, $id, $hasFlexFormFields ? '*' : ['uid', ...$parentFields]);
+                    if ($parent === null) {
+                        continue;
+                    }
+                    $language = (int)$parent[$languageField];
+                    foreach ($this->recordFieldResolver->getFields($schema, $parent) as $field) {
+                        if ($field instanceof FlexFormFieldType) {
+                            // Inline and file fields within the sheets of a flex field
                             $flexFormValue = (string)($parent[$field->getName()] ?? '');
                             if ($flexFormValue === '') {
                                 continue;
@@ -9647,16 +9647,13 @@ class DataHandler
                             foreach ($this->getFlexFormSheetFieldValues($table, $field, $parent, $flexFormValue) as $sheetField => $sheetFieldValue) {
                                 $inlineParents = $this->alignLanguageOfChildrenOfField($table, $sheetField, $id, $language, (string)$sheetFieldValue, $alignedRecords, $inlineParents);
                             }
+                            continue;
                         }
-                        continue;
-                    }
-                    if (!$field instanceof InlineFieldType && !$field instanceof FileFieldType) {
-                        continue;
-                    }
-                    $readItemList = empty($field->getConfiguration()['foreign_field']);
-                    foreach ($parentLanguages as $id => $language) {
+                        if (!$field instanceof InlineFieldType && !$field instanceof FileFieldType) {
+                            continue;
+                        }
                         $itemList = '';
-                        if ($readItemList) {
+                        if (empty($field->getConfiguration()['foreign_field'])) {
                             $itemList = (string)(BackendUtility::getRecord($table, $id, [$field->getName()])[$field->getName()] ?? '');
                         }
                         $inlineParents = $this->alignLanguageOfChildrenOfField($table, $field, $id, $language, $itemList, $alignedRecords, $inlineParents);

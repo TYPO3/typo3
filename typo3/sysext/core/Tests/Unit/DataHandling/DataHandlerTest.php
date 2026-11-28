@@ -56,6 +56,7 @@ use TYPO3\CMS\Core\PasswordPolicy\Event\EnrichPasswordValidationContextDataEvent
 use TYPO3\CMS\Core\PasswordPolicy\Validator\Dto\ContextData;
 use TYPO3\CMS\Core\Schema\FieldTypeFactory;
 use TYPO3\CMS\Core\Schema\FlexFormSchemaFactory;
+use TYPO3\CMS\Core\Schema\RecordFieldResolver;
 use TYPO3\CMS\Core\Schema\RecordTypeResolver;
 use TYPO3\CMS\Core\Schema\RelationMapBuilder;
 use TYPO3\CMS\Core\Schema\TcaSchemaBuilder;
@@ -124,6 +125,7 @@ final class DataHandlerTest extends UnitTestCase
             new DefaultValuesResolver($this->tcaSchemaFactory),
             new FlexFormSchemaFactory(self::createStub(FlexFormTools::class), new FieldTypeFactory(), $this->tcaSchemaFactory),
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
+            new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
         ];
         $this->subject = $this->getAccessibleMock(DataHandler::class, null, $constructorArguments);
         $this->subject->start([], [], new BackendUserAuthentication(), self::createStub(ReferenceIndexUpdater::class));
@@ -316,6 +318,7 @@ final class DataHandlerTest extends UnitTestCase
             new DefaultValuesResolver($this->tcaSchemaFactory),
             new FlexFormSchemaFactory(self::createStub(FlexFormTools::class), new FieldTypeFactory(), $this->tcaSchemaFactory),
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
+            new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
         ];
         $subject = $this->getAccessibleMock(DataHandler::class, null, $constructorArguments, '');
         $inputValue = 'myPassword';
@@ -1345,6 +1348,7 @@ final class DataHandlerTest extends UnitTestCase
             new DefaultValuesResolver($this->tcaSchemaFactory),
             new FlexFormSchemaFactory(self::createStub(FlexFormTools::class), new FieldTypeFactory(), $this->tcaSchemaFactory),
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
+            new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
         );
         $backendUser = self::createStub(BackendUserAuthentication::class);
         $backendUser->method('getRole')->willReturn(PrincipalRole::USER);
@@ -1385,6 +1389,7 @@ final class DataHandlerTest extends UnitTestCase
             new DefaultValuesResolver($this->tcaSchemaFactory),
             new FlexFormSchemaFactory(self::createStub(FlexFormTools::class), new FieldTypeFactory(), $this->tcaSchemaFactory),
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
+            new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
         );
         $backendUser = self::createStub(BackendUserAuthentication::class);
         $backendUser->method('getRole')->willReturn(PrincipalRole::USER);
@@ -1822,6 +1827,7 @@ final class DataHandlerTest extends UnitTestCase
             new DefaultValuesResolver($this->tcaSchemaFactory),
             new FlexFormSchemaFactory(self::createStub(FlexFormTools::class), new FieldTypeFactory(), $this->tcaSchemaFactory),
             new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context()),
+            new RecordFieldResolver($this->tcaSchemaFactory, new RecordTypeResolver($this->tcaSchemaFactory, self::createStub(ConnectionPool::class), new Context())),
         );
         self::assertEquals($expected, $subject->clearPrefixFromValue('testTable', $input));
     }

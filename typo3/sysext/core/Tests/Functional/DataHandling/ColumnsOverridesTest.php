@@ -19,6 +19,9 @@ namespace TYPO3\CMS\Core\Tests\Functional\DataHandling;
 
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
@@ -42,6 +45,10 @@ final class ColumnsOverridesTest extends FunctionalTestCase
     ];
 
     protected array $coreExtensionsToLoad = ['workspaces'];
+
+    protected array $testExtensionsToLoad = [
+        'typo3/sysext/core/Tests/Functional/Fixtures/Extensions/test_irre_foreignfield',
+    ];
 
     protected function setUp(): void
     {
@@ -230,5 +237,126 @@ final class ColumnsOverridesTest extends FunctionalTestCase
         $record = BackendUtility::getRecord('tt_content', $dataHandler->substNEWwithIDs['NEW1']);
 
         self::assertSame('from columnsOverrides', $record['subheader']);
+    }
+
+    #[Test]
+    public function localizePrefixesFieldsOutsideOfShowitem(): void
+    {
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $GLOBALS['TCA']['tt_content']['types']['text']['showitem'] = 'CType, header, sys_language_uid, l18n_parent';
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([
+            'tt_content' => [
+                'NEW1' => [
+                    'pid' => 1,
+                    'CType' => 'text',
+                    'header' => 'Header',
+                    'bodytext' => 'Body',
+                ],
+            ],
+        ], [], $backendUser);
+        $dataHandler->process_datamap();
+        $contentUid = (int)$dataHandler->substNEWwithIDs['NEW1'];
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], ['tt_content' => [$contentUid => ['localize' => 1]]], $backendUser);
+        $dataHandler->process_cmdmap();
+
+        self::assertSame([], $dataHandler->errorLog);
+        $translation = BackendUtility::getRecord('tt_content', $dataHandler->copyMappingArray_merged['tt_content'][$contentUid]);
+        self::assertSame('[Translate to Dansk:] Header', $translation['header']);
+        self::assertSame('[Translate to Dansk:] Body', $translation['bodytext']);
+    }
+
+    #[Test]
+    public function undeleteRestoresInlineChildrenMatchedByColumnsOverrides(): void
+    {
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $this->overrideForeignMatchFieldsOfHotels();
+        [$contentUid, $hotelUid] = $this->createContentWithHotel($backendUser);
+
+        $this->processCommandMap(['tt_content' => [$contentUid => ['delete' => 1]]], $backendUser);
+        self::assertSame(1, (int)BackendUtility::getRecord('tx_testirreforeignfield_hotel', $hotelUid, 'deleted', '', false)['deleted']);
+
+        $this->processCommandMap(['tt_content' => [$contentUid => ['undelete' => 1]]], $backendUser);
+        self::assertSame(0, (int)BackendUtility::getRecord('tx_testirreforeignfield_hotel', $hotelUid, 'deleted', '', false)['deleted']);
+    }
+
+    #[Test]
+    public function discardRemovesInlineChildrenMatchedByColumnsOverrides(): void
+    {
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $this->overrideForeignMatchFieldsOfHotels();
+        $backendUser->workspace = 1;
+        $this->get(Context::class)->setAspect('workspace', new WorkspaceAspect(1));
+        [$contentUid, $hotelUid] = $this->createContentWithHotel($backendUser);
+
+        $this->processCommandMap(['tt_content' => [$contentUid => ['discard' => 1]]], $backendUser);
+
+        self::assertNull(BackendUtility::getRecord('tt_content', $contentUid, 'uid', '', false));
+        self::assertNull(BackendUtility::getRecord('tx_testirreforeignfield_hotel', $hotelUid, 'uid', '', false));
+    }
+
+    #[Test]
+    public function languageOfInlineChildrenMatchedByColumnsOverridesFollowsParent(): void
+    {
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $this->overrideForeignMatchFieldsOfHotels();
+        [$contentUid, $hotelUid] = $this->createContentWithHotel($backendUser);
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['tt_content' => [$contentUid => ['sys_language_uid' => 1]]], [], $backendUser);
+        $dataHandler->process_datamap();
+
+        self::assertSame(1, (int)BackendUtility::getRecord('tt_content', $contentUid)['sys_language_uid']);
+        self::assertSame(1, (int)BackendUtility::getRecord('tx_testirreforeignfield_hotel', $hotelUid)['sys_language_uid']);
+    }
+
+    private function overrideForeignMatchFieldsOfHotels(): void
+    {
+        $GLOBALS['TCA']['tt_content']['types']['text']['columnsOverrides']['tx_testirreforeignfield_hotels']['config']['foreign_match_fields']['parentidentifier'] = 'text.hotels';
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+    }
+
+    /**
+     * @return array{0: int, 1: int} uids of the content element of type "text" and its hotel
+     */
+    private function createContentWithHotel(BackendUserAuthentication $backendUser): array
+    {
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([
+            'tt_content' => [
+                'NEW1' => [
+                    'pid' => 1,
+                    'CType' => 'text',
+                    'header' => 'Content with hotel',
+                    'tx_testirreforeignfield_hotels' => 'NEW2',
+                ],
+            ],
+            'tx_testirreforeignfield_hotel' => [
+                'NEW2' => [
+                    'pid' => 1,
+                    'title' => 'Hotel',
+                ],
+            ],
+        ], [], $backendUser);
+        $dataHandler->process_datamap();
+        $contentUid = (int)$dataHandler->substNEWwithIDs['NEW1'];
+        $hotelUid = (int)$dataHandler->substNEWwithIDs['NEW2'];
+        self::assertSame('text.hotels', BackendUtility::getRecord('tx_testirreforeignfield_hotel', $hotelUid, 'parentidentifier', '', false)['parentidentifier']);
+        return [$contentUid, $hotelUid];
+    }
+
+    private function processCommandMap(array $commandMap, BackendUserAuthentication $backendUser): void
+    {
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], $commandMap, $backendUser);
+        $dataHandler->process_cmdmap();
+        self::assertSame([], $dataHandler->errorLog);
     }
 }
