@@ -94,6 +94,22 @@ test.describe('Page tree keyboard navigation', () => {
     await page.keyboard.press('Home');
     await expect.poll(() => focusedNodeText(page)).toBe('New TYPO3 site');
   });
+
+  test('Enter on the close button cancels a temporary mount point', async ({ page, backend }) => {
+    await page.evaluate(() => {
+      document.dispatchEvent(new CustomEvent('typo3:pagetree:mountPoint', { detail: { pageId: 1 } }));
+    });
+    const mountPoint = page.locator('typo3-backend-navigation-component-pagetree .node-mount-point');
+    await expect(mountPoint).toBeVisible();
+
+    const closeButton = mountPoint.getByRole('button', { name: 'Cancel temporary Page Tree Entry Points' });
+    await closeButton.focus();
+    await expect(closeButton).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(mountPoint).not.toBeAttached();
+    await backend.pageTree.isReady();
+  });
 });
 
 async function focusedNodeText(page: Page): Promise<string> {

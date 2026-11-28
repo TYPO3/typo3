@@ -2942,7 +2942,8 @@ typo3-backend-component-filestorage-browser>:last-child,typo3-backend-component-
 .dragging-tooltip-thumbnails typo3-backend-drag-tooltip-thumbnail img,.dragging-tooltip-thumbnails typo3-backend-drag-tooltip-thumbnail svg{border-radius:.15rem;display:block}
 .node-mount-point{align-items:center;background-color:var(--tree-info-bg);border:0;border-bottom:1px solid rgba(0,0,0,.25);color:var(--tree-info-color);display:flex;gap:.5em;padding:.75em 1.167em}
 .node-mount-point__icon{flex:0 auto}
-.node-mount-point__icon.mountpoint-close{cursor:pointer}
+.node-mount-point__icon.mountpoint-close{background:none;border:0;border-radius:var(--typo3-input-border-radius);color:inherit;cursor:pointer;display:inline-flex;padding:0}
+.node-mount-point__icon.mountpoint-close:focus-visible{outline:var(--typo3-outline-width) var(--typo3-outline-style) color-mix(in srgb,currentColor,transparent 25%);outline-offset:var(--typo3-outline-offset)}
 .node-mount-point__text{flex:1 0 0;overflow:hidden;padding:0 .5em}
 typo3-backend-form-selecttree{display:flex;flex-direction:column;height:100%}
 typo3-backend-form-selecttree>:last-child{flex:1}

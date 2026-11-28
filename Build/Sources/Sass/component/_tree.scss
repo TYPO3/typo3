@@ -488,7 +488,18 @@ typo3-backend-navigation-component-formeditortree {
         flex: 0 auto;
 
         &.mountpoint-close {
+            display: inline-flex;
+            padding: 0;
+            border: 0;
+            border-radius: var(--typo3-input-border-radius);
+            background: none;
+            color: inherit;
             cursor: pointer;
+
+            &:focus-visible {
+                outline: var(--typo3-outline-width) var(--typo3-outline-style) color-mix(in srgb, currentColor, transparent 25%);
+                outline-offset: var(--typo3-outline-offset);
+            }
         }
     }
 
