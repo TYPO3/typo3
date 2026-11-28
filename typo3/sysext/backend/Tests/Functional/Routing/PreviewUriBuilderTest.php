@@ -36,7 +36,16 @@ final class PreviewUriBuilderTest extends FunctionalTestCase
     {
         parent::setUp();
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_preview.csv');
-        $GLOBALS['TCA']['tx_custom_table'] = [];
+        $GLOBALS['TCA']['tx_custom_table'] = [
+            'ctrl' => [
+                'languageField' => 'sys_language_uid',
+                'transOrigPointerField' => 'l10n_parent',
+            ],
+            'columns' => [
+                'sys_language_uid' => ['config' => ['type' => 'language']],
+                'l10n_parent' => ['config' => ['type' => 'select', 'renderType' => 'selectSingle', 'items' => []]],
+            ],
+        ];
         $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
     }
 
@@ -116,6 +125,39 @@ final class PreviewUriBuilderTest extends FunctionalTestCase
         $contentRecord = ['uid' => 1];
         $subject = PreviewUriBuilder::createForRecordPreview('tt_content', $contentRecord, 2);
         self::assertFalse($subject->isPreviewable());
+    }
+
+    public static function translatedRecordUsesUidAccordingToUseDefaultLanguageRecordDataProvider(): array
+    {
+        return [
+            'option not set uses default language record' => [9, 76],
+            'option set to 1 uses default language record' => [10, 76],
+            'option set to 0 uses translation' => [11, 879],
+        ];
+    }
+
+    #[DataProvider('translatedRecordUsesUidAccordingToUseDefaultLanguageRecordDataProvider')]
+    #[Test]
+    public function translatedRecordUsesUidAccordingToUseDefaultLanguageRecord(int $pageId, int $expectedUid): void
+    {
+        $record = ['uid' => 879, 'pid' => $pageId, 'sys_language_uid' => 1, 'l10n_parent' => 76];
+        $subject = PreviewUriBuilder::createForRecordPreview('tx_custom_table', $record, $pageId);
+        $eventDispatcher = new class implements EventDispatcherInterface {
+            public ?array $parameters = null;
+
+            public function dispatch(object $event)
+            {
+                if ($event instanceof BeforePagePreviewUriGeneratedEvent) {
+                    $this->parameters = $event->getAdditionalQueryParameters();
+                    $event->setPreviewUri(new Uri('https://example.com/'));
+                }
+                return $event;
+            }
+        };
+        GeneralUtility::addInstance(EventDispatcherInterface::class, $eventDispatcher);
+        $subject->buildUri();
+
+        self::assertSame($expectedUid, (int)($eventDispatcher->parameters['record_uid'] ?? 0));
     }
 
     #[Test]

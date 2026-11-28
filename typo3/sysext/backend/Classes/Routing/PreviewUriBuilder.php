@@ -620,7 +620,7 @@ class PreviewUriBuilder
             && !empty($record[$languageField])
         ) {
             $l10nPointer = $schema->getCapability(TcaSchemaCapability::Language)->getTranslationOriginPointerField()->getName();
-            if (!empty($record[$l10nPointer]) && ($previewConfiguration['useDefaultLanguageRecord'] ?? true) === false) {
+            if (!empty($record[$l10nPointer]) && (bool)($previewConfiguration['useDefaultLanguageRecord'] ?? true)) {
                 $recordId = (int)$record[$l10nPointer];
             } else {
                 $recordId = (int)$record['uid'];
