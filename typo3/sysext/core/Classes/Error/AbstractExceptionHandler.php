@@ -247,7 +247,7 @@ abstract class AbstractExceptionHandler implements ExceptionHandlerInterface, Lo
      */
     protected function anonymizeToken(string $requestedUrl): string
     {
-        $pattern = '/(?:(?<=[tT]oken=)|(?<=[tT]oken%3D))[0-9a-fA-F]{40}/';
+        $pattern = '/(?:(?<=[tT]oken=)|(?<=[tT]oken%3D))(?:[0-9a-fA-F]{64}|[0-9a-fA-F]{40})/';
         return preg_replace($pattern, '--AnonymizedToken--', $requestedUrl);
     }
 }
