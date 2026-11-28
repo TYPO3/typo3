@@ -13,11 +13,14 @@
 
 import { html, css, LitElement, type TemplateResult, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { html as staticHtml, literal, type StaticValue } from 'lit/static-html.js';
 import '@typo3/backend/element/icon-element';
 import AjaxDataHandler from '../ajax-data-handler';
 import commonLabels from '~labels/core.common';
 import layoutLabels from '~labels/backend.layout';
 import { topDocument } from '@typo3/core/utility/top-window';
+
+const headingTags: StaticValue[] = [literal`h1`, literal`h2`, literal`h3`, literal`h4`, literal`h5`, literal`h6`];
 
 @customElement('typo3-backend-editable-page-title')
 export class EditablePageTitle extends LitElement {
@@ -57,7 +60,7 @@ export class EditablePageTitle extends LitElement {
       min-width: 0;
     }
 
-    h1 {
+    .title {
       flex: 0 1 auto;
       min-width: 0;
       font-weight: inherit;
@@ -181,6 +184,7 @@ export class EditablePageTitle extends LitElement {
   @property({ type: Number }) pageId: number = 0;
   @property({ type: Number }) localizedPageId: number = 0;
   @property({ type: Boolean }) editable: boolean = false;
+  @property({ type: Number, attribute: 'heading-level' }) headingLevel: number = 1;
   @state() _isEditing: boolean = false;
   @state() _isSubmitting: boolean = false;
 
@@ -206,14 +210,16 @@ export class EditablePageTitle extends LitElement {
       return nothing;
     }
 
+    const headingTag = headingTags[this.headingLevel - 1] ?? headingTags[0];
+
     if (!this.isEditable()) {
-      return html`<div class="wrapper"><h1>${this.pageTitle}</h1></div>`;
+      return staticHtml`<div class="wrapper"><${headingTag} class="title">${this.pageTitle}</${headingTag}></div>`;
     }
 
-    return html`
+    return staticHtml`
       <div class="wrapper">
         <div class="page-title">
-          <h1 @dblclick="${(): void => { this.startEditing(); }}">${this.pageTitle}</h1>
+          <${headingTag} class="title" @dblclick="${(): void => { this.startEditing(); }}">${this.pageTitle}</${headingTag}>
           ${this.composeEditButton()}
         </div>
         ${this._isEditing ? this.composeEditForm() : nothing}

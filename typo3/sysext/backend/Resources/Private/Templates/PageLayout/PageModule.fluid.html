@@ -27,16 +27,21 @@
 
 <f:section name="Content">
 
-    <f:if condition="!{pageLayoutContext.drawingConfiguration.languageComparisonMode}">
-        <typo3-backend-editable-page-title
-            pageTitle="{localizedPageTitle}"
-            pageId="{pageId}"
-            localizedPageId="{localizedPageId}"
-            {isPageEditable ? 'editable' : ''}
-        >
-            {localizedPageTitle}
-        </typo3-backend-editable-page-title>
-        <f:format.raw>{recordIdentity}</f:format.raw>
+    <f:if condition="{pageLayoutContext.drawingConfiguration.languageComparisonMode}">
+        <f:then>
+            <h1 class="visually-hidden">{localizedPageTitle}</h1>
+        </f:then>
+        <f:else>
+            <typo3-backend-editable-page-title
+                pageTitle="{localizedPageTitle}"
+                pageId="{pageId}"
+                localizedPageId="{localizedPageId}"
+                {isPageEditable ? 'editable' : ''}
+            >
+                {localizedPageTitle}
+            </typo3-backend-editable-page-title>
+            <f:format.raw>{recordIdentity}</f:format.raw>
+        </f:else>
     </f:if>
 
     <f:for each="{infoBoxes}" as="infoBox">

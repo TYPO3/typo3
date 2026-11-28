@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Functional\Controller;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Context\PageContextFactory;
 use TYPO3\CMS\Backend\Controller\PageLayoutController;
@@ -191,6 +192,43 @@ final class PageLayoutControllerTest extends FunctionalTestCase
         $body = $this->renderPageLayout(self::PAGE_WITH_TRANSLATIONS, PageViewMode::LayoutView, [1]);
 
         self::assertMatchesRegularExpression('/Page is a link to the following page: <a href="[^"]*id=' . self::PAGE_WITHOUT_TRANSLATIONS . '/', $body);
+    }
+
+    public static function headingsAreNestedDataProvider(): array
+    {
+        return [
+            'layout view' => [PageViewMode::LayoutView, null, 0, 2],
+            'comparison view of all languages' => [PageViewMode::LanguageComparisonView, [0, 1, 2], 3, 3],
+            'comparison view of the default language' => [PageViewMode::LanguageComparisonView, [0], 1, 3],
+        ];
+    }
+
+    #[DataProvider('headingsAreNestedDataProvider')]
+    #[Test]
+    public function headingsAreNested(PageViewMode $viewMode, ?array $languages, int $expectedLanguageColumns, int $expectedColumnHeadingLevel): void
+    {
+        $body = $this->renderPageLayout(self::PAGE_WITH_TRANSLATIONS, $viewMode, $languages);
+        $document = \Dom\HTMLDocument::createFromString($body, LIBXML_NOERROR);
+
+        $headingLevels = [];
+        foreach ($document->querySelectorAll('h1, h2, h3, h4, h5, h6, typo3-backend-editable-page-title') as $heading) {
+            $headingLevels[] = $heading->localName === 'typo3-backend-editable-page-title'
+                ? (int)($heading->getAttribute('heading-level') ?? 1)
+                : (int)substr($heading->localName, 1);
+        }
+        self::assertSame(1, $headingLevels[0] ?? null);
+        self::assertCount(1, array_keys($headingLevels, 1, true));
+
+        $languageColumnTitles = $document->querySelectorAll('.t3-page-column-lang-name typo3-backend-editable-page-title');
+        self::assertCount($expectedLanguageColumns, $languageColumnTitles);
+        foreach ($languageColumnTitles as $languageColumnTitle) {
+            self::assertSame('2', $languageColumnTitle->getAttribute('heading-level'));
+        }
+        $columnTitles = $document->querySelectorAll('.t3-page-column-title');
+        self::assertGreaterThan(0, $columnTitles->length);
+        foreach ($columnTitles as $columnTitle) {
+            self::assertSame('h' . $expectedColumnHeadingLevel, $columnTitle->localName);
+        }
     }
 
     private function renderPageLayout(int $pageId, PageViewMode $storedViewMode, ?array $languages = null): string

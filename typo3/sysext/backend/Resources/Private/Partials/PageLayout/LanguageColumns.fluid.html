@@ -21,6 +21,7 @@
                             pageTitle="{languageColumn.context.localizedPageTitle}"
                             pageId="{context.pageId}"
                             localizedPageId="{languageColumn.pageRecordUid}"
+                            heading-level="2"
                             {languageColumn.allowEditPage ? 'editable' : ''}
                         >
                             {languageColumn.context.localizedPageTitle}
@@ -173,7 +174,9 @@
                                 <f:if condition="{languageColumn.grid.columns}">
                                     <f:variable name="grid" value="{languageColumn.grid}" />
                                     <f:variable name="column" value="{be:languageColumn(languageColumn: languageColumn, columnNumber: columnNumber)}" />
-                                    <f:render partial="PageLayout/Grid/Column" arguments="{_all}" />
+                                    <f:alias map="{columnHeaderLevel: 3}">
+                                        <f:render partial="PageLayout/Grid/Column" arguments="{_all}" />
+                                    </f:alias>
                                 </f:if>
                             </f:for>
                         </tr>
