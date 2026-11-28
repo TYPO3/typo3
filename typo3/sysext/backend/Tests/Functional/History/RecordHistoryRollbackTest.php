@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Backend\Tests\Functional\History;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\History\RecordHistory;
 use TYPO3\CMS\Backend\History\RecordHistoryRollback;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\DataHandling\Model\CorrelationId;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
@@ -27,6 +28,8 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class RecordHistoryRollbackTest extends FunctionalTestCase
 {
+    protected array $coreExtensionsToLoad = ['workspaces'];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -207,5 +210,49 @@ final class RecordHistoryRollbackTest extends FunctionalTestCase
 
         self::assertSame(1, $this->getPosition(5)['pid']);
         self::assertGreaterThan($this->getPosition(2)['sorting'], $this->getPosition(5)['sorting']);
+    }
+
+    /**
+     * The first change of a live record in a workspace creates its workspace version, and the
+     * history logs that as an insert of the version. Undoing it must discard the version: a
+     * "delete" of a modified version deletes the live record.
+     */
+    #[Test]
+    public function rollbackOfTheCreationOfAWorkspaceVersionDiscardsTheVersion(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/sys_workspace.csv');
+        $GLOBALS['BE_USER']->workspace = 1;
+        $firstEntryOfRollback = $this->getLatestHistoryEntry() + 1;
+        $dataHandler = $this->get(DataHandler::class);
+        $dataHandler->start(['pages' => [4 => ['title' => 'Changed title']]], []);
+        $dataHandler->process_datamap();
+        self::assertNotFalse(BackendUtility::getWorkspaceVersionOfRecord(1, 'pages', 4, 'uid'));
+
+        $this->get(RecordHistoryRollback::class)->performRollback(
+            'ALL',
+            $this->getDiffForRollbackOf('pages:4', $firstEntryOfRollback)
+        );
+
+        self::assertFalse(BackendUtility::getWorkspaceVersionOfRecord(1, 'pages', 4, 'uid'));
+        self::assertSame(['title' => 'Dummy 1-2-3-4', 'deleted' => 0], $this->getPage());
+    }
+
+    #[Test]
+    public function rollbackOfARecordCreatedInAWorkspaceRemovesIt(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/sys_workspace.csv');
+        $GLOBALS['BE_USER']->workspace = 1;
+        $firstEntryOfRollback = $this->getLatestHistoryEntry() + 1;
+        $dataHandler = $this->get(DataHandler::class);
+        $dataHandler->start(['pages' => ['NEW1' => ['pid' => 4, 'title' => 'New page']]], []);
+        $dataHandler->process_datamap();
+        $newUid = (int)$dataHandler->substNEWwithIDs['NEW1'];
+
+        $this->get(RecordHistoryRollback::class)->performRollback(
+            'ALL',
+            $this->getDiffForRollbackOf('pages:' . $newUid, $firstEntryOfRollback)
+        );
+
+        self::assertNull(BackendUtility::getRecord('pages', $newUid, 'uid', '', false));
     }
 }
