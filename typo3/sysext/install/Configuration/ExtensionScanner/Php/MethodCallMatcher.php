@@ -71,6 +71,13 @@ return [
             'Breaking-111136-ExtbaseEntityDirtyTrackingMethodsRemoved.rst',
         ],
     ],
+    'TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject->_isNew' => [
+        'numberOfMandatoryArguments' => 0,
+        'maximumNumberOfArguments' => 0,
+        'restFiles' => [
+            'Breaking-111652-DomainObjectIsNewRemoved.rst',
+        ],
+    ],
     'TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject->_setClone' => [
         'numberOfMandatoryArguments' => 1,
         'maximumNumberOfArguments' => 1,

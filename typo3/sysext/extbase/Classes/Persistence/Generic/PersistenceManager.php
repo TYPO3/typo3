@@ -187,7 +187,8 @@ class PersistenceManager implements PersistenceManagerInterface
      */
     private function assertObjectIsNotUnmanaged(object $object): void
     {
-        $isUnmanaged = $object instanceof AbstractDomainObject && !$object->_isNew() && !$this->cleanStateTracker->contains($object);
+        $isPersisted = $object instanceof AbstractDomainObject && $object->getUid() !== null;
+        $isUnmanaged = $isPersisted && !$this->cleanStateTracker->contains($object);
         if ($isUnmanaged) {
             throw new UnmanagedObjectException(
                 sprintf('The object of type "%s" with uid %d is not managed by the persistence layer, for example because it was unserialized or cloned. Fetch it from the repository (or let the property mapper convert its identity) and apply the changes before adding or updating it.', $object::class, $object->getUid()),

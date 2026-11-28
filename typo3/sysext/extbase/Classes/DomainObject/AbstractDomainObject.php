@@ -115,16 +115,6 @@ abstract class AbstractDomainObject implements DomainObjectInterface
     }
 
     /**
-     * Returns TRUE if the object is new (the uid was not set, yet)
-     *
-     * @internal
-     */
-    public function _isNew(): bool
-    {
-        return $this->uid === null;
-    }
-
-    /**
      * @return non-empty-string
      */
     public function __toString(): string

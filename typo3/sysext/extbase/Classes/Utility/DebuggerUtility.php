@@ -280,9 +280,10 @@ class DebuggerUtility
             }
             $dump[] = self::styled($scope, 'scope', $plainText, $ansiColors, 1);
             if ($object instanceof DomainObjectInterface) {
+                $isNew = $object->getUid() === null;
                 if (GeneralUtility::makeInstance(CleanStateTracker::class)->isEntityDirty($object)) {
                     $persistenceType = 'modified';
-                } elseif ($object->_isNew()) {
+                } elseif ($isNew) {
                     $persistenceType = 'transient';
                 } else {
                     $persistenceType = 'persistent';
@@ -322,7 +323,8 @@ class DebuggerUtility
         if ($object instanceof \DateTimeInterface) {
             $dump[] = ' (' . $object->format(\DateTimeInterface::RFC3339) . ', ' . $object->getTimestamp() . ')';
         }
-        if ($object instanceof DomainObjectInterface && !$object->_isNew()) {
+        $isPersistedDomainObject = $object instanceof DomainObjectInterface && $object->getUid() !== null;
+        if ($isPersistedDomainObject) {
             $dump[] = ' (uid=' . $object->getUid() . ', pid=' . $object->getPid() . ')';
         }
 
@@ -415,7 +417,8 @@ class DebuggerUtility
                         }
                         continue;
                     }
-                    if ($object instanceof DomainObjectInterface && !$object->_isNew() && GeneralUtility::makeInstance(CleanStateTracker::class)->isEntityPropertyDirty($object, $property->getName())) {
+                    $isPersistedDomainObject = $object instanceof DomainObjectInterface && $object->getUid() !== null;
+                    if ($isPersistedDomainObject && GeneralUtility::makeInstance(CleanStateTracker::class)->isEntityPropertyDirty($object, $property->getName())) {
                         $header[] = self::styled('modified', 'dirty', $plainText, $ansiColors, 1);
                     }
                     $dump[] = self::renderDump($property->getValue($object), $level, $plainText, $ansiColors, $header);

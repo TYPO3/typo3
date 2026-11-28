@@ -285,7 +285,7 @@ validation:
    }
 
    // After
-   if ($object->_isNew() || $this->cleanStateTracker->isEntityDirty($object)) {
+   if ($object->getUid() === null || $this->cleanStateTracker->isEntityDirty($object)) {
        // ...
    }
 
@@ -301,7 +301,7 @@ not tell new objects from persisted ones. Ask the object itself:
    }
 
    // After
-   if ($object->_isNew()) {
+   if ($object->getUid() === null) {
        // not yet persisted
    }
 
@@ -316,7 +316,7 @@ new object:
    }
 
    // After
-   if ($object->_isNew()) {
+   if ($object->getUid() === null) {
        // ...
    }
 

@@ -356,7 +356,7 @@ final class CleanStateTrackerTest extends FunctionalTestCase
         // When: the check is applied like sf_event_mgt does
         $needsValidation = [];
         foreach (['unchanged' => $unchanged, 'changed' => $changed, 'new' => $new] as $name => $post) {
-            if ($post->_isNew() || $cleanStateTracker->isEntityDirty($post)) {
+            if ($post->getUid() === null || $cleanStateTracker->isEntityDirty($post)) {
                 $needsValidation[] = $name;
             }
         }
@@ -378,12 +378,12 @@ final class CleanStateTrackerTest extends FunctionalTestCase
 
         // When / Then: it is not dirty, but new
         self::assertFalse($cleanStateTracker->isEntityDirty($post));
-        self::assertTrue($post->_isNew());
+        self::assertNull($post->getUid());
     }
 
     /**
-     * Extension pattern (headless, core form ViewHelper): a new object is told apart from a loaded one by _isNew(),
-     * a clone of a new object is new as well.
+     * Extension pattern (headless, core form ViewHelper): a new object is told apart from a loaded one
+     * by getUid() === null, a clone of a new object is new as well.
      */
     #[Test]
     public function isNewCheckSeparatesNewObjectsFromLoadedOnes(): void
@@ -395,9 +395,9 @@ final class CleanStateTrackerTest extends FunctionalTestCase
 
         // When: the check is applied
         $result = [
-            'new' => $new->_isNew(),
-            'clone' => $clone->_isNew(),
-            'loaded' => $loaded->_isNew(),
+            'new' => $new->getUid() === null,
+            'clone' => $clone->getUid() === null,
+            'loaded' => $loaded->getUid() === null,
         ];
 
         // Then: the new object and its clone match, the loaded object does not

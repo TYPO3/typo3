@@ -79,9 +79,8 @@ abstract class AbstractFormViewHelper extends AbstractTagBasedViewHelper
         if ($object instanceof LazyLoadingProxy) {
             $object = $object->_loadRealInstance();
         }
-        if (!is_object($object)
-            || !($object instanceof AbstractDomainObject)
-            || $object->_isNew()) {
+        $isPersistedDomainObject = $object instanceof AbstractDomainObject && $object->getUid() !== null;
+        if (!$isPersistedDomainObject) {
             return '';
         }
         // Intentionally NOT using PersistenceManager::getIdentifierByObject here.

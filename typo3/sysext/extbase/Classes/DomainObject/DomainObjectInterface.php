@@ -35,13 +35,6 @@ interface DomainObjectInterface
     public function getPid(): ?int;
 
     /**
-     * Returns TRUE if the object is new (the uid was not set, yet).
-     *
-     * @internal
-     */
-    public function _isNew(): bool;
-
-    /**
      * @return array<non-empty-string, mixed>
      *
      * @internal

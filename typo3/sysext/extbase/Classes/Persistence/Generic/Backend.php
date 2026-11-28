@@ -284,7 +284,7 @@ class Backend implements BackendInterface
         $this->visitedDuringPersistence = new ObjectStorage();
         foreach ($this->aggregateRootObjects as $object) {
             /** @var DomainObjectInterface $object */
-            if ($object->_isNew()) {
+            if ($this->isNew($object)) {
                 $this->insertObject($object);
             }
             $this->persistObject($object);
@@ -307,7 +307,7 @@ class Backend implements BackendInterface
             return;
         }
         $checkedObjects->attach($object);
-        $isUnmanaged = $object instanceof AbstractDomainObject && !$object->_isNew() && !$this->cleanStateTracker->contains($object);
+        $isUnmanaged = $object instanceof AbstractDomainObject && !$this->isNew($object) && !$this->cleanStateTracker->contains($object);
         if ($isUnmanaged) {
             throw new UnmanagedObjectException(
                 sprintf('The object of type "%s" with uid %d is not managed by the persistence layer, for example because it was unserialized or cloned. Fetch it from the repository (or let the property mapper convert its identity) and apply the changes before adding or updating it.', $object::class, $object->getUid()),
@@ -357,7 +357,7 @@ class Backend implements BackendInterface
                 // objectstorage needs to be persisted if the object is new, the objectstorage is dirty, meaning it has
                 // been changed after initial build, or an empty objectstorage is present and the cleanstate objectstorage
                 // has childelements, meaning all elements should been removed from the objectstorage
-                if ($object->_isNew() || $this->cleanStateTracker->isEntityDirty($propertyValue) || ($propertyValue->count() === 0 && $cleanProperty && $cleanProperty->count() > 0)) {
+                if ($this->isNew($object) || $this->cleanStateTracker->isEntityDirty($propertyValue) || ($propertyValue->count() === 0 && $cleanProperty && $cleanProperty->count() > 0)) {
                     $this->persistObjectStorage($propertyValue, $object, $propertyName, $row);
                     $this->cleanStateTracker->setOriginalEntityData($propertyValue);
                 }
@@ -368,17 +368,17 @@ class Backend implements BackendInterface
                 }
             } elseif ($propertyValue instanceof DomainObjectInterface) {
                 if ($this->cleanStateTracker->isEntityPropertyDirty($object, $propertyName)) {
-                    if ($propertyValue->_isNew()) {
+                    if ($this->isNew($propertyValue)) {
                         $this->insertObject($propertyValue, $object, $propertyName);
                     }
                     $row[$columnMap->columnName] = $this->getPlainValue($propertyValue, null, $property);
                 }
                 $queue[] = $propertyValue;
-            } elseif ($object->_isNew() || $this->cleanStateTracker->isEntityPropertyDirty($object, $propertyName)) {
+            } elseif ($this->isNew($object) || $this->cleanStateTracker->isEntityPropertyDirty($object, $propertyName)) {
                 $row[$columnMap->columnName] = $this->getPlainValue($propertyValue, $columnMap, $property);
             }
         }
-        if (!$object->_isNew()
+        if (!$this->isNew($object)
             && $this->cleanStateTracker->contains($object)
             && $this->cleanStateTracker->isEntityPropertyDirty($object, AbstractDomainObject::PROPERTY_PID)
         ) {
@@ -445,7 +445,7 @@ class Backend implements BackendInterface
             }
             // Iterating a lazy object storage loads the children that are not in memory yet
             foreach ($propertyValue instanceof ObjectStorage ? $propertyValue : [$propertyValue] as $childObject) {
-                if ($childObject instanceof DomainObjectInterface && !$childObject->_isNew()) {
+                if ($childObject instanceof DomainObjectInterface && !$this->isNew($childObject)) {
                     $childObjects[] = $childObject;
                 }
             }
@@ -511,7 +511,7 @@ class Backend implements BackendInterface
                 $sortingPosition++;
             }
             $cleanProperty = $this->cleanStateTracker->getOriginalEntityData($parentObject)[$propertyName] ?? null;
-            if ($object->_isNew()) {
+            if ($this->isNew($object)) {
                 $this->insertObject($object, $parentObject);
                 $this->attachObjectToParentObject($object, $parentObject, $propertyName, $sortingPosition);
                 // if a new object is inserted, all objects after this need to have their sorting updated
@@ -909,7 +909,7 @@ class Backend implements BackendInterface
         if ($dataMap->recordTypeColumnName !== null && $dataMap->recordType !== null) {
             $row[$dataMap->recordTypeColumnName] = $dataMap->recordType;
         }
-        if ($object->_isNew() && !isset($row['pid'])) {
+        if ($this->isNew($object) && !isset($row['pid'])) {
             $row['pid'] = $this->determineStoragePageIdForNewRecord($object);
         }
     }
@@ -920,7 +920,7 @@ class Backend implements BackendInterface
     protected function addCommonDateFieldsToRow(DomainObjectInterface $object, array &$row): void
     {
         $dataMap = $this->dataMapFactory->buildDataMap(get_class($object));
-        if ($object->_isNew() && $dataMap->creationDateColumnName !== null) {
+        if ($this->isNew($object) && $dataMap->creationDateColumnName !== null) {
             $row[$dataMap->creationDateColumnName] = $GLOBALS['EXEC_TIME'];
         }
         if ($dataMap->modificationDateColumnName !== null) {
@@ -1077,5 +1077,10 @@ class Backend implements BackendInterface
             return 0;
         }
         return null;
+    }
+
+    private function isNew(DomainObjectInterface $object): bool
+    {
+        return $object->getUid() === null;
     }
 }
