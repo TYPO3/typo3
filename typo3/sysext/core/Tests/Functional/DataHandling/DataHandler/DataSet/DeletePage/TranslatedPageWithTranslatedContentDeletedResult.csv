@@ -1,0 +1,20 @@
+"pages",,,,,,
+,"uid","pid","deleted","sys_language_uid","l10n_parent","title"
+,1,0,0,0,0,"Root"
+,2,1,1,0,0,"Page"
+,3,1,1,1,2,"Page DA"
+,4,1,0,0,0,"Other page"
+"tt_content",,,,,,
+,"uid","pid","deleted","sys_language_uid","l18n_parent","header"
+,10,2,1,0,0,"Content"
+,11,2,1,1,10,"Content DA"
+,12,2,1,0,0,"Second content"
+,13,2,1,1,12,"Second content DA"
+,14,2,1,2,99,"Content DE without default language record"
+,15,2,1,2,30,"Content DE of content on other page"
+,16,2,1,2,10,"Content DE without page translation"
+,30,4,0,0,0,"Content on other page"
+"sys_file_reference",,,,,,
+,"uid","pid","deleted","sys_language_uid","l10n_parent",
+,20,2,1,0,0,
+,21,2,1,1,20,

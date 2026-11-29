@@ -1,0 +1,8 @@
+"pages",,,,,
+,"uid","pid","deleted","title",
+,1,0,0,"Root",
+,2,1,1,"Page",
+"tx_blogexample_domain_model_folder",,,,,
+,"uid","pid","deleted","title","parent"
+,1,2,1,"Folder",0
+,2,2,1,"Subfolder",1
