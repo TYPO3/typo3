@@ -1,0 +1,10 @@
+"pages",,,,,,,,
+,"uid","pid","deleted","sys_language_uid","l10n_parent","t3ver_wsid","t3ver_oid","title"
+,1,0,0,0,0,0,0,"Root"
+,2,1,1,0,0,0,0,"Page"
+,3,1,1,1,2,0,0,"Page DA"
+"tt_content",,,,,,,,
+,"uid","pid","deleted","sys_language_uid","l18n_parent","t3ver_wsid","t3ver_oid","header"
+,10,2,1,0,0,0,0,"Content"
+,11,2,1,1,10,0,0,"Content DA"
+,12,2,1,0,0,0,0,"Second content"

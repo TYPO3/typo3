@@ -158,6 +158,20 @@ class DataHandler
     protected bool $useTransOrigPointerField = true;
 
     /**
+     * Set while deleting pages the user is allowed to delete: workspace versions of records on these
+     * pages are discarded along with them, without checking the access to their workspace.
+     */
+    private bool $discardsDependentVersions = false;
+
+    /**
+     * Records deleted by this instance, [table][uid] => true if hard deleted. A record can be reached more than once,
+     * e.g. as inline child and as record on a deleted page, but is deleted only once.
+     *
+     * @var array<string, array<int, bool>>
+     */
+    private array $deletedRecords = [];
+
+    /**
      * Use this array to validate suggested uids for tables by setting [table]:[uid]. This is a dangerous option
      * since it will force the inserted record to have a certain UID. The value just have to be TRUE, but if you set
      * it to "DELETE" it will make sure any record with that UID will be deleted first (raw delete).
@@ -5440,11 +5454,19 @@ class DataHandler
                 $this->log('pages', $uid, SystemLogDatabaseAction::DELETE, null, SystemLogErrorClassification::SYSTEM_ERROR, $pagesDeletePermissionError);
                 return;
             }
-            foreach ($subPages as $subPage) {
-                // Delete subpages. $subPages is a list of default language pages.
-                $this->deleteSpecificPage($subPage, $forceHardDelete);
+            // The user may delete the pages and all records on them. Workspace versions of these records
+            // go with them, even in workspaces the user has no access to.
+            $discardsDependentVersions = $this->discardsDependentVersions;
+            $this->discardsDependentVersions = true;
+            try {
+                foreach ($subPages as $subPage) {
+                    // Delete subpages. $subPages is a list of default language pages.
+                    $this->deleteSpecificPage($subPage, $forceHardDelete);
+                }
+                $this->deleteSpecificPage($recordToDelete, $forceHardDelete);
+            } finally {
+                $this->discardsDependentVersions = $discardsDependentVersions;
             }
-            $this->deleteSpecificPage($recordToDelete, $forceHardDelete);
         } else {
             $this->discardLocalizedWorkspaceVersionsOfRecord($table, $uid);
             $this->discardWorkspaceVersionsOfRecord($table, $uid);
@@ -5546,6 +5568,9 @@ class DataHandler
     {
         $currentUserWorkspace = $this->BE_USER->workspace;
         $uid = (int)$recordToDelete['uid'];
+        if (isset($this->deletedRecords[$table][$uid]) && ($this->deletedRecords[$table][$uid] || !$forceHardDelete)) {
+            return;
+        }
 
         if (!$this->tcaSchemaFactory->has($table) || $uid <= 0) {
             $this->log($table, $uid, SystemLogDatabaseAction::DELETE, null, SystemLogErrorClassification::USER_ERROR, 'Attempt to delete record without delete-permissions [Invalid table or UID]');
@@ -5597,20 +5622,21 @@ class DataHandler
                 $updateFields[$schema->getCapability(TcaSchemaCapability::UpdatedAt)->getFieldName()] = $GLOBALS['EXEC_TIME'];
             }
             // before deleting this record, check for child records or references
-            $this->deleteRecord_procFields($table, $recordToDelete);
+            $this->deleteRecord_procFields($table, $recordToDelete, false, $noRecordCheck);
             // Delete all l10n records as well
-            $this->deleteL10nOverlayRecords($table, $uid);
+            $this->deleteL10nOverlayRecords($table, $uid, false, $noRecordCheck);
             $this->connectionPool->getConnectionForTable($table)->update($table, $updateFields, ['uid' => $uid]);
             $this->log($table, $uid, SystemLogDatabaseAction::DELETE, null, SystemLogErrorClassification::MESSAGE, 'Record {table}:{uid} was deleted from pages:{pid}', null, ['table' => $table, 'uid' =>  $uid, 'pid' => (int)($recordToDelete['pid'] ?? 0)], (int)($recordToDelete['pid'] ?? 0));
         } else {
             // Delete child records. If the parent table is NOT soft-delete aware, it will get
             // hard deleted. Attached children have to be hard-deleted aware as well, they'd be
             // "orphaned" otherwise. We thus $forceHardDelete=true to deleteRecord_procFields().
-            $this->deleteRecord_procFields($table, $recordToDelete, true);
+            $this->deleteRecord_procFields($table, $recordToDelete, true, $noRecordCheck);
             $this->hardDeleteSingleRecord($table, $uid);
-            $this->deleteL10nOverlayRecords($table, $uid);
+            $this->deleteL10nOverlayRecords($table, $uid, false, $noRecordCheck);
             $this->log($table, $uid, SystemLogDatabaseAction::DELETE, null, SystemLogErrorClassification::MESSAGE, 'Record {table}:{uid} was deleted unrecoverable from pages:{pid}', null, ['table' => $table, 'uid' =>  $uid, 'pid' => (int)($recordToDelete['pid'] ?? 0)], (int)($recordToDelete['pid'] ?? 0));
         }
+        $this->deletedRecords[$table][$uid] = !$schema->hasCapability(TcaSchemaCapability::SoftDelete) || $forceHardDelete;
 
         // Add history entry
         $this->getRecordHistoryStore()->deleteRecord($table, $uid, $this->correlationId);
@@ -5720,20 +5746,58 @@ class DataHandler
                         )
                     );
                 }
-                if ($currentUserWorkspace !== 0 && $subSchema->isWorkspaceAware()) {
-                    // If we are in a workspace, make sure only records of this workspace are deleted.
+                if ($subSchema->isWorkspaceAware()) {
+                    // Workspace versions are discarded along with their live record
+                    $queryBuilder->andWhere($queryBuilder->expr()->eq('t3ver_oid', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)));
+                }
+                $translationParentFieldName = null;
+                $remainingTranslationsQueryBuilder = null;
+                if (!$isPageTranslation && $subSchema->isLanguageAware()) {
+                    $translationParentFieldName = $subSchema->getCapability(TcaSchemaCapability::Language)->getTranslationOriginPointerField()->getName();
+                    $remainingTranslationsQueryBuilder = clone $queryBuilder;
+                    $remainingTranslationsQueryBuilder->andWhere(
+                        $remainingTranslationsQueryBuilder->expr()->gt($translationParentFieldName, $remainingTranslationsQueryBuilder->createNamedParameter(0, Connection::PARAM_INT))
+                    );
+                    if ($subSchema->isWorkspaceAware()) {
+                        $remainingTranslationsQueryBuilder->andWhere(
+                            $remainingTranslationsQueryBuilder->expr()->eq('t3ver_wsid', $remainingTranslationsQueryBuilder->createNamedParameter(0, Connection::PARAM_INT))
+                        );
+                    }
+                    // Translations are deleted along with their default language record. New records of a
+                    // workspace have no live record to follow and are fetched to be discarded.
+                    $translationParentCondition = $queryBuilder->expr()->eq($translationParentFieldName, $queryBuilder->createNamedParameter(0, Connection::PARAM_INT));
                     $queryBuilder->andWhere(
-                        $queryBuilder->expr()->eq(
-                            't3ver_wsid',
-                            $queryBuilder->createNamedParameter($currentUserWorkspace, Connection::PARAM_INT)
-                        )
+                        $subSchema->isWorkspaceAware()
+                            ? $queryBuilder->expr()->or($translationParentCondition, $queryBuilder->expr()->gt('t3ver_wsid', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT)))
+                            : $translationParentCondition
                     );
                 }
+                $processedUids = [];
                 $statement = $queryBuilder->executeQuery();
                 while ($row = $statement->fetchAssociative()) {
+                    $processedUids[(int)$row['uid']] = true;
+                    if ((int)($row['t3ver_wsid'] ?? 0) > 0) {
+                        // A new record of a workspace. It may be gone already when it was discarded along with its parent.
+                        $this->BE_USER->workspace = (int)$row['t3ver_wsid'];
+                        $this->discard($table, (int)$row['uid']);
+                        $this->BE_USER->workspace = $currentUserWorkspace;
+                        continue;
+                    }
                     // Delete any further workspace overlays of the record in question, then delete the record.
                     $this->discardWorkspaceVersionsOfRecord($table, (int)$row['uid']);
                     $this->deleteRecord($table, $row, true, $forceHardDelete);
+                }
+                if ($remainingTranslationsQueryBuilder !== null) {
+                    // Translations still left on the page have no default language record on it to follow
+                    $statement = $remainingTranslationsQueryBuilder->executeQuery();
+                    while ($row = $statement->fetchAssociative()) {
+                        if (isset($processedUids[(int)$row[$translationParentFieldName]])) {
+                            // Its default language record was processed above, which already tried to delete it
+                            continue;
+                        }
+                        $this->discardWorkspaceVersionsOfRecord($table, (int)$row['uid']);
+                        $this->deleteRecord($table, $row, true, $forceHardDelete);
+                    }
                 }
             }
         }
@@ -5810,7 +5874,7 @@ class DataHandler
         if (!$this->hasPageContextPermission('pages', Permission::PAGE_DELETE, $pageRecordToCheck, $useDeleteClause)) {
             return 'Attempt to delete page without permissions';
         }
-        if (!$this->BE_USER->checkRecordEditAccess('pages', $pageRecord, false, $localizationParent === $pageRecord['uid'])->isAllowed) {
+        if (!$this->BE_USER->checkRecordEditAccess('pages', $pageRecord, false, $localizationParent === 0)->isAllowed) {
             return 'Attempt to delete page which has prohibited localizations';
         }
         foreach ($subPages as $subPage) {
@@ -5848,9 +5912,10 @@ class DataHandler
 
     /**
      * Before a record is deleted, check if it has references such as inline type or MM references.
-     * If so, set these child records also to be deleted.
+     * If so, set these child records also to be deleted. They follow their parent record: when it is deleted
+     * without permission checks, they are as well.
      */
-    protected function deleteRecord_procFields(string $table, array $recordToDelete, bool $forceHardDelete = false): void
+    protected function deleteRecord_procFields(string $table, array $recordToDelete, bool $forceHardDelete = false, bool $noRecordCheck = false): void
     {
         $uid = (int)$recordToDelete['uid'];
         foreach ($recordToDelete as $fieldName => $value) {
@@ -5873,7 +5938,7 @@ class DataHandler
                         // Walk through the items and remove them
                         foreach ($dbAnalysis->itemArray as $v) {
                             // @todo: It would be so much better when RelationHandler could return full rows ...
-                            $this->deleteAction($v['table'], (int)$v['id'], false, $forceHardDelete);
+                            $this->deleteAction($v['table'], (int)$v['id'], $noRecordCheck, $forceHardDelete);
                         }
                     }
                 }
@@ -5911,7 +5976,7 @@ class DataHandler
                             if (!isset($flexFieldConfig['behaviour']['enableCascadingDelete']) || $flexFieldConfig['behaviour']['enableCascadingDelete'] != false) {
                                 // Walk through the items and remove them
                                 foreach ($dbAnalysis->itemArray as $v) {
-                                    $this->deleteAction($v['table'], (int)$v['id'], false, $forceHardDelete);
+                                    $this->deleteAction($v['table'], (int)$v['id'], $noRecordCheck, $forceHardDelete);
                                 }
                             }
                         }
@@ -5930,10 +5995,11 @@ class DataHandler
 
     /**
      * Find l10n-overlay records and perform the requested delete action for these records.
+     * They follow their default language record: when it is deleted without permission checks, they are as well.
      *
      * @internal should only be used from within DataHandler
      */
-    public function deleteL10nOverlayRecords(string $table, int $uid, bool $forceHardDelete = false): void
+    public function deleteL10nOverlayRecords(string $table, int $uid, bool $forceHardDelete = false, bool $noRecordCheck = false): void
     {
         $schema = $this->tcaSchemaFactory->get($table);
         // Check whether table can be localized
@@ -5969,7 +6035,7 @@ class DataHandler
                     continue;
                 }
             }
-            $this->deleteAction($table, (int)($record['t3ver_oid'] ?? 0) > 0 ? (int)$record['t3ver_oid'] : (int)$record['uid'], false, $forceHardDelete);
+            $this->deleteAction($table, (int)($record['t3ver_oid'] ?? 0) > 0 ? (int)$record['t3ver_oid'] : (int)$record['uid'], $noRecordCheck, $forceHardDelete);
         }
     }
 
@@ -6084,6 +6150,7 @@ class DataHandler
         $this->undeleteRecordRelations($table, $uid, $record);
 
         // Restore record
+        unset($this->deletedRecords[$table][$uid]);
         $updateFields[$deleteField] = 0;
         if ($timestampField !== '') {
             $updateFields[$timestampField] = $GLOBALS['EXEC_TIME'];
@@ -6233,18 +6300,20 @@ class DataHandler
             $this->log($table, $versionRecord['uid'], SystemLogDatabaseAction::DISCARD, null, SystemLogErrorClassification::USER_ERROR, 'Attempt to discard workspace record {table}:{uid} failed: Different workspace', null, ['table' => $table, 'uid' => (int)$versionRecord['uid']]);
             return;
         }
-        if ($errorCode = $this->workspaceCannotEditOfflineVersion($table, $versionRecord)) {
-            $this->log($table, $versionRecord['uid'], SystemLogDatabaseAction::DISCARD, null, SystemLogErrorClassification::USER_ERROR, 'Attempt to discard workspace record {table}:{uid} failed: {reason}', null, ['table' => $table, 'uid' => (int)$versionRecord['uid'], 'reason' => $errorCode]);
-            return;
-        }
-        if (!$this->hasPermissionToUpdate($table, $pageRecord)) {
-            $this->log($table, $versionRecord['uid'], SystemLogDatabaseAction::DISCARD, null, SystemLogErrorClassification::USER_ERROR, 'Attempt to discard workspace record {table}:{uid} failed: User has no edit access', null, ['table' => $table, 'uid' => (int)$versionRecord['uid']]);
-            return;
-        }
-        $fullLanguageAccessCheck = !($table === 'pages' && (int)$versionRecord[$this->tcaSchemaFactory->get('pages')->getCapability(TcaSchemaCapability::Language)->getTranslationOriginPointerField()->getName()] !== 0);
-        if (!$this->BE_USER->checkRecordEditAccess($table, $versionRecord, false, $fullLanguageAccessCheck)->isAllowed) {
-            $this->log($table, $versionRecord['uid'], SystemLogDatabaseAction::DISCARD, null, SystemLogErrorClassification::USER_ERROR, 'Attempt to discard workspace record {table}:{uid} failed: User has no delete access', null, ['table' => $table, 'uid' => (int)$versionRecord['uid']]);
-            return;
+        if (!$this->discardsDependentVersions) {
+            if ($errorCode = $this->workspaceCannotEditOfflineVersion($table, $versionRecord)) {
+                $this->log($table, $versionRecord['uid'], SystemLogDatabaseAction::DISCARD, null, SystemLogErrorClassification::USER_ERROR, 'Attempt to discard workspace record {table}:{uid} failed: {reason}', null, ['table' => $table, 'uid' => (int)$versionRecord['uid'], 'reason' => $errorCode]);
+                return;
+            }
+            if (!$this->hasPermissionToUpdate($table, $pageRecord)) {
+                $this->log($table, $versionRecord['uid'], SystemLogDatabaseAction::DISCARD, null, SystemLogErrorClassification::USER_ERROR, 'Attempt to discard workspace record {table}:{uid} failed: User has no edit access', null, ['table' => $table, 'uid' => (int)$versionRecord['uid']]);
+                return;
+            }
+            $fullLanguageAccessCheck = !($table === 'pages' && (int)$versionRecord[$this->tcaSchemaFactory->get('pages')->getCapability(TcaSchemaCapability::Language)->getTranslationOriginPointerField()->getName()] !== 0);
+            if (!$this->BE_USER->checkRecordEditAccess($table, $versionRecord, false, $fullLanguageAccessCheck)->isAllowed) {
+                $this->log($table, $versionRecord['uid'], SystemLogDatabaseAction::DISCARD, null, SystemLogErrorClassification::USER_ERROR, 'Attempt to discard workspace record {table}:{uid} failed: User has no delete access', null, ['table' => $table, 'uid' => (int)$versionRecord['uid']]);
+                return;
+            }
         }
 
         // Perform discard operations

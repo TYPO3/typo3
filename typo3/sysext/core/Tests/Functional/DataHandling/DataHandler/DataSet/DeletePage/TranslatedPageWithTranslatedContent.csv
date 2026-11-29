@@ -1,0 +1,26 @@
+"pages",,,,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l10n_parent","title","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody"
+,1,0,256,0,0,0,"Root",2,9,31,31,0
+,2,1,256,0,0,0,"Page",2,9,31,31,0
+,3,1,256,0,1,2,"Page DA",2,9,31,31,0
+,4,1,512,0,0,0,"Other page",2,9,31,31,0
+"tt_content",,,,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l18n_parent","CType","header","image",,,
+,10,2,256,0,0,0,"text","Content",1,,,
+,11,2,256,0,1,10,"text","Content DA",1,,,
+,12,2,512,0,0,0,"text","Second content",0,,,
+,13,2,512,0,1,12,"text","Second content DA",0,,,
+,14,2,768,0,2,99,"text","Content DE without default language record",0,,,
+,15,2,1024,0,2,30,"text","Content DE of content on other page",0,,,
+,16,2,1280,0,2,10,"text","Content DE without page translation",0,,,
+,30,4,256,0,0,0,"text","Content on other page",0,,,
+"sys_file_reference",,,,,,,,,,,,
+,"uid","pid","deleted","sys_language_uid","l10n_parent","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign",,
+,20,2,0,0,0,1,10,"tt_content","image",1,,
+,21,2,0,1,20,1,11,"tt_content","image",1,,
+"be_groups",,,,,,,,,,,,
+,"uid","pid","title","deleted","db_mountpoints","tables_select","tables_modify","allowed_languages","explicit_allowdeny","workspace_perms",,
+,9,0,"editors",0,1,"pages,tt_content,sys_file_reference","pages,tt_content,sys_file_reference","0,1,2","tt_content:CType:text",1,,
+"be_users",,,,,,,,,,,,
+,"uid","pid","username","usergroup","deleted","admin",,,,,,
+,2,0,"editor","9",0,0,,,,,,

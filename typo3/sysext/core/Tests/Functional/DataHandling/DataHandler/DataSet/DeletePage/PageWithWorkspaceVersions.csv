@@ -1,0 +1,24 @@
+"pages",,,,,,,,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l10n_parent","t3ver_wsid","t3ver_oid","t3ver_state","title","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody"
+,1,0,256,0,0,0,0,0,0,"Root",3,9,31,31,0
+,2,1,256,0,0,0,0,0,0,"Page",3,9,31,31,0
+,3,1,256,0,1,2,0,0,0,"Page DA",3,9,31,31,0
+"tt_content",,,,,,,,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l18n_parent","t3ver_wsid","t3ver_oid","t3ver_state","CType","header",,,,
+,10,2,256,0,0,0,0,0,0,"text","Content",,,,
+,11,2,256,0,1,10,0,0,0,"text","Content DA",,,,
+,12,2,512,0,0,0,0,0,0,"text","Second content",,,,
+,13,2,512,0,0,0,1,12,0,"text","Second content modified in workspace",,,,
+,14,2,768,0,0,0,1,0,1,"text","Content new in workspace",,,,
+,15,2,768,0,1,14,1,0,1,"text","Content new in workspace DA",,,,
+,16,2,512,0,1,12,1,0,1,"text","Second content DA new in workspace",,,,
+,17,2,256,0,1,10,1,11,0,"text","Content DA modified in workspace",,,,
+"sys_workspace",,,,,,,,,,,,,,,,
+,"uid","pid","deleted","title",,,,,,,,,,,
+,1,0,0,"Workspace",,,,,,,,,,,
+"be_groups",,,,,,,,,,,,,,,,
+,"uid","pid","title","deleted","db_mountpoints","tables_select","tables_modify","allowed_languages","explicit_allowdeny","workspace_perms",,,,,
+,9,0,"editors",0,1,"pages,tt_content","pages,tt_content","0,1","tt_content:CType:text",1,,,,,
+"be_users",,,,,,,,,,,,,,,,
+,"uid","pid","username","usergroup","deleted","admin",,,,,,,,,
+,3,0,"editor","9",0,0,,,,,,,,,
