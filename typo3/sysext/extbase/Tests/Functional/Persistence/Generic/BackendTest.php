@@ -207,7 +207,8 @@ final class BackendTest extends FunctionalTestCase
     }
 
     /**
-     * None of the relations is loaded before the move, and the comment is a child of a child.
+     * None of the relations is loaded before the move, and the comment is a child of a child. The post model throws in
+     * `setPid()`: Extbase sets the new pid of the moved posts by reflection.
      */
     #[Test]
     public function movingEntityMovesInlineChildren(): void
@@ -220,6 +221,12 @@ final class BackendTest extends FunctionalTestCase
         $persistenceManager->update($blog);
         $persistenceManager->persistAll();
         $this->assertCSVDataSet(__DIR__ . '/Fixtures/BackendTest/movingEntityMovesInlineChildrenAssertion.csv');
+        $pids = [];
+        foreach ($blog->getPosts() as $post) {
+            $pids[$post->getTitle()] = $post->getPid();
+        }
+        ksort($pids);
+        self::assertSame(['Post of moved blog' => 2, 'Second post of moved blog' => 2], $pids);
     }
 
     #[Test]
@@ -235,5 +242,26 @@ final class BackendTest extends FunctionalTestCase
         $persistenceManager->update($blog);
         $persistenceManager->persistAll();
         $this->assertCSVDataSet(__DIR__ . '/Fixtures/BackendTest/movingEntityKeepsChildrenOfFieldWithMovingDisabledAssertion.csv');
+    }
+
+    /**
+     * The post model throws in `setPid()`: a new post inherits the pid of its blog and Extbase sets it by reflection.
+     */
+    #[Test]
+    public function insertedEntityGetsPidWithoutCallingSetter(): void
+    {
+        // Given a blog on page 1 and a new post that is attached to it
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/BackendTest/movingEntityImport.csv');
+        $persistenceManager = $this->get(PersistenceManager::class);
+        /** @var Blog $blog */
+        $blog = $persistenceManager->getObjectByIdentifier(1, Blog::class);
+        $post = new Post();
+        $post->setTitle('New post');
+        $blog->addPost($post);
+        // When the blog is updated and persisted
+        $persistenceManager->update($blog);
+        $persistenceManager->persistAll();
+        // Then the post knows the pid it was stored with
+        self::assertSame(1, $post->getPid());
     }
 }

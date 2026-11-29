@@ -385,7 +385,7 @@ class Backend implements BackendInterface
             $pageId = (int)$object->getPid();
             $row[AbstractDomainObject::PROPERTY_PID] = $pageId;
             foreach ($this->getInlineChildObjectsMovingWithParent($object) as $childObject) {
-                $childObject->setPid($pageId);
+                $this->reflectionService->setRawEntityPropertyValue($childObject, AbstractDomainObject::PROPERTY_PID, $pageId);
                 // A child persisted earlier in this run has to be visited again to write its new page
                 $this->visitedDuringPersistence->detach($childObject);
                 $queue[] = $childObject;
@@ -741,7 +741,7 @@ class Backend implements BackendInterface
         $localizedUid = $this->reflectionService->getRawEntityPropertyValue($object, AbstractDomainObject::PROPERTY_LOCALIZED_UID);
         $identifier = (string)EntityIdentity::fromRow(['uid' => $uid, '_LOCALIZED_UID' => $localizedUid]);
         $this->reflectionService->setRawEntityPropertyValue($object, AbstractDomainObject::PROPERTY_UID, $uid);
-        $object->setPid((int)$row['pid']);
+        $this->reflectionService->setRawEntityPropertyValue($object, AbstractDomainObject::PROPERTY_PID, (int)$row['pid']);
         if ($uid >= 1) {
             $this->cacheFlushDemand = $this->cacheFlushDemand->withRecord($dataMap->tableName, $uid);
             $this->eventDispatcher->dispatch(new EntityAddedToPersistenceEvent($object));

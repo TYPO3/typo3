@@ -112,6 +112,14 @@ class Post extends AbstractEntity
         return $this->blog;
     }
 
+    /**
+     * Extbase sets the pid of a post by reflection and never calls this setter.
+     */
+    public function setPid(int $pid): void
+    {
+        throw new \LogicException('Extbase must not call setPid() on a post.', 1795978182);
+    }
+
     public function setTitle(string $title): void
     {
         $this->title = $title;
