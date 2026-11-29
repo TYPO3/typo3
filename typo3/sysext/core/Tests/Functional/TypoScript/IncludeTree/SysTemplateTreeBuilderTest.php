@@ -319,6 +319,35 @@ final class SysTemplateTreeBuilderTest extends FunctionalTestCase
         self::assertSame('includeStaticTarget', $ast->getChildByName('bar')->getValue());
     }
 
+    public static function basedOnPrefersOwnValueOverIncludesDataProvider(): iterable
+    {
+        $staticInclude = 'EXT:core/Tests/Functional/TypoScript/IncludeTree/Fixtures/SysTemplate';
+        $typoScripts = [
+            'without condition or import' => 'bar=ownValue',
+            'with condition' => "bar=ownValue\n[true]\nbaz=bazValue\n[global]",
+            'with import' => "bar=ownValue\n@import 'EXT:core/Tests/Functional/TypoScript/IncludeTree/Fixtures/AtImport/AbsoluteImport/Scenario1/setup.typoscript'",
+        ];
+        foreach (['constants' => 'constants', 'setup' => 'config'] as $type => $field) {
+            foreach ($typoScripts as $name => $typoScript) {
+                yield $type . ' ' . $name . ' over static include' => [$type, [$field => $typoScript, 'include_static_file' => $staticInclude]];
+                yield $type . ' ' . $name . ' over nested basedOn' => [$type, [$field => $typoScript, 'basedOn' => '3']];
+            }
+        }
+    }
+
+    #[Test]
+    #[DataProvider('basedOnPrefersOwnValueOverIncludesDataProvider')]
+    public function basedOnPrefersOwnValueOverIncludes(string $type, array $basedOnTemplateFields): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SysTemplate/basedOnWithOwnTypoScript.csv');
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_template')->update('sys_template', $basedOnTemplateFields, ['uid' => 2]);
+        $rows = $this->get(SysTemplateRepository::class)->getSysTemplateRowsByRootline([['uid' => 1, 'pid' => 0, 'is_siteroot' => 0]]);
+        $subject = $this->get(SysTemplateTreeBuilder::class);
+        $ast = $this->getAst($subject->getTreeBySysTemplateRowsAndSite($type, $rows, new LossyTokenizer()));
+        self::assertSame('fooValue', $ast->getChildByName('foo')->getValue());
+        self::assertSame('ownValue', $ast->getChildByName('bar')->getValue());
+    }
+
     public static function duplicateStaticIncludesDataProvider(): array
     {
         return [
