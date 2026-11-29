@@ -86,4 +86,15 @@ final class WorkspacePreviewTest extends FunctionalTestCase
 
         self::assertSame(1, substr_count((string)$response->getBody(), 'id="typo3-preview-info"'));
     }
+
+    #[Test]
+    public function logoutMessageLinksBackToPercentEncodedUrl(): void
+    {
+        $response = $this->executeFrontendSubRequest(
+            new InternalRequest('https://acme.com/%E3%81%8A%E5%AE%A2/?ADMCMD_prev=LOGOUT')
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('<a href="https://acme.com/%E3%81%8A%E5%AE%A2/">', (string)$response->getBody());
+    }
 }
