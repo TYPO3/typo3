@@ -22,6 +22,7 @@ use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
+use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
@@ -69,7 +70,131 @@ final class FlashMessageFinisherTest extends FunctionalTestCase
         self::assertSame('Mister', $messages[0]->getTitle());
     }
 
-    private function buildExtbaseRequest(): Request
+    #[Test]
+    public function messageBodyDoesNotResolvePropertiesOfTheFormRuntime(): void
+    {
+        $request = $this->buildExtbaseRequest(['SECRET_VALUE' => 's3cr3t']);
+        $message = $this->executeFlashMessageFinisher(
+            'Value: {request.serverParams.SECRET_VALUE}',
+            $this->buildFormRuntime($request),
+            $request
+        );
+        self::assertSame('Value: {request.serverParams.SECRET_VALUE}', $message);
+    }
+
+    #[Test]
+    public function messageBodyDoesNotCallNonGetterMethodsOfTheFormRuntime(): void
+    {
+        $request = $this->buildExtbaseRequest();
+        $message = $this->executeFlashMessageFinisher(
+            'Value: {render}',
+            $this->buildFormRuntime($request),
+            $request
+        );
+        self::assertSame('Value: {render}', $message);
+    }
+
+    #[Test]
+    public function messageBodyDoesNotCallMethodsOfFormValues(): void
+    {
+        $request = $this->buildExtbaseRequest();
+        $formRuntime = $this->buildFormRuntime($request);
+        $formValue = new class {
+            public bool $deleted = false;
+
+            public function delete(): bool
+            {
+                $this->deleted = true;
+                return true;
+            }
+        };
+        $formRuntime->getFormState()->setFormValue('upload', $formValue);
+
+        $message = $this->executeFlashMessageFinisher('Value: {upload.delete}|{upload[delete]}', $formRuntime, $request);
+
+        self::assertFalse($formValue->deleted);
+        self::assertSame('Value: {upload.delete}|{upload[delete]}', $message);
+    }
+
+    #[Test]
+    public function messageBodyDoesNotResolveResourceStoragesOfFormValues(): void
+    {
+        $request = $this->buildExtbaseRequest();
+        $formRuntime = $this->buildFormRuntime($request);
+        $storage = $this->createMock(ResourceStorage::class);
+        $storage->expects($this->never())->method('getRootLevelFolder');
+        $formRuntime->getFormState()->setFormValue('upload', new class ($storage) {
+            public function __construct(private readonly ResourceStorage $storage) {}
+
+            public function getStorage(): ResourceStorage
+            {
+                return $this->storage;
+            }
+        });
+
+        $message = $this->executeFlashMessageFinisher(
+            '{upload.storage.rootLevelFolder.name}',
+            $formRuntime,
+            $request
+        );
+
+        self::assertSame('{upload.storage.rootLevelFolder.name}', $message);
+    }
+
+    #[Test]
+    public function messageBodyResolvesFormValuesAndFinisherVariables(): void
+    {
+        $request = $this->buildExtbaseRequest();
+        $formRuntime = $this->buildFormRuntime($request);
+        $formRuntime->getFormState()->setFormValue('checkboxes', ['first', 'second']);
+        $formRuntime->getFormState()->setFormValue('object', new class {
+            public string $title = 'public property';
+
+            public function getName(): string
+            {
+                return 'getter';
+            }
+        });
+
+        $message = $this->executeFlashMessageFinisher(
+            '{single-select}|{formState.formValues.single-select}|{checkboxes.1}|{object.name}|{object.title}|{label}|{identifier}|{SaveToDatabase.insertedUids.0}',
+            $formRuntime,
+            $request,
+            static function (FinisherContext $finisherContext): void {
+                $finisherContext->getFinisherVariableProvider()->add('SaveToDatabase', 'insertedUids.0', 42);
+            }
+        );
+
+        self::assertSame('Mister|Mister|second|getter|public property|Test form|test-form|42', $message);
+    }
+
+    private function executeFlashMessageFinisher(string $messageBody, FormRuntime $formRuntime, Request $request, ?\Closure $prepareContext = null): string
+    {
+        $subject = new FlashMessageFinisher();
+        $subject->setFinisherIdentifier('FlashMessage');
+        $subject->injectTranslationService($this->get(TranslationService::class));
+        $subject->injectFormValueResolver($this->get(FormValueResolver::class));
+        $subject->injectFlashMessageService($this->get(FlashMessageService::class));
+        $subject->injectExtensionService($this->get(ExtensionService::class));
+        $subject->setOptions([
+            'messageBody' => $messageBody,
+            'messageCode' => 1,
+        ]);
+
+        $finisherContext = new FinisherContext($formRuntime, $request);
+        if ($prepareContext !== null) {
+            $prepareContext($finisherContext);
+        }
+        $subject->execute($finisherContext);
+
+        $messages = $this->get(FlashMessageService::class)
+            ->getMessageQueueByIdentifier('extbase.flashmessages.tx_form_formframework')
+            ->getAllMessages();
+        self::assertCount(1, $messages);
+        return $messages[0]->getMessage();
+    }
+
+    private function buildExtbaseRequest(array $serverParams = []): Request
     {
         $frontendTypoScript = new FrontendTypoScript(new RootNode(), [], [], []);
         $frontendTypoScript->setSetupArray([]);
@@ -82,7 +207,7 @@ final class FlashMessageFinisherTest extends FunctionalTestCase
 
         $frontendUser = new FrontendUserAuthentication();
         $frontendUser->initializeUserSessionManager();
-        $serverRequest = (new ServerRequest())
+        $serverRequest = (new ServerRequest(serverParams: $serverParams))
             ->withAttribute('extbase', new ExtbaseRequestParameters())
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
             ->withAttribute('frontend.user', $frontendUser)
