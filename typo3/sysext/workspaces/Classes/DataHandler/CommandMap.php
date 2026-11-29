@@ -138,6 +138,7 @@ readonly class CommandMap
      * Publishing the deletion of a page deletes its live subtree recursively. Pages and records
      * moved away from that subtree in the workspace are located in it until their move is
      * published, so the deletions have to be processed after the commands of all tables.
+     * Translations follow their page, as they are kept if its deletion is refused.
      */
     protected function orderPageDeletionsLast(array $commandMap): array
     {
@@ -145,9 +146,13 @@ readonly class CommandMap
         if ($pageDeletions === []) {
             return $commandMap;
         }
+        $translationDeletions = array_filter(
+            $this->getPageDeletions($pageDeletions),
+            static fn(array $deletePlaceholder): bool => $deletePlaceholder['l10n_parent'] > 0
+        );
         $pageCommands = $commandMap['pages'] ?? [];
         unset($commandMap['pages']);
-        $commandMap['pages'] = $pageCommands + $pageDeletions['pages'];
+        $commandMap['pages'] = $pageCommands + array_diff_key($pageDeletions['pages'], $translationDeletions) + $pageDeletions['pages'];
         return $commandMap;
     }
 

@@ -285,11 +285,7 @@ final readonly class WorkspacesAjaxController
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([], $cmd);
         $dataHandler->process_cmdmap();
-        $result = [];
-        if ($dataHandler->errorLog) {
-            $result['error'] = implode('<br/>', $dataHandler->errorLog);
-        }
-        return $result;
+        return $this->addErrors([], $dataHandler);
     }
 
     private function discardSingleRecord(string $table, int $uid): array
@@ -343,6 +339,17 @@ final readonly class WorkspacesAjaxController
         $dataHandler->start([], $commands);
         $dataHandler->process_cmdmap();
         $result['total'] = count($commands);
+        return $this->addErrors($result, $dataHandler);
+    }
+
+    /**
+     * Adds the errors of the DataHandler, for instance a refused publish, to be shown to the user.
+     */
+    private function addErrors(array $result, DataHandler $dataHandler): array
+    {
+        if ($dataHandler->errorLog !== []) {
+            $result['error'] = implode(', ', $dataHandler->errorLog);
+        }
         return $result;
     }
 
@@ -507,9 +514,7 @@ final readonly class WorkspacesAjaxController
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([], $cmdArray);
         $dataHandler->process_cmdmap();
-        return [
-            'success' => true,
-        ];
+        return $this->addErrors(['success' => true], $dataHandler);
     }
 
     /**
@@ -549,9 +554,7 @@ final readonly class WorkspacesAjaxController
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([], $cmdMapArray);
         $dataHandler->process_cmdmap();
-        return [
-            'success' => true,
-        ];
+        return $this->addErrors(['success' => true], $dataHandler);
     }
 
     /**
@@ -588,9 +591,7 @@ final readonly class WorkspacesAjaxController
         $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
         $dataHandler->start([], $cmdMapArray);
         $dataHandler->process_cmdmap();
-        return [
-            'success' => true,
-        ];
+        return $this->addErrors(['success' => true], $dataHandler);
     }
 
     private function sendToSpecificStageWindow(int $nextStageId): array

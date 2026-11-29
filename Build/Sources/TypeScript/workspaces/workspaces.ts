@@ -125,6 +125,15 @@ export default class Workspaces {
   }
 
   /**
+   * Reports the errors of an action the server has processed, for instance a refused publish.
+   */
+  protected notifyActionErrors(result: { error?: string } | undefined): void {
+    if (result?.error) {
+      Notification.error(labels.get('error.dispatch.title'), result.error);
+    }
+  }
+
+  /**
    * Reports a failed request to the user. The server describes failing calls in the
    * JSON body, anything else - an unreachable server, a session timeout redirect or
    * an error page that is no JSON at all - can only be reported in a generic way.
