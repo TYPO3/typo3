@@ -17,6 +17,21 @@ Defined by Usergroup Record
 Within a Website usergroup record, you can specify a page where
 usergroup members will be redirected after login.
 
+If a user is member of several groups, the first group with a redirect page
+is used. The groups are checked in the order in which TYPO3 resolves them:
+the groups in the order of the user's :guilabel:`Usergroup` field, where the
+subgroups of a group are listed **before** the group itself. A user in the
+groups "1" and "2", with group "3" being a subgroup of "1", is therefore
+checked in the order "3", "1", "2".
+
+.. note::
+
+   The redirect page of a subgroup takes precedence over the redirect page of
+   the group it belongs to. To change which redirect page is used, change the
+   order of the groups in the :guilabel:`Usergroup` or :guilabel:`Subgroup`
+   field, or use :ref:`defined-by-user-record`, which does not depend on the
+   groups.
+
 
 .. _defined-by-user-record:
 
