@@ -368,7 +368,6 @@ final class SysTemplateTreeBuilder
                 } else {
                     $includeNode->setLineStream($this->tokenizer->tokenize($sysTemplateRow['config'] ?? ''));
                 }
-                $this->treeFromTokenStreamBuilder->buildTree($includeNode, $this->type, $this->tokenizer);
                 if ($sysTemplateRow['root']) {
                     $includeNode->setRoot(true);
                 }
@@ -378,8 +377,9 @@ final class SysTemplateTreeBuilder
                 ) {
                     $includeNode->setClear(true);
                 }
-                $parentNode->addChild($includeNode);
                 $this->handleSysTemplateRecordInclude($includeNode, $sysTemplateRow, $site);
+                $this->treeFromTokenStreamBuilder->buildTree($includeNode, $this->type, $this->tokenizer);
+                $parentNode->addChild($includeNode);
             }
         }
     }
