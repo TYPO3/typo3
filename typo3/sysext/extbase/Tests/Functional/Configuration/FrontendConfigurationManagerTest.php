@@ -362,4 +362,163 @@ final class FrontendConfigurationManagerTest extends FunctionalTestCase
         $subject = $this->get(FrontendConfigurationManager::class);
         self::assertSame($expected, $subject->getConfiguration($request, $configuration, 'foo', 'foo')['settings']);
     }
+
+    public static function viewRootPathsFromFlexFormDataProvider(): iterable
+    {
+        yield 'view root paths' => [
+            'view.templateRootPaths.100',
+            ['view', 'templateRootPaths'],
+        ];
+        yield 'view partial root paths' => [
+            'view.partialRootPaths.100',
+            ['view', 'partialRootPaths'],
+        ];
+        yield 'view layout root paths' => [
+            'view.layoutRootPaths.100',
+            ['view', 'layoutRootPaths'],
+        ];
+    }
+
+    #[DataProvider('viewRootPathsFromFlexFormDataProvider')]
+    #[Test]
+    public function overrideConfigurationFromFlexFormDoesNotOverrideViewRootPaths(string $flexFormField, array $configurationPath): void
+    {
+        $typoScript = [
+            'plugin.' => [
+                'tx_foo.' => [
+                    'settings.' => [
+                        'email.' => [
+                            'templateRootPaths.' => ['0' => 'EXT:foo/Resources/Private/Templates/Email/'],
+                            'templateName' => 'PasswordRecovery',
+                        ],
+                        'templatePathAndFilename' => 'EXT:foo/Resources/Private/Templates/Default.html',
+                        'stringField' => 'default value',
+                    ],
+                    'view.' => [
+                        'templateRootPaths.' => ['0' => 'EXT:foo/Resources/Private/Templates/'],
+                        'partialRootPaths.' => ['0' => 'EXT:foo/Resources/Private/Partials/'],
+                        'layoutRootPaths.' => ['0' => 'EXT:foo/Resources/Private/Layouts/'],
+                    ],
+                ],
+            ],
+        ];
+        $flexForm = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<T3FlexForms>
+    <data>
+        <sheet index="sDEF">
+            <language index="lDEF">
+                <field index="' . $flexFormField . '">
+                    <value index="vDEF">fileadmin/user_upload/templates/</value>
+                </field>
+                <field index="settings.stringField">
+                    <value index="vDEF">from flexform</value>
+                </field>
+            </language>
+        </sheet>
+    </data>
+</T3FlexForms>';
+        $contentObject = $this->get(ContentObjectRenderer::class);
+        $contentObject->data = ['pi_flexform' => $flexForm];
+        $request = new ServerRequest()->withAttribute('currentContentObject', $contentObject);
+        $frontendTypoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $frontendTypoScript->setSetupArray($typoScript);
+        $request = $request->withAttribute('frontend.typoscript', $frontendTypoScript);
+        $subject = $this->get(FrontendConfigurationManager::class);
+
+        $configuration = $subject->getConfiguration($request, ['extensionName' => 'foo'], 'foo');
+
+        $value = $configuration;
+        foreach ($configurationPath as $key) {
+            $value = $value[$key];
+        }
+        self::assertStringNotContainsString('fileadmin/user_upload/templates/', json_encode($value, JSON_UNESCAPED_SLASHES));
+        self::assertSame('from flexform', $configuration['settings']['stringField']);
+    }
+
+    #[Test]
+    public function beforeFlexFormConfigurationOverrideEventCanTakeViewRootPathsFromOriginalFlexForm(): void
+    {
+        $flexForm = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<T3FlexForms>
+    <data>
+        <sheet index="sDEF">
+            <language index="lDEF">
+                <field index="view.templateRootPaths.100">
+                    <value index="vDEF">EXT:foo/Resources/Private/Templates/Variant/</value>
+                </field>
+            </language>
+        </sheet>
+    </data>
+</T3FlexForms>';
+
+        /** @var Container $container */
+        $container = $this->get('service_container');
+        $container->set('foo-flexform-listener', static function (BeforeFlexFormConfigurationOverrideEvent $event) {
+            $flexFormConfiguration = $event->getFlexFormConfiguration();
+            self::assertArrayNotHasKey('templateRootPaths', $flexFormConfiguration['view'] ?? []);
+            $flexFormConfiguration['view']['templateRootPaths'] = $event->getOriginalFlexFormConfiguration()['view']['templateRootPaths'];
+            $event->setFlexFormConfiguration($flexFormConfiguration);
+        });
+        $this->get(ListenerProvider::class)->addListener(BeforeFlexFormConfigurationOverrideEvent::class, 'foo-flexform-listener');
+
+        $contentObject = $this->get(ContentObjectRenderer::class);
+        $contentObject->data = ['pi_flexform' => $flexForm];
+        $request = new ServerRequest()->withAttribute('currentContentObject', $contentObject);
+        $frontendTypoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $frontendTypoScript->setSetupArray([]);
+        $request = $request->withAttribute('frontend.typoscript', $frontendTypoScript);
+        $subject = $this->get(FrontendConfigurationManager::class);
+
+        $configuration = $subject->getConfiguration($request, ['extensionName' => 'foo'], 'foo');
+
+        self::assertSame('EXT:foo/Resources/Private/Templates/Variant/', $configuration['view']['templateRootPaths'][100]);
+    }
+
+    #[Test]
+    public function overrideConfigurationFromFlexFormOverridesViewConfigurationButNotPersistenceConfiguration(): void
+    {
+        $typoScript = [
+            'plugin.' => [
+                'tx_foo.' => [
+                    'persistence.' => [
+                        'storagePid' => '42',
+                    ],
+                    'view.' => [
+                        'pluginNamespace' => 'tx_foo_plugin',
+                    ],
+                ],
+            ],
+        ];
+        $flexForm = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<T3FlexForms>
+    <data>
+        <sheet index="sDEF">
+            <language index="lDEF">
+                <field index="persistence.storagePid">
+                    <value index="vDEF">99</value>
+                </field>
+                <field index="persistence.recursive">
+                    <value index="vDEF">250</value>
+                </field>
+                <field index="view.pluginNamespace">
+                    <value index="vDEF">tx_injected</value>
+                </field>
+            </language>
+        </sheet>
+    </data>
+</T3FlexForms>';
+        $contentObject = $this->get(ContentObjectRenderer::class);
+        $contentObject->data = ['pi_flexform' => $flexForm];
+        $request = new ServerRequest()->withAttribute('currentContentObject', $contentObject);
+        $frontendTypoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $frontendTypoScript->setSetupArray($typoScript);
+        $request = $request->withAttribute('frontend.typoscript', $frontendTypoScript);
+        $subject = $this->get(FrontendConfigurationManager::class);
+
+        $configuration = $subject->getConfiguration($request, ['extensionName' => 'foo'], 'foo');
+
+        self::assertSame('42', $configuration['persistence']['storagePid']);
+        self::assertArrayNotHasKey('recursive', $configuration['persistence']);
+        self::assertSame('tx_injected', $configuration['view']['pluginNamespace']);
+    }
 }
