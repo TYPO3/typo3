@@ -235,7 +235,8 @@ final readonly class FrontendConfigurationManager
     }
 
     /**
-     * Overrides configuration settings from flexForms. This merges the whole flexForm data.
+     * Overrides configuration settings from flexForms. Fluid root paths and persistence configuration are not
+     * taken from flexForm data.
      *
      * @param array $frameworkConfiguration the framework configuration
      * @return array the framework configuration with overridden data from flexForm
@@ -257,8 +258,21 @@ final readonly class FrontendConfigurationManager
             return $frameworkConfiguration;
         }
 
-        // Remove flexForm settings if empty for fields defined in `ignoreFlexFormSettingsIfEmpty`
         $originalFlexFormConfiguration = $flexFormConfiguration;
+
+        // FlexForm values are editable by backend users, so template paths and persistence configuration are never
+        // taken from them. Listeners of the BeforeFlexFormConfigurationOverrideEvent may still take it from the
+        // original FlexForm configuration.
+        if (is_array($flexFormConfiguration['view'] ?? null)) {
+            unset(
+                $flexFormConfiguration['view']['templateRootPaths'],
+                $flexFormConfiguration['view']['partialRootPaths'],
+                $flexFormConfiguration['view']['layoutRootPaths'],
+            );
+        }
+        unset($flexFormConfiguration['persistence']);
+
+        // Remove flexForm settings if empty for fields defined in `ignoreFlexFormSettingsIfEmpty`
         $ignoredSettingsConfig = (string)($frameworkConfiguration['ignoreFlexFormSettingsIfEmpty'] ?? '');
         if ($ignoredSettingsConfig !== '') {
             $ignoredSettings = GeneralUtility::trimExplode(',', $ignoredSettingsConfig, true);
