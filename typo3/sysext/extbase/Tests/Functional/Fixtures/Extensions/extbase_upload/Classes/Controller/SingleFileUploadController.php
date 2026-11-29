@@ -19,7 +19,9 @@ namespace TYPO3Tests\ExtbaseUpload\Controller;
 
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Attribute\Authorize;
 use TYPO3\CMS\Extbase\Attribute\IgnoreValidation;
+use TYPO3\CMS\Extbase\Attribute\RateLimit;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use TYPO3Tests\ExtbaseUpload\Domain\Model\Singlefile;
 use TYPO3Tests\ExtbaseUpload\Domain\Repository\SinglefileRepository;
@@ -52,6 +54,18 @@ class SingleFileUploadController extends ActionController
         $this->singlefileRepository->add($item);
 
         return $this->redirect('list');
+    }
+
+    #[Authorize(requireLogin: true)]
+    public function createWithLoginRequiredAction(Singlefile $item): ResponseInterface
+    {
+        return $this->createAction($item);
+    }
+
+    #[RateLimit(limit: 1, interval: '10 minutes')]
+    public function createWithRateLimitAction(Singlefile $item): ResponseInterface
+    {
+        return $this->createAction($item);
     }
 
     public function showAction(Singlefile $item): ResponseInterface
