@@ -182,14 +182,13 @@ final class WorkspacePreview implements MiddlewareInterface
             } else {
                 $message = $this->getLanguageService()->sL('LLL:EXT:workspaces/Resources/Private/Language/locallang_mod.xlf:previewLogoutError');
                 $message = htmlspecialchars($message);
-                $message = sprintf($message, '<strong>', '</strong><br>', $templateFile);
+                return sprintf($message, '<strong>', '</strong><br>', $templateFile);
             }
-        } else {
-            $message = $this->getLanguageService()->sL('LLL:EXT:workspaces/Resources/Private/Language/locallang_mod.xlf:previewLogoutSuccess');
-            $message = htmlspecialchars($message);
-            $message = sprintf($message, '<a href="' . htmlspecialchars((string)$currentUrl) . '">', '</a>');
+            return sprintf($message, htmlspecialchars((string)$currentUrl));
         }
-        return sprintf($message, htmlspecialchars((string)$currentUrl));
+        $message = $this->getLanguageService()->sL('LLL:EXT:workspaces/Resources/Private/Language/locallang_mod.xlf:previewLogoutSuccess');
+        $message = htmlspecialchars($message);
+        return sprintf($message, '<a href="' . htmlspecialchars((string)$currentUrl) . '">', '</a>');
     }
 
     /**
