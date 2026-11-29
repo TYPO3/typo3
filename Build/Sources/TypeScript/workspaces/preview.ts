@@ -237,8 +237,10 @@ class Preview extends Workspaces {
             this.generateRemotePayloadBody('sendCollectionToStage', [serializedForm]),
             this.generateRemotePayloadBody('updateStageChangeButtons', [TYPO3.settings.Workspaces.id]),
           ], Identifiers.topbar).then(async (updateResponse: AjaxResponse): Promise<void> => {
+            const resolvedUpdateResponse = await updateResponse.resolve();
             modal.hideModal();
-            this.renderStageButtons((await updateResponse.resolve())[1].result);
+            this.notifyActionErrors(resolvedUpdateResponse[0].result);
+            this.renderStageButtons(resolvedUpdateResponse[1].result);
           });
         }
       });

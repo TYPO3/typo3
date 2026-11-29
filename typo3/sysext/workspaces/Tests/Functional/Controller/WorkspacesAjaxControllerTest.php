@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Workspaces\Tests\Functional\Controller;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -48,6 +49,48 @@ final class WorkspacesAjaxControllerTest extends FunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_users.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/sys_workspace.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
+    }
+
+    public static function publishActionDataProvider(): array
+    {
+        return [
+            'row' => ['dispatch', 'publishSingleRecord', static fn(int $versionId): array => ['pages', 3, $versionId]],
+            'selection' => ['dispatch', 'executeSelectionAction', static fn(int $versionId): array => [
+                ['action' => 'publish', 'selection' => [['table' => 'pages', 'liveId' => 3, 'versionId' => $versionId]]],
+            ]],
+            'publish stage of a row' => ['dispatch', 'sendToNextStageExecute', static fn(int $versionId): array => [
+                ['affects' => ['table' => 'pages', 'uid' => $versionId, 't3ver_oid' => 3, 'nextStage' => -20], 'comments' => ''],
+            ]],
+            'publish stage of the selection' => ['dispatch', 'sendToSpecificStageExecute', static fn(int $versionId): array => [
+                ['affects' => ['elements' => [['table' => 'pages', 'uid' => $versionId, 't3ver_oid' => 3]], 'nextStage' => -20], 'comments' => ''],
+            ]],
+            'publish stage in the preview' => ['preview', 'sendCollectionToStage', static fn(int $versionId): array => [
+                ['affects' => ['pages' => [['uid' => $versionId, 't3ver_oid' => 3]]], 'stageId' => -20, 'comments' => ''],
+            ]],
+        ];
+    }
+
+    /**
+     * Page 4 is moved to a page which is new in the workspace and not published,
+     * so the deletion of its parent page 3 is refused.
+     *
+     * @param \Closure(int): array $createData
+     */
+    #[DataProvider('publishActionDataProvider')]
+    #[Test]
+    public function publishActionReportsRefusedPublish(string $route, string $method, \Closure $createData): void
+    {
+        $this->setUpWorkspaceUser(1, 92);
+        $actionService = new ActionService();
+        $newPageId = (int)$actionService->createNewRecord('pages', 1, ['title' => 'New in workspace', 'hidden' => 0])['pages'][0];
+        $actionService->moveRecord('pages', 4, $newPageId);
+        $actionService->deleteRecord('pages', 3);
+        $versionId = (int)(BackendUtility::getWorkspaceVersionOfRecord(92, 'pages', 3, 'uid')['uid'] ?? 0);
+
+        $result = $this->dispatchCall($route, $method, $createData($versionId));
+
+        self::assertStringContainsString('The deletion of page 3 can not be published before pages:4', $result['error'] ?? '');
+        self::assertSame(2, (int)(BackendUtility::getRecord('pages', 3)['pid'] ?? 0));
     }
 
     #[Test]
@@ -312,6 +355,24 @@ final class WorkspacesAjaxControllerTest extends FunctionalTestCase
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
             ->withBody($body);
         $response = $this->get(WorkspacesAjaxController::class)->dispatch($request);
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        return json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR)[0]['result'];
+    }
+
+    /**
+     * @param list<mixed> $data
+     */
+    private function dispatchCall(string $route, string $method, array $data): array
+    {
+        $body = $this->get(StreamFactory::class)->createStream(json_encode([
+            ['method' => $method, 'data' => $data],
+        ], JSON_THROW_ON_ERROR));
+        $body->rewind();
+        $request = (new ServerRequest('https://example.com/typo3/ajax/workspace/' . $route, 'POST'))
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
+            ->withBody($body);
+        $controller = $this->get(WorkspacesAjaxController::class);
+        $response = $route === 'preview' ? $controller->preview($request) : $controller->dispatch($request);
         self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
         return json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR)[0]['result'];
     }

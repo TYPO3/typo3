@@ -38,6 +38,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Versioning\VersionState;
 use TYPO3\CMS\Workspaces\Authorization\WorkspacePublishGate;
 use TYPO3\CMS\Workspaces\DataHandler\CommandMap;
+use TYPO3\CMS\Workspaces\DataHandler\DeletedPageMoveResolver;
 use TYPO3\CMS\Workspaces\Event\AfterRecordPublishedEvent;
 use TYPO3\CMS\Workspaces\Messages\StageChangeMessage;
 use TYPO3\CMS\Workspaces\Service\StagesService;
@@ -70,6 +71,7 @@ class DataHandlerHook
         private readonly TcaSchemaFactory $tcaSchemaFactory,
         private readonly ConnectionPool $connectionPool,
         private readonly CommandMap $commandMap,
+        private readonly DeletedPageMoveResolver $deletedPageMoveResolver,
     ) {}
 
     /**
@@ -81,8 +83,118 @@ class DataHandlerHook
     {
         // Reset notification array
         $this->notificationInfo = [];
+        $commandMap = $this->addMovesOutOfDeletedPages($dataHandler->cmdmap, $dataHandler);
         // Resolve dependencies of version/workspaces actions:
-        $dataHandler->cmdmap = $this->commandMap->process($dataHandler->cmdmap, $dataHandler->BE_USER->workspace);
+        $dataHandler->cmdmap = $this->commandMap->process($commandMap, $dataHandler->BE_USER->workspace);
+    }
+
+    /**
+     * Records moved away from a deleted page are still located on it in live, so their moves are
+     * published along with the deletion. If one of them can not be published, none is added and
+     * version_swap() refuses the deletion, as no move must be published without the deletion.
+     * Requested moves are kept in this case, unless they depend on another move or a new page.
+     */
+    private function addMovesOutOfDeletedPages(array $commandMap, DataHandler $dataHandler): array
+    {
+        $requestedCommandMap = $commandMap;
+        $pageDeletions = $this->commandMap->getPageDeletions($commandMap);
+        foreach ($pageDeletions as $id => $pageDeletion) {
+            if ($pageDeletion['l10n_parent'] > 0) {
+                continue;
+            }
+            $moves = $this->deletedPageMoveResolver->findMovesOutOfPage($pageDeletion['t3ver_oid'], $pageDeletion['t3ver_wsid'], $requestedCommandMap);
+            $denial = $this->getPublishDenialOfAll($moves, $requestedCommandMap, $dataHandler);
+            if ($denial !== null) {
+                $dataHandler->log(
+                    $denial['table'],
+                    $denial['uid'],
+                    DatabaseAction::PUBLISH,
+                    null,
+                    SystemLogErrorClassification::USER_ERROR,
+                    'The move of {movedTable}:{movedUid} can not be published along with the deletion of page {deletedPageId}: ' . $denial['message'],
+                    null,
+                    [...$denial['data'], 'movedTable' => $denial['table'], 'movedUid' => $denial['uid'], 'deletedPageId' => $pageDeletion['t3ver_oid']]
+                );
+                foreach ($moves as $table => $versions) {
+                    foreach ($versions as $version) {
+                        if ($this->deletedPageMoveResolver->isPublishRequested($table, $version, $commandMap)
+                            && !$this->deletedPageMoveResolver->isLocatedOutsideOfPage($version['pid'], $pageDeletion['t3ver_oid'])
+                        ) {
+                            unset($commandMap[$table][$version['t3ver_oid']]['version']);
+                            $dataHandler->log($table, $version['t3ver_oid'], DatabaseAction::PUBLISH, null, SystemLogErrorClassification::MESSAGE, 'The move of {table}:{uid} was not published, because it depends on the deletion of page {deletedPageId}', null, ['table' => $table, 'uid' => $version['t3ver_oid'], 'deletedPageId' => $pageDeletion['t3ver_oid']]);
+                        }
+                    }
+                }
+                continue;
+            }
+            if ($this->getPublishDenialOfAll(['pages' => [$pageDeletion]], $requestedCommandMap, $dataHandler) !== null) {
+                // version_swap() logs why the deletion can not be published
+                continue;
+            }
+            $commands = $requestedCommandMap['pages'][$id];
+            $properties = array_intersect_key(
+                (array)($commands['version'] ?? []),
+                ['comment' => true, 'notificationAlternativeRecipients' => true]
+            );
+            foreach ($moves as $table => $versions) {
+                foreach ($versions as $version) {
+                    if (!$this->deletedPageMoveResolver->isPublishRequested($table, $version, $requestedCommandMap)) {
+                        $commandMap[$table][$version['t3ver_oid']]['version'] = [...$properties, 'action' => 'swap', 'swapWith' => $version['uid']];
+                    }
+                }
+            }
+        }
+        return $commandMap;
+    }
+
+    /**
+     * Checks whether all versions can be published together in this run.
+     *
+     * @param array<string, list<array{uid: int, t3ver_oid: int}>> $versionsByTable
+     * @return array{table: string, uid: int, message: string, data: array}|null The first version that can not be published and the reason, null if all can be published
+     */
+    private function getPublishDenialOfAll(array $versionsByTable, array $commandMap, DataHandler $dataHandler): ?array
+    {
+        $currentWorkspaceId = $dataHandler->BE_USER->workspace;
+        try {
+            foreach ($versionsByTable as $table => $versions) {
+                foreach ($versions as $version) {
+                    $denial = ['table' => $table, 'uid' => $version['t3ver_oid']];
+                    if (!$dataHandler->BE_USER->isAdmin()
+                        && ($this->tcaSchemaFactory->get($table)->hasCapability(TcaSchemaCapability::AccessAdminOnly)
+                            || !$dataHandler->BE_USER->check('tables_modify', $table))
+                    ) {
+                        return [...$denial, 'message' => 'You are not allowed to modify records of table "{table}"', 'data' => ['table' => $table]];
+                    }
+                    $versionRecord = BackendUtility::getRecord($table, $version['uid']);
+                    $liveRecord = BackendUtility::getRecord($table, $version['t3ver_oid']);
+                    if ($versionRecord === null || $liveRecord === null) {
+                        return [...$denial, 'message' => 'The record does not exist anymore', 'data' => []];
+                    }
+                    // Permissions depend on the workspace of the version
+                    $dataHandler->BE_USER->workspace = (int)$versionRecord['t3ver_wsid'];
+                    $publishDenial = $this->getPublishDenial($table, $liveRecord, $versionRecord, $dataHandler);
+                    if ($publishDenial !== null) {
+                        return [...$denial, 'message' => $publishDenial['message'], 'data' => $publishDenial['data']];
+                    }
+                    $parentPage = BackendUtility::getRecord('pages', (int)$versionRecord['pid']);
+                    while ((int)($parentPage['t3ver_wsid'] ?? 0) > 0) {
+                        // The page the record is moved to does not exist in live yet, it has to be published as well
+                        if (!$this->deletedPageMoveResolver->isPublishRequested('pages', ['uid' => (int)$parentPage['uid'], 't3ver_oid' => (int)$parentPage['uid']], $commandMap)) {
+                            return [...$denial, 'message' => 'Page {newPageId} is new in the workspace and is not published as well', 'data' => ['newPageId' => (int)$parentPage['uid']]];
+                        }
+                        $publishDenial = $this->getPublishDenial('pages', $parentPage, $parentPage, $dataHandler);
+                        if ($publishDenial !== null) {
+                            return [...$denial, 'message' => $publishDenial['message'], 'data' => $publishDenial['data']];
+                        }
+                        $parentPage = BackendUtility::getRecord('pages', (int)$parentPage['pid']);
+                    }
+                }
+            }
+            return null;
+        } finally {
+            $dataHandler->BE_USER->workspace = $currentWorkspaceId;
+        }
     }
 
     /**
@@ -277,35 +389,9 @@ class DataHandlerHook
         }
         // Store original live version for publish history
         $originalLiveVersion = $curVersion;
-        if ($table === 'pages') {
-            $pageRecord = $curVersion;
-        } elseif ((int)$curVersion['pid'] > 0) {
-            $pageRecord = BackendUtility::getRecord('pages', $curVersion['pid']) ?? [];
-        } else {
-            $pageRecord = VirtualRecord::RootPage;
-        }
-        if (!$dataHandler->hasPermissionToUpdate($table, $pageRecord)) {
-            // Return early if online record editing is denied
-            $dataHandler->log($table, $id, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::USER_ERROR, 'Error: You cannot swap versions for record {table}:{uid} you do not have access to edit', null, ['table' => $table, 'uid' => $id]);
-            return;
-        }
         // Versioned records which contents will be moved into $curVersion
         $isNewRecord = VersionState::tryFrom($curVersion['t3ver_state'] ?? 0) === VersionState::NEW_PLACEHOLDER;
-        if ($isNewRecord) {
-            if (!$dataHandler->hasPageContextPermission($table, Permission::PAGE_SHOW, $pageRecord)) {
-                $dataHandler->log($table, $id, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::USER_ERROR, 'You cannot publish a record you do not have edit and show permissions for');
-                return;
-            }
-            // @todo: This early return is odd. It means version_swap_processFields() and versionPublishManyToManyRelations()
-            //        below are not called for new records to be published. This is "fine" for mm since mm tables have no
-            //        t3ver_wsid and need no publish as such. For inline relation publishing, this is indirectly resolved by the
-            //        processCmdmap_beforeStart() hook, which adds additional commands for child records - a construct we
-            //        may want to avoid altogether due to its complexity. It would be easier to follow if publish here would
-            //        handle that instead.
-            $this->publishNewRecord($table, $curVersion, $dataHandler, $comment, $notificationAlternativeRecipients);
-            return;
-        }
-        $swapVersion = BackendUtility::getRecord($table, $swapWith);
+        $swapVersion = $isNewRecord ? $curVersion : BackendUtility::getRecord($table, $swapWith);
         if (!is_array($swapVersion)) {
             $dataHandler->log($table, $id, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::SYSTEM_ERROR, 'Error: Either online or swap version for {table}:{uid}->{offlineUid} could not be selected', null, ['table' => $table, 'uid' => $id, 'offlineUid' => $swapWith]);
             return;
@@ -315,36 +401,48 @@ class DataHandlerHook
         $isMovedToDeletedPage = VersionState::tryFrom($swapVersion['t3ver_state'] ?? 0) === VersionState::MOVE_POINTER
             && (int)$swapVersion['pid'] > 0
             && BackendUtility::getRecord('pages', (int)$swapVersion['pid']) === null;
+        $denial = $this->getPublishDenial($table, $curVersion, $swapVersion, $dataHandler);
+        if ($denial !== null) {
+            $dataHandler->log($table, $denial['uid'], DatabaseAction::PUBLISH, null, SystemLogErrorClassification::USER_ERROR, $denial['message'], null, $denial['data']);
+            return;
+        }
+        if ($isNewRecord) {
+            // @todo: This early return is odd. It means version_swap_processFields() and versionPublishManyToManyRelations()
+            //        below are not called for new records to be published. This is "fine" for mm since mm tables have no
+            //        t3ver_wsid and need no publish as such. For inline relation publishing, this is indirectly resolved by the
+            //        processCmdmap_beforeStart() hook, which adds additional commands for child records - a construct we
+            //        may want to avoid altogether due to its complexity. It would be easier to follow if publish here would
+            //        handle that instead.
+            $this->publishNewRecord($table, $curVersion, $dataHandler, $comment, $notificationAlternativeRecipients);
+            return;
+        }
         $workspaceId = (int)$swapVersion['t3ver_wsid'];
-        $currentStage = (int)$swapVersion['t3ver_stage'];
-        if (!$this->workspacePublishGate->isGranted($dataHandler->BE_USER, $workspaceId)) {
-            $dataHandler->log($table, $id, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::USER_ERROR, 'User could not publish records from workspace #{workspace}', null, ['workspace' => $workspaceId]);
-            return;
-        }
         $wsAccess = $dataHandler->BE_USER->checkWorkspace($workspaceId);
-        if (!($workspaceId <= 0 || !($wsAccess['publish_access'] & WorkspaceService::PUBLISH_ACCESS_ONLY_IN_PUBLISH_STAGE) || $currentStage === StagesService::STAGE_PUBLISH_ID)) {
-            $dataHandler->log($table, $id, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::USER_ERROR, 'Records in workspace #{workspace} can only be published when in "Publish" stage', null, ['workspace' => $workspaceId]);
-            return;
-        }
-        if ($table === 'pages') {
-            $workspaceSwapPageRecord = $swapVersion;
-        } elseif ((int)$swapVersion['pid'] > 0) {
-            $workspaceSwapPageRecord = BackendUtility::getRecord('pages', $swapVersion['pid']) ?? [];
-        } else {
-            $workspaceSwapPageRecord = VirtualRecord::RootPage;
-        }
-        if (!$dataHandler->hasPageContextPermission($table, Permission::PAGE_SHOW, $workspaceSwapPageRecord)
-            || !$dataHandler->hasPermissionToUpdate($table, $workspaceSwapPageRecord)
-        ) {
-            $dataHandler->log($table, $swapWith, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::USER_ERROR, 'You cannot publish a record you do not have edit and show permissions for');
-            return;
-        }
         // Check if the swapWith record really IS a version of the original!
         if (!(((int)$swapVersion['t3ver_oid'] > 0 && (int)$curVersion['t3ver_oid'] === 0) && (int)$swapVersion['t3ver_oid'] === (int)$id)) {
             $dataHandler->log($table, $swapWith, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::SYSTEM_ERROR, 'In offline record, either t3ver_oid was not set or the t3ver_oid didn\'t match the id of the online version as it must');
             return;
         }
         $versionState = VersionState::tryFrom($swapVersion['t3ver_state'] ?? 0);
+        if ($table === 'pages' && $versionState === VersionState::DELETE_PLACEHOLDER) {
+            $defaultLanguagePageId = (int)$curVersion['l10n_parent'];
+            if ($defaultLanguagePageId > 0
+                && in_array($defaultLanguagePageId, array_column($this->commandMap->getPageDeletions($dataHandler->cmdmap), 't3ver_oid'), true)
+            ) {
+                // The deletion of the page is processed first. It is still pending, so it has been refused.
+                $dataHandler->log($table, $id, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::USER_ERROR, 'The deletion of page {uid} can not be published, because the deletion of page {defaultLanguagePageId} was refused', null, ['uid' => $id, 'defaultLanguagePageId' => $defaultLanguagePageId]);
+                return;
+            }
+            // Deleting the live page would delete these records as well and discard their move.
+            // The other commands of this run are processed before the page deletions, so no
+            // command map is passed: a move which was requested but not published counts.
+            $pendingMoves = $this->deletedPageMoveResolver->findMovesOutOfPage($id, $workspaceId);
+            if ($pendingMoves !== []) {
+                $movedTable = array_key_first($pendingMoves);
+                $dataHandler->log($table, $id, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::USER_ERROR, 'The deletion of page {uid} can not be published before {movedTable}:{movedUid}, which has been moved away from it', null, ['uid' => $id, 'movedTable' => $movedTable, 'movedUid' => $pendingMoves[$movedTable][0]['t3ver_oid']]);
+                return;
+            }
+        }
 
         $schema = $this->tcaSchemaFactory->get($table);
         // Find fields to keep
@@ -469,6 +567,42 @@ class DataHandlerHook
         $dataHandler->updateRefIndex($table, $id, 0);
         // The 'swapWith' record has been deleted, so we can drop any reference index the record is involved in
         $dataHandler->registerReferenceIndexRowsForDrop($table, $swapWith, (int)$dataHandler->BE_USER->workspace);
+    }
+
+    /**
+     * Checks whether the user may publish a record. A new record is its own live record.
+     *
+     * @return array{uid: int, message: string, data: array}|null Log data, null if the record may be published
+     */
+    private function getPublishDenial(string $table, array $liveRecord, array $version, DataHandler $dataHandler): ?array
+    {
+        $liveId = (int)$liveRecord['uid'];
+        $workspaceId = (int)$version['t3ver_wsid'];
+        if (!$dataHandler->hasPermissionToUpdate($table, $this->getPageOfRecord($table, $liveRecord))) {
+            return ['uid' => $liveId, 'message' => 'Error: You cannot swap versions for record {table}:{uid} you do not have access to edit', 'data' => ['table' => $table, 'uid' => $liveId]];
+        }
+        if (!$this->workspacePublishGate->isGranted($dataHandler->BE_USER, $workspaceId)) {
+            return ['uid' => $liveId, 'message' => 'User could not publish records from workspace #{workspace}', 'data' => ['workspace' => $workspaceId]];
+        }
+        $wsAccess = $dataHandler->BE_USER->checkWorkspace($workspaceId);
+        if (!($workspaceId <= 0 || !($wsAccess['publish_access'] & WorkspaceService::PUBLISH_ACCESS_ONLY_IN_PUBLISH_STAGE) || (int)$version['t3ver_stage'] === StagesService::STAGE_PUBLISH_ID)) {
+            return ['uid' => $liveId, 'message' => 'Records in workspace #{workspace} can only be published when in "Publish" stage', 'data' => ['workspace' => $workspaceId]];
+        }
+        $targetPage = $this->getPageOfRecord($table, $version);
+        if (!$dataHandler->hasPageContextPermission($table, Permission::PAGE_SHOW, $targetPage)
+            || !$dataHandler->hasPermissionToUpdate($table, $targetPage)
+        ) {
+            return ['uid' => (int)$version['uid'], 'message' => 'You cannot publish a record you do not have edit and show permissions for', 'data' => []];
+        }
+        return null;
+    }
+
+    private function getPageOfRecord(string $table, array $record): array|VirtualRecord
+    {
+        if ($table === 'pages') {
+            return $record;
+        }
+        return (int)$record['pid'] > 0 ? BackendUtility::getRecord('pages', (int)$record['pid']) ?? [] : VirtualRecord::RootPage;
     }
 
     /**
@@ -599,15 +733,7 @@ class DataHandlerHook
     {
         $id = (int)$newRecordInWorkspace['uid'];
         $workspaceId = (int)$newRecordInWorkspace['t3ver_wsid'];
-        if (!$this->workspacePublishGate->isGranted($dataHandler->BE_USER, $workspaceId)) {
-            $dataHandler->log($table, $id, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::USER_ERROR, 'User could not publish records from workspace #{workspace}', null, ['workspace' => $workspaceId]);
-            return;
-        }
         $wsAccess = $dataHandler->BE_USER->checkWorkspace($workspaceId);
-        if (!($workspaceId <= 0 || !($wsAccess['publish_access'] & WorkspaceService::PUBLISH_ACCESS_ONLY_IN_PUBLISH_STAGE) || (int)$newRecordInWorkspace['t3ver_stage'] === StagesService::STAGE_PUBLISH_ID)) {
-            $dataHandler->log($table, $id, DatabaseAction::PUBLISH, null, SystemLogErrorClassification::USER_ERROR, 'Records in workspace #{workspace} can only be published when in "Publish" stage', null, ['workspace' => $workspaceId]);
-            return;
-        }
         // Modify versioned record to become online
         $this->connectionPool->getConnectionForTable($table)->update(
             $table,

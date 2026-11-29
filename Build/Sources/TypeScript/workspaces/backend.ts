@@ -433,6 +433,7 @@ class Backend extends Workspaces {
           ]).then(async (response: AjaxResponse): Promise<void> => {
             const requestResponse = await response.resolve();
             modal.hideModal();
+            this.notifyActionErrors(requestResponse[0].result);
             this.renderWorkspaceInfos(requestResponse[1].result);
             Backend.refreshPageTree();
           });
@@ -709,13 +710,14 @@ class Backend extends Workspaces {
           text: labels.get('label_doaction_publish'),
           btnClass: 'btn-info',
           action: new DeferredAction(async (): Promise<void> => {
-            await this.sendRemoteRequest(
+            const response = await this.sendRemoteRequest(
               this.generateRemotePayloadBody('publishSingleRecord', [
                 row.dataset.table,
                 row.dataset.t3ver_oid,
                 row.dataset.uid,
               ]),
             );
+            this.notifyActionErrors((await response.resolve())[0].result);
             this.getWorkspaceInfos();
             Backend.refreshPageTree();
           }),
@@ -741,12 +743,13 @@ class Backend extends Workspaces {
           text: labels.get('label_doaction_' + selectedAction as 'label_doaction_publish'|'label_doaction_discard'),
           btnClass: 'btn-warning',
           action: new DeferredAction(async (): Promise<void> => {
-            await this.sendRemoteRequest(
+            const response = await this.sendRemoteRequest(
               this.generateRemotePayloadBody('executeSelectionAction', {
                 action: selectedAction,
                 selection: affectedRecords,
               }),
             );
+            this.notifyActionErrors((await response.resolve())[0].result);
             this.markedRecordsForMassAction = [];
             this.getWorkspaceInfos();
             Backend.refreshPageTree();
@@ -898,6 +901,7 @@ class Backend extends Workspaces {
           ]).then(async (response: AjaxResponse): Promise<void> => {
             const actionResponse = await response.resolve();
             modal.hideModal();
+            this.notifyActionErrors(actionResponse[0].result);
             this.renderWorkspaceInfos(actionResponse[1].result);
             Backend.refreshPageTree();
           });
