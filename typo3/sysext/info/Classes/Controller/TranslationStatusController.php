@@ -21,6 +21,7 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Module\ModuleProvider;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
@@ -76,7 +77,8 @@ readonly class TranslationStatusController
         $currentSite = $request->getAttribute('site');
         $pageId = (int)($request->getQueryParams()['id'] ?? $request->getParsedBody()['id'] ?? 0);
 
-        $pageinfo = BackendUtility::readPageAccess($pageId, $backendUser->getPagePermsClause(Permission::PAGE_SHOW)) ?: [];
+        $pageContext = $request->getAttribute('pageContext');
+        $pageinfo = $pageContext instanceof PageContext ? ($pageContext->pageRecord ?? []) : [];
         $hasAccess = false;
         if (($pageId && $pageinfo !== []) || ($backendUser->isAdmin() && $pageId === 0)) {
             $hasAccess = true;

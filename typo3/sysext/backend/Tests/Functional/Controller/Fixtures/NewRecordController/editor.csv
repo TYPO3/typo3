@@ -1,0 +1,6 @@
+"be_groups"
+,"uid","pid","title","db_mountpoints","tables_modify","tables_select"
+,1,0,"editors","2","pages,tt_content","pages,tt_content"
+"be_users"
+,"uid","pid","username","password","admin","usergroup","workspace_perms","deleted"
+,2,0,"editor","$1$tCrlLajZ$C0sikFQQ3SWaFAZ1Me0Z/1",0,"1",1,0

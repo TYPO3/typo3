@@ -21,6 +21,7 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Controller\Event\ModifyNewContentElementWizardItemsEvent;
 use TYPO3\CMS\Backend\Form\Utility\FormEngineUtility;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
@@ -35,7 +36,6 @@ use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Schema\Struct\SelectItem;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Service\DependencyOrderingService;
-use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\StringUtility;
 
@@ -87,7 +87,8 @@ class NewContentElementController
         $this->uid_pid = (int)($parsedBody['uid_pid'] ?? $queryParams['uid_pid'] ?? 0);
 
         // Getting the current page and receiving access information
-        $this->pageInfo = BackendUtility::readPageAccess($this->id, $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW)) ?: [];
+        $pageContext = $request->getAttribute('pageContext');
+        $this->pageInfo = $pageContext instanceof PageContext ? ($pageContext->pageRecord ?? []) : [];
 
         $action = (string)($parsedBody['action'] ?? $queryParams['action'] ?? 'wizard');
         if ($action === 'wizard') {
@@ -226,7 +227,8 @@ class NewContentElementController
      */
     protected function positionMapAction(ServerRequestInterface $request): ResponseInterface
     {
-        $pageInfo = BackendUtility::readPageAccess($this->id, $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW));
+        $pageContext = $request->getAttribute('pageContext');
+        $pageInfo = $pageContext instanceof PageContext ? $pageContext->pageRecord : null;
 
         $posMap = GeneralUtility::makeInstance(ContentCreationPagePositionMap::class);
         $posMap->cur_sys_language = $this->sys_language;

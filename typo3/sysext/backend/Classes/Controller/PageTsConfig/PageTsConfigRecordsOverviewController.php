@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Backend\Controller\PageTsConfig;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Module\ModuleInterface;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
@@ -34,7 +35,6 @@ use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
-use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -59,7 +59,8 @@ final readonly class PageTsConfigRecordsOverviewController
         $currentModule = $request->getAttribute('module');
         $currentModuleIdentifier = $currentModule->getIdentifier();
         $pageId = (int)($request->getQueryParams()['id'] ?? 0);
-        $pageRecord = BackendUtility::readPageAccess($pageId, $backendUser->getPagePermsClause(Permission::PAGE_SHOW)) ?: [];
+        $pageContext = $request->getAttribute('pageContext');
+        $pageRecord = $pageContext instanceof PageContext ? ($pageContext->pageRecord ?? []) : [];
 
         $moduleData = $request->getAttribute('moduleData');
         if ($moduleData->cleanUp([])) {

@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Tstemplate\Controller;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Http\RedirectResponse;
@@ -71,7 +72,8 @@ class InfoModifyController extends AbstractTemplateModuleController
         if ($pageUid === 0) {
             throw new \RuntimeException('No proper page uid given', 1661769346);
         }
-        $pageRecord = BackendUtility::readPageAccess($pageUid, '1=1') ?: [];
+        $pageContext = $request->getAttribute('pageContext');
+        $pageRecord = $pageContext instanceof PageContext ? ($pageContext->pageRecord ?? []) : [];
         if (empty($pageRecord)) {
             // Redirect to records overview if page could not be determined.
             // Edge case if page has been removed meanwhile.
@@ -101,7 +103,8 @@ class InfoModifyController extends AbstractTemplateModuleController
         $backendUser = $this->getBackendUser();
         $languageService = $this->getLanguageService();
 
-        $pageRecord = BackendUtility::readPageAccess($pageUid, '1=1') ?: [];
+        $pageContext = $request->getAttribute('pageContext');
+        $pageRecord = $pageContext instanceof PageContext ? ($pageContext->pageRecord ?? []) : [];
         if (empty($pageRecord)) {
             // Redirect to records overview if page could not be determined.
             // Edge case if page has been removed meanwhile.

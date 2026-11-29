@@ -21,6 +21,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ComponentFactory;
 use TYPO3\CMS\Backend\Template\ModuleTemplate;
@@ -35,7 +36,6 @@ use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Filter\FileExtensionFilter;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
-use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\File\ExtendedFileUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -84,8 +84,8 @@ readonly class ImportController
         $parsedBody = $request->getParsedBody();
 
         $id = (int)($parsedBody['id'] ?? $queryParams['id'] ?? 0);
-        $permsClause = $backendUser->getPagePermsClause(Permission::PAGE_SHOW);
-        $pageInfo = BackendUtility::readPageAccess($id, $permsClause) ?: [];
+        $pageContext = $request->getAttribute('pageContext');
+        $pageInfo = $pageContext instanceof PageContext ? ($pageContext->pageRecord ?? []) : [];
         if ($pageInfo === []) {
             throw new \RuntimeException("You don't have access to this page.", 1604308205);
         }

@@ -17,9 +17,11 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Functional\Controller;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DependencyInjection\Container;
+use TYPO3\CMS\Backend\Context\PageContextFactory;
 use TYPO3\CMS\Backend\Controller\Event\ModifyNewRecordCreationLinksEvent;
 use TYPO3\CMS\Backend\Controller\NewRecordController;
 use TYPO3\CMS\Backend\Routing\Route;
@@ -28,6 +30,7 @@ use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class NewRecordControllerTest extends FunctionalTestCase
@@ -213,14 +216,45 @@ final class NewRecordControllerTest extends FunctionalTestCase
         self::assertNotSame($groupedLinks['testtranslationdomain']['icon'], $groupedLinks['backend']['icon']);
     }
 
+    public static function pagesHiddenFromDisplayAreNotOfferedDataProvider(): iterable
+    {
+        yield 'admin on hidden page' => [1, '3', false];
+        yield 'admin below hidden page' => [1, '2', true];
+        yield 'admin without hidden pages' => [1, '', true];
+        yield 'editor on hidden page' => [2, '3', false];
+        yield 'editor below hidden page' => [2, '2', false];
+        yield 'editor below hidden page above the webmount' => [2, '1', true];
+        yield 'editor without hidden pages' => [2, '', true];
+    }
+
+    #[DataProvider('pagesHiddenFromDisplayAreNotOfferedDataProvider')]
+    #[Test]
+    public function pagesHiddenFromDisplayAreNotOffered(int $backendUserId, string $hiddenPageIds, bool $isOffered): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/NewRecordController/editor.csv');
+        $this->getConnectionPool()->getConnectionForTable('be_users')->update(
+            'be_users',
+            ['TSconfig' => 'options.hideRecords.pages = ' . $hiddenPageIds],
+            ['uid' => $backendUserId]
+        );
+        $backendUser = $this->setUpBackendUser($backendUserId);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $content = (string)$this->get(NewRecordController::class)->mainAction($this->createRequest('/record/new', ['id' => 3]))->getBody();
+
+        self::assertSame($isOffered, str_contains($content, 'Dummy 1-2-3'));
+    }
+
     private function createRequest(string $path, array $queryParams = []): ServerRequest
     {
         $normalizedParams = new NormalizedParams([], [], '', '');
 
-        return new ServerRequest('http://localhost' . $path, 'GET')
+        $request = new ServerRequest('http://localhost' . $path, 'GET')
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
             ->withAttribute('normalizedParams', $normalizedParams)
             ->withAttribute('route', new Route($path, ['packageName' => 'typo3/cms-backend']))
-            ->withQueryParams($queryParams);
+            ->withQueryParams($queryParams)
+            ->withAttribute('site', new NullSite());
+        return $request->withAttribute('pageContext', $this->get(PageContextFactory::class)->createFromRequest($request, (int)($queryParams['id'] ?? 0), $GLOBALS['BE_USER']));
     }
 }

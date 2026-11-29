@@ -21,6 +21,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Module\ModuleData;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -81,7 +82,8 @@ final class ActiveTypoScriptController extends AbstractTemplateModuleController
             // Redirect to template record overview if on page 0.
             return new RedirectResponse($this->uriBuilder->buildUriFromRoute('web_typoscript_recordsoverview'));
         }
-        $pageRecord = BackendUtility::readPageAccess($pageUid, '1=1') ?: [];
+        $pageContext = $request->getAttribute('pageContext');
+        $pageRecord = $pageContext instanceof PageContext ? ($pageContext->pageRecord ?? []) : [];
         if (empty($pageRecord)) {
             // Redirect to records overview if page could not be determined.
             // Edge case if page has been removed meanwhile.
@@ -212,7 +214,8 @@ final class ActiveTypoScriptController extends AbstractTemplateModuleController
             throw new \RuntimeException('Required action argument missing or invalid', 1658562276);
         }
 
-        $pageRecord = BackendUtility::readPageAccess($pageUid, '1=1') ?: [];
+        $pageContext = $request->getAttribute('pageContext');
+        $pageRecord = $pageContext instanceof PageContext ? ($pageContext->pageRecord ?? []) : [];
         if (empty($pageRecord)) {
             // Redirect to records overview if page could not be determined.
             // Edge case if page has been removed meanwhile.

@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Backend\Controller\Page;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ComponentFactory;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
@@ -59,7 +60,8 @@ readonly class SortSubPagesController
         $parentPageUid = (int)($request->getQueryParams()['id'] ?? 0);
 
         // Show only if there is a valid page and if this page may be viewed by the user
-        $pageInformation = BackendUtility::readPageAccess($parentPageUid, $backendUser->getPagePermsClause(Permission::PAGE_SHOW));
+        $pageContext = $request->getAttribute('pageContext');
+        $pageInformation = $pageContext instanceof PageContext ? $pageContext->pageRecord : null;
         if (!is_array($pageInformation)) {
             // User has no permission on parent page, should not happen, just render an empty page
             return $view->renderResponse('Dummy/Index');

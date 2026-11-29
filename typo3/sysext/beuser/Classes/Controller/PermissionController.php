@@ -21,6 +21,7 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
 use TYPO3\CMS\Backend\Template\Components\ComponentFactory;
@@ -94,7 +95,8 @@ class PermissionController
         }
 
         $this->returnUrl = GeneralUtility::sanitizeLocalUrl((string)($parsedBody['returnUrl'] ?? $queryParams['returnUrl'] ?? ''), $request);
-        $this->pageInfo = BackendUtility::readPageAccess($this->id, ' 1=1') ?: [
+        $pageContext = $request->getAttribute('pageContext');
+        $this->pageInfo = ($pageContext instanceof PageContext ? $pageContext->pageRecord : null) ?: [
             'title' => $GLOBALS['TYPO3_CONF_VARS']['SYS']['sitename'],
             'uid' => 0,
             'pid' => 0,

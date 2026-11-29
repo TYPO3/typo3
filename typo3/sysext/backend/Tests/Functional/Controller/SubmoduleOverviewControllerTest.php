@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Backend\Tests\Functional\Controller;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Context\PageContextFactory;
 use TYPO3\CMS\Backend\Controller\SubmoduleOverviewController;
 use TYPO3\CMS\Backend\Module\ModuleProvider;
 use TYPO3\CMS\Backend\Routing\Route;
@@ -25,6 +26,7 @@ use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class SubmoduleOverviewControllerTest extends FunctionalTestCase
@@ -120,6 +122,8 @@ final class SubmoduleOverviewControllerTest extends FunctionalTestCase
                 '_identifier' => 'content_status',
             ]))
             ->withAttribute('module', $module);
+        $request = $request->withAttribute('site', new NullSite());
+        $request = $request->withAttribute('pageContext', $this->get(PageContextFactory::class)->createFromRequest($request, 1, $GLOBALS['BE_USER']));
 
         $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
 

@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Backend\Controller;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Cache\Flush\CacheFlushDemand;
@@ -28,7 +29,6 @@ use TYPO3\CMS\Core\Cache\Flush\CacheFlushingContext;
 use TYPO3\CMS\Core\Cache\Flush\CacheFlushLogger;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Localization\LanguageService;
-use TYPO3\CMS\Core\Type\Bitmask\Permission;
 
 /**
  * Handles clearing caches from the clear cache toolbar item and the records module.
@@ -72,14 +72,13 @@ readonly class ClearCacheController
         $parsedBody = $request->getParsedBody();
         $pageUid = (int)($parsedBody['id'] ?? 0);
         $languageService = $this->getLanguageService();
-        $permissionClause = $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW);
-        $pageRow = BackendUtility::readPageAccess($pageUid, $permissionClause);
-        if ($pageUid !== 0 && $this->getBackendUser()->doesUserHaveAccess($pageRow, Permission::PAGE_SHOW)) {
+        $pageContext = $request->getAttribute('pageContext');
+        if ($pageUid !== 0 && $pageContext instanceof PageContext && $pageContext->isAccessible()) {
             $this->flush(CacheFlushDemand::forCommand($pageUid));
             return new JsonResponse([
                 'success' => true,
                 'title' => $languageService->sL('core.cache:notification.page.success.title'),
-                'message' => sprintf($languageService->sL('core.cache:notification.page.success.message'), BackendUtility::getRecordTitle('pages', $pageRow)),
+                'message' => sprintf($languageService->sL('core.cache:notification.page.success.message'), BackendUtility::getRecordTitle('pages', $pageContext->pageRecord)),
             ]);
         }
         return new JsonResponse([

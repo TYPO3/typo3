@@ -22,6 +22,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Breadcrumb\BreadcrumbContext;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Controller\Event\ModifyNewRecordCreationLinksEvent;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
@@ -30,7 +31,6 @@ use TYPO3\CMS\Backend\Template\Components\ComponentFactory;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
-use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\PageDoktypeRegistry;
 use TYPO3\CMS\Core\Domain\RecordFactory;
 use TYPO3\CMS\Core\Http\RedirectResponse;
@@ -61,7 +61,6 @@ final readonly class NewRecordController
 {
     public function __construct(
         private ComponentFactory $componentFactory,
-        private ConnectionPool $connectionPool,
         private IconFactory $iconFactory,
         private PageDoktypeRegistry $pageDoktypeRegistry,
         private PageRenderer $pageRenderer,
@@ -91,17 +90,8 @@ final readonly class NewRecordController
         $newPagesAfter = false;
         $tRows = [];
         $beUser = $this->getBackendUserAuthentication();
-        // Page-selection permission clause (reading)
-        $permsClause = $beUser->getPagePermsClause(Permission::PAGE_SHOW);
         // This will hide records from display - it has nothing to do with user rights!!
-        $pidList = (string)($beUser->getTSConfig()['options.']['hideRecords.']['pages'] ?? '');
-        if (!empty($pidList)) {
-            $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
-            $permsClause .= ' AND ' . $queryBuilder->expr()->notIn(
-                'pages.uid',
-                GeneralUtility::intExplode(',', $pidList)
-            );
-        }
+        $hiddenPageIds = GeneralUtility::intExplode(',', (string)($beUser->getTSConfig()['options.']['hideRecords.']['pages'] ?? ''), true);
         // Setting GPvars:
         $parsedBody = $request->getParsedBody();
         $queryParams = $request->getQueryParams();
@@ -114,7 +104,11 @@ final readonly class NewRecordController
         $this->pageRenderer->loadJavaScriptModule('@typo3/backend/page-wizard/new-page-wizard-button.js');
         // If a positive id is supplied, ask for the page record with permission information contained:
         if ($pageUid > 0) {
-            $pageinfo = BackendUtility::readPageAccess($pageUid, $permsClause) ?: [];
+            $pageContext = $request->getAttribute('pageContext');
+            $pageinfo = $pageContext instanceof PageContext ? ($pageContext->pageRecord ?? []) : [];
+            if ($pageContext instanceof PageContext && $this->isHiddenPage($pageContext, $hiddenPageIds, $beUser)) {
+                $pageinfo = [];
+            }
         }
         // If a page-record was returned, the user had read-access to the page.
         if ($pageinfo['uid'] ?? false) {
@@ -515,6 +509,32 @@ final readonly class NewRecordController
     private function getLanguageService(): LanguageService
     {
         return $GLOBALS['LANG'];
+    }
+
+    /**
+     * Pages hidden by options.hideRecords.pages are not offered. For users other than admins,
+     * this also applies to the pages below a hidden page, up to the webmount of the user.
+     *
+     * @param list<int> $hiddenPageIds
+     */
+    private function isHiddenPage(PageContext $pageContext, array $hiddenPageIds, BackendUserAuthentication $backendUser): bool
+    {
+        if ($hiddenPageIds === []) {
+            return false;
+        }
+        if ($backendUser->isAdmin()) {
+            return in_array($pageContext->pageId, $hiddenPageIds, true);
+        }
+        $webmountId = (int)$backendUser->isInWebMount($pageContext->pageId);
+        foreach ($pageContext->pageAncestry?->getPageIds() ?? [$pageContext->pageId] as $pageId) {
+            if (in_array($pageId, $hiddenPageIds, true)) {
+                return true;
+            }
+            if ($pageId === $webmountId) {
+                break;
+            }
+        }
+        return false;
     }
 
     private function getBackendUserAuthentication(): BackendUserAuthentication

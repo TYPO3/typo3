@@ -18,11 +18,13 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Backend\Tests\Functional\Controller;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Context\PageContextFactory;
 use TYPO3\CMS\Backend\Controller\ClearCacheController;
 use TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class ClearCacheControllerTest extends FunctionalTestCase
@@ -55,7 +57,10 @@ final class ClearCacheControllerTest extends FunctionalTestCase
     public function flushCachePageActionFlushesCacheOfThePageAndLogsTheCommand(): void
     {
         $response = $this->get(ClearCacheController::class)->flushCachePageAction(
-            new ServerRequest()->withParsedBody(['id' => 2])
+            new ServerRequest()->withParsedBody(['id' => 2])->withAttribute(
+                'pageContext',
+                $this->get(PageContextFactory::class)->createFromRequest(new ServerRequest()->withAttribute('site', new NullSite()), 2, $GLOBALS['BE_USER'])
+            )
         );
 
         $pageCache = $this->get(CacheManager::class)->getCache('pages');

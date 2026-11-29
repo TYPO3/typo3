@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Tstemplate\Tests\Functional\Controller;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Context\PageContextFactory;
 use TYPO3\CMS\Backend\Module\ModuleData;
 use TYPO3\CMS\Backend\Module\ModuleProvider;
 use TYPO3\CMS\Backend\Routing\Route;
@@ -124,6 +125,7 @@ final class InactiveTemplateRecordTest extends FunctionalTestCase
             ->withAttribute('module', $module)
             ->withAttribute('moduleData', new ModuleData($moduleIdentifier, $module->getDefaultModuleData()))
             ->withAttribute('site', new NullSite());
+        $request = $request->withAttribute('pageContext', $this->get(PageContextFactory::class)->createFromRequest($request, $pageId, $GLOBALS['BE_USER']));
         $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
         return (string)$this->get($controller)->$action($request)->getBody();
     }

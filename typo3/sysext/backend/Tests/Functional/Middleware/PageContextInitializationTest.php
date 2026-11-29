@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Functional\Middleware;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -25,6 +26,7 @@ use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Middleware\PageContextInitialization;
 use TYPO3\CMS\Backend\Module\ModuleProvider;
 use TYPO3\CMS\Backend\Routing\Route;
+use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
@@ -36,7 +38,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class PageContextInitializationTest extends FunctionalTestCase
 {
-    protected array $coreExtensionsToLoad = ['workspaces'];
+    protected array $coreExtensionsToLoad = ['workspaces', 'impexp'];
     private BackendUserAuthentication $backendUser;
 
     protected function setUp(): void
@@ -178,6 +180,25 @@ final class PageContextInitializationTest extends FunctionalTestCase
 
         $pageContext = $this->processMiddleware($request);
         self::assertSame(1, $pageContext->pageId);
+    }
+
+    public static function routesRequestingPageContextDataProvider(): iterable
+    {
+        yield 'new record wizard' => ['db_new'];
+        yield 'new content element wizard' => ['new_content_element_wizard'];
+        yield 'sort subpages' => ['pages_sort'];
+        yield 'create multiple pages' => ['pages_new'];
+        yield 'flush page cache' => ['ajax_clearcache_page'];
+        yield 'record download settings' => ['ajax_record_download_settings'];
+        yield 'export' => ['tx_impexp_export'];
+        yield 'import' => ['tx_impexp_import'];
+    }
+
+    #[DataProvider('routesRequestingPageContextDataProvider')]
+    #[Test]
+    public function routeRequestsPageContext(string $routeName): void
+    {
+        self::assertTrue($this->get(Router::class)->getRoute($routeName)?->getOption('requestPageContext'));
     }
 
     #[Test]

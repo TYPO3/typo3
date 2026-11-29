@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Backend\Tests\Functional\Controller\Page;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Context\PageContextFactory;
 use TYPO3\CMS\Backend\Controller\Page\SortSubPagesController;
 use TYPO3\CMS\Backend\Routing\Router;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
@@ -25,6 +26,7 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class SortSubPagesControllerTest extends FunctionalTestCase
@@ -65,7 +67,8 @@ final class SortSubPagesControllerTest extends FunctionalTestCase
             ->withAttribute('route', $this->get(Router::class)->getRoute('pages_sort'))
             ->withQueryParams($queryParams);
 
-        return $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
+        $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request))->withAttribute('site', new NullSite());
+        return $request->withAttribute('pageContext', $this->get(PageContextFactory::class)->createFromRequest($request, $parentPageUid, $GLOBALS['BE_USER']));
     }
 
     /**

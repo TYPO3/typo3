@@ -172,6 +172,7 @@ return [
     'db_new' => [
         'path' => '/record/new',
         'target' => Controller\NewRecordController::class . '::mainAction',
+        'requestPageContext' => true,
         'redirect' => [
             'enable' => true,
             'parameters' => [
@@ -184,12 +185,14 @@ return [
     'pages_sort' => [
         'path' => '/pages/sort',
         'target' => Controller\Page\SortSubPagesController::class . '::mainAction',
+        'requestPageContext' => true,
     ],
 
     // Register create multiple pages
     'pages_new' => [
         'path' => '/pages/new',
         'target' => Controller\Page\NewMultiplePagesController::class . '::mainAction',
+        'requestPageContext' => true,
         'redirect' => [
             'enable' => true,
             'parameters' => [
@@ -202,6 +205,7 @@ return [
     'new_content_element_wizard' => [
         'path' => '/record/content/wizard/new',
         'target' => Controller\ContentElement\NewContentElementController::class . '::handleRequest',
+        'requestPageContext' => true,
     ],
 
     // Register move page + move content element view

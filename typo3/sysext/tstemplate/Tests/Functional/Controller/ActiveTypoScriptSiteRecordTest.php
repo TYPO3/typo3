@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Tstemplate\Tests\Functional\Controller;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Context\PageContextFactory;
 use TYPO3\CMS\Backend\Module\ModuleData;
 use TYPO3\CMS\Backend\Module\ModuleInterface;
 use TYPO3\CMS\Backend\Module\ModuleProvider;
@@ -107,6 +108,7 @@ final class ActiveTypoScriptSiteRecordTest extends FunctionalTestCase
             ->withAttribute('module', $module)
             ->withAttribute('moduleData', $moduleData)
             ->withAttribute('site', $this->get(SiteFinder::class)->getSiteByRootPageId(1));
+        $request = $request->withAttribute('pageContext', $this->get(PageContextFactory::class)->createFromRequest($request, (int)$queryParams['id'], $GLOBALS['BE_USER']));
         return $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
     }
 }

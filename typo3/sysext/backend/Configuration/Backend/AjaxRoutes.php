@@ -283,6 +283,7 @@ return [
         'path' => '/cache/page/flush',
         'methods' => ['POST'],
         'target' => Controller\ClearCacheController::class . '::flushCachePageAction',
+        'requestPageContext' => true,
     ],
 
     // Render systeminformation toolbar item
@@ -470,6 +471,7 @@ return [
     'record_download_settings' => [
         'path' => '/record/download/settings',
         'target' => \TYPO3\CMS\Backend\Controller\RecordListDownloadController::class . '::downloadSettingsAction',
+        'requestPageContext' => true,
     ],
 
     // Toggle record visibility

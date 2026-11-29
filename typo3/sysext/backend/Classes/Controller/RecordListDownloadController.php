@@ -23,6 +23,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Configuration\TranslationConfigurationProvider;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Exception\AccessDeniedException;
 use TYPO3\CMS\Backend\RecordList\DatabaseRecordList;
 use TYPO3\CMS\Backend\RecordList\DownloadRecordList;
@@ -34,7 +35,6 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
-use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Utility\CsvUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -129,8 +129,8 @@ class RecordListDownloadController
         $tsConfig = is_array($tsConfig) ? $tsConfig : null;
 
         // Loading current page record and checking access
-        $perms_clause = $backendUser->getPagePermsClause(Permission::PAGE_SHOW);
-        $pageinfo = BackendUtility::readPageAccess($this->id, $perms_clause);
+        $pageContext = $request->getAttribute('pageContext');
+        $pageinfo = $pageContext instanceof PageContext ? $pageContext->pageRecord : null;
         $searchString = (string)($parsedBody['searchString'] ?? '');
         $searchLevels = (int)($parsedBody['searchLevels'] ?? $this->modTSconfig['searchLevel.']['default'] ?? 0);
         if (!is_array($pageinfo) && !($this->id === 0 && $searchString !== '' && $searchLevels !== 0)) {

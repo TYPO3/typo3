@@ -22,6 +22,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -68,7 +69,8 @@ final readonly class PageTsConfigIncludesController
         $currentModuleIdentifier = $currentModule->getIdentifier();
 
         $pageUid = (int)($queryParams['id'] ?? 0);
-        $pageRecord = BackendUtility::readPageAccess($pageUid, '1=1') ?: [];
+        $pageContext = $request->getAttribute('pageContext');
+        $pageRecord = $pageContext instanceof PageContext ? ($pageContext->pageRecord ?? []) : [];
         if (empty($pageRecord)) {
             // Redirect to records overview if page could not be determined.
             // Edge case if page has been removed meanwhile.
