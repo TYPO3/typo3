@@ -19,10 +19,12 @@ namespace TYPO3\CMS\Extbase\Tests\Functional\Mvc\Controller;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\Stream;
 use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
@@ -56,6 +58,7 @@ final class FileUploadControllerTest extends FunctionalTestCase
     public function setUp(): void
     {
         parent::setUp();
+        GeneralUtility::rmdir(Environment::getPublicPath() . '/fileadmin/user_upload', true);
         $this->importCSVDataSet(__DIR__ . '/Fixture/FileUploadData.csv');
         $this->setUpFrontendRootPage(
             1,
@@ -404,6 +407,27 @@ final class FileUploadControllerTest extends FunctionalTestCase
         $this->uploadFileAndCompareWithExpectation($property, $filename, $expectation, $actualMimeType, $expectedErrors, false, false, 4);
     }
 
+    #[Test]
+    public function uploadIsNotStoredWhenAuthorizationIsDenied(): void
+    {
+        $response = $this->sendFileUploadRequest('createWithLoginRequired', 'fileUnrestrictedSingle', 'test.txt');
+
+        self::assertSame(403, $response->getStatusCode());
+        $this->assertFileIsNotStored('test.txt');
+    }
+
+    #[Test]
+    public function uploadIsNotStoredWhenRateLimitIsExceeded(): void
+    {
+        $response = $this->sendFileUploadRequest('createWithRateLimit', 'fileUnrestrictedSingle', 'test.txt');
+        self::assertSame(303, $response->getStatusCode());
+
+        $response = $this->sendFileUploadRequest('createWithRateLimit', 'fileUnrestrictedSingle', 'test.pdf');
+
+        self::assertSame(429, $response->getStatusCode());
+        $this->assertFileIsNotStored('test.pdf');
+    }
+
     private function uploadFileAndCompareWithExpectation(
         string $property,
         string $filename,
@@ -425,11 +449,39 @@ $GLOBALS[\'TYPO3_CONF_VARS\'][\'SYS\'][\'features\'][\'security.system.enforceFi
 ';
         file_put_contents(Environment::getConfigPath() . '/system/additional.php', $additionalConfVars);
 
+        $response = $this->sendFileUploadRequest('create', $property, $filename);
+        self::assertSame($expectation ? 303 : 200, $response->getStatusCode());
+
+        if (!$expectation) {
+            // Expecting validation errors.
+            preg_match_all(
+                '@<p class="validationError">(.+?)</p>@ims',
+                (string)$response->getBody(),
+                $errorMatches
+            );
+            self::assertSame($errorMatches[1], $expectedErrors);
+        }
+
+        $singlefileRepository = $this->get(SinglefileRepository::class);
+        /** @var ?Singlefile $singlefile */
+        $singlefile = $singlefileRepository->findByUid($expectedFileUid);
+        if ($expectation) {
+            self::assertSame('A new file upload', $singlefile->getTitle());
+            $getMethod = 'get' . ucfirst($property);
+            self::assertSame($filename, $singlefile->$getMethod()?->getOriginalResource()->getOriginalFile()->getName());
+            self::assertSame($actualMimeType, $singlefile->$getMethod()->getOriginalResource()->getOriginalFile()->getMimeType());
+        } else {
+            self::assertNull($singlefile);
+        }
+    }
+
+    private function sendFileUploadRequest(string $action, string $property, string $filename): ResponseInterface
+    {
         $postLink = '/de/home';
         $args = [
             'id' => 3,
             'tx_extbaseupload_pi1' => [
-                'action' => 'create',
+                'action' => $action,
                 'controller' => 'SingleFileUpload',
             ],
         ];
@@ -489,30 +541,21 @@ $GLOBALS[\'TYPO3_CONF_VARS\'][\'SYS\'][\'features\'][\'security.system.enforceFi
 
         $response = $this->executeFrontendSubRequest($request, $requestContext);
         $this->resetLeakedFrontendContextWorkaround();
-        self::assertSame($expectation ? 303 : 200, $response->getStatusCode());
+        @unlink($temporaryFileToUpload);
+        return $response;
+    }
 
-        if (!$expectation) {
-            // Expecting validation errors.
-            preg_match_all(
-                '@<p class="validationError">(.+?)</p>@ims',
-                (string)$response->getBody(),
-                $errorMatches
-            );
-            self::assertSame($errorMatches[1], $expectedErrors);
-        }
-
-        $singlefileRepository = $this->get(SinglefileRepository::class);
-        /** @var ?Singlefile $singlefile */
-        $singlefile = $singlefileRepository->findByUid($expectedFileUid);
-        if ($expectation) {
-            self::assertSame('A new file upload', $singlefile->getTitle());
-            $getMethod = 'get' . ucfirst($property);
-            self::assertSame($testFileName, $singlefile->$getMethod()?->getOriginalResource()->getOriginalFile()->getName());
-            self::assertSame($actualMimeType, $singlefile->$getMethod()->getOriginalResource()->getOriginalFile()->getMimeType());
-        } else {
-            self::assertNull($singlefile);
-            @unlink($temporaryFileToUpload);
-        }
+    private function assertFileIsNotStored(string $filename): void
+    {
+        self::assertFileDoesNotExist(Environment::getPublicPath() . '/fileadmin/user_upload/' . $filename);
+        $queryBuilder = $this->get(ConnectionPool::class)->getQueryBuilderForTable('sys_file');
+        $queryBuilder->getRestrictions()->removeAll();
+        $count = $queryBuilder->count('uid')
+            ->from('sys_file')
+            ->where($queryBuilder->expr()->eq('name', $queryBuilder->createNamedParameter($filename)))
+            ->executeQuery()
+            ->fetchOne();
+        self::assertSame(0, (int)$count);
     }
 
     /**

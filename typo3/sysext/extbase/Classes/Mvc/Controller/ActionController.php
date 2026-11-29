@@ -418,11 +418,10 @@ abstract class ActionController implements ControllerInterface
         $this->fileHandlingService->initializeFileUploadDeletionConfigurationsFromRequest($request, $this->arguments);
         $validationResult = $this->arguments->validate();
         if (!$validationResult->hasErrors()) {
+            // Authorization and rate limiting must run before file handling, so a denied request
+            // does not leave orphaned uploaded files or apply file deletions
             $preparedArguments = [];
-            /** @var Argument $argument */
             foreach ($this->arguments as $argument) {
-                $this->fileHandlingService->applyDeletionsToArgument($argument);
-                $this->fileHandlingService->mapUploadedFilesToArgument($argument);
                 $preparedArguments[] = $argument->getValue();
             }
 
@@ -432,6 +431,14 @@ abstract class ActionController implements ControllerInterface
 
             if (($rateLimitResponse = $this->handleRateLimit($request)) !== null) {
                 return $rateLimitResponse;
+            }
+
+            $preparedArguments = [];
+            /** @var Argument $argument */
+            foreach ($this->arguments as $argument) {
+                $this->fileHandlingService->applyDeletionsToArgument($argument);
+                $this->fileHandlingService->mapUploadedFilesToArgument($argument);
+                $preparedArguments[] = $argument->getValue();
             }
 
             $this->eventDispatcher->dispatch(new BeforeActionCallEvent(static::class, $this->actionMethodName, $preparedArguments, $this->request));
