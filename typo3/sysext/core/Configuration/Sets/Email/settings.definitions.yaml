@@ -11,6 +11,10 @@ settings:
       - 'html'
       - 'plain'
       - 'both'
+  email.logo:
+    default: ''
+    type: string
+    category: email
   email.templateRootPaths:
     default: ['']
     type: stringlist

@@ -22,6 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Mail\FluidEmail;
 use TYPO3\CMS\Core\Mail\TemplatedEmailFactory;
 use TYPO3\CMS\Core\Settings\Settings;
 use TYPO3\CMS\Core\Site\Entity\Site;
@@ -386,6 +387,30 @@ final class TemplatedEmailFactoryTest extends FunctionalTestCase
         $fluidEmail->ensureValidity();
         self::assertNotEmpty($fluidEmail->getHtmlBody());
         self::assertNotEmpty($fluidEmail->getTextBody());
+    }
+
+    public static function createFromRequestAppliesLogoFromSiteSettingsDataProvider(): \Generator
+    {
+        yield 'site logo wins over global logo' => ['https://example.com/site-logo.png', 'https://example.com/site-logo.png'];
+        yield 'empty site logo keeps global logo' => ['', 'https://example.com/global-logo.png'];
+        yield 'unresolvable site logo keeps global logo' => ['fileadmin/does-not-exist.png', 'https://example.com/global-logo.png'];
+    }
+
+    #[DataProvider('createFromRequestAppliesLogoFromSiteSettingsDataProvider')]
+    #[Test]
+    public function createFromRequestAppliesLogoFromSiteSettings(string $siteLogo, string $expectedLogo): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['MAIL']['logo'] = 'https://example.com/global-logo.png';
+        $site = new Site('test-site', 1, [], SiteSettings::createFromSettingsTree(['email' => ['logo' => $siteLogo]]));
+
+        $fluidEmail = new TemplatedEmailFactory()->createFromRequest($this->createRequestWithSite($site));
+        $fluidEmail->format(FluidEmail::FORMAT_HTML)
+            ->setTemplate('Default')
+            ->from('test@example.com')
+            ->to('recipient@example.com')
+            ->assign('content', 'Test content');
+
+        self::assertStringContainsString('src="' . $expectedLogo . '"', (string)$fluidEmail->getHtmlBody(true));
     }
 
     private function createRequestWithoutSite(): ServerRequest

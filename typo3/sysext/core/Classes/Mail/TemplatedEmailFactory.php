@@ -47,6 +47,7 @@ readonly class TemplatedEmailFactory
      * - email.layoutRootPaths: array of layout root paths
      * - email.partialRootPaths: array of partial root paths
      * - email.format: email format (html, plain, both)
+     * - email.logo: logo of system emails, takes precedence over MAIL/logo
      */
     public function createFromRequest(ServerRequestInterface $request): FluidEmail
     {
@@ -127,6 +128,10 @@ readonly class TemplatedEmailFactory
             $format = $site->getSettings()->get('email.format', '');
             if ($format !== '' && is_string($format)) {
                 $fluidEmail->format($format);
+            }
+            $logo = $site->getSettings()->get('email.logo', '');
+            if ($logo !== '' && is_string($logo)) {
+                $fluidEmail->setLogo($logo);
             }
         }
 

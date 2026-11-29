@@ -23,6 +23,8 @@ use Symfony\Component\Mime\Header\Headers;
 use Symfony\Component\Mime\Part\AbstractPart;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Information\Typo3Information;
+use TYPO3\CMS\Core\SystemResource\Exception\SystemResourceException;
+use TYPO3\CMS\Core\SystemResource\SystemResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\View\ViewFactoryData;
 use TYPO3\CMS\Core\View\ViewFactoryInterface;
@@ -89,6 +91,7 @@ class FluidEmail extends Email
 
         $this->view->getRenderingContext()->setTemplatePaths($templatePaths);
         $this->view->assignMultiple($this->getDefaultVariables());
+        $this->setLogo((string)($GLOBALS['TYPO3_CONF_VARS']['MAIL']['logo'] ?? ''));
         $this->format($GLOBALS['TYPO3_CONF_VARS']['MAIL']['format'] ?? self::FORMAT_BOTH);
     }
 
@@ -144,6 +147,7 @@ class FluidEmail extends Email
     protected function getDefaultVariables(): array
     {
         return [
+            'mailLogo' => '',
             'typo3' => [
                 'sitename' => $GLOBALS['TYPO3_CONF_VARS']['SYS']['sitename'],
                 'formats' => [
@@ -154,6 +158,25 @@ class FluidEmail extends Email
                 'information' => GeneralUtility::makeInstance(Typo3Information::class),
             ],
         ];
+    }
+
+    /**
+     * Sets the logo shown in the header of system emails, as EXT: path or URL.
+     * A logo that can not be resolved is ignored, the logo set before stays.
+     */
+    public function setLogo(string $logo): static
+    {
+        if ($logo === '') {
+            return $this;
+        }
+        try {
+            GeneralUtility::makeInstance(SystemResourceFactory::class)->createPublicResource($logo);
+        } catch (SystemResourceException) {
+            return $this;
+        }
+        $this->view->assign('mailLogo', $logo);
+        $this->resetBody();
+        return $this;
     }
 
     public function ensureValidity(): void

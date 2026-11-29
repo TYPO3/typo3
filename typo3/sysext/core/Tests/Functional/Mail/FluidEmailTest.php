@@ -130,6 +130,52 @@ final class FluidEmailTest extends FunctionalTestCase
         self::assertStringContainsString('Powered by TYPO3 - inspiring people to share!', $body);
     }
 
+    public static function systemEmailUsesMailLogoBeforeLoginLogoDataProvider(): \Generator
+    {
+        yield 'url' => ['https://example.com/mail-logo.png', 'https://example.com/mail-logo.png'];
+        yield 'EXT' => ['EXT:core/Resources/Public/Images/typo3_black.svg', 'typo3_black.svg'];
+        yield 'PKG' => ['PKG:typo3/cms-core:Resources/Public/Images/typo3_black.svg', 'typo3_black.svg'];
+    }
+
+    #[DataProvider('systemEmailUsesMailLogoBeforeLoginLogoDataProvider')]
+    #[Test]
+    public function systemEmailUsesMailLogoBeforeLoginLogo(string $logo, string $expected): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['MAIL']['logo'] = $logo;
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['backend']['loginLogo'] = 'https://example.com/login-logo.svg';
+        $subject = new FluidEmail();
+        $subject
+            ->format(FluidEmail::FORMAT_HTML)
+            ->setTemplate('Default')
+            ->from('sender@example.com')
+            ->assign('content', 'Content')
+            ->to('some-recipient@example.com');
+
+        $body = (string)$subject->getHtmlBody(true);
+
+        self::assertStringContainsString($expected, $body);
+        self::assertStringNotContainsString('login-logo.svg', $body);
+        self::assertStringContainsString('alt="Logo" width="150"', $body);
+    }
+
+    #[Test]
+    public function systemEmailFallsBackToLoginLogoIfMailLogoCanNotBeResolved(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['MAIL']['logo'] = 'fileadmin/does-not-exist.png';
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['backend']['loginLogo'] = 'https://example.com/login-logo.svg';
+        $subject = new FluidEmail();
+        $subject
+            ->format(FluidEmail::FORMAT_HTML)
+            ->setTemplate('Default')
+            ->from('sender@example.com')
+            ->assign('content', 'Content')
+            ->to('some-recipient@example.com');
+
+        $body = (string)$subject->getHtmlBody(true);
+
+        self::assertStringContainsString('https://example.com/login-logo.svg', $body);
+    }
+
     #[Test]
     public function settingFormatWithTextOnlyGeneratesTextEmail(): void
     {

@@ -15,6 +15,12 @@
       <trans-unit id="settings.description.email.format">
         <source>The format to use for sending emails (html, plain, both). If empty, the global configuration is used.</source>
       </trans-unit>
+      <trans-unit id="settings.email.logo">
+        <source>Email logo</source>
+      </trans-unit>
+      <trans-unit id="settings.description.email.logo">
+        <source>Logo shown in the header of system emails, as EXT: path or URL. If empty, the global configuration is used. Use a raster image (PNG or JPG) rather than SVG, as many email clients do not display SVG.</source>
+      </trans-unit>
       <trans-unit id="settings.email.templateRootPaths">
         <source>Email Template Root Paths</source>
       </trans-unit>

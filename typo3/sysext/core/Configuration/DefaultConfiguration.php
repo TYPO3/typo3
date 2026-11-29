@@ -1943,6 +1943,7 @@ return [
         'defaultMailReplyToAddress' => '',
         'defaultMailReplyToName' => '',
         'format' => 'both',
+        'logo' => '',
         'layoutRootPaths' => [
             0 => 'EXT:core/Resources/Private/Layouts/',
             10 => 'EXT:backend/Resources/Private/Layouts/',
