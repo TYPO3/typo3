@@ -27,12 +27,12 @@ use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
 use TYPO3\CMS\Core\View\ViewFactoryData;
 use TYPO3\CMS\Core\View\ViewFactoryInterface;
-use TYPO3\CMS\Extbase\Reflection\ObjectAccess;
 use TYPO3\CMS\Form\Domain\Finishers\Exception\FinisherException;
 use TYPO3\CMS\Form\Domain\Model\FormElements\FormElementInterface;
 use TYPO3\CMS\Form\Domain\Model\FormElements\StringableFormElementInterface;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\CMS\Form\Service\FormValueResolver;
+use TYPO3\CMS\Form\Service\PlaceholderPropertyPathResolver;
 use TYPO3\CMS\Form\Service\TranslationService;
 
 /**
@@ -398,8 +398,9 @@ abstract class AbstractFinisher implements FinisherInterface, LoggerAwareInterfa
             return time();
         }
 
+        $placeholderPropertyPathResolver = new PlaceholderPropertyPathResolver();
         // try to resolve the path '{...}' within the FormRuntime
-        $value = ObjectAccess::getPropertyPath($formRuntime, $property);
+        $value = $placeholderPropertyPathResolver->resolve($formRuntime, $property);
         if ($value !== null) {
             $element = $this->resolveFormElementByProperty($property, $formRuntime);
             if (is_object($value) && $element instanceof StringableFormElementInterface) {
@@ -407,7 +408,7 @@ abstract class AbstractFinisher implements FinisherInterface, LoggerAwareInterfa
             }
         } else {
             // try to resolve the path '{...}' within the FinisherVariableProvider
-            $value = ObjectAccess::getPropertyPath(
+            $value = $placeholderPropertyPathResolver->resolve(
                 $this->finisherContext->getFinisherVariableProvider(),
                 $property
             );
