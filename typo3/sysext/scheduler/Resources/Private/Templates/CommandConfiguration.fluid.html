@@ -33,6 +33,7 @@
                     <f:if condition="{field.valueOption}">
                         <f:then>
                             <div class="form-check t3-form-field-eval-null-checkbox">
+                                <input type="hidden" name="{itemName}[options][{name}]" value="0">
                                 <input type="checkbox" class="form-check-input" id="options_{name}" name="{itemName}[options][{name}]"{f:if(condition: field.enabled, then: ' checked="checked"')}>
                                 <label class="form-check-label" for="options_{name}">
                                     <f:translate key="LLL:EXT:scheduler/Resources/Private/Language/locallang.xlf:label.addOptionToCommand" />
@@ -41,6 +42,7 @@
                         </f:then>
                         <f:else>
                             <div class="form-check form-switch">
+                                <input type="hidden" name="{itemName}[options][{name}]" value="0">
                                 <input type="checkbox" class="form-check-input" id="options_{name}" name="{itemName}[options][{name}]"{f:if(condition: field.enabled, then: ' checked="checked"')}>
                                 <label class="form-check-label" for="options_{name}">
                                     <f:translate key="LLL:EXT:scheduler/Resources/Private/Language/locallang.xlf:label.setOptionForCommand" />
