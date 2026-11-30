@@ -69,7 +69,10 @@ module.exports = function (grunt) {
     grunt.file.mkdir(path);
     grunt.log.ok(`Cleared ${path}.`)
   });
-  grunt.registerTask('flags-build', ['flags-clear', 'flags']);
+  grunt.registerTask('flags-license', function () {
+    grunt.file.copy('Sources/Icons/Flags/LICENSE.txt', '../typo3/sysext/core/Resources/Public/Icons/Flags/LICENSE.txt');
+  });
+  grunt.registerTask('flags-build', ['flags-clear', 'flags', 'flags-license']);
 
   // Project configuration.
   grunt.initConfig({
