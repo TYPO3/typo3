@@ -23,6 +23,7 @@ use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface as ExtbaseConfigurationManagerInterface;
@@ -67,6 +68,76 @@ final class FlashMessageFinisherTest extends FunctionalTestCase
         self::assertCount(1, $messages);
         self::assertSame('Thank you, Mister', $messages[0]->getMessage());
         self::assertSame('Mister', $messages[0]->getTitle());
+    }
+
+    /**
+     * A form definition can configure the WARNING severity. The finisher then
+     * adds a flash message with that severity and the configured texts.
+     */
+    #[Test]
+    public function warningSeverityCreatesWarningFlashMessage(): void
+    {
+        // Given a finisher configured with the WARNING severity
+        $request = $this->buildExtbaseRequest();
+        $subject = new FlashMessageFinisher();
+        $subject->setFinisherIdentifier('FlashMessage');
+        $subject->injectTranslationService($this->get(TranslationService::class));
+        $subject->injectFormValueResolver($this->get(FormValueResolver::class));
+        $subject->injectFlashMessageService($this->get(FlashMessageService::class));
+        $subject->injectExtensionService($this->get(ExtensionService::class));
+        $subject->setOptions([
+            'messageBody' => 'Please check your input',
+            'messageTitle' => 'Careful',
+            'messageCode' => 1,
+            'severity' => ContextualFeedbackSeverity::WARNING,
+        ]);
+
+        // When the finisher is executed
+        $subject->execute(new FinisherContext($this->buildFormRuntime($request), $request));
+
+        // Then a flash message with severity WARNING is queued
+        $messages = $this->get(FlashMessageService::class)
+            ->getMessageQueueByIdentifier('extbase.flashmessages.tx_form_formframework')
+            ->getAllMessages();
+        self::assertCount(1, $messages);
+        self::assertSame('Please check your input', $messages[0]->getMessage());
+        self::assertSame('Careful', $messages[0]->getTitle());
+        self::assertSame(ContextualFeedbackSeverity::WARNING, $messages[0]->getSeverity());
+    }
+
+    /**
+     * A form definition can configure the NOTICE severity. The finisher then
+     * adds a flash message with that severity and the configured texts.
+     */
+    #[Test]
+    public function noticeSeverityCreatesNoticeFlashMessage(): void
+    {
+        // Given a finisher configured with the NOTICE severity
+        $request = $this->buildExtbaseRequest();
+        $subject = new FlashMessageFinisher();
+        $subject->setFinisherIdentifier('FlashMessage');
+        $subject->injectTranslationService($this->get(TranslationService::class));
+        $subject->injectFormValueResolver($this->get(FormValueResolver::class));
+        $subject->injectFlashMessageService($this->get(FlashMessageService::class));
+        $subject->injectExtensionService($this->get(ExtensionService::class));
+        $subject->setOptions([
+            'messageBody' => 'For your information',
+            'messageTitle' => 'Note',
+            'messageCode' => 1,
+            'severity' => ContextualFeedbackSeverity::NOTICE,
+        ]);
+
+        // When the finisher is executed
+        $subject->execute(new FinisherContext($this->buildFormRuntime($request), $request));
+
+        // Then a flash message with severity NOTICE is queued
+        $messages = $this->get(FlashMessageService::class)
+            ->getMessageQueueByIdentifier('extbase.flashmessages.tx_form_formframework')
+            ->getAllMessages();
+        self::assertCount(1, $messages);
+        self::assertSame('For your information', $messages[0]->getMessage());
+        self::assertSame('Note', $messages[0]->getTitle());
+        self::assertSame(ContextualFeedbackSeverity::NOTICE, $messages[0]->getSeverity());
     }
 
     private function buildExtbaseRequest(): Request

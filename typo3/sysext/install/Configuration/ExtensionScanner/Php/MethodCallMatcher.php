@@ -7269,6 +7269,34 @@ return [
             'Breaking-95823-PropertyAccessMethodsOfAbstractDomainObjectRemoved.rst',
         ],
     ],
+    'TYPO3\\CMS\\Extbase\\Error\\Result->getFirstWarning' => [
+        'numberOfMandatoryArguments' => 0,
+        'maximumNumberOfArguments' => 0,
+        'restFiles' => [
+            'Deprecation-111689-ExtbaseWarningAndNotice.rst',
+        ],
+    ],
+    'TYPO3\\CMS\\Extbase\\Error\\Result->getFirstNotice' => [
+        'numberOfMandatoryArguments' => 0,
+        'maximumNumberOfArguments' => 0,
+        'restFiles' => [
+            'Deprecation-111689-ExtbaseWarningAndNotice.rst',
+        ],
+    ],
+    'TYPO3\\CMS\\Extbase\\Error\\Result->getFlattenedWarnings' => [
+        'numberOfMandatoryArguments' => 0,
+        'maximumNumberOfArguments' => 0,
+        'restFiles' => [
+            'Deprecation-111689-ExtbaseWarningAndNotice.rst',
+        ],
+    ],
+    'TYPO3\\CMS\\Extbase\\Error\\Result->getFlattenedNotices' => [
+        'numberOfMandatoryArguments' => 0,
+        'maximumNumberOfArguments' => 0,
+        'restFiles' => [
+            'Deprecation-111689-ExtbaseWarningAndNotice.rst',
+        ],
+    ],
     /** Note (leave this at the bottom):
      *  The FQCN object definitions here are not actually checked, only
      *  the method name itself. That means, never list generic method names

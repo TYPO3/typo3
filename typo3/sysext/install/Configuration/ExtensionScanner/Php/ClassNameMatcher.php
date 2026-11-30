@@ -328,6 +328,16 @@ return [
             'Breaking-87193-DeprecatedFunctionalityRemoved.rst',
         ],
     ],
+    'TYPO3\CMS\Extbase\Error\Warning' => [
+        'restFiles' => [
+            'Deprecation-111689-ExtbaseWarningAndNotice.rst',
+        ],
+    ],
+    'TYPO3\CMS\Extbase\Error\Notice' => [
+        'restFiles' => [
+            'Deprecation-111689-ExtbaseWarningAndNotice.rst',
+        ],
+    ],
     'TYPO3\CMS\Extbase\Persistence\Generic\LazyLoadingProxy' => [
         'restFiles' => [
             'Deprecation-110347-LazyLoadingProxyAndLazyObjectStorage.rst',

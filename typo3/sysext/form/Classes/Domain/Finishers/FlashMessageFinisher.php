@@ -28,8 +28,6 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Extbase\Error\Error;
 use TYPO3\CMS\Extbase\Error\Message;
-use TYPO3\CMS\Extbase\Error\Notice;
-use TYPO3\CMS\Extbase\Error\Warning;
 use TYPO3\CMS\Extbase\Service\ExtensionService;
 use TYPO3\CMS\Form\Domain\Finishers\Exception\FinisherException;
 
@@ -103,12 +101,10 @@ class FlashMessageFinisher extends AbstractFinisher
         }
 
         $messageClass = match ($severity) {
-            ContextualFeedbackSeverity::NOTICE => Notice::class,
-            ContextualFeedbackSeverity::WARNING => Warning::class,
             ContextualFeedbackSeverity::ERROR => Error::class,
             default => Message::class,
         };
-        /** @var Message|Notice|Warning|Error $message */
+        /** @var Message|Error $message */
         $message = GeneralUtility::makeInstance($messageClass, $messageBody, $messageCode, $messageArguments, $messageTitle);
         $flashMessage = new FlashMessage(
             $message->render(),

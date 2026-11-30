@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Extbase\Tests\Unit\Error;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Extbase\Error\Error;
 use TYPO3\CMS\Extbase\Error\Notice;
@@ -52,6 +53,7 @@ final class ResultTest extends UnitTestCase
 
     #[DataProvider('dataTypes')]
     #[Test]
+    #[IgnoreDeprecations]
     public function addedMessagesShouldBeRetrievableAgain(string $dataTypeInSingular, string $dataTypeInPlural): void
     {
         $message = $this->createMessage($dataTypeInSingular);
@@ -63,6 +65,7 @@ final class ResultTest extends UnitTestCase
 
     #[DataProvider('dataTypes')]
     #[Test]
+    #[IgnoreDeprecations]
     public function getMessageShouldNotBeRecursive(string $dataTypeInSingular, string $dataTypeInPlural): void
     {
         $message = $this->createMessage($dataTypeInSingular);
@@ -74,6 +77,7 @@ final class ResultTest extends UnitTestCase
 
     #[DataProvider('dataTypes')]
     #[Test]
+    #[IgnoreDeprecations]
     public function getFirstMessageShouldReturnFirstMessage(string $dataTypeInSingular, string $dataTypeInPlural): void
     {
         $message1 = $this->createMessage($dataTypeInSingular);
@@ -108,6 +112,7 @@ final class ResultTest extends UnitTestCase
 
     #[DataProvider('dataTypes')]
     #[Test]
+    #[IgnoreDeprecations]
     public function hasMessagesShouldReturnTrueIfTopLevelObjectHasMessages(string $dataTypeInSingular, string $dataTypeInPlural): void
     {
         $message = $this->createMessage($dataTypeInSingular);
@@ -119,6 +124,7 @@ final class ResultTest extends UnitTestCase
 
     #[DataProvider('dataTypes')]
     #[Test]
+    #[IgnoreDeprecations]
     public function hasMessagesShouldReturnTrueIfSubObjectHasErrors(string $dataTypeInSingular, string $dataTypeInPlural): void
     {
         $addMethodName = 'add' . $dataTypeInSingular;
@@ -130,6 +136,7 @@ final class ResultTest extends UnitTestCase
 
     #[DataProvider('dataTypes')]
     #[Test]
+    #[IgnoreDeprecations]
     public function hasMessagesShouldReturnFalseIfSubObjectHasNoErrors(string $dataTypeInSingular, string $dataTypeInPlural): void
     {
         $methodName = 'has' . $dataTypeInPlural;
@@ -140,6 +147,7 @@ final class ResultTest extends UnitTestCase
 
     #[DataProvider('dataTypes')]
     #[Test]
+    #[IgnoreDeprecations]
     public function getFlattenedMessagesShouldReturnAllSubMessages(string $dataTypeInSingular, string $dataTypeInPlural): void
     {
         $message1 = $this->createMessage($dataTypeInSingular);
@@ -165,6 +173,7 @@ final class ResultTest extends UnitTestCase
 
     #[DataProvider('dataTypes')]
     #[Test]
+    #[IgnoreDeprecations]
     public function getFlattenedMessagesShouldNotContainEmptyResults(string $dataTypeInSingular, string $dataTypeInPlural): void
     {
         $message1 = $this->createMessage($dataTypeInSingular);
@@ -181,6 +190,7 @@ final class ResultTest extends UnitTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function mergeShouldMergeTwoResults(): void
     {
         $notice1 = $this->createMessage('Notice');
@@ -212,11 +222,101 @@ final class ResultTest extends UnitTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function getFirstReturnsFalseOnEmptyResult(): void
     {
         $subject = new Result();
         self::assertFalse($subject->getFirstError());
         self::assertFalse($subject->getFirstNotice());
         self::assertFalse($subject->getFirstWarning());
+    }
+
+    /**
+     * Adding a warning is deprecated and reports the method name.
+     */
+    #[IgnoreDeprecations]
+    #[Test]
+    public function addWarningTriggersDeprecation(): void
+    {
+        // Given a result
+        $result = new Result();
+
+        // Then the deprecations of the class and of the method are reported
+        $this->expectUserDeprecationMessage(
+            'Class TYPO3\\CMS\\Extbase\\Error\\Warning is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.'
+            . ' TYPO3 Core never evaluates warnings or notices of a Result. Give feedback that'
+            . ' must not fail validation directly, for example as a FlashMessage.'
+        );
+        $this->expectUserDeprecationMessage(
+            'Method TYPO3\\CMS\\Extbase\\Error\\Result::addWarning() is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.'
+        );
+
+        // When a warning is created and added
+        $result->addWarning(new Warning('Warning', 1));
+    }
+
+    /**
+     * Instantiating a notice is deprecated and reports the class name.
+     */
+    #[IgnoreDeprecations]
+    #[Test]
+    public function instantiatingNoticeTriggersDeprecation(): void
+    {
+        // Then the deprecation of the class is reported
+        $this->expectUserDeprecationMessage(
+            'Class TYPO3\\CMS\\Extbase\\Error\\Notice is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.'
+            . ' TYPO3 Core never evaluates warnings or notices of a Result. Give feedback that'
+            . ' must not fail validation directly, for example as a FlashMessage.'
+        );
+
+        // When a notice is created
+        new Notice('Notice', 1);
+    }
+
+    /**
+     * Merging, flattening, checking and clearing results with errors only runs
+     * without triggering the deprecations of the warning and notice API, which
+     * proves that these Core code paths do not use it anymore.
+     */
+    #[Test]
+    public function mergeFlattenAndClearWithErrorsDoNotTriggerWarningOrNoticeDeprecations(): void
+    {
+        // Given a result with errors on the root and on nested properties
+        $result = new Result();
+        $result->addError(new Error('Root error', 1));
+        $result->forProperty('foo.bar')->addError(new Error('Nested error', 2));
+
+        // And a second result with errors
+        $otherResult = new Result();
+        $otherResult->addError(new Error('Other root error', 3));
+        $otherResult->forProperty('foo.bar')->addError(new Error('Other nested error', 4));
+        $otherResult->forProperty('baz')->addError(new Error('Other baz error', 5));
+
+        // When the results are merged and inspected
+        $result->merge($otherResult);
+        $hasMessages = $result->hasMessages();
+        $flattened = [];
+        foreach ($result->getFlattenedErrors() as $path => $errors) {
+            foreach ($errors as $error) {
+                $flattened[$path][] = $error->render();
+            }
+        }
+
+        // Then all errors are available
+        self::assertTrue($hasMessages);
+        self::assertSame(
+            [
+                '' => ['Root error', 'Other root error'],
+                'foo.bar' => ['Nested error', 'Other nested error'],
+                'baz' => ['Other baz error'],
+            ],
+            $flattened
+        );
+
+        // When the result is cleared
+        $result->clear();
+
+        // Then no messages remain
+        self::assertFalse($result->hasMessages());
     }
 }

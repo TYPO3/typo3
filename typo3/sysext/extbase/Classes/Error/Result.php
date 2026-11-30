@@ -78,10 +78,10 @@ class Result
             if ($this->hasErrors()) {
                 $parent->setErrorsExist();
             }
-            if ($this->hasWarnings()) {
+            if ($this->warningsExist) {
                 $parent->setWarningsExist();
             }
-            if ($this->hasNotices()) {
+            if ($this->noticesExist) {
                 $parent->setNoticesExist();
             }
         }
@@ -98,18 +98,30 @@ class Result
 
     /**
      * Add a warning to the current Result object
+     *
+     * @deprecated since v15, will be removed in v16
      */
     public function addWarning(Warning $warning): void
     {
+        trigger_error(
+            'Method ' . __METHOD__ . '() is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.',
+            E_USER_DEPRECATED
+        );
         $this->warnings[] = $warning;
         $this->setWarningsExist();
     }
 
     /**
      * Add a notice to the current Result object
+     *
+     * @deprecated since v15, will be removed in v16
      */
     public function addNotice(Notice $notice): void
     {
+        trigger_error(
+            'Method ' . __METHOD__ . '() is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.',
+            E_USER_DEPRECATED
+        );
         $this->notices[] = $notice;
         $this->setNoticesExist();
     }
@@ -128,9 +140,14 @@ class Result
      * Get all warnings in the current Result object (non-recursive)
      *
      * @return Warning[]
+     * @deprecated since v15, will be removed in v16
      */
     public function getWarnings(): array
     {
+        trigger_error(
+            'Method ' . __METHOD__ . '() is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.',
+            E_USER_DEPRECATED
+        );
         return $this->warnings;
     }
 
@@ -138,9 +155,14 @@ class Result
      * Get all notices in the current Result object (non-recursive)
      *
      * @return Notice[]
+     * @deprecated since v15, will be removed in v16
      */
     public function getNotices(): array
     {
+        trigger_error(
+            'Method ' . __METHOD__ . '() is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.',
+            E_USER_DEPRECATED
+        );
         return $this->notices;
     }
 
@@ -159,9 +181,14 @@ class Result
      * Get the first warning object of the current Result object (non-recursive)
      *
      * @return bool|Warning
+     * @deprecated since v15, will be removed in v16
      */
     public function getFirstWarning()
     {
+        trigger_error(
+            'Method ' . __METHOD__ . '() is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.',
+            E_USER_DEPRECATED
+        );
         reset($this->warnings);
         return current($this->warnings);
     }
@@ -170,9 +197,14 @@ class Result
      * Get the first notice object of the current Result object (non-recursive)
      *
      * @return bool|Notice
+     * @deprecated since v15, will be removed in v16
      */
     public function getFirstNotice()
     {
+        trigger_error(
+            'Method ' . __METHOD__ . '() is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.',
+            E_USER_DEPRECATED
+        );
         reset($this->notices);
         return current($this->notices);
     }
@@ -299,9 +331,15 @@ class Result
 
     /**
      * Does the current Result object have Warnings? (Recursively)
+     *
+     * @deprecated since v15, will be removed in v16
      */
     public function hasWarnings(): bool
     {
+        trigger_error(
+            'Method ' . __METHOD__ . '() is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.',
+            E_USER_DEPRECATED
+        );
         if (count($this->warnings) > 0) {
             return true;
         }
@@ -317,9 +355,15 @@ class Result
 
     /**
      * Does the current Result object have Notices? (Recursively)
+     *
+     * @deprecated since v15, will be removed in v16
      */
     public function hasNotices(): bool
     {
+        trigger_error(
+            'Method ' . __METHOD__ . '() is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.',
+            E_USER_DEPRECATED
+        );
         if (count($this->notices) > 0) {
             return true;
         }
@@ -353,9 +397,14 @@ class Result
      * value is a list of all warnings (stored as array)
      *
      * @return array<string,array<Warning>>
+     * @deprecated since v15, will be removed in v16
      */
     public function getFlattenedWarnings(): array
     {
+        trigger_error(
+            'Method ' . __METHOD__ . '() is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.',
+            E_USER_DEPRECATED
+        );
         $result = [];
         $this->flattenWarningsTree($result, []);
         return $result;
@@ -367,9 +416,14 @@ class Result
      * value is a list of all notices (stored as array)
      *
      * @return array<string,array<Notice>>
+     * @deprecated since v15, will be removed in v16
      */
     public function getFlattenedNotices(): array
     {
+        trigger_error(
+            'Method ' . __METHOD__ . '() is deprecated since TYPO3 v15.0 and will be removed in TYPO3 v16.0.',
+            E_USER_DEPRECATED
+        );
         $result = [];
         $this->flattenNoticesTree($result, []);
         return $result;
@@ -420,10 +474,16 @@ class Result
             $this->mergeProperty($otherResult, 'getErrors', 'addError');
         }
         if ($otherResult->warningsExist) {
-            $this->mergeProperty($otherResult, 'getWarnings', 'addWarning');
+            foreach ($otherResult->warnings as $warning) {
+                $this->warnings[] = $warning;
+                $this->setWarningsExist();
+            }
         }
         if ($otherResult->noticesExist) {
-            $this->mergeProperty($otherResult, 'getNotices', 'addNotice');
+            foreach ($otherResult->notices as $notice) {
+                $this->notices[] = $notice;
+                $this->setNoticesExist();
+            }
         }
 
         foreach ($otherResult->getSubResults() as $subPropertyName => $subResult) {
