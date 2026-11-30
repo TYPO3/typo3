@@ -40,13 +40,19 @@ final readonly class ConstraintDecoratingValidator implements ValidatorInterface
 
     public function validate(mixed $value): Result
     {
-        $validator = Validation::createValidatorBuilder()->disableTranslation()->getValidator();
+        $validator = Validation::createValidatorBuilder()->getValidator();
         $constraintViolationList = $validator->validate($value, $this->constraint);
         $result = new Result();
 
         foreach ($constraintViolationList as $constraintViolation) {
-            $arguments = array_values($constraintViolation->getParameters());
             $code = $this->convertConstraintViolationCode($constraintViolation->getCode());
+
+            if (!GeneralUtility::makeInstance(TranslationDomainMapper::class)->isLabelReference($constraintViolation->getMessageTemplate())) {
+                $result->addError(new Error($constraintViolation->getMessage(), $code));
+                continue;
+            }
+
+            $arguments = array_values($constraintViolation->getParameters());
             $messageTemplate = $this->convertConstraintViolationMessageTemplate($constraintViolation);
 
             $result->addError(
