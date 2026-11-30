@@ -22,6 +22,7 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintViolationInterface;
 use Symfony\Component\Validator\Validation;
+use Symfony\Component\Validator\Validator\ValidatorInterface as SymfonyValidatorInterface;
 use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Localization\TranslationDomainMapper;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -38,11 +39,12 @@ final readonly class ConstraintDecoratingValidator implements ValidatorInterface
 {
     public function __construct(
         private Constraint $constraint,
+        private ?SymfonyValidatorInterface $validator = null,
     ) {}
 
     public function validate(mixed $value): Result
     {
-        $validator = Validation::createValidatorBuilder()->getValidator();
+        $validator = $this->validator ?? Validation::createValidatorBuilder()->getValidator();
         $constraintViolationList = $validator->validate($value, $this->constraint);
         $result = new Result();
         $translator = null;

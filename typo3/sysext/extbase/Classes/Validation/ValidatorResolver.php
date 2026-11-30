@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Extbase\Validation;
 
 use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
+use Symfony\Component\Validator\Validator\ValidatorInterface as SymfonyValidatorInterface;
 use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Resource\ResourceInterface;
 use TYPO3\CMS\Core\SingletonInterface;
@@ -53,7 +54,10 @@ class ValidatorResolver
      */
     private array $classesRequiringValidation = [];
 
-    public function __construct(protected readonly ReflectionService $reflectionService) {}
+    public function __construct(
+        protected readonly ReflectionService $reflectionService,
+        protected readonly ?SymfonyValidatorInterface $symfonyValidator = null,
+    ) {}
 
     /**
      * Get a validator for a given data type. Returns a validator implementing
@@ -209,7 +213,7 @@ class ValidatorResolver
                 //        keep things simple for now, we still use the method createValidator here. In the future,
                 //        createValidator must only accept FQCN's.
                 if (isset($validatorDefinition['constraint'])) {
-                    $newValidator = new ConstraintDecoratingValidator($validatorDefinition['constraint']);
+                    $newValidator = new ConstraintDecoratingValidator($validatorDefinition['constraint'], $this->symfonyValidator);
                 } else {
                     $newValidator = $this->createValidator(
                         $validatorDefinition['className'],

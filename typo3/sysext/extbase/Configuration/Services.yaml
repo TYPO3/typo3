@@ -153,6 +153,14 @@ services:
         target: TYPO3\CMS\Extbase\Domain\Model\Folder
         sources: string
 
+  # Validation
+  Symfony\Component\Validator\Validator\ValidatorInterface:
+    factory: ['@TYPO3\CMS\Extbase\Validation\ValidatorFactory', 'create']
+
+  # Symfony's Expression constraint names its validator by this service id
+  validator.expression:
+    class: Symfony\Component\Validator\Constraints\ExpressionValidator
+
   Doctrine\Instantiator\InstantiatorInterface:
     class: \Doctrine\Instantiator\Instantiator
 

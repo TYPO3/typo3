@@ -7,6 +7,7 @@ namespace TYPO3\CMS\Extbase;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\Validator\ConstraintValidatorInterface;
 use TYPO3\CMS\Core\DependencyInjection\PublicServicePass;
 use TYPO3\CMS\Extbase\DependencyInjection\TypeConverterPass;
 
@@ -15,6 +16,7 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
     $container->registerForAutoconfiguration(Mvc\Controller\ActionController::class)->addTag('extbase.action_controller');
     $container->registerForAutoconfiguration(Validation\Validator\ValidatorInterface::class)->addTag('extbase.validator');
     $container->addCompilerPass(new PublicServicePass('extbase.validator', true));
+    $container->registerForAutoconfiguration(ConstraintValidatorInterface::class)->addTag('extbase.constraint_validator');
 
     $container->addCompilerPass(new class implements CompilerPassInterface {
         public function process(ContainerBuilder $container): void
