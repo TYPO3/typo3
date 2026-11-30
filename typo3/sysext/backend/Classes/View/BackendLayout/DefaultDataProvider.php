@@ -134,7 +134,10 @@ readonly class DefaultDataProvider implements DataProviderInterface
     {
         $references = $this->fileRepository->findByRelation('backend_layout', 'icon', (int)$icon['uid']);
         if (!empty($references)) {
-            $icon = reset($references);
+            $icon = reset($references)->getOriginalFile();
+            if ($icon->getStorage()->isPublic()) {
+                return $icon->getResourceIdentifier();
+            }
             return $icon->getPublicUrl() ?? '';
         }
         return '';
