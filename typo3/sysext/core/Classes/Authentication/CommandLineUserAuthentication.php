@@ -16,6 +16,8 @@
 namespace TYPO3\CMS\Core\Authentication;
 
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -97,6 +99,7 @@ class CommandLineUserAuthentication extends BackendUserAuthentication
         $this->unpack_uc();
         // The groups are fetched and ready for permission checking in this initialization.
         $this->fetchGroupData();
+        GeneralUtility::makeInstance(Context::class)->setAspect('backend.user', new UserAspect($this));
         $this->backendSetUC();
     }
 

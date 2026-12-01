@@ -1157,10 +1157,17 @@ class BackendUserAuthentication extends AbstractUserAuthentication
             $this->userGroupsUID = array_reverse(array_unique(array_reverse($this->userGroupsUID)));
 
             // User TSconfig conditions like '[backend.user.isAdmin]' are evaluated against the
-            // 'backend.user' aspect. Refresh the snapshot before parsing: group data is resolved
-            // at this point, and the aspect would otherwise still be the empty default one.
-            GeneralUtility::makeInstance(Context::class)->setAspect('backend.user', new UserAspect($this));
-            $this->prepareUserTsConfig();
+            // 'backend.user' aspect. Set the aspect to this user only while the user TSconfig is
+            // parsed. This user is not always the backend user of the request, for example in the
+            // backend user module. Thus, restore the previous aspect after the parsing.
+            $context = GeneralUtility::makeInstance(Context::class);
+            $previousUserAspect = $context->getAspect('backend.user');
+            $context->setAspect('backend.user', new UserAspect($this));
+            try {
+                $this->prepareUserTsConfig();
+            } finally {
+                $context->setAspect('backend.user', $previousUserAspect);
+            }
 
             // Processing webmounts
             // Admin's always have the root mounted
