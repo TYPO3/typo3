@@ -22,11 +22,13 @@ use Symfony\Component\DependencyInjection\Attribute\Exclude;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintViolationInterface;
 use Symfony\Component\Validator\Validation;
+use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Localization\TranslationDomainMapper;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Error\Error;
 use TYPO3\CMS\Extbase\Error\Result;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
+use TYPO3\CMS\Extbase\Validation\ConstraintViolationTranslator;
 
 /**
  * Validator that decorates a Symfony Constraint.
@@ -43,12 +45,16 @@ final readonly class ConstraintDecoratingValidator implements ValidatorInterface
         $validator = Validation::createValidatorBuilder()->getValidator();
         $constraintViolationList = $validator->validate($value, $this->constraint);
         $result = new Result();
+        $translator = null;
+        $locale = null;
 
         foreach ($constraintViolationList as $constraintViolation) {
             $code = $this->convertConstraintViolationCode($constraintViolation->getCode());
 
             if (!GeneralUtility::makeInstance(TranslationDomainMapper::class)->isLabelReference($constraintViolation->getMessageTemplate())) {
-                $result->addError(new Error($constraintViolation->getMessage(), $code));
+                $translator ??= GeneralUtility::makeInstance(ConstraintViolationTranslator::class);
+                $locale ??= GeneralUtility::makeInstance(Locales::class)->createLocaleFromRequest($GLOBALS['TYPO3_REQUEST'] ?? null);
+                $result->addError(new Error($translator->translate($constraintViolation, $locale), $code));
                 continue;
             }
 

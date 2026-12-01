@@ -20,15 +20,20 @@ namespace TYPO3\CMS\Extbase\Tests\Functional\Validation\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Validator\Constraints\Blank;
+use Symfony\Component\Validator\Constraints\Count;
+use Symfony\Component\Validator\Constraints\EqualTo;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\Range;
 use Symfony\Component\Validator\Constraints\Regex;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Error\Error;
 use TYPO3\CMS\Extbase\Error\Result;
+use TYPO3\CMS\Extbase\Validation\ConstraintViolationTranslator;
 use TYPO3\CMS\Extbase\Validation\Validator\ConstraintDecoratingValidator;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -243,28 +248,297 @@ final class ConstraintDecoratingValidatorTest extends FunctionalTestCase
     }
 
     /**
-     * The message of a Symfony constraint stays English regardless of the language of the current request.
+     * The message of a Symfony constraint is translated into the language of the current frontend request.
      */
     #[Test]
-    public function validateDoesNotTranslateConstraintMessageByRequestLanguage(): void
+    public function validateTranslatesConstraintMessageByRequestLanguage(): void
     {
         // Given
         $GLOBALS['TYPO3_REQUEST'] = new ServerRequest()
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
-            ->withAttribute('language', new SiteLanguage(1, 'de-DE', new Uri('/de'), ['typo3Language' => 'de']));
-        $subject = new ConstraintDecoratingValidator(new Length(max: 10));
+            ->withAttribute('language', new SiteLanguage(1, 'de-DE', new Uri('/x'), ['typo3Language' => 'de']));
+        $subject = new ConstraintDecoratingValidator(new Length(max: 80));
 
         // When
         try {
-            $result = $subject->validate('abcdefghijk');
+            $result = $subject->validate(str_repeat('a', 81));
         } finally {
             unset($GLOBALS['TYPO3_REQUEST']);
         }
 
         // Then
         self::assertSame(
-            'This value is too long. It should have 10 characters or less.',
+            'Diese Zeichenkette ist zu lang. Sie sollte höchstens 80 Zeichen haben.',
             $result->getErrors()[0]->getMessage(),
         );
+    }
+
+    /**
+     * The singular plural form of a Symfony message is chosen and translated into the request language.
+     */
+    #[Test]
+    public function validateTranslatesSingularConstraintMessageByRequestLanguage(): void
+    {
+        // Given
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest()
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('language', new SiteLanguage(1, 'de-DE', new Uri('/x'), ['typo3Language' => 'de']));
+        $subject = new ConstraintDecoratingValidator(new Length(max: 1));
+
+        // When
+        try {
+            $result = $subject->validate('ab');
+        } finally {
+            unset($GLOBALS['TYPO3_REQUEST']);
+        }
+
+        // Then
+        self::assertSame(
+            'Diese Zeichenkette ist zu lang. Sie sollte höchstens 1 Zeichen haben.',
+            $result->getErrors()[0]->getMessage(),
+        );
+    }
+
+    /**
+     * The message of a Count constraint is translated into the request language, with the limit replaced.
+     */
+    #[Test]
+    public function validateTranslatesCountConstraintMessageByRequestLanguage(): void
+    {
+        // Given
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest()
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('language', new SiteLanguage(1, 'de-DE', new Uri('/x'), ['typo3Language' => 'de']));
+        $subject = new ConstraintDecoratingValidator(new Count(max: 1));
+
+        // When
+        try {
+            $result = $subject->validate(['a', 'b']);
+        } finally {
+            unset($GLOBALS['TYPO3_REQUEST']);
+        }
+
+        // Then
+        self::assertSame(
+            'Diese Sammlung sollte 1 oder weniger Elemente beinhalten.',
+            $result->getErrors()[0]->getMessage(),
+        );
+    }
+
+    /**
+     * The message of a Symfony constraint stays English for an English frontend request.
+     */
+    #[Test]
+    public function validateKeepsEnglishConstraintMessageForEnglishRequest(): void
+    {
+        // Given
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest()
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('language', new SiteLanguage(1, 'en-US', new Uri('/x'), ['typo3Language' => 'default']));
+        $subject = new ConstraintDecoratingValidator(new Length(max: 80));
+
+        // When
+        try {
+            $result = $subject->validate(str_repeat('a', 81));
+        } finally {
+            unset($GLOBALS['TYPO3_REQUEST']);
+        }
+
+        // Then
+        self::assertSame(
+            'This value is too long. It should have 80 characters or less.',
+            $result->getErrors()[0]->getMessage(),
+        );
+    }
+
+    /**
+     * A regional locale without its own Symfony catalog falls back to the catalog of its language.
+     */
+    #[Test]
+    public function validateFallsBackToLanguageCatalogForRegionalLocale(): void
+    {
+        // Given
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest()
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('language', new SiteLanguage(1, 'de-AT', new Uri('/x'), ['typo3Language' => 'de_AT']));
+        $subject = new ConstraintDecoratingValidator(new Length(max: 80));
+
+        // When
+        try {
+            $result = $subject->validate(str_repeat('a', 81));
+        } finally {
+            unset($GLOBALS['TYPO3_REQUEST']);
+        }
+
+        // Then
+        self::assertSame(
+            'Diese Zeichenkette ist zu lang. Sie sollte höchstens 80 Zeichen haben.',
+            $result->getErrors()[0]->getMessage(),
+        );
+    }
+
+    /**
+     * A locale known to TYPO3 but without a Symfony validator catalog (Korean) falls back to English.
+     */
+    #[Test]
+    public function validateFallsBackToEnglishIfLocaleHasNoSymfonyCatalog(): void
+    {
+        // Given
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest()
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('language', new SiteLanguage(1, 'ko-KR', new Uri('/x'), ['typo3Language' => 'ko']));
+        $subject = new ConstraintDecoratingValidator(new Length(max: 80));
+
+        // When
+        try {
+            $result = $subject->validate(str_repeat('a', 81));
+        } finally {
+            unset($GLOBALS['TYPO3_REQUEST']);
+        }
+
+        // Then
+        self::assertSame(
+            'This value is too long. It should have 80 characters or less.',
+            $result->getErrors()[0]->getMessage(),
+        );
+    }
+
+    /**
+     * A label reference decides the message, not the Symfony catalog, even for a German request. The fixture has no German file, so the English fixture text is expected.
+     */
+    #[Test]
+    public function validateLabelReferenceWinsOverRequestLanguage(): void
+    {
+        // Given
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest()
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('language', new SiteLanguage(1, 'de-DE', new Uri('/x'), ['typo3Language' => 'de']));
+        $subject = new ConstraintDecoratingValidator(new Regex('/^[A-Z]+$/', 'test_validators.messages:validator.regex.message'));
+
+        // When
+        try {
+            $result = $subject->validate('foo');
+        } finally {
+            unset($GLOBALS['TYPO3_REQUEST']);
+        }
+
+        // Then
+        self::assertSame(
+            'The value "foo" does not match the expected pattern /^[A-Z]+$/.',
+            $result->getErrors()[0]->getMessage(),
+        );
+        self::assertSame(['"foo"', '/^[A-Z]+$/'], $result->getErrors()[0]->getArguments());
+    }
+
+    /**
+     * Without a request and a backend user the message of a Symfony constraint is English.
+     */
+    #[Test]
+    public function validateKeepsEnglishConstraintMessageWithoutRequest(): void
+    {
+        // Given
+        unset($GLOBALS['TYPO3_REQUEST']);
+        $subject = new ConstraintDecoratingValidator(new Length(max: 80));
+
+        // When
+        $result = $subject->validate(str_repeat('a', 81));
+
+        // Then
+        self::assertSame(
+            'This value is too long. It should have 80 characters or less.',
+            $result->getErrors()[0]->getMessage(),
+        );
+    }
+
+    /**
+     * Without a request the message of a Symfony constraint is translated into the language of the backend user.
+     */
+    #[Test]
+    public function validateTranslatesConstraintMessageByBackendUserLanguageWithoutRequest(): void
+    {
+        // Given
+        unset($GLOBALS['TYPO3_REQUEST']);
+        $backendUser = new BackendUserAuthentication();
+        $backendUser->user = ['lang' => 'de'];
+        $GLOBALS['BE_USER'] = $backendUser;
+        $subject = new ConstraintDecoratingValidator(new Length(max: 80));
+
+        // When
+        try {
+            $result = $subject->validate(str_repeat('a', 81));
+        } finally {
+            unset($GLOBALS['BE_USER']);
+        }
+
+        // Then
+        self::assertSame(
+            'Diese Zeichenkette ist zu lang. Sie sollte höchstens 80 Zeichen haben.',
+            $result->getErrors()[0]->getMessage(),
+        );
+    }
+
+    /**
+     * A percent sign in a value inserted into the translated message is neither dropped nor interpreted as a format specifier.
+     */
+    #[Test]
+    public function validateKeepsPercentSignInInsertedValueForTranslatedConstraintMessage(): void
+    {
+        // Given
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest()
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('language', new SiteLanguage(1, 'de-DE', new Uri('/de'), ['typo3Language' => 'de']));
+        $subject = new ConstraintDecoratingValidator(new EqualTo(value: '100%'));
+
+        // When
+        try {
+            $result = $subject->validate('abc');
+        } finally {
+            unset($GLOBALS['TYPO3_REQUEST']);
+        }
+
+        // Then
+        self::assertSame('Dieser Wert sollte gleich "100%" sein.', $result->getErrors()[0]->getMessage());
+        self::assertSame('Dieser Wert sollte gleich "100%" sein.', $result->getErrors()[0]->render());
+        self::assertSame([], $result->getErrors()[0]->getArguments());
+    }
+
+    /**
+     * A custom message of a constraint is not translated for a German request, but its placeholders are replaced.
+     */
+    #[Test]
+    public function validateKeepsCustomConstraintMessageUntranslatedForGermanRequest(): void
+    {
+        // Given
+        $GLOBALS['TYPO3_REQUEST'] = new ServerRequest()
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('language', new SiteLanguage(1, 'de-DE', new Uri('/de'), ['typo3Language' => 'de']));
+        $subject = new ConstraintDecoratingValidator(new Length(max: 3, maxMessage: 'Too long, max {{ limit }}.'));
+
+        // When
+        try {
+            $result = $subject->validate('abcd');
+        } finally {
+            unset($GLOBALS['TYPO3_REQUEST']);
+        }
+
+        // Then
+        self::assertSame('Too long, max 3.', $result->getErrors()[0]->getMessage());
+    }
+
+    /**
+     * The translator of constraint violations is shared, so every validator works with the same instance.
+     */
+    #[Test]
+    public function constraintViolationTranslatorIsSharedInstance(): void
+    {
+        // Given
+        $class = ConstraintViolationTranslator::class;
+
+        // When
+        $first = GeneralUtility::makeInstance($class);
+        $second = GeneralUtility::makeInstance($class);
+
+        // Then
+        self::assertSame($first, $second);
     }
 }
