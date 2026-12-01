@@ -19,9 +19,12 @@ namespace TYPO3\CMS\Core\Tests\Functional\Authentication;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Authentication\Mfa\MfaRequiredException;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Core\ApplicationContext;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class BackendUserAuthenticationTest extends FunctionalTestCase
@@ -226,6 +229,27 @@ final class BackendUserAuthenticationTest extends FunctionalTestCase
         self::assertArrayNotHasKey('isAdminMatched', $userTsConfig);
         self::assertSame('yes', $userTsConfig['isNotAdminMatched'] ?? null);
         self::assertSame('yes', $userTsConfig['isLoggedInMatched'] ?? null);
+    }
+
+    /**
+     * The backend user module loads the group data of other users. The user TSconfig
+     * conditions of such a user are evaluated against that user. After that, the backend
+     * user aspect must point to the current backend user again.
+     */
+    #[Test]
+    public function fetchGroupDataOfAnotherUserKeepsBackendUserAspectOfCurrentUser(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/be_users_tsconfig_conditions.csv');
+        $this->setUpBackendUser(11);
+        $otherUser = GeneralUtility::makeInstance(BackendUserAuthentication::class);
+        $otherUser->setBeUserByUid(10);
+        $otherUser->fetchGroupData();
+        $otherUserTsConfig = $otherUser->getTSConfig();
+        self::assertSame('yes', $otherUserTsConfig['isAdminMatched'] ?? null);
+        self::assertArrayNotHasKey('isNotAdminMatched', $otherUserTsConfig);
+        $backendUserAspect = $this->get(Context::class)->getAspect('backend.user');
+        self::assertSame(11, $backendUserAspect->get('id'));
+        self::assertFalse($backendUserAspect->isAdmin());
     }
 
     #[Test]

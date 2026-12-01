@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Reactions\Tests\Functional\Reaction;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
@@ -65,6 +66,7 @@ final class CreateRecordDryRunTest extends FunctionalTestCase
         self::assertSame([], $result->resolution->skippedFields);
         self::assertSame($askingUser, $GLOBALS['BE_USER']);
         self::assertSame($askingLanguageService, $GLOBALS['LANG']);
+        self::assertSame(1, $this->get(Context::class)->getAspect('backend.user')->get('id'));
         self::assertSame(0, $this->countPagesTitled('Hello'));
     }
 

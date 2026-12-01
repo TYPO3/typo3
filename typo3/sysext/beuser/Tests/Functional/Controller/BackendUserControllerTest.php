@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Beuser\Tests\Functional\Controller;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DependencyInjection\Container;
 use TYPO3\CMS\Backend\Module\ModuleData;
@@ -25,6 +26,7 @@ use TYPO3\CMS\Beuser\Controller\BackendUserController;
 use TYPO3\CMS\Beuser\Domain\Repository\FileMountRepository;
 use TYPO3\CMS\Beuser\Event\AfterBackendGroupFilterListIsAssembledEvent;
 use TYPO3\CMS\Beuser\Event\AfterFilemountsListIsAssembledEvent;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\CMS\Core\Http\NormalizedParams;
@@ -110,17 +112,36 @@ final class BackendUserControllerTest extends FunctionalTestCase
         self::assertEquals('Default', $dispatchedEvents[0]->filemounts[0]->getTitle());
     }
 
-    private function assembleRequest(string $action): ServerRequest
+    public static function actionsShowingOtherUsersKeepBackendUserAspectOfCurrentUserDataProvider(): \Generator
+    {
+        yield 'show user' => ['show', ['uid' => 2], []];
+        yield 'compare users' => ['compare', [], ['compareUserList' => [2 => 2, 5 => 5]]];
+        yield 'show group' => ['showGroup', ['uid' => 3], []];
+    }
+
+    #[DataProvider('actionsShowingOtherUsersKeepBackendUserAspectOfCurrentUserDataProvider')]
+    #[Test]
+    public function actionsShowingOtherUsersKeepBackendUserAspectOfCurrentUser(string $action, array $arguments, array $moduleData): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_groups.csv');
+        $request = $this->assembleRequest($action, $arguments, $moduleData);
+        $subject = $this->get(BackendUserController::class);
+        $subject->processRequest(new Request($request));
+        self::assertSame(1, $this->get(Context::class)->getAspect('backend.user')->get('id'));
+    }
+
+    private function assembleRequest(string $action, array $arguments = [], array $moduleData = []): ServerRequest
     {
         $extbaseRequestParameters = new ExtbaseRequestParameters();
         $extbaseRequestParameters->setPluginName('backend_user_management');
         $extbaseRequestParameters->setControllerActionName($action);
+        $extbaseRequestParameters->setArguments($arguments);
         $extbaseRequestParameters->setControllerName('BackendUser');
         $extbaseRequestParameters->setControllerExtensionName('Beuser');
         $request = new ServerRequest('https://example.com/typo3/main')
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
             ->withAttribute('extbase', $extbaseRequestParameters)
-            ->withAttribute('moduleData', new ModuleData('backend_user_management', []))
+            ->withAttribute('moduleData', new ModuleData('backend_user_management', $moduleData))
             ->withAttribute('normalizedParams', new NormalizedParams([], [], '', ''))
             ->withAttribute(
                 'route',
