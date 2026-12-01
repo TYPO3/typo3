@@ -6,7 +6,7 @@
 Important: #110955 - New global system setting "isInstalling"
 =============================================================
 
-See :issue:`110955`
+:privateissue:`110955`
 
 Description
 ===========

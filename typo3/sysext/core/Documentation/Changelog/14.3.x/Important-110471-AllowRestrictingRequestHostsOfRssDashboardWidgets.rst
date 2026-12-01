@@ -6,7 +6,7 @@
 Important: #110471 - Allow restricting request hosts of RSS dashboard widgets
 =============================================================================
 
-See :issue:`110471`
+:privateissue:`110471`
 
 Description
 ===========

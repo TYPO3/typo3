@@ -158,9 +158,9 @@ class validateRstFiles
             ],
             [
                 'type' => 'titleformat',
-                'regex' => '#^See :issue:`[0-9]{4,6}`#m',
+                'regex' => '#^(?:See :issue|:privateissue):`[0-9]{4,6}`#m',
                 'title' => 'no reference',
-                'message' => 'insert \'See :issue:`<issuenumber>`\' after headline',
+                'message' => 'insert \'See :issue:`<issuenumber>`\' after headline (or \':privateissue:`<issuenumber>`\' for non-public issues)',
             ],
         ];
 
