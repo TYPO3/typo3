@@ -6,7 +6,7 @@
 Important: #106229 - Allow filtering request hosts in webhook messages
 ======================================================================
 
-See :issue:`106229`
+:privateissue:`106229`
 
 Description
 ===========

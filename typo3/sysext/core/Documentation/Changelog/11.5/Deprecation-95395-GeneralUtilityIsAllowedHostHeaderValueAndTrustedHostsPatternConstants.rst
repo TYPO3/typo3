@@ -6,7 +6,7 @@
 Deprecation: #95395 - GeneralUtility::isAllowedHostHeaderValue() and TRUSTED_HOSTS_PATTERN constants
 ====================================================================================================
 
-See :issue:`95395`
+:privateissue:`95395`
 
 Description
 ===========

@@ -6,7 +6,7 @@
 Important: #110695 - Empty allowedMimeTypes refuses file uploads in EXT:form
 ============================================================================
 
-See :issue:`110695`
+:privateissue:`110695`
 
 Description
 ===========
