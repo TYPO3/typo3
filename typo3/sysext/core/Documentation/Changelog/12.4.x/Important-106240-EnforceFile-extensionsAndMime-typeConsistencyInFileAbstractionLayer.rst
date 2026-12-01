@@ -6,7 +6,7 @@
 Important: #106240 - Enforce File Extension and MIME-Type Consistency in File Abstraction Layer
 ===============================================================================================
 
-See :issue:`106240`
+:privateissue:`106240`
 
 Description
 ===========

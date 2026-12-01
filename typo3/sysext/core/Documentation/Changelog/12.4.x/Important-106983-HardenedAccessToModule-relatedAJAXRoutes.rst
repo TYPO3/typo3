@@ -6,7 +6,7 @@
 Important: #106983 - Hardened access to module-related AJAX routes
 ==================================================================
 
-See :issue:`106983`
+:privateissue:`106983`
 
 Description
 ===========

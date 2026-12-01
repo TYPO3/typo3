@@ -6,7 +6,7 @@
 Important: #108604 - Mitigate deserialization flaws
 ===================================================
 
-See :issue:`108604`
+:privateissue:`108604`
 
 Description
 ===========
