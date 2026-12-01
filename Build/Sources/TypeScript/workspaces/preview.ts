@@ -169,8 +169,7 @@ class Preview extends Workspaces {
         ], Identifiers.topbar).then(async (response: AjaxResponse): Promise<void> => {
           modal.hideModal();
           this.renderStageButtons((await response.resolve())[1].result);
-          // Reloading live view IFRAME
-          this.elements.workspaceView.setAttribute('src', this.elements.workspaceView.getAttribute('src') ?? '');
+          this.reloadViews(this.elements.workspaceView);
         });
       }
     });
@@ -206,8 +205,7 @@ class Preview extends Workspaces {
         ], Identifiers.topbar).then(async (response: AjaxResponse): Promise<void> => {
           modal.hideModal();
           this.renderStageButtons((await response.resolve())[1].result);
-          // Reloading live view IFRAME
-          this.elements.workspaceView.setAttribute('src', this.elements.workspaceView.getAttribute('src') ?? '');
+          this.reloadViews(this.elements.liveView, this.elements.workspaceView);
         });
       }
     });
@@ -254,6 +252,9 @@ class Preview extends Workspaces {
             modal.hideModal();
             this.notifyActionErrors(resolvedUpdateResponse[0].result);
             this.renderStageButtons(resolvedUpdateResponse[1].result);
+            if (executeAction === 'publishPageCollectionExecute') {
+              this.reloadViews(this.elements.liveView, this.elements.workspaceView);
+            }
           });
         }
       });
@@ -282,6 +283,24 @@ class Preview extends Workspaces {
     }
 
     PersistentStorage.set('workspaces.previewMode', newPreviewMode);
+  }
+
+  /**
+   * Reloads the given views one after another, as concurrent requests fail
+   * with "database is locked" on SQLite while the caches are empty, see
+   * #111429. The live view does not exist for pages that are new in the
+   * workspace.
+   */
+  private async reloadViews(...views: Array<HTMLElement | null>): Promise<void> {
+    for (const view of views) {
+      if (view === null) {
+        continue;
+      }
+      await new Promise<void>((resolve): void => {
+        view.addEventListener('load', (): void => resolve(), { once: true });
+        view.setAttribute('src', view.getAttribute('src') ?? '');
+      });
+    }
   }
 }
 
