@@ -597,7 +597,7 @@ function getFirstAvailableValidationErrorMessage(errorCodes: string[], propertyD
 
   for (let i = 0, len1 = errorCodes.length; i < len1; ++i) {
     for (let j = 0, len2 = propertyData.length; j < len2; ++j) {
-      if (parseInt(errorCodes[i], 10) === parseInt(propertyData[j].code, 10)) {
+      if (String(errorCodes[i]) === String(propertyData[j].code)) {
         if (getUtility().isNonEmptyString(propertyData[j].message)) {
           return propertyData[j].message;
         }
@@ -631,7 +631,7 @@ function renewValidationErrorMessages(
       let errorCodeFound = false;
 
       for (let j = 0, len2 = propertyData.length; j < len2; ++j) {
-        if (parseInt(errorCodes[i], 10) === parseInt(propertyData[j].code, 10)) {
+        if (String(errorCodes[i]) === String(propertyData[j].code)) {
           errorCodeFound = true;
           if (getUtility().isNonEmptyString(value)) {
             // error code exists and should be updated because message is not empty

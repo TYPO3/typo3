@@ -1214,7 +1214,7 @@ export function removePropertyCollectionElement(
         if (!getUtility().isUndefinedOrNull(propertyData)) {
           for (let j = 0, len2 = collectionElementConfiguration.editors[i].errorCodes!.length; j < len2; ++j) {
             for (let k = 0, len3 = propertyData.length; k < len3; ++k) {
-              if (parseInt(collectionElementConfiguration.editors[i].errorCodes![j], 10) === parseInt(propertyData[k].code, 10)) {
+              if (String(collectionElementConfiguration.editors[i].errorCodes![j]) === String(propertyData[k].code)) {
                 propertyData.splice(k, 1);
                 --len3;
               }
