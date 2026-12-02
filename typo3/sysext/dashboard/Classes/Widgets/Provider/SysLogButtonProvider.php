@@ -57,7 +57,7 @@ readonly class SysLogButtonProvider implements ButtonProviderInterface, ElementA
         return [
             'data-dispatch-action' => 'TYPO3.ModuleMenu.showModule',
             'data-dispatch-args-list' => 'system_log,&'
-                . http_build_query(['constraint' => ['channel' => $this->channel ?: 'php']]),
+                . http_build_query(['constraint' => ['channel' => $this->channel ?: 'php']], '', '&', PHP_QUERY_RFC3986),
         ];
     }
 }

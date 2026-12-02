@@ -282,18 +282,13 @@ readonly class RedirectService
     {
         $site = $request->getAttribute('site');
         $uri = $request->getUri();
-        $queryParams = ($matchedRedirect['keep_query_parameters'] ?? false) ? $request->getQueryParams() : [];
+        $keepQueryParameters = (bool)($matchedRedirect['keep_query_parameters'] ?? false);
         $this->logger->debug('Found a redirect to process', ['redirect' => $matchedRedirect]);
         $linkParameterParts = $this->typoLinkCodecService->decode((string)$matchedRedirect['target']);
         $redirectTarget = $linkParameterParts['url'];
         $linkDetails = $this->resolveLinkDetailsFromLinkTarget($redirectTarget);
         $this->logger->debug('Resolved link details for redirect', ['details' => $linkDetails]);
-        if (!empty($linkParameterParts['additionalParams'])) {
-            $params = GeneralUtility::explodeUrl2Array($linkParameterParts['additionalParams']);
-            foreach ($params as $key => $value) {
-                $queryParams[$key] = $value;
-            }
-        }
+        $additionalParams = trim((string)($linkParameterParts['additionalParams'] ?? ''), '?&');
         // Do this for files, folders, external URLs or relative urls
         if (!empty($linkDetails['url'])) {
             if ($matchedRedirect['is_regexp'] ?? false) {
@@ -304,15 +299,16 @@ readonly class RedirectService
             if ($matchedRedirect['force_https']) {
                 $url = $url->withScheme('https');
             }
-            if ($queryParams !== []) {
-                $url = $this->addQueryParams($queryParams, $url);
-            }
+            $url = $this->addQueryParams($keepQueryParameters ? $uri->getQuery() : '', $additionalParams, $url);
 
             if (!$url->getHost()) {
                 $url = $url->withHost($uri->getHost());
             }
             return $url;
         }
+        $queryParams = $keepQueryParameters ? $request->getQueryParams() : [];
+        parse_str($additionalParams, $additionalQueryParams);
+        $queryParams = array_replace_recursive($queryParams, $additionalQueryParams);
         $site = $this->resolveSite($linkDetails, $site);
         // If it's a record or page, then boot up and use typolink
         return $this->getUriFromCustomLinkDetails(
@@ -417,20 +413,27 @@ readonly class RedirectService
     }
 
     /**
-     * Adds query parameters to a Uri object
+     * Adds query parameters to a Uri object. A parameter that is overruled is
+     * replaced at its position, so that no application reads it instead, and
+     * every other pair of the kept query stays as it is written.
      */
-    protected function addQueryParams(array $queryParams, Uri $url): Uri
+    protected function addQueryParams(string $keptQuery, string $additionalParams, Uri $url): UriInterface
     {
         // New query parameters overrule the ones that should be kept
-        $newQueryParamString = $url->getQuery();
-        if (!empty($newQueryParamString)) {
-            $newQueryParams = [];
-            parse_str($newQueryParamString, $newQueryParams);
-            $queryParams = array_replace_recursive($queryParams, $newQueryParams);
-        }
-        $query = http_build_query($queryParams, '', '&', PHP_QUERY_RFC3986);
-        if ($query) {
-            $url = $url->withQuery($query);
+        $newPairs = [...explode('&', $additionalParams), ...explode('&', $url->getQuery())];
+        $url = $url->withQuery($keptQuery);
+        foreach ($newPairs as $pair) {
+            if ($pair === '') {
+                continue;
+            }
+            $nameAndValue = explode('=', $pair, 2);
+            try {
+                $url = HttpUtility::withQueryParameter($url, urldecode($nameAndValue[0]), urldecode($nameAndValue[1] ?? ''));
+            } catch (\InvalidArgumentException) {
+                // PHP does not read the name, so the pair overrules nothing and is kept as it is written
+                $pair = str_replace('#', '%23', $pair);
+                $url = $url->withQuery($url->getQuery() === '' ? $pair : $url->getQuery() . '&' . $pair);
+            }
         }
         return $url;
     }

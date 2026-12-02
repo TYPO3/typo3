@@ -700,6 +700,97 @@ final class RedirectServiceTest extends UnitTestCase
     }
 
     #[Test]
+    public function getTargetUrlReplacesTheKeptQueryParamsAsPhpReadsTheirNames(): void
+    {
+        $redirectTargetMatch = [
+            'target' => 'https://example.com',
+            'force_https' => '0',
+            'keep_query_parameters' => '1',
+        ];
+        $linkDetails = [
+            'type' => LinkService::TYPE_URL,
+            'url' => 'https://example.com/?tx_news[id]=3&tag[]=1&mode=safe',
+        ];
+        $this->linkServiceMock->expects($this->atLeastOnce())->method('resolve')->with($redirectTargetMatch['target'])->willReturn($linkDetails);
+
+        $source = new Uri('https://example.com/?tx_news[id]=1&tx_news[action]=show&tag[]=5&tag[]=6&mode=evil&q=a+b');
+        $request = new ServerRequest($source);
+        $request = $request->withAttribute('site', new Site('dummy', 13, []));
+        $result = $this->redirectService->getTargetUrl($redirectTargetMatch, $request);
+
+        // An overruled parameter is replaced at its position, "tag[]" adds a new entry to the list, as PHP reads it
+        $uri = new Uri('https://example.com/?tx_news[id]=3&tx_news[action]=show&tag[]=5&tag[]=6&mode=safe&q=a+b&tag[]=1');
+        self::assertEquals($uri, $result);
+    }
+
+    #[Test]
+    public function getTargetUrlAddsTheAdditionalParamsAndTheTargetQueryToTheKeptQueryParams(): void
+    {
+        $redirectTargetMatch = [
+            'target' => 'https://example.com - - - &tag[]=2&mode=configured',
+            'force_https' => '0',
+            'keep_query_parameters' => '1',
+        ];
+        $linkDetails = [
+            'type' => LinkService::TYPE_URL,
+            'url' => 'https://example.com/?tag[]=3&mode=target',
+        ];
+        $this->linkServiceMock->expects($this->atLeastOnce())->method('resolve')->with('https://example.com')->willReturn($linkDetails);
+
+        $source = new Uri('https://example.com/?tag[]=1&mode=request&q=a+b');
+        $request = new ServerRequest($source);
+        $request = $request->withAttribute('site', new Site('dummy', 13, []));
+        $result = $this->redirectService->getTargetUrl($redirectTargetMatch, $request);
+
+        $uri = new Uri('https://example.com/?tag[]=1&mode=target&q=a+b&tag[]=2&tag[]=3');
+        self::assertEquals($uri, $result);
+    }
+
+    #[Test]
+    public function getTargetUrlReplacesAnIndexedListEntryAtItsPosition(): void
+    {
+        $redirectTargetMatch = [
+            'target' => 'https://example.com - - - &tag[0]=1',
+            'force_https' => '0',
+            'keep_query_parameters' => '1',
+        ];
+        $linkDetails = [
+            'type' => LinkService::TYPE_URL,
+            'url' => 'https://example.com/',
+        ];
+        $this->linkServiceMock->expects($this->atLeastOnce())->method('resolve')->with('https://example.com')->willReturn($linkDetails);
+
+        $request = new ServerRequest(new Uri('https://example.com/?tag[0]=5&tag[1]=6'));
+        $request = $request->withAttribute('site', new Site('dummy', 13, []));
+        $result = $this->redirectService->getTargetUrl($redirectTargetMatch, $request);
+
+        $uri = new Uri('https://example.com/?tag[0]=1&tag[1]=6');
+        self::assertEquals($uri, $result);
+    }
+
+    #[Test]
+    public function getTargetUrlKeepsAnAdditionalParamThatPhpDoesNotReadAsItIsWritten(): void
+    {
+        $redirectTargetMatch = [
+            'target' => 'https://example.com - - - &[a]=1&=2&b=3',
+            'force_https' => '0',
+            'keep_query_parameters' => '1',
+        ];
+        $linkDetails = [
+            'type' => LinkService::TYPE_URL,
+            'url' => 'https://example.com/',
+        ];
+        $this->linkServiceMock->expects($this->atLeastOnce())->method('resolve')->with('https://example.com')->willReturn($linkDetails);
+
+        $request = new ServerRequest(new Uri('https://example.com/?q=a+b'));
+        $request = $request->withAttribute('site', new Site('dummy', 13, []));
+        $result = $this->redirectService->getTargetUrl($redirectTargetMatch, $request);
+
+        $uri = new Uri('https://example.com/?q=a+b&[a]=1&=2&b=3');
+        self::assertEquals($uri, $result);
+    }
+
+    #[Test]
     public function getTargetUrlRespectsAdditionalParametersFromTypolink(): void
     {
         $redirectService = $this->getMockBuilder(RedirectService::class)

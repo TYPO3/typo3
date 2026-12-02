@@ -23,6 +23,7 @@ use TYPO3\CMS\Core\Http\HtmlResponse;
 use TYPO3\CMS\Core\Security\ContentSecurityPolicy\ConsumableNonce;
 use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Directive;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\HttpUtility;
 use TYPO3\CMS\Core\Utility\PathUtility;
 
 /**
@@ -65,11 +66,10 @@ abstract readonly class ReferrerEnforcer
                 || ($referrerType & self::TYPE_REFERRER_CROSS_SITE && in_array('refresh-cross-site', $flags, true))
             )
         ) {
-            $refreshUri = $request->getUri();
-            parse_str($refreshUri->getQuery(), $queryParams);
-            $queryParams['referrer-refresh'] = time() + $expiration;
-            $refreshUri = $refreshUri->withQuery(
-                http_build_query($queryParams, '', '&', PHP_QUERY_RFC3986)
+            $refreshUri = HttpUtility::withQueryParameter(
+                $request->getUri(),
+                'referrer-refresh',
+                (string)(time() + $expiration)
             );
             $scriptUri = $this->resolveAbsoluteWebPath(
                 'EXT:core/Resources/Public/JavaScript/referrer-refresh.js',

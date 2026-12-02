@@ -333,6 +333,32 @@ final class EditDocumentControllerTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function editWholeRecordButtonLinksToTheDocumentWithoutColumnsOnly(): void
+    {
+        $request = (new ServerRequest('https://www.example.com/typo3/record/edit', 'GET'))
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
+            ->withAttribute('normalizedParams', $this->normalizedParams)
+            ->withAttribute('route', new Route('path', ['packageName' => 'typo3/cms-backend']))
+            ->withQueryParams([
+                'edit' => ['tt_content' => [1 => 'edit']],
+                'columnsOnly' => ['tt_content' => ['header']],
+                'q' => 'a b',
+                'p' => 'a+b',
+            ]);
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+
+        $html = (string)$this->subject->mainAction($request)->getBody();
+
+        preg_match('#<a [^>]*href="([^"]*)"[^>]*title="Edit whole record"#', $html, $matches);
+        $query = (string)parse_url(htmlspecialchars_decode($matches[1] ?? ''), PHP_URL_QUERY);
+        parse_str($query, $parameters);
+        self::assertSame(['tt_content' => ['1' => 'edit']], $parameters['edit']);
+        self::assertSame('a b', $parameters['q']);
+        self::assertSame('a+b', $parameters['p']);
+        self::assertStringNotContainsString('columnsOnly', $query);
+    }
+
+    #[Test]
     public function recordIdentityOfRecordWithTypeFromRelatedRecordIsRendered(): void
     {
         $this->getConnectionPool()->getConnectionForTable('sys_file')

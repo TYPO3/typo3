@@ -81,9 +81,12 @@ readonly class PageArgumentValidator implements MiddlewareInterface
                     // cHash was given, but nothing to be calculated, so let's do a redirect to the current page but without the cHash
                     $this->logger->notice('The incoming cHash "{hash}" is given but not needed. cHash is unset', ['hash' => $cHash]);
                     $uri = $request->getUri();
-                    unset($queryParams['cHash']);
-                    $uri = $uri->withQuery(HttpUtility::buildQueryString($queryParams));
-                    return new RedirectResponse($uri, 308);
+                    $uriWithoutCacheHash = HttpUtility::withoutQueryParameters($uri, 'cHash');
+                    if ($uriWithoutCacheHash === $uri) {
+                        // PHP read cHash from a pair the query cannot be split into by "&", e.g. with arg_separator.input "&;"; a redirect would loop
+                        return $handler->handle($request);
+                    }
+                    return new RedirectResponse($uriWithoutCacheHash, 308);
                 }
                 if (!$this->evaluateCacheHashParameter($cacheInstruction, $cHash, $relevantParametersForCacheHashArgument, $pageNotFoundOnValidationError)) {
                     return GeneralUtility::makeInstance(ErrorController::class)->pageNotFoundAction(

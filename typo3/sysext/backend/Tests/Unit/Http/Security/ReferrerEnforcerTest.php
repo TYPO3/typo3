@@ -139,7 +139,15 @@ final class ReferrerEnforcerTest extends UnitTestCase
                 'https://other-example.site/security/',
                 ['flags' => ['required', 'refresh-always']],
                 self::buildRefreshContentPattern(
-                    'https://example.org/typo3/login?query=parameter&nested%5Barray%5D%5Bkey%5D=value%20blank'
+                    'https://example.org/typo3/login?query=parameter&nested%5Barray%5D%5Bkey%5D=value+blank'
+                ),
+            ],
+            [
+                'https://example.org/typo3/login?q=a+b&p=a%2Bb&tag[]=1&tag[]=2&referrer-refresh=0',
+                'https://other-example.site/security/',
+                ['flags' => ['required', 'refresh-always']],
+                self::buildRefreshContentPattern(
+                    'https://example.org/typo3/login?q=a+b&p=a%2Bb&tag%5B%5D=1&tag%5B%5D=2'
                 ),
             ],
         ];

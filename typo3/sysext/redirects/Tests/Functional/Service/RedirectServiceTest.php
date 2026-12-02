@@ -714,6 +714,31 @@ final class RedirectServiceTest extends FunctionalTestCase
                 'https://external.acme.com/target?param2=value2',
                 4,
             ],
+            'page target gets the configured parameters as PHP reads them' => [
+                'https://acme.com/page-list',
+                'https://acme.com/target?p=a%2Bb&q=a%20b&tag%5B0%5D=1&tag%5B1%5D=2&cHash=' . self::calculateCacheHash(['id' => '10', 'p' => 'a+b', 'q' => 'a b', 'tag[0]' => '1', 'tag[1]' => '2']),
+                5,
+            ],
+            'external target keeps the names of the configured parameters' => [
+                'https://acme.com/external-names',
+                'https://external.acme.com/target?filter.color=red',
+                6,
+            ],
+            'external target gets the configured parameters with their values encoded' => [
+                'https://acme.com/external-list',
+                'https://external.acme.com/target?q=a%20b&p=a%2Bb&tag%5B%5D=1&tag%5B%5D=2',
+                7,
+            ],
+            'external target with keep_query_parameters replaces request parameters by the configured and the target parameters' => [
+                'https://acme.com/external-list-keep?q=x%20y&tag[]=5&param3=request',
+                'https://external.acme.com/target?q=x%20y&tag%5B0%5D=5&param3=target&tag%5B%5D=1&tag%5B%5D=2',
+                8,
+            ],
+            'external target with keep_query_parameters replaces a nested entry of a request parameter' => [
+                'https://acme.com/external-nested-keep?tx_news[id]=1&tx_news[action]=show',
+                'https://external.acme.com/news?tx_news%5Bid%5D=3&tx_news%5Baction%5D=show',
+                9,
+            ],
         ];
     }
 

@@ -35,6 +35,7 @@ use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Middleware\PolicyBag;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\Utility\HttpUtility;
 
 /**
  * Provide a Content-Security-Policy representation for a given scope (e.g. backend, frontend, frontend.my-site).
@@ -135,8 +136,10 @@ final readonly class PolicyProvider
         $requestTime = (string)$this->requestId->microtime;
         $requestHash = $this->hashService->hmac($requestTime, AbstractContentSecurityPolicyReporter::class);
         $uriBase = $this->getDefaultReportingUriBase($scope, $request);
-        return $uriBase->withQuery(
-            $uriBase->getQuery() . '&requestTime=' . $requestTime . '&requestHash=' . $requestHash
+        return HttpUtility::withQueryParameter(
+            HttpUtility::withQueryParameter($uriBase, 'requestTime', $requestTime),
+            'requestHash',
+            $requestHash
         );
     }
 

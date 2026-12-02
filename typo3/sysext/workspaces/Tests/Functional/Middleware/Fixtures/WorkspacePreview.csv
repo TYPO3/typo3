@@ -8,3 +8,6 @@
 "sys_workspace"
 ,"uid","pid","title"
 ,91,0,"Workspace"
+"sys_preview"
+,"keyword","endtime","config"
+,"preview-keyword",2147483647,"{""fullWorkspace"":91}"

@@ -59,6 +59,79 @@ final class PageArgumentValidatorTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function redirectWithoutNeedlessCacheHashKeepsTheQueryAsWritten(): void
+    {
+        $incomingUrl = 'https://example.com/lotus-flower/?utm_campaign=a&utm_source=news+letter&utm_content=a%2Bb&&cHash=XYZ&utm_campaign=b';
+        $expectedResult = 'https://example.com/lotus-flower/?utm_campaign=a&utm_source=news+letter&utm_content=a%2Bb&&utm_campaign=b';
+        $pageArguments = new PageArguments(13, '1', ['utm_source' => 'news letter', 'utm_content' => 'a+b', 'cHash' => 'XYZ', 'utm_campaign' => 'b']);
+        $request = new ServerRequest($incomingUrl, 'GET');
+        $request = $request->withQueryParams(['utm_campaign' => 'b', 'utm_source' => 'news letter', 'utm_content' => 'a+b', 'cHash' => 'XYZ']);
+        $request = $request->withAttribute('routing', $pageArguments);
+        $response = $this->get(PageArgumentValidator::class)->process($request, $this->responseOutputHandler);
+        self::assertEquals(308, $response->getStatusCode());
+        self::assertEquals($expectedResult, $response->getHeader('Location')[0]);
+    }
+
+    #[Test]
+    public function redirectWithoutNeedlessCacheHashRemovesACacheHashThatPhpReadsAsCacheHash(): void
+    {
+        $incomingUrl = 'https://example.com/lotus-flower/?utm_campaign=a&+cHash=XYZ&%20cHash=XYZ';
+        $expectedResult = 'https://example.com/lotus-flower/?utm_campaign=a';
+        $pageArguments = new PageArguments(13, '1', ['cHash' => 'XYZ', 'utm_campaign' => 'a']);
+        $request = new ServerRequest($incomingUrl, 'GET');
+        $request = $request->withQueryParams(['utm_campaign' => 'a', 'cHash' => 'XYZ']);
+        $request = $request->withAttribute('routing', $pageArguments);
+        $response = $this->get(PageArgumentValidator::class)->process($request, $this->responseOutputHandler);
+        self::assertEquals(308, $response->getStatusCode());
+        self::assertEquals($expectedResult, $response->getHeader('Location')[0]);
+    }
+
+    #[Test]
+    public function needlessCacheHashInAPairThatIsNotSplitByAmpersandIsNotRedirectedInALoop(): void
+    {
+        // As PHP reads the query with arg_separator.input "&;"
+        $incomingUrl = 'https://example.com/lotus-flower/?utm_campaign=a;cHash=XYZ';
+        $pageArguments = new PageArguments(13, '1', ['cHash' => 'XYZ', 'utm_campaign' => 'a']);
+        $request = new ServerRequest($incomingUrl, 'GET');
+        $request = $request->withQueryParams(['utm_campaign' => 'a', 'cHash' => 'XYZ']);
+        $request = $request->withAttribute('routing', $pageArguments);
+        $response = $this->get(PageArgumentValidator::class)->process($request, $this->responseOutputHandler);
+        self::assertEquals(200, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function redirectWithoutNeedlessCacheHashLeavesTheRouteArgumentsInThePath(): void
+    {
+        $incomingUrl = 'https://example.com/lotus-flower/news/my-article/?utm_campaign=a&cHash=XYZ';
+        $expectedResult = 'https://example.com/lotus-flower/news/my-article/?utm_campaign=a';
+        $routeArguments = ['tx_news_pi1' => ['action' => 'detail', 'controller' => 'News', 'news' => '5']];
+        $queryParameters = ['utm_campaign' => 'a', 'cHash' => 'XYZ'];
+        $pageArguments = new PageArguments(13, '1', $routeArguments, $routeArguments, $queryParameters);
+        $request = new ServerRequest($incomingUrl, 'GET');
+        $request = $request->withQueryParams(array_replace_recursive($queryParameters, $pageArguments->getArguments()));
+        $request = $request->withAttribute('routing', $pageArguments);
+        $response = $this->get(PageArgumentValidator::class)->process($request, $this->responseOutputHandler);
+        self::assertEquals(308, $response->getStatusCode());
+        self::assertEquals($expectedResult, $response->getHeader('Location')[0]);
+    }
+
+    #[Test]
+    public function redirectWithoutNeedlessCacheHashLeavesADynamicRouteArgumentInThePath(): void
+    {
+        $incomingUrl = 'https://example.com/lotus-flower/campaign/news/?utm_campaign=a&cHash=XYZ';
+        $expectedResult = 'https://example.com/lotus-flower/campaign/news/?utm_campaign=a';
+        $routeArguments = ['utm_source' => 'news'];
+        $queryParameters = ['utm_campaign' => 'a', 'cHash' => 'XYZ'];
+        $pageArguments = new PageArguments(13, '1', $routeArguments, [], $queryParameters);
+        $request = new ServerRequest($incomingUrl, 'GET');
+        $request = $request->withQueryParams(array_replace_recursive($queryParameters, $pageArguments->getArguments()));
+        $request = $request->withAttribute('routing', $pageArguments);
+        $response = $this->get(PageArgumentValidator::class)->process($request, $this->responseOutputHandler);
+        self::assertEquals(308, $response->getStatusCode());
+        self::assertEquals($expectedResult, $response->getHeader('Location')[0]);
+    }
+
+    #[Test]
     public function givenCacheHashNotMatchingCalculatedCacheHashTriggers404(): void
     {
         $incomingUrl = 'https://example.com/lotus-flower/en/mr-magpie/bloom/?cHash=YAZ';
