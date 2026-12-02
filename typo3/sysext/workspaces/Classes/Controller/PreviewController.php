@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Workspaces\Controller;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Preview\Frame\PreviewFrameSources;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\PageRendererBackendSetupTrait;
@@ -41,12 +42,6 @@ use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\Preview\PreviewHostsResolver;
 use TYPO3\CMS\Core\Routing\InvalidRouteArgumentsException;
 use TYPO3\CMS\Core\Routing\UnableToLinkToPageException;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Directive;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Mutation;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\MutationCollection;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\MutationMode;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\PolicyRegistry;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\UriValue;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -74,8 +69,8 @@ final readonly class PreviewController
         private LanguageServiceFactory $languageServiceFactory,
         private PageAncestryResolver $pageAncestryResolver,
         private PreviewSimulatorCalculator $previewSimulatorCalculator,
-        private PolicyRegistry $policyRegistry,
         private PreviewHostsResolver $previewHostsResolver,
+        private PreviewFrameSources $previewFrameSources,
     ) {}
 
     /**
@@ -185,14 +180,11 @@ final readonly class PreviewController
             throw new UnableToLinkToPageException(sprintf('The link to the page with ID "%d" could not be generated: %s', $pageUid, $e->getMessage()), 1559794913, $e);
         }
 
-        $this->allowFrameSource($wsUrl);
+        $this->previewFrameSources->allowOriginOf(new Uri($wsUrl));
         if ($liveUrl !== false) {
-            $this->allowFrameSource($liveUrl);
+            $this->previewFrameSources->allowOriginOf(new Uri($liveUrl));
         }
-        $frameSources = $this->previewHostsResolver->resolve($backendUser, $request->getUri())->getFrameSources();
-        $this->policyRegistry->appendMutationCollection(new MutationCollection(
-            new Mutation(MutationMode::Extend, Directive::FrameSrc, ...$frameSources)
-        ));
+        $this->previewFrameSources->allowHosts($this->previewHostsResolver->resolve($backendUser, $request->getUri()));
 
         $view->assignMultiple([
             'logoLink' => Typo3Information::URL_COMMUNITY,
@@ -209,22 +201,6 @@ final readonly class PreviewController
     private function getBackendUser(): BackendUserAuthentication
     {
         return $GLOBALS['BE_USER'];
-    }
-
-    /**
-     * Temporarily(!) extends the CSP `frame-src` directive with the origin of a frame,
-     * which differs from the backend host when the site or language uses another domain.
-     */
-    private function allowFrameSource(string $url): void
-    {
-        $uri = new Uri($url);
-        if ($uri->getScheme() === '' || $uri->getHost() === '') {
-            return;
-        }
-        $origin = $uri->withUserInfo('')->withPath('')->withQuery('')->withFragment('');
-        $this->policyRegistry->appendMutationCollection(new MutationCollection(
-            new Mutation(MutationMode::Extend, Directive::FrameSrc, UriValue::fromUri($origin))
-        ));
     }
 
     private function generateUrl(Site $site, int $pageUid, array $parameters, ?Context $context = null): string
