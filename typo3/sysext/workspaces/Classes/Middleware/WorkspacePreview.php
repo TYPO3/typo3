@@ -41,6 +41,7 @@ use TYPO3\CMS\Core\Routing\RouteResultInterface;
 use TYPO3\CMS\Core\SystemResource\Publishing\SystemResourcePublisherInterface;
 use TYPO3\CMS\Core\SystemResource\SystemResourceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\HttpUtility;
 use TYPO3\CMS\Frontend\Authentication\FrontendBackendUserAuthentication;
 use TYPO3\CMS\Frontend\Cache\CacheInstruction;
 use TYPO3\CMS\Frontend\Event\AfterTypoScriptDeterminedEvent;
@@ -413,22 +414,12 @@ final class WorkspacePreview implements MiddlewareInterface
     }
 
     /**
-     * Used for generating URLs (e.g. in logout page) without the existing ADMCMD_prev keyword as GET variable
+     * Used for generating URLs (e.g. in logout page) without the existing ADMCMD_prev keyword as GET variable.
+     * The other parameters of the query keep their bytes, so the page gets the same parameters again.
      */
     private function removePreviewParameterFromUrl(UriInterface $url, string $newAdminCommand = ''): UriInterface
     {
-        $queryString = $url->getQuery();
-        if (!empty($queryString)) {
-            $queryStringParts = GeneralUtility::explodeUrl2Array($queryString);
-            unset($queryStringParts[self::PREVIEW_KEY]);
-        } else {
-            $queryStringParts = [];
-        }
-        if ($newAdminCommand !== '') {
-            $queryStringParts[self::PREVIEW_KEY] = $newAdminCommand;
-        }
-        $queryString = http_build_query($queryStringParts, '', '&', PHP_QUERY_RFC3986);
-        return $url->withQuery($queryString);
+        return HttpUtility::withQueryParameter($url, self::PREVIEW_KEY, $newAdminCommand === '' ? null : $newAdminCommand);
     }
 
     private function getLanguageService(): LanguageService

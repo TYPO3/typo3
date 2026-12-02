@@ -84,7 +84,7 @@ final readonly class SystemInformationEventListener
                 InformationStatus::ERROR,
                 $count,
                 $moduleIdentifier,
-                http_build_query($moduleParams)
+                http_build_query($moduleParams, '', '&', PHP_QUERY_RFC3986)
             );
         }
     }

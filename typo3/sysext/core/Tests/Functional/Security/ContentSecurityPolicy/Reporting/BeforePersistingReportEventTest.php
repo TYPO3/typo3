@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Tests\Functional\Security\ContentSecurityPolicy\Reporting;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Stub;
 use Psr\Http\Message\ResponseInterface;
@@ -145,7 +146,59 @@ final class BeforePersistingReportEventTest extends FunctionalTestCase
         self::assertSame('https://example.com/endpoint', $reports[0]->details['document-uri']);
     }
 
-    private function executeMiddlewareStack(): ResponseInterface
+    public static function reportKeepsTheQueryOfTheAddressWithoutTokenDataProvider(): \Generator
+    {
+        yield 'other parameters stay as they are written' => [
+            'https://example.com/page?token=abc&a.b=1&flag&tag=1&tag=2&q=a+b&p=a%2Bb',
+            'https://example.com/page?a.b=1&flag&tag=1&tag=2&q=a+b&p=a%2Bb',
+        ];
+        yield 'token with brackets' => [
+            'https://example.com/page?token[]=abc&id=1',
+            'https://example.com/page?id=1',
+        ];
+        yield 'token with a space before the name' => [
+            'https://example.com/page?%20token=abc&id=1',
+            'https://example.com/page?id=1',
+        ];
+        yield 'token with an encoded name' => [
+            'https://example.com/page?tok%65n=abc&id=1',
+            'https://example.com/page?id=1',
+        ];
+        yield 'token below another name stays' => [
+            'https://example.com/page?foo[token]=abc&id=1',
+            'https://example.com/page?foo%5Btoken%5D=abc&id=1',
+        ];
+        yield 'name in other case stays' => [
+            'https://example.com/page?Token=abc&id=1',
+            'https://example.com/page?Token=abc&id=1',
+        ];
+    }
+
+    #[DataProvider('reportKeepsTheQueryOfTheAddressWithoutTokenDataProvider')]
+    #[Test]
+    public function reportKeepsTheQueryOfTheAddressWithoutToken(string $documentUri, string $expectedDocumentUri): void
+    {
+        $report = null;
+
+        /** @var Container $container */
+        $container = $this->get('service_container');
+        $container->set(
+            'before-persisting-report-event-listener',
+            static function (BeforePersistingReportEvent $event) use (&$report) {
+                $report = $event->report;
+                $event->report = null;
+            }
+        );
+        $eventListener = $this->get(ListenerProvider::class);
+        $eventListener->addListener(BeforePersistingReportEvent::class, 'before-persisting-report-event-listener');
+
+        $this->executeMiddlewareStack($documentUri);
+
+        self::assertInstanceOf(Report::class, $report);
+        self::assertSame($expectedDocumentUri, $report->details['document-uri']);
+    }
+
+    private function executeMiddlewareStack(string $documentUri = 'https://example.com/endpoint'): ResponseInterface
     {
         $cspConfigurationFactory = new CspConfigurationFactory($this->createFeaturesStub());
         $reporterMiddleware = new class (
@@ -175,7 +228,7 @@ final class BeforePersistingReportEventTest extends FunctionalTestCase
 
         $uri = 'https://example.com/endpoint';
         $body = new Stream('php://temp', 'rw');
-        $body->write(json_encode(['csp-report' => ['document-uri' => $uri, 'effective-directive' => 'foobar', 'blocked-uri' => 'darth://vader']]));
+        $body->write(json_encode(['csp-report' => ['document-uri' => $documentUri, 'effective-directive' => 'foobar', 'blocked-uri' => 'darth://vader']]));
         $body->rewind();
         $requestTime = '1771490230';
         $request = new ServerRequest($uri, 'POST', $body)

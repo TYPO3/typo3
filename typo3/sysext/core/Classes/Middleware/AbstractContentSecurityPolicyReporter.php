@@ -31,6 +31,7 @@ use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Reporting\ReportDetails;
 use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Reporting\ReportRepository;
 use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Reporting\ReportStatus;
 use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Scope;
+use TYPO3\CMS\Core\Utility\HttpUtility;
 use TYPO3\CMS\Core\Utility\IpAnonymizationUtility;
 
 /**
@@ -187,10 +188,8 @@ abstract class AbstractContentSecurityPolicyReporter implements MiddlewareInterf
         if ($uri->getQuery() === '') {
             return $value;
         }
-        parse_str($uri->getQuery(), $query);
         // strip CSRF token (might be a different usage as well)
-        unset($query['token']);
-        return (string)$uri->withQuery(http_build_query($query, '', '&', PHP_QUERY_RFC3986));
+        return (string)HttpUtility::withoutQueryParameters($uri, 'token');
     }
 
     /**

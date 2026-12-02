@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Utility;
 
+use Psr\Http\Message\UriInterface;
+
 /**
  * HTTP Utility class
  */
@@ -141,5 +143,115 @@ class HttpUtility
         $prependCharacter = $prependCharacter === '?' || $prependCharacter === '&' ? $prependCharacter : '';
 
         return $queryString && $prependCharacter ? $prependCharacter . $queryString : $queryString;
+    }
+
+    /**
+     * Sets the parameter $name to $value, or removes it if $value is null.
+     *
+     * The pairs that PHP reads into $_GET as $name or as an entry below it
+     * are changed: "tx_news" matches "tx_news=…", "tx_news[id]=…" and
+     * "tx_news[a][b]=…", "tx_news[id]" matches "tx_news[id]=…" and
+     * "tx_news[id][x]=…", but not "tx_news[action]=…". The first of them is
+     * replaced by $name=$value at its position, with name and value encoded,
+     * and the others are removed. If there is none, $name=$value is
+     * appended. A name with an empty index, such as "tag[]", stands for a new
+     * entry of a list, as PHP reads it, so $name=$value is appended and
+     * nothing is replaced; a null value removes the pairs written as "tag[]".
+     *
+     * A name is normalized as PHP does it, and so is the name of each pair
+     * after it is decoded, with "+" as a space: spaces before it and
+     * everything from a NUL byte on are left out, and ".", " " and a "["
+     * without "]" in the top-level name are read as "_". So "na.me" matches
+     * "na_me=…" and "na[me=…". Then the names are compared as they are
+     * written: "tag[]" matches "tag[]=…", but not "tag[0]=…" or "tag[ ]=…",
+     * and "tag[0]" matches "tag[0]=…", but not "tag[00]=…". A pair with text
+     * after an index, such as "tag[a]x=…", does not match "tag[a]", although
+     * PHP reads it as "tag[a]". A name that PHP does not read, such as an
+     * empty one or one that starts with "[", matches nothing.
+     *
+     * Every other pair of the query, empty ones included, stays as it is
+     * written, and an unchanged URI is returned as it is.
+     *
+     * Pairs are separated by "&" only, as application/x-www-form-urlencoded
+     * (WHATWG URL) and http_build_query() write them. This is deliberate:
+     * the URI may be read by another server than the current one, so the
+     * arg_separator.input of the current PHP configuration is not taken
+     * into account.
+     *
+     * @throws \InvalidArgumentException if $value is not null and PHP does not read $name as a parameter
+     */
+    public static function withQueryParameter(UriInterface $uri, string $name, ?string $value): UriInterface
+    {
+        $normalizedName = self::normalizeQueryParameterName($name);
+        if ($value !== null && $normalizedName === '') {
+            throw new \InvalidArgumentException(
+                sprintf('"%s" is not a query parameter name that PHP reads.', $name),
+                1797002294
+            );
+        }
+        $newPair = $value === null ? null : rawurlencode($name) . '=' . rawurlencode($value);
+        $query = $uri->getQuery();
+        $pairs = $query === '' ? [] : explode('&', $query);
+        $keptPairs = [];
+        foreach ($pairs as $pair) {
+            $pairName = self::normalizeQueryParameterName(urldecode(explode('=', $pair, 2)[0]));
+            if ($normalizedName === ''
+                || ($newPair !== null && str_contains($normalizedName, '[]'))
+                || ($pairName !== $normalizedName && !str_starts_with($pairName, $normalizedName . '['))
+            ) {
+                $keptPairs[] = $pair;
+            } elseif ($newPair !== null) {
+                $keptPairs[] = $newPair;
+                $newPair = null;
+            }
+        }
+        if ($newPair !== null) {
+            $keptPairs[] = $newPair;
+        }
+        if ($keptPairs === $pairs) {
+            return $uri;
+        }
+        return self::withQueryKeepingLeadingQuestionMark($uri, implode('&', $keptPairs));
+    }
+
+    /**
+     * Removes the parameters $names, as withQueryParameter() does for a null
+     * value.
+     */
+    public static function withoutQueryParameters(UriInterface $uri, string ...$names): UriInterface
+    {
+        foreach ($names as $name) {
+            $uri = self::withQueryParameter($uri, $name, null);
+        }
+        return $uri;
+    }
+
+    /**
+     * Normalizes $name as PHP does before it reads it into $_GET: spaces
+     * before it and everything from a NUL byte on are left out, and ".", " "
+     * and a "[" without "]" in the top-level name are read as "_". PHP drops
+     * a name that starts with "[", so it is normalized to an empty string.
+     */
+    private static function normalizeQueryParameterName(string $name): string
+    {
+        $name = ltrim(explode("\0", $name, 2)[0], ' ');
+        $index = strpos($name, '[');
+        if ($index === 0) {
+            return '';
+        }
+        if ($index === false || !str_contains(substr($name, $index + 1), ']')) {
+            return strtr($name, '. [', '___');
+        }
+        return strtr(substr($name, 0, $index), '. ', '__') . substr($name, $index);
+    }
+
+    /**
+     * Sets $query with a leading "?" encoded as "%3F". Most PSR-7
+     * implementations drop a leading "?" in withQuery(), which would change
+     * the name of the first pair.
+     */
+    private static function withQueryKeepingLeadingQuestionMark(UriInterface $uri, string $query): UriInterface
+    {
+        return $uri->withQuery(str_starts_with($query, '?') ? '%3F' . substr($query, 1) : $query);
     }
 }

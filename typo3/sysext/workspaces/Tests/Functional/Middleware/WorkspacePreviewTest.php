@@ -19,8 +19,20 @@ namespace TYPO3\CMS\Workspaces\Tests\Functional\Middleware;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Http\HtmlResponse;
+use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Routing\SiteRouteResult;
+use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
+use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
+use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
+use TYPO3\CMS\Frontend\Event\AfterTypoScriptDeterminedEvent;
+use TYPO3\CMS\Workspaces\Middleware\WorkspacePreview;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -96,5 +108,74 @@ final class WorkspacePreviewTest extends FunctionalTestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('<a href="https://acme.com/%E3%81%8A%E5%AE%A2/">', (string)$response->getBody());
+    }
+
+    /**
+     * The URI object of the request encodes brackets, but it keeps "+" and repeated names.
+     */
+    public static function queryOfTheAddressDataProvider(): array
+    {
+        return [
+            'plus sign for a space' => ['q=a+b', 'q=a+b'],
+            'encoded plus sign' => ['q=a%2Bb', 'q=a%2Bb'],
+            'repeated name' => ['tag=1&tag=2', 'tag=1&tag=2'],
+            'list in brackets' => ['tag[]=1&tag[]=2', 'tag%5B%5D=1&tag%5B%5D=2'],
+            'name without value' => ['flag&id=1', 'flag&id=1'],
+        ];
+    }
+
+    #[DataProvider('queryOfTheAddressDataProvider')]
+    #[Test]
+    public function linkToStopThePreviewKeepsTheQueryOfTheAddress(string $query, string $expectedQuery): void
+    {
+        $body = $this->processWithMiddleware('https://acme.com/?ADMCMD_prev=preview-keyword&' . $query);
+
+        self::assertStringContainsString('href="' . htmlspecialchars('https://acme.com/?ADMCMD_prev=LOGOUT&' . $expectedQuery) . '"', $body);
+    }
+
+    #[DataProvider('queryOfTheAddressDataProvider')]
+    #[Test]
+    public function linkToTheLiveVersionKeepsTheQueryOfTheAddress(string $query, string $expectedQuery): void
+    {
+        $body = $this->processWithMiddleware('https://acme.com/?ADMCMD_prev=preview-keyword&' . $query);
+
+        self::assertStringContainsString('data-live-url="' . htmlspecialchars('https://acme.com/?ADMCMD_prev=LIVE&' . $expectedQuery) . '"', $body);
+    }
+
+    #[Test]
+    public function logoutLinkKeepsTheQueryOfTheAddress(): void
+    {
+        $body = $this->processWithMiddleware('https://acme.com/?q=a+b&id=1&ADMCMD_prev=LOGOUT&id=2');
+
+        self::assertStringContainsString('href="https://acme.com/?q=a+b&amp;id=1&amp;id=2"', $body);
+    }
+
+    /**
+     * The middleware gets the request directly. A frontend sub request of the testing
+     * framework builds the query again from the parsed parameters, which removes the
+     * bytes that these tests are about.
+     */
+    private function processWithMiddleware(string $uri): string
+    {
+        $request = new ServerRequest($uri, 'GET', null, [], ['HTTP_HOST' => 'acme.com', 'HTTPS' => 'on', 'SCRIPT_NAME' => '/index.php']);
+        parse_str($request->getUri()->getQuery(), $queryParams);
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('test');
+        $request = $request
+            ->withQueryParams($queryParams)
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+            ->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request))
+            ->withAttribute('site', $site)
+            ->withAttribute('routing', new SiteRouteResult($request->getUri(), $site, $site->getDefaultLanguage()));
+        $handler = new class implements RequestHandlerInterface {
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return new HtmlResponse('<html><body></body></html>');
+            }
+        };
+        $frontendTypoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $frontendTypoScript->setConfigArray([]);
+        $subject = $this->get(WorkspacePreview::class);
+        $subject->typoScriptDeterminedListener(new AfterTypoScriptDeterminedEvent($frontendTypoScript));
+        return (string)$subject->process($request, $handler)->getBody();
     }
 }

@@ -84,6 +84,7 @@ use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\HttpUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Core\Utility\PathUtility;
 use TYPO3\CMS\Core\Versioning\VersionState;
@@ -1385,9 +1386,7 @@ class EditDocumentController
         if ($this->columnsOnly === []) {
             return;
         }
-        $query = $currentEditingUrl->getQuery();
-        $query .= '&columnsOnly=';
-        $url = $currentEditingUrl->withQuery($query);
+        $url = HttpUtility::withoutQueryParameters($currentEditingUrl, 'columnsOnly');
         $columnsOnlyButton = $this->componentFactory->createLinkButton()
             ->setHref((string)$url)
             ->setTitle($this->getLanguageService()->sL('LLL:EXT:backend/Resources/Private/Language/locallang_alt_doc.xlf:editWholeRecord'))
