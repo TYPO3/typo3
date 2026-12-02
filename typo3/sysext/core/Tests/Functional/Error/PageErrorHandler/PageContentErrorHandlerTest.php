@@ -35,6 +35,7 @@ final class PageContentErrorHandlerTest extends FunctionalTestCase
 
     protected const array LANGUAGE_PRESETS = [
         'EN' => ['id' => 0, 'title' => 'English', 'locale' => 'en_US.UTF8'],
+        'DE' => ['id' => 1, 'title' => 'German', 'locale' => 'de_DE.UTF8'],
     ];
 
     protected array $configurationToUseInTestInstance = [
@@ -234,6 +235,61 @@ final class PageContentErrorHandlerTest extends FunctionalTestCase
 
         $this->assertTypo3ErrorPage($response);
         $this->assertWarningForErrorPage(['uri' => 'https://website.local/404', 'statusCode' => 500]);
+    }
+
+    public static function unresolvableErrorPageDataProvider(): array
+    {
+        return [
+            'page outside of the page tree of the site' => [
+                'errorPageUid' => 2,
+                'errorPageFields' => [],
+                'expectedError' => 'No site found in root line of page 2',
+            ],
+            'page with a slug that the router cannot build a URI for' => [
+                'errorPageUid' => 404,
+                'errorPageFields' => ['slug' => '/404/{name}'],
+                'expectedError' => 'Uri could not be built for page "404"',
+            ],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('unresolvableErrorPageDataProvider')]
+    public function unresolvableErrorPageIsReplacedByTypo3ErrorPage(int $errorPageUid, array $errorPageFields, string $expectedError): void
+    {
+        if ($errorPageFields !== []) {
+            $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', $errorPageFields, ['uid' => $errorPageUid]);
+        }
+        $this->writeSiteConfiguration(
+            'website-local',
+            $this->buildSiteConfiguration(1, 'https://website.local/'),
+            [$this->buildDefaultLanguageConfiguration('EN', '/')],
+            [['errorCode' => 404, 'errorHandler' => 'Page', 'errorContentSource' => 't3://page?uid=' . $errorPageUid]]
+        );
+
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/does-not-exist'));
+
+        $this->assertTypo3ErrorPage($response);
+        $this->assertWarningForErrorPage(['uri' => 't3://page?uid=' . $errorPageUid, 'error' => $expectedError]);
+    }
+
+    #[Test]
+    public function errorPageNotAvailableInRequestedLanguageIsReplacedByTypo3ErrorPage(): void
+    {
+        $this->writeSiteConfiguration(
+            'website-local',
+            $this->buildSiteConfiguration(1, 'https://website.local/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', '/'),
+                $this->buildLanguageConfiguration('DE', '/de/', [], 'strict'),
+            ],
+            $this->buildErrorHandlingConfiguration('Page', [404])
+        );
+
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/de/does-not-exist'));
+
+        $this->assertTypo3ErrorPage($response);
+        $this->assertWarningForErrorPage(['uri' => 'https://website.local/de/404', 'statusCode' => 404]);
     }
 
     #[Test]

@@ -129,7 +129,11 @@ class PageContentErrorHandler implements PageErrorHandlerInterface
             }
             return $response;
         } catch (InvalidRouteArgumentsException|SiteNotFoundException $e) {
-            return new HtmlResponse('Invalid error handler configuration: ' . $this->errorHandlerConfiguration['errorContentSource']);
+            $this->logger->warning(
+                'Error handler could not resolve error page "{uri}", error: {error}',
+                ['uri' => $this->errorHandlerConfiguration['errorContentSource'], 'error' => $e->getMessage()]
+            );
+            return $this->createErrorPageNotAccessibleResponse($request);
         }
     }
 
