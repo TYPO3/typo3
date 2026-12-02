@@ -90,6 +90,27 @@ final class PageRouterLimitToPagesTest extends UnitTestCase
     }
 
     #[Test]
+    public function matchesPageLimitationWithRootKeywordMatchesSiteRoot(): void
+    {
+        $site = new Site('test', 13, []);
+        $language = self::createStub(SiteLanguage::class);
+
+        self::assertTrue($this->callMatchesPageLimitation($site, ['root'], 13, [], $language));
+        self::assertFalse($this->callMatchesPageLimitation($site, ['root'], 99, [], $language));
+    }
+
+    #[Test]
+    public function matchesPageLimitationWithRootKeywordCombinedWithPageIds(): void
+    {
+        $site = new Site('test', 13, []);
+        $language = self::createStub(SiteLanguage::class);
+
+        self::assertTrue($this->callMatchesPageLimitation($site, ['root', 42], 13, [], $language));
+        self::assertTrue($this->callMatchesPageLimitation($site, ['root', 42], 42, [], $language));
+        self::assertFalse($this->callMatchesPageLimitation($site, ['root', 42], 99, [], $language));
+    }
+
+    #[Test]
     public function matchesPageLimitationWithIntegerPageIds(): void
     {
         $site = new Site('test', 1, []);

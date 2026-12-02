@@ -492,6 +492,7 @@ class PageRouter implements RouterInterface
      * Checks whether the current page matches any of the limitToPages conditions.
      * Each entry in the array is OR-combined:
      * - Integer values are matched against the page ID (existing behavior)
+     * - The keyword `root` matches the root page of the site
      * - String values are evaluated as Symfony ExpressionLanguage expressions
      *   with access to the `page`, `site` and `siteLanguage` variables
      */
@@ -500,6 +501,12 @@ class PageRouter implements RouterInterface
         foreach ($limitToPages as $limitation) {
             if (is_int($limitation)) {
                 if ($limitation === $pageId) {
+                    return true;
+                }
+                continue;
+            }
+            if ($limitation === 'root') {
+                if ($pageId === $this->site->getRootPageId()) {
                     return true;
                 }
                 continue;
