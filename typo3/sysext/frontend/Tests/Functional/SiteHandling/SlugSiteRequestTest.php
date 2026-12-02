@@ -988,6 +988,12 @@ final class SlugSiteRequestTest extends AbstractTestCase
             ['https://website.local/never-visible-working-on-it', 1],
             // hidden fe group restricted and fegroup generally okay
             ['https://website.local/sysfolder-restricted-hidden', 4],
+            // visible page in section of hidden or expired page with extendToSubpages
+            ['https://website.local/never-visible-working-on-it/hidden-section/child', 0],
+            ['https://website.local/never-visible-working-on-it/hidden-section/child', 1],
+            ['https://website.local/never-visible-working-on-it/expired-section/child', 0],
+            ['https://website.local/never-visible-working-on-it/hidden-restricted-section/child', 0],
+            ['https://website.local/never-visible-working-on-it/hidden-restricted-section/child', 2],
         ];
         return self::keysFromTemplate($instructions, '%1$s (user:%2$s)');
     }

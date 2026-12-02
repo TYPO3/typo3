@@ -492,6 +492,20 @@ final readonly class PageInformationFactory
             $rootLineEntry = $rootLine[$a];
             if (!$this->accessVoter->accessGrantedForPageInRootLine($rootLineEntry, $this->context)) {
                 // accessGrantedForPageInRootLine() does the main check for 'extendToSubpages'.
+                if (!$this->isRootLinePageDeniedByGroupAccessOnly($rootLineEntry)) {
+                    // Section is hidden or out of its start/end time: Same as for the requested page itself, 404.
+                    $response = $this->errorController->pageNotFoundAction(
+                        $request,
+                        'The requested page does not exist!',
+                        [
+                            'code' => PageAccessFailureReasons::PAGE_NOT_FOUND,
+                            'sub_section' => [
+                                0 => $rootLineEntry,
+                            ],
+                        ],
+                    );
+                    throw new PageInformationCreationFailedException($response, 1796218070);
+                }
                 $response = $this->errorController->accessDeniedAction(
                     $request,
                     'Subsection was found and not accessible',
@@ -525,6 +539,20 @@ final readonly class PageInformationFactory
                 }
             }
         }
+    }
+
+    /**
+     * A root line page with 'extendToSubpages' may deny access to its section for several reasons.
+     * Only if the frontend user groups are the single reason, the section exists but is forbidden.
+     */
+    private function isRootLinePageDeniedByGroupAccessOnly(array $pageRecord): bool
+    {
+        $schema = $this->tcaSchemaFactory->get('pages');
+        if (!$schema->hasCapability(TcaSchemaCapability::RestrictionUserGroup)) {
+            return false;
+        }
+        $pageRecord[$schema->getCapability(TcaSchemaCapability::RestrictionUserGroup)->getFieldName()] = '';
+        return $this->accessVoter->accessGranted('pages', $pageRecord, $this->context);
     }
 
     /**

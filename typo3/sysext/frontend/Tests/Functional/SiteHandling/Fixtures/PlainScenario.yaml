@@ -100,6 +100,16 @@ entities:
         - self: {id: 1600, title: 'About us'}
         - self: {id: 1700, title: 'Announcements & News', type: *pageMount, mount: 7100}
         - self: {id: 1800, title: 'Work in progress', hidden: 1 }
+          children:
+            - self: {id: 1810, title: 'Hidden section', hidden: 1, extendToSubpages: true}
+              children:
+                - self: {id: 1811, title: 'Hidden section child'}
+            - self: {id: 1820, title: 'Expired section', endtime: 1, extendToSubpages: true}
+              children:
+                - self: {id: 1821, title: 'Expired section child'}
+            - self: {id: 1830, title: 'Hidden restricted section', hidden: 1, visitorGroups: 20, extendToSubpages: true}
+              children:
+                - self: {id: 1831, title: 'Hidden restricted section child'}
         - self: {id: 403, title: 'Page forbidden'}
           entities:
             content:

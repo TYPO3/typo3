@@ -118,6 +118,16 @@ entities:
         - self: {id: 1600, title: 'About us', slug: '/about'}
         - self: {id: 1700, title: 'Announcements & News', type: *pageMount, mount: 7100, slug: '/news'}
         - self: {id: 1800, title: 'Work in progress', hidden: 1, slug: '/never-visible-working-on-it' }
+          children:
+            - self: {id: 1810, title: 'Hidden section', hidden: 1, extendToSubpages: true, slug: '/never-visible-working-on-it/hidden-section'}
+              children:
+                - self: {id: 1811, title: 'Hidden section child', slug: '/never-visible-working-on-it/hidden-section/child'}
+            - self: {id: 1820, title: 'Expired section', endtime: 1, extendToSubpages: true, slug: '/never-visible-working-on-it/expired-section'}
+              children:
+                - self: {id: 1821, title: 'Expired section child', slug: '/never-visible-working-on-it/expired-section/child'}
+            - self: {id: 1830, title: 'Hidden restricted section', hidden: 1, visitorGroups: 20, extendToSubpages: true, slug: '/never-visible-working-on-it/hidden-restricted-section'}
+              children:
+                - self: {id: 1831, title: 'Hidden restricted section child', slug: '/never-visible-working-on-it/hidden-restricted-section/child'}
         - self: {id: 403, title: 'That page is forbidden to you', slug: '/403'}
         - self: {id: 404, title: 'That page was not found', slug: '/404'}
           entities:

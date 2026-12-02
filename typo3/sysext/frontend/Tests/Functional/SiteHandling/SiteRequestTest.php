@@ -765,6 +765,12 @@ final class SiteRequestTest extends AbstractTestCase
             ['https://website.local/?id=1800', 1],
             // hidden fe group restricted and fegroup generally okay
             ['https://website.local/?id=2022', 4],
+            // visible page in section of hidden or expired page with extendToSubpages
+            ['https://website.local/?id=1811', 0],
+            ['https://website.local/?id=1811', 1],
+            ['https://website.local/?id=1821', 0],
+            ['https://website.local/?id=1831', 0],
+            ['https://website.local/?id=1831', 2],
         ];
         return self::keysFromTemplate($instructions, '%1$s (user:%2$s)');
     }
