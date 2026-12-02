@@ -23,6 +23,7 @@ use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Context\PageContext;
 use TYPO3\CMS\Backend\Context\PageContextFactory;
 use TYPO3\CMS\Backend\Domain\Model\Language\LanguageItem;
+use TYPO3\CMS\Backend\Preview\Frame\PreviewFrameSources;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ComponentFactory;
@@ -37,12 +38,6 @@ use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Preview\PreviewHostsResolver;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Directive;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Mutation;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\MutationCollection;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\MutationMode;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\PolicyRegistry;
-use TYPO3\CMS\Core\Security\ContentSecurityPolicy\UriValue;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 
@@ -61,7 +56,7 @@ final class ViewModuleController
         private readonly IconFactory $iconFactory,
         private readonly UriBuilder $uriBuilder,
         private readonly PageRepository $pageRepository,
-        private readonly PolicyRegistry $policyRegistry,
+        private readonly PreviewFrameSources $previewFrameSources,
         private readonly ComponentFactory $componentFactory,
         private readonly PageContextFactory $pageContextFactory,
         private readonly PageDoktypeRegistry $pageDoktypeRegistry,
@@ -133,17 +128,8 @@ final class ViewModuleController
             'url' => $targetUrl,
         ]);
 
-        if ($targetUri->getScheme() !== '' && $targetUri->getHost() !== '') {
-            // Allow the origin of the page in `frame-src` for this response only.
-            // A CSP source with a path allows only this one path. With such a source,
-            // the browser blocks a link in the frame to another page on the same host.
-            $frameSource = UriValue::fromUri($targetUri->withUserInfo('')->withPath('')->withQuery(''));
-            $mutation = new Mutation(MutationMode::Extend, Directive::FrameSrc, $frameSource);
-            $this->policyRegistry->appendMutationCollection(new MutationCollection($mutation));
-        }
-        $frameSources = $this->previewHostsResolver->resolve($this->getBackendUser(), $request->getUri())->getFrameSources();
-        $mutation = new Mutation(MutationMode::Extend, Directive::FrameSrc, ...$frameSources);
-        $this->policyRegistry->appendMutationCollection(new MutationCollection($mutation));
+        $this->previewFrameSources->allowOriginOf($targetUri);
+        $this->previewFrameSources->allowHosts($this->previewHostsResolver->resolve($this->getBackendUser(), $request->getUri()));
         return $view->renderResponse('Show');
     }
 
