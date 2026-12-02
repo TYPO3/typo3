@@ -819,14 +819,14 @@ return [
         ],
 
         'select_tree_8' => [
-            'label' => 'select_tree_8 treeConfig.dataProvider without foreign_table',
-            'description' => 'Tree data provider that does not read records from the database',
+            'label' => 'select_tree_8 treeProvider without foreign_table',
+            'description' => 'Tree provider that does not read records from the database',
             'config' => [
                 'type' => 'select',
                 'renderType' => 'selectTree',
                 'size' => 10,
+                'treeProvider' => \TYPO3\CMS\Styleguide\UserFunctions\FormEngine\TypeSelectTree8Provider::class,
                 'treeConfig' => [
-                    'dataProvider' => \TYPO3\CMS\Styleguide\UserFunctions\FormEngine\TypeSelectTree8DataProvider::class,
                     'appearance' => [
                         'expandAll' => true,
                     ],

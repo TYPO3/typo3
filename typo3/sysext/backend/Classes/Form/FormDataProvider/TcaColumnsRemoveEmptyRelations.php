@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Backend\Form\FormDataProvider;
 
 use TYPO3\CMS\Backend\Form\FormDataProviderInterface;
+use TYPO3\CMS\Backend\Form\ItemTree\ItemTreeResolver;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
 
@@ -41,6 +42,10 @@ use TYPO3\CMS\Core\Schema\LanguageMarker;
  */
 readonly class TcaColumnsRemoveEmptyRelations implements FormDataProviderInterface
 {
+    public function __construct(
+        private ItemTreeResolver $itemTreeResolver,
+    ) {}
+
     public function addData(array $result): array
     {
         foreach ($result['processedTca']['columns'] as $fieldName => $fieldConfig) {
@@ -114,14 +119,17 @@ readonly class TcaColumnsRemoveEmptyRelations implements FormDataProviderInterfa
     }
 
     /**
-     * A tree data provider without "foreign_table" fetches its items on its own when the tree
-     * is rendered. They are unknown when the form is built, so the field must not be considered empty.
+     * A tree provider, or a tree data provider without "foreign_table", fetches its items on its own
+     * when the tree is rendered. They are unknown when the form is built, so the field must not be
+     * considered empty.
      */
     private function hasItemsFromTreeDataProvider(array $fieldConfig): bool
     {
-        return ($fieldConfig['config']['renderType'] ?? '') === 'selectTree'
-            && !empty($fieldConfig['config']['treeConfig']['dataProvider'])
-            && empty($fieldConfig['config']['foreign_table']);
+        if (($fieldConfig['config']['renderType'] ?? '') !== 'selectTree') {
+            return false;
+        }
+        return $this->itemTreeResolver->hasTreeProvider($fieldConfig['config'])
+            || (!empty($fieldConfig['config']['treeConfig']['dataProvider']) && empty($fieldConfig['config']['foreign_table']));
     }
 
     /**

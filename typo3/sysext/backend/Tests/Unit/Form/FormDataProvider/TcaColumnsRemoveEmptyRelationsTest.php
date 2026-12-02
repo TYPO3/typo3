@@ -19,7 +19,10 @@ namespace TYPO3\CMS\Backend\Tests\Unit\Form\FormDataProvider;
 
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaColumnsRemoveEmptyRelations;
+use TYPO3\CMS\Backend\Form\ItemTree\ItemTreeBuilder;
+use TYPO3\CMS\Backend\Form\ItemTree\ItemTreeResolver;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -31,7 +34,7 @@ final class TcaColumnsRemoveEmptyRelationsTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->subject = new TcaColumnsRemoveEmptyRelations();
+        $this->subject = new TcaColumnsRemoveEmptyRelations(new ItemTreeResolver(new ServiceLocator([]), new ServiceLocator([]), new ItemTreeBuilder()));
         $this->setUpBackendUser(false);
     }
 

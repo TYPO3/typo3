@@ -18,7 +18,10 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Backend\Form\FormDataProvider;
 
 use TYPO3\CMS\Backend\Form\FormDataProviderInterface;
+use TYPO3\CMS\Backend\Form\ItemTree\ItemTreeResolver;
 use TYPO3\CMS\Core\Database\RelationHandler;
+use TYPO3\CMS\Core\DataHandling\ItemTree\ItemTreeConfiguration;
+use TYPO3\CMS\Core\DataHandling\ItemTree\ItemTreeContext;
 use TYPO3\CMS\Core\Tree\TableConfiguration\ArrayTreeRenderer;
 use TYPO3\CMS\Core\Tree\TableConfiguration\TableConfigurationTree;
 use TYPO3\CMS\Core\Tree\TableConfiguration\TreeDataProviderFactory;
@@ -38,6 +41,10 @@ use TYPO3\CMS\Core\Utility\MathUtility;
  */
 class TcaCategory extends AbstractItemProvider implements FormDataProviderInterface
 {
+    public function __construct(
+        private readonly ItemTreeResolver $itemTreeResolver,
+    ) {}
+
     /**
      * Sanitize config options and resolve category items if requested.
      */
@@ -100,6 +107,23 @@ class TcaCategory extends AbstractItemProvider implements FormDataProviderInterf
                     if (isset($item['_row'])) {
                         $fullRowsOfDynamicItems[(int)$item['_row']['uid']] = $item['_row'];
                     }
+                }
+                $fieldConfig = $result['processedTca']['columns'][$fieldName]['config'];
+                if ($this->itemTreeResolver->isResponsibleFor($fieldConfig)) {
+                    $result['processedTca']['columns'][$fieldName]['config']['items'] = $this->itemTreeResolver->resolveItems(new ItemTreeContext(
+                        table: $table,
+                        field: $fieldName,
+                        fieldConfiguration: $fieldConfig,
+                        tree: ItemTreeConfiguration::fromArray($fieldConfig['treeConfig'] ?? []),
+                        row: $result['databaseRow'],
+                        selectedValues: array_map(strval(...), $result['databaseRow'][$fieldName]),
+                        availableRows: $fullRowsOfDynamicItems,
+                        effectivePid: (int)($result['effectivePid'] ?? 0),
+                        workspaceId: $this->getBackendUser()->workspace,
+                        site: $result['site'] ?? null,
+                        request: $result['request'] ?? null,
+                    ));
+                    continue;
                 }
                 // Initialize the tree data provider
                 $treeDataProvider = TreeDataProviderFactory::getDataProvider(

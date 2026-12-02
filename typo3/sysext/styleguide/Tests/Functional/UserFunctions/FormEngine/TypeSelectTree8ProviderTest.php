@@ -24,7 +24,7 @@ use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
-final class TypeSelectTree8DataProviderTest extends FunctionalTestCase
+final class TypeSelectTree8ProviderTest extends FunctionalTestCase
 {
     protected array $coreExtensionsToLoad = ['styleguide'];
 
@@ -37,7 +37,7 @@ final class TypeSelectTree8DataProviderTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function selectTreeIsBuiltFromDataProviderWithoutForeignTable(): void
+    public function selectTreeIsBuiltFromTreeProviderWithoutForeignTable(): void
     {
         $result = $this->get(TcaSelectTreeItems::class)->addData($this->buildInput(true));
 
@@ -56,10 +56,10 @@ final class TypeSelectTree8DataProviderTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function selectTreeFieldWithDataProviderWithoutForeignTableIsNotRemovedFromForm(): void
+    public function selectTreeFieldWithTreeProviderIsNotRemovedFromForm(): void
     {
         $result = $this->get(TcaSelectTreeItems::class)->addData($this->buildInput(false));
-        $result = new TcaColumnsRemoveEmptyRelations()->addData($result);
+        $result = $this->get(TcaColumnsRemoveEmptyRelations::class)->addData($result);
 
         self::assertArrayHasKey('select_tree_8', $result['processedTca']['columns']);
         self::assertSame(['de', 'ch'], $result['databaseRow']['select_tree_8']);

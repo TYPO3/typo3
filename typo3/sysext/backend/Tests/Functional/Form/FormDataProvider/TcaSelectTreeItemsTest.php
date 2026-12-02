@@ -19,10 +19,16 @@ namespace TYPO3\CMS\Backend\Tests\Functional\Form\FormDataProvider;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use TYPO3\CMS\Backend\Form\FormDataProvider\DatabaseRawRecord;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaColumnsRemoveEmptyRelations;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaRecordTitle;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaSelectTreeItems;
+use TYPO3\CMS\Backend\Form\ItemTree\ItemTreeBuilder;
+use TYPO3\CMS\Backend\Form\ItemTree\ItemTreeResolver;
+use TYPO3\CMS\Backend\Tests\Functional\Form\Fixtures\TcaSelectTreeItems\PrefixLabelsProcessor;
+use TYPO3\CMS\Backend\Tests\Functional\Form\Fixtures\TcaSelectTreeItems\RegionTreeProvider;
+use TYPO3\CMS\Backend\Tests\Functional\Form\Fixtures\TcaSelectTreeItems\RemoveNodesProcessor;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Imaging\IconFactory;
@@ -104,13 +110,13 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
         $input['processedTca']['columns']['select_tree']['config'] += $configuration;
         $input['pageTsConfig']['TCEFORM.']['tca_select_tree_items.']['select_tree.'] = $tsConfig;
         $subject = $this->getMockBuilder(TcaSelectTreeItems::class)
-            ->setConstructorArgs([$this->get(IconFactory::class)])
+            ->setConstructorArgs([$this->get(IconFactory::class), new ItemTreeResolver(new ServiceLocator([]), new ServiceLocator([]), new ItemTreeBuilder())])
             ->onlyMethods(['buildForeignTableQueryBuilder'])
             ->getMock();
         $subject->expects($this->never())->method('buildForeignTableQueryBuilder');
 
         $result = $subject->addData($this->addTcaSchemata($input));
-        $emptyRelationsProvider = new TcaColumnsRemoveEmptyRelations();
+        $emptyRelationsProvider = $this->get(TcaColumnsRemoveEmptyRelations::class);
         $result = $emptyRelationsProvider->addData($result);
 
         self::assertArrayHasKey('select_tree', $result['processedTca']['columns']);
@@ -121,9 +127,7 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
     {
         $input = $this->initialFormInput();
         $input['pageTsConfig']['TCEFORM.']['tca_select_tree_items.']['select_tree.']['removeItems'] = '1';
-        $subject = new TcaSelectTreeItems($this->get(IconFactory::class));
-        $subject->injectConnectionPool($this->get(ConnectionPool::class));
-        $subject->injectIconFactory($this->get(IconFactory::class));
+        $subject = $this->get(TcaSelectTreeItems::class);
 
         $result = $subject->addData($this->addTcaSchemata($input));
 
@@ -170,7 +174,7 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
             }
         );
         $subject = $this->getMockBuilder(TcaSelectTreeItems::class)
-            ->setConstructorArgs([$this->get(IconFactory::class)])
+            ->setConstructorArgs([$this->get(IconFactory::class), new ItemTreeResolver(new ServiceLocator([]), new ServiceLocator([]), new ItemTreeBuilder())])
             ->onlyMethods(['buildForeignTableQueryBuilder'])
             ->getMock();
         $subject->expects($this->once())->method('buildForeignTableQueryBuilder')->willReturn($queryBuilder);
@@ -213,11 +217,9 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
         $input['processedTca']['columns']['select_tree']['config'] = array_replace($input['processedTca']['columns']['select_tree']['config'], $configuration);
         $input['pageTsConfig']['TCEFORM.']['tca_select_tree_items.']['select_tree.'] = $tsConfig;
         $GLOBALS['TYPO3_CONF_VARS']['BE']['debug'] = $debug;
-        $subject = new TcaSelectTreeItems($this->get(IconFactory::class));
-        $subject->injectConnectionPool($this->get(ConnectionPool::class));
-        $subject->injectIconFactory($this->get(IconFactory::class));
+        $subject = $this->get(TcaSelectTreeItems::class);
 
-        $emptyRelationsProvider = new TcaColumnsRemoveEmptyRelations();
+        $emptyRelationsProvider = $this->get(TcaColumnsRemoveEmptyRelations::class);
         $result = $emptyRelationsProvider->addData($subject->addData($this->addTcaSchemata($input)));
 
         self::assertSame(['3'], $result['databaseRow']['select_tree']);
@@ -240,8 +242,7 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
         $GLOBALS['BE_USER']->user['admin'] = 0;
         $GLOBALS['BE_USER']->groupData['explicit_allowdeny'] = 'tca_select_tree_items:select_tree:101';
         $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['perms_everybody' => 1], ['uid' => 1]);
-        $subject = new TcaSelectTreeItems($this->get(IconFactory::class));
-        $subject->injectConnectionPool($this->get(ConnectionPool::class));
+        $subject = $this->get(TcaSelectTreeItems::class);
 
         $result = $subject->addData($this->addTcaSchemata($input));
 
@@ -256,8 +257,7 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
         $GLOBALS['BE_USER']->workspace = 1;
         $input = $this->initialFormInput();
         $input['processedTca']['columns']['select_tree']['config']['foreign_table'] = 'pages';
-        $subject = new TcaSelectTreeItems($this->get(IconFactory::class));
-        $subject->injectConnectionPool($this->get(ConnectionPool::class));
+        $subject = $this->get(TcaSelectTreeItems::class);
 
         $result = $subject->addData($this->addTcaSchemata($input));
 
@@ -374,14 +374,309 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
             ],
         ];
 
-        $selectItems = (new TcaSelectTreeItems($this->get(IconFactory::class)));
-        $selectItems->injectConnectionPool($this->get(ConnectionPool::class));
-        $selectItems->injectIconFactory($this->get(IconFactory::class));
+        $selectItems = $this->get(TcaSelectTreeItems::class);
         $result = $selectItems->addData($this->addTcaSchemata($input));
 
         foreach ($expected as $key => $value) {
             self::assertEquals($value, $result[$key]);
         }
+    }
+
+    private function treeProviderInput(array $config, string $value, array $pageTsConfig = []): array
+    {
+        return [
+            'tableName' => 'tca_select_tree_items',
+            'effectivePid' => 1,
+            'databaseRow' => [
+                'uid' => 1,
+                'select_tree' => $value,
+            ],
+            'processedTca' => [
+                'columns' => [
+                    'select_tree' => [
+                        'config' => array_replace([
+                            'type' => 'select',
+                            'renderType' => 'selectTree',
+                            'treeProvider' => RegionTreeProvider::class,
+                            'maxitems' => 99,
+                        ], $config),
+                    ],
+                ],
+            ],
+            'pageTsConfig' => $pageTsConfig,
+            'rootline' => [],
+            'site' => null,
+            'selectTreeCompileItems' => true,
+        ];
+    }
+
+    /**
+     * @return list<string> "identifier:depth" per item, with "*" for checked items
+     */
+    private function treeShape(array $result): array
+    {
+        return array_map(
+            static fn(array $item): string => $item['identifier'] . ':' . $item['depth'] . ($item['checked'] ? '*' : ''),
+            $result['processedTca']['columns']['select_tree']['config']['items']
+        );
+    }
+
+    #[Test]
+    public function addDataBuildsTreeFromTreeProviderAfterStaticItems(): void
+    {
+        $input = $this->treeProviderInput(
+            [
+                'items' => [['label' => 'Static item', 'value' => 'static']],
+                'treeConfig' => ['startingPoints' => 'europe'],
+            ],
+            'de,static,unknown'
+        );
+
+        $result = $this->get(TcaSelectTreeItems::class)->addData($this->addTcaSchemata($input));
+
+        self::assertSame(['static:0*', 'europe:0', 'de:1*', 'fr:1'], $this->treeShape($result));
+        self::assertSame(['de', 'static', 'unknown'], $result['databaseRow']['select_tree']);
+    }
+
+    #[Test]
+    public function addDataHandsAvailableRowsOfForeignTableToTreeProvider(): void
+    {
+        $input = $this->treeProviderInput(
+            [
+                'foreign_table' => 'foreign_table',
+                'treeConfig' => ['startingPoints' => 'europe'],
+            ],
+            '3'
+        );
+
+        $result = $this->get(TcaSelectTreeItems::class)->addData($this->addTcaSchemata($input));
+
+        self::assertSame(['europe:0', 'de:1', 'fr:1', '1:1', '2:1', '3:1*', '4:1', '5:1'], $this->treeShape($result));
+    }
+
+    #[Test]
+    public function addDataAppliesStartingPointsFromPageTsConfigToTreeProvider(): void
+    {
+        $input = $this->treeProviderInput(
+            ['treeConfig' => ['startingPoints' => 'europe']],
+            '',
+            ['TCEFORM.' => ['tca_select_tree_items.' => ['select_tree.' => ['config.' => ['treeConfig.' => ['startingPoints' => 'asia']]]]]]
+        );
+
+        $result = $this->get(TcaSelectTreeItems::class)->addData($this->addTcaSchemata($input));
+
+        self::assertSame(['asia:0', 'jp:1'], $this->treeShape($result));
+    }
+
+    #[Test]
+    public function addDataThrowsExceptionIfTreeProviderIsNoTreeProviderService(): void
+    {
+        $input = $this->treeProviderInput(['treeProvider' => \stdClass::class], '');
+
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionCode(1795606735);
+
+        $this->get(TcaSelectTreeItems::class)->addData($this->addTcaSchemata($input));
+    }
+
+    /**
+     * A tree processor routes a database field through DatabaseItemTreeProvider. With a
+     * processor that changes nothing, the items must equal the ones of the legacy tree.
+     */
+    public static function databaseTreeProviderBuildsSameTreeAsLegacyTreeDataProviderDataProvider(): \Generator
+    {
+        yield 'children field with starting point' => [
+            null,
+            0,
+            'tca_select_tree_items',
+            'select_tree',
+            ['uid' => 1, 'select_tree' => '1'],
+            [
+                'type' => 'select',
+                'renderType' => 'selectTree',
+                'foreign_table' => 'foreign_table',
+                'maxitems' => 1,
+                'treeConfig' => ['childrenField' => 'children_field', 'startingPoints' => 1],
+            ],
+        ];
+        yield 'children field with starting point, maximum levels and non-selectable levels' => [
+            null,
+            0,
+            'tca_select_tree_items',
+            'select_tree',
+            ['uid' => 1, 'select_tree' => '2'],
+            [
+                'type' => 'select',
+                'renderType' => 'selectTree',
+                'foreign_table' => 'foreign_table',
+                'maxitems' => 99,
+                'treeConfig' => [
+                    'childrenField' => 'children_field',
+                    'startingPoints' => 1,
+                    'appearance' => ['maxLevels' => 1, 'nonSelectableLevels' => '0'],
+                ],
+            ],
+        ];
+        foreach ([0, 1] as $workspaceId) {
+            yield 'parent field without starting point in workspace ' . $workspaceId => [
+                'sys_category_moved_in_workspace.csv',
+                $workspaceId,
+                'tca_select_tree_items',
+                'select_tree',
+                ['uid' => 1, 'select_tree' => '3'],
+                [
+                    'type' => 'select',
+                    'renderType' => 'selectTree',
+                    'foreign_table' => 'sys_category',
+                    'foreign_table_where' => 'ORDER BY sys_category.sorting',
+                    'maxitems' => 99,
+                    'treeConfig' => ['parentField' => 'parent'],
+                ],
+            ];
+        }
+        yield 'parent field of the edited record' => [
+            'parent_as_string.csv',
+            0,
+            'foreign_table',
+            'parent_as_string',
+            ['uid' => 21, 'parent_as_string' => ''],
+            null,
+        ];
+    }
+
+    #[DataProvider('databaseTreeProviderBuildsSameTreeAsLegacyTreeDataProviderDataProvider')]
+    #[Test]
+    public function databaseTreeProviderBuildsSameTreeAsLegacyTreeDataProvider(?string $fixture, int $workspaceId, string $table, string $field, array $row, ?array $config): void
+    {
+        if ($fixture !== null) {
+            $this->importCSVDataSet(__DIR__ . '/../Fixtures/TcaSelectTreeItems/' . $fixture);
+        }
+        $GLOBALS['BE_USER']->workspace = $workspaceId;
+        $config ??= $GLOBALS['TCA'][$table]['columns'][$field]['config'];
+        $input = [
+            'tableName' => $table,
+            'effectivePid' => 1,
+            'databaseRow' => $row,
+            'processedTca' => ['columns' => [$field => ['config' => $config]]],
+            'rootline' => [],
+            'site' => null,
+            'selectTreeCompileItems' => true,
+        ];
+        $legacyResult = $this->get(TcaSelectTreeItems::class)->addData($this->addTcaSchemata($input));
+        $input['processedTca']['columns'][$field]['config']['treeProcessors'] = [10 => ['class' => RemoveNodesProcessor::class]];
+
+        $result = $this->get(TcaSelectTreeItems::class)->addData($this->addTcaSchemata($input));
+
+        self::assertNotSame([], $legacyResult['processedTca']['columns'][$field]['config']['items']);
+        self::assertSame(
+            $legacyResult['processedTca']['columns'][$field]['config']['items'],
+            $result['processedTca']['columns'][$field]['config']['items']
+        );
+    }
+
+    /**
+     * The legacy tree shows several starting points below a virtual root node on level 0 and
+     * repeats overlapping starting points. Here they are root nodes, shown once, which keep
+     * level 1 for "nonSelectableLevels".
+     */
+    #[Test]
+    public function databaseTreeProviderShowsSeveralStartingPointsAsRootsOnLevelOne(): void
+    {
+        $input = $this->treeProviderInput(
+            [
+                'foreign_table' => 'foreign_table',
+                'treeProvider' => '',
+                'treeConfig' => [
+                    'childrenField' => 'children_field',
+                    'startingPoints' => '1,3',
+                    'appearance' => ['nonSelectableLevels' => '1'],
+                ],
+                'treeProcessors' => [10 => ['class' => RemoveNodesProcessor::class]],
+            ],
+            '2'
+        );
+
+        $result = $this->get(TcaSelectTreeItems::class)->addData($this->addTcaSchemata($input));
+
+        self::assertSame(['1:0', '2:1*', '4:2', '3:1', '5:2'], $this->treeShape($result));
+        self::assertSame(
+            ['1' => false, '2' => true, '4' => true, '3' => true, '5' => true],
+            array_column($result['processedTca']['columns']['select_tree']['config']['items'], 'selectable', 'identifier')
+        );
+    }
+
+    #[Test]
+    public function databaseTreeProviderMarksDescendantsAsUnselectableForSeveralParents(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/TcaSelectTreeItems/several_parents.csv');
+        $config = $GLOBALS['TCA']['foreign_table']['columns']['parents']['config'];
+        $config['treeProcessors'] = [10 => ['class' => RemoveNodesProcessor::class]];
+        $input = [
+            'tableName' => 'foreign_table',
+            'effectivePid' => 1,
+            'databaseRow' => ['uid' => 11, 'parents' => ''],
+            'processedTca' => ['columns' => ['parents' => ['config' => $config]]],
+            'rootline' => [],
+            'site' => null,
+            'selectTreeCompileItems' => true,
+        ];
+
+        $result = $this->get(TcaSelectTreeItems::class)->addData($this->addTcaSchemata($input));
+
+        $selectable = array_intersect_key(
+            array_column($result['processedTca']['columns']['parents']['config']['items'], 'selectable', 'identifier'),
+            array_flip([11, 12, 13, 14, 15])
+        );
+        ksort($selectable);
+        self::assertSame([11 => false, 12 => false, 13 => false, 14 => true, 15 => false], $selectable);
+    }
+
+    #[Test]
+    public function treeProcessorsRunInOrderOfTheirKeysWithTheirParameters(): void
+    {
+        $input = $this->treeProviderInput(
+            [
+                'foreign_table' => 'foreign_table',
+                'treeProvider' => '',
+                'treeConfig' => ['childrenField' => 'children_field', 'startingPoints' => 1],
+                'treeProcessors' => [
+                    20 => ['class' => PrefixLabelsProcessor::class, 'parameters' => ['prefix' => 'B ']],
+                    10 => ['class' => PrefixLabelsProcessor::class, 'parameters' => ['prefix' => 'A ']],
+                    15 => ['class' => RemoveNodesProcessor::class, 'parameters' => ['identifiers' => [3]]],
+                ],
+            ],
+            '2'
+        );
+
+        $result = $this->get(TcaSelectTreeItems::class)->addData($this->addTcaSchemata($input));
+
+        $items = $result['processedTca']['columns']['select_tree']['config']['items'];
+        self::assertSame(['1:0', '2:1*', '4:2'], $this->treeShape($result));
+        self::assertSame('B A Item 1', $items[0]['name']);
+    }
+
+    #[Test]
+    public function treeProcessorsAdjustNodesOfTreeProvider(): void
+    {
+        $input = $this->treeProviderInput(
+            ['treeProcessors' => [10 => ['class' => RemoveNodesProcessor::class, 'parameters' => ['identifiers' => ['europe']]]]],
+            ''
+        );
+
+        $result = $this->get(TcaSelectTreeItems::class)->addData($this->addTcaSchemata($input));
+
+        self::assertSame(['asia:0', 'jp:1'], $this->treeShape($result));
+    }
+
+    #[Test]
+    public function addDataThrowsExceptionIfTreeProcessorIsNoTreeProcessorService(): void
+    {
+        $input = $this->treeProviderInput(['treeProcessors' => [10 => ['class' => \stdClass::class]]], '');
+
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionCode(1796330433);
+
+        $this->get(TcaSelectTreeItems::class)->addData($this->addTcaSchemata($input));
     }
 
     #[Test]
@@ -413,9 +708,7 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
             'selectTreeCompileItems' => false,
         ];
 
-        $selectItems = (new TcaSelectTreeItems($this->get(IconFactory::class)));
-        $selectItems->injectConnectionPool($this->get(ConnectionPool::class));
-        $selectItems->injectIconFactory($this->get(IconFactory::class));
+        $selectItems = $this->get(TcaSelectTreeItems::class);
         $result = $selectItems->addData($this->addTcaSchemata($input));
 
         self::assertSame(['de', 'ch'], $result['databaseRow']['select_tree']);
@@ -468,9 +761,7 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
             'selectTreeCompileItems' => true,
         ];
 
-        $selectItems = (new TcaSelectTreeItems($this->get(IconFactory::class)));
-        $selectItems->injectConnectionPool($this->get(ConnectionPool::class));
-        $selectItems->injectIconFactory($this->get(IconFactory::class));
+        $selectItems = $this->get(TcaSelectTreeItems::class);
         $result = $selectItems->addData($this->addTcaSchemata($input));
 
         $depthByIdentifier = array_column($result['processedTca']['columns']['select_tree']['config']['items'], 'depth', 'identifier');
@@ -501,9 +792,7 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
             'selectTreeCompileItems' => true,
         ];
 
-        $selectItems = (new TcaSelectTreeItems($this->get(IconFactory::class)));
-        $selectItems->injectConnectionPool($this->get(ConnectionPool::class));
-        $selectItems->injectIconFactory($this->get(IconFactory::class));
+        $selectItems = $this->get(TcaSelectTreeItems::class);
         $result = $selectItems->addData($this->addTcaSchemata($input));
 
         $selectable = array_intersect_key(
@@ -541,9 +830,7 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
             'selectTreeCompileItems' => true,
         ];
 
-        $selectItems = (new TcaSelectTreeItems($this->get(IconFactory::class)));
-        $selectItems->injectConnectionPool($this->get(ConnectionPool::class));
-        $selectItems->injectIconFactory($this->get(IconFactory::class));
+        $selectItems = $this->get(TcaSelectTreeItems::class);
         $result = $selectItems->addData($this->addTcaSchemata($input));
 
         $selectable = array_intersect_key(
@@ -628,9 +915,7 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
             'selectTreeCompileItems' => true,
         ];
 
-        $selectItems = (new TcaSelectTreeItems($this->get(IconFactory::class)));
-        $selectItems->injectConnectionPool($this->get(ConnectionPool::class));
-        $selectItems->injectIconFactory($this->get(IconFactory::class));
+        $selectItems = $this->get(TcaSelectTreeItems::class);
         $result = $selectItems->addData($this->addTcaSchemata($input));
 
         $resultItems = $result['processedTca']['columns']['select_tree']['config']['items'];
@@ -752,9 +1037,7 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
             'selectTreeCompileItems' => true,
         ];
 
-        $selectItems = (new TcaSelectTreeItems($this->get(IconFactory::class)));
-        $selectItems->injectIconFactory($this->get(IconFactory::class));
-        $selectItems->injectConnectionPool($this->get(ConnectionPool::class));
+        $selectItems = $this->get(TcaSelectTreeItems::class);
         $result = $selectItems->addData($this->addTcaSchemata($input));
 
         $resultStartingPoints = $result['processedTca']['columns']['select_tree']['config']['treeConfig']['startingPoints'];
@@ -898,9 +1181,7 @@ final class TcaSelectTreeItemsTest extends FunctionalTestCase
 
     private function createSubject(): TcaSelectTreeItems
     {
-        $subject = new TcaSelectTreeItems($this->get(IconFactory::class));
-        $subject->injectIconFactory($this->get(IconFactory::class));
-        $subject->injectConnectionPool($this->get(ConnectionPool::class));
+        $subject = $this->get(TcaSelectTreeItems::class);
         return $subject;
     }
 }

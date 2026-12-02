@@ -1,0 +1,9 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  TYPO3\CMS\Backend\Tests\Functional\Form\Fixtures\TcaSelectTreeItems\RegionTreeProvider: ~
+  TYPO3\CMS\Backend\Tests\Functional\Form\Fixtures\TcaSelectTreeItems\RemoveNodesProcessor: ~
+  TYPO3\CMS\Backend\Tests\Functional\Form\Fixtures\TcaSelectTreeItems\PrefixLabelsProcessor: ~

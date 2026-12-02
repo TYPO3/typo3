@@ -16,6 +16,9 @@
 namespace TYPO3\CMS\Backend\Form\FormDataProvider;
 
 use TYPO3\CMS\Backend\Form\FormDataProviderInterface;
+use TYPO3\CMS\Backend\Form\ItemTree\ItemTreeResolver;
+use TYPO3\CMS\Core\DataHandling\ItemTree\ItemTreeConfiguration;
+use TYPO3\CMS\Core\DataHandling\ItemTree\ItemTreeContext;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Tree\TableConfiguration\ArrayTreeRenderer;
@@ -38,7 +41,10 @@ use TYPO3\CMS\Core\Utility\MathUtility;
  */
 class TcaSelectTreeItems extends AbstractItemProvider implements FormDataProviderInterface
 {
-    public function __construct(private readonly IconFactory $iconFactory) {}
+    public function __construct(
+        private readonly IconFactory $iconFactory,
+        private readonly ItemTreeResolver $itemTreeResolver,
+    ) {}
 
     /**
      * Sanitize config options and resolve select items if requested.
@@ -91,8 +97,10 @@ class TcaSelectTreeItems extends AbstractItemProvider implements FormDataProvide
             // Prepare the list of currently selected nodes using RelationHandler
             // This is needed to ensure a correct value initialization before the actual tree is loaded
             $result['databaseRow'][$fieldName] = $this->processDatabaseFieldValue($result['databaseRow'], $fieldName);
-            // A custom data provider without "foreign_table" knows its values, they can not be validated against records
-            if (empty($fieldConfig['config']['treeConfig']['dataProvider']) || !empty($fieldConfig['config']['foreign_table'])) {
+            // A tree provider, or a custom data provider without "foreign_table", knows its values,
+            // they can not be validated against records
+            $hasTreeProvider = $this->itemTreeResolver->hasTreeProvider($fieldConfig['config']);
+            if (!$hasTreeProvider && (empty($fieldConfig['config']['treeConfig']['dataProvider']) || !empty($fieldConfig['config']['foreign_table']))) {
                 $result['databaseRow'][$fieldName] = $this->processSelectFieldValue($result, $fieldName, []);
             }
 
@@ -178,6 +186,24 @@ class TcaSelectTreeItems extends AbstractItemProvider implements FormDataProvide
                     if (isset($item['_row'])) {
                         $fullRowsOfDynamicItems[(int)$item['_row']['uid']] = $item['_row'];
                     }
+                }
+                if ($this->itemTreeResolver->isResponsibleFor($fieldConfig['config'])) {
+                    $treeItems = $this->itemTreeResolver->resolveItems(new ItemTreeContext(
+                        table: $table,
+                        field: $fieldName,
+                        fieldConfiguration: $fieldConfig['config'],
+                        tree: ItemTreeConfiguration::fromArray($fieldConfig['config']['treeConfig'] ?? []),
+                        row: $result['databaseRow'],
+                        selectedValues: array_map(strval(...), $result['databaseRow'][$fieldName]),
+                        availableRows: $fullRowsOfDynamicItems,
+                        effectivePid: (int)($result['effectivePid'] ?? 0),
+                        workspaceId: $this->getBackendUser()->workspace,
+                        site: $result['site'] ?? null,
+                        request: $result['request'] ?? null,
+                    ));
+                    $fieldConfig['config']['items'] = array_merge($finalItems, $treeItems);
+                    $result['processedTca']['columns'][$fieldName] = $fieldConfig;
+                    continue;
                 }
                 // Now kick in this tree stuff
                 $treeDataProvider = TreeDataProviderFactory::getDataProvider(

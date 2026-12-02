@@ -19,9 +19,11 @@ namespace TYPO3\CMS\Backend\Tests\Functional\Form\FormDataProvider;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaCategory;
+use TYPO3\CMS\Backend\Form\ItemTree\ItemTreeBuilder;
+use TYPO3\CMS\Backend\Form\ItemTree\ItemTreeResolver;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaBuilder;
 use TYPO3\CMS\Core\Site\Entity\Site;
@@ -54,6 +56,7 @@ final class TcaCategoryTest extends FunctionalTestCase
         // Compiling all labels, icons and _row data before the AJAX load caused
         // the same memory regression for category fields as for selectTree.
         $subject = $this->getMockBuilder(TcaCategory::class)
+            ->setConstructorArgs([new ItemTreeResolver(new ServiceLocator([]), new ServiceLocator([]), new ItemTreeBuilder())])
             ->onlyMethods(['addItemsFromForeignTable'])
             ->getMock();
         $subject->expects($this->never())->method('addItemsFromForeignTable');
@@ -866,10 +869,7 @@ final class TcaCategoryTest extends FunctionalTestCase
 
     private function createSubject(): TcaCategory
     {
-        $category = new TcaCategory();
-        $category->injectConnectionPool($this->get(ConnectionPool::class));
-        $category->injectIconFactory($this->get(IconFactory::class));
-        return $category;
+        return $this->get(TcaCategory::class);
     }
 
     private function addTcaSchemata(array $result): array

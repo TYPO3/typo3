@@ -20,8 +20,6 @@ namespace TYPO3\CMS\Backend\Tests\Functional\Form\FormDataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaCategory;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaColumnsRemoveEmptyRelations;
-use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaBuilder;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -36,7 +34,7 @@ final class TcaColumnsRemoveEmptyRelationsTest extends FunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/../../Fixtures/be_users.csv');
         $backendUser = $this->setUpBackendUser(1);
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
-        $this->subject = new TcaColumnsRemoveEmptyRelations();
+        $this->subject = $this->get(TcaColumnsRemoveEmptyRelations::class);
     }
 
     #[Test]
@@ -236,9 +234,6 @@ final class TcaColumnsRemoveEmptyRelationsTest extends FunctionalTestCase
 
     private function createTcaCategory(): TcaCategory
     {
-        $category = new TcaCategory();
-        $category->injectConnectionPool($this->get(ConnectionPool::class));
-        $category->injectIconFactory($this->get(IconFactory::class));
-        return $category;
+        return $this->get(TcaCategory::class);
     }
 }
