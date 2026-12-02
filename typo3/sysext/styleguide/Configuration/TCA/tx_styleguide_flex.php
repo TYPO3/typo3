@@ -195,7 +195,7 @@ return [
                 'ds' => '
 <T3DataStructure>
     <sheets>
-        <sSection>
+        <sSection.dotted>
             <ROOT>
                 <sheetTitle>section</sheetTitle>
                 <type>array</type>
@@ -242,7 +242,7 @@ return [
                     </section_1>
                 </el>
             </ROOT>
-        </sSection>
+        </sSection.dotted>
         <sSection2>
             <ROOT>
                 <sheetTitle>section2</sheetTitle>
