@@ -97,7 +97,8 @@ class FlexFormContainerContainer extends AbstractContainer
             'class' => 'panel-button collapsed',
             'type' => 'button',
             'data-bs-toggle' => 'collapse',
-            'data-bs-target' => '#' . $flexFormDomContainerId,
+            // Not an id selector: Bootstrap does not escape it, so a dot would be read as a class.
+            'data-bs-target' => '[id="' . $flexFormDomContainerId . '"]',
             'aria-controls' => $flexFormDomContainerId,
             'aria-expanded' => 'false',
         ];
