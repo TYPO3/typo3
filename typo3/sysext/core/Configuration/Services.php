@@ -75,6 +75,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $cont
                     'handles' => $attribute->handles,
                     'method' => $attribute->method ?? ($reflector instanceof \ReflectionMethod ? $reflector->getName() : null),
                     'priority' => $attribute->priority,
+                    'before' => $attribute->before,
+                    'after' => $attribute->after,
                 ]
             );
         }

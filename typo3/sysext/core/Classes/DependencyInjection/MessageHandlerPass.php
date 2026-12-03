@@ -51,7 +51,7 @@ final class MessageHandlerPass implements CompilerPassInterface
         $handlersLocatorFactory = $container->findDefinition(HandlersLocatorFactory::class);
 
         foreach ($this->collectHandlers($container) as $message => $handlers) {
-            foreach ($this->orderer->orderByDependencies($handlers) as $handler) {
+            foreach ($this->orderer->orderByDependencies($this->resolveOrderingReferences($handlers)) as $handler) {
                 $handlersLocatorFactory->addMethodCall('addHandler', [
                     $message,
                     $handler['service'],
@@ -97,15 +97,61 @@ final class MessageHandlerPass implements CompilerPassInterface
                     $messageIdentifier = sprintf('%s->%s@%s', $serviceName, $attributes['method'] ?? '__invoke', implode(',', $fromTransports));
                     $unorderedHandlers[$messageHandler][$messageIdentifier] = [
                         'service' => $serviceName,
+                        'class' => $service->getClass(),
                         'method' => $attributes['method'] ?? null,
                         'fromTransport' => $fromTransports === [] ? null : $fromTransports,
-                        'before' => GeneralUtility::trimExplode(',', $attributes['before'] ?? '', true),
-                        'after' => GeneralUtility::trimExplode(',', $attributes['after'] ?? '', true),
+                        'before' => $this->normalizeOrderingReferences($attributes['before'] ?? null),
+                        'after' => $this->normalizeOrderingReferences($attributes['after'] ?? null),
                     ];
                 }
             }
         }
         return $unorderedHandlers;
+    }
+
+    /**
+     * @param string|string[]|null $references A comma-separated string from a service tag or a list from AsMessageHandler
+     * @return string[]
+     */
+    private function normalizeOrderingReferences(string|array|null $references): array
+    {
+        if (is_array($references)) {
+            return array_values(array_filter(array_map(trim(...), $references), static fn(string $reference): bool => $reference !== ''));
+        }
+        return GeneralUtility::trimExplode(',', (string)$references, true);
+    }
+
+    /**
+     * Handlers are identified by "service->method@transports" internally, while
+     * "before" and "after" reference them by service id, class name or
+     * "service::method". Each reference is replaced by the identifiers of the
+     * handlers of the same message it matches.
+     */
+    private function resolveOrderingReferences(array $handlers): array
+    {
+        foreach ($handlers as $identifier => $handler) {
+            foreach (['before', 'after'] as $key) {
+                $resolved = [];
+                foreach ($handler[$key] as $reference) {
+                    $matches = $this->findHandlersByReference($handlers, $reference);
+                    unset($matches[$identifier]);
+                    array_push($resolved, ...($matches === [] ? [$reference] : array_keys($matches)));
+                }
+                $handlers[$identifier][$key] = array_values(array_unique($resolved));
+            }
+        }
+        return $handlers;
+    }
+
+    private function findHandlersByReference(array $handlers, string $reference): array
+    {
+        [$serviceOrClass, $method] = str_contains($reference, '::') ? explode('::', $reference, 2) : [$reference, null];
+        $serviceOrClass = ltrim($serviceOrClass, '\\');
+        return array_filter(
+            $handlers,
+            static fn(array $handler): bool => ($handler['service'] === $serviceOrClass || $handler['class'] === $serviceOrClass)
+                && ($method === null || ($handler['method'] ?? '__invoke') === $method)
+        );
     }
 
     /**

@@ -25,6 +25,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use TYPO3Tests\TestMessageHandler\Message\Captains;
 use TYPO3Tests\TestMessageHandler\Message\Knights;
 use TYPO3Tests\TestMessageHandler\Message\Princesses;
+use TYPO3Tests\TestMessageHandler\Message\Squires;
 
 final class AsMessageHandlerAttributeTest extends FunctionalTestCase
 {
@@ -63,6 +64,14 @@ final class AsMessageHandlerAttributeTest extends FunctionalTestCase
         ];
         self::assertEqualsCanonicalizing($expectedPrincesses, $princesses->names);
         self::assertEqualsCanonicalizing($expectedCaptains, $captains->names);
+    }
+
+    #[Test]
+    public function beforeAndAfterOrderHandlersByServiceClassOrServiceMethod(): void
+    {
+        $squires = new Squires();
+        $this->get(MessageBusInterface::class)->dispatch($squires);
+        self::assertSame(['D', 'C', 'B', 'A'], $squires->names);
     }
 
     #[Test]

@@ -7,6 +7,11 @@ services:
   TYPO3Tests\TestMessageHandler\:
     resource: '../Classes/*'
 
+  TYPO3Tests\TestMessageHandler\Message\SquiresDHandler:
+    tags:
+      - name: 'messenger.message_handler'
+        before: 'TYPO3Tests\TestMessageHandler\Message\SquiresCHandler'
+
   # A second failure transport, used to exercise the per-transport
   # failure_transport override (queue_name "testfailed" in sys_messenger_messages).
   testmessagehandler.transport.testfailed:
