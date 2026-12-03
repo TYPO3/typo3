@@ -35,6 +35,7 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Preview\PreviewHostsResolver;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Directive;
 use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Mutation;
@@ -64,6 +65,7 @@ final class ViewModuleController
         private readonly ComponentFactory $componentFactory,
         private readonly PageContextFactory $pageContextFactory,
         private readonly PageDoktypeRegistry $pageDoktypeRegistry,
+        private readonly PreviewHostsResolver $previewHostsResolver,
     ) {}
 
     public function handleRequest(ServerRequestInterface $request): ResponseInterface
@@ -139,6 +141,9 @@ final class ViewModuleController
             $mutation = new Mutation(MutationMode::Extend, Directive::FrameSrc, $frameSource);
             $this->policyRegistry->appendMutationCollection(new MutationCollection($mutation));
         }
+        $frameSources = $this->previewHostsResolver->resolve($this->getBackendUser(), $request->getUri())->getFrameSources();
+        $mutation = new Mutation(MutationMode::Extend, Directive::FrameSrc, ...$frameSources);
+        $this->policyRegistry->appendMutationCollection(new MutationCollection($mutation));
         return $view->renderResponse('Show');
     }
 

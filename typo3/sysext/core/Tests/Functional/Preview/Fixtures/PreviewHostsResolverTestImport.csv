@@ -1,0 +1,16 @@
+"pages"
+,"uid","pid","title","is_siteroot","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody"
+,1,0,"First site",1,1,9,31,27,0
+,7,0,"Second site",1,1,9,31,27,0
+"be_groups"
+,"uid","pid","title","db_mountpoints","allowed_languages"
+,9,0,"editors","1","0,1"
+,10,0,"editors of both sites","1,7","0,1"
+"be_users"
+,"uid","pid","username","usergroup","admin","workspace_perms","workspace_id"
+,1,0,"admin","",1,1,0
+,9,0,"editor","9",0,1,0
+,10,0,"workspace editor","9,10",0,1,1
+"sys_workspace"
+,"uid","pid","title","members","db_mountpoints"
+,1,0,"Second site only","be_users_10","7"

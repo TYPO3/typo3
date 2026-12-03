@@ -24,6 +24,7 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\VisibilityAspect;
 use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
@@ -293,6 +294,56 @@ final class PreviewControllerTest extends FunctionalTestCase
         $policy = $this->get(PolicyProvider::class)->provideFor(Scope::backend());
         self::assertTrue($policy->coversDirective(Directive::FrameSrc, new UriValue('https://example.nl')));
         self::assertTrue($policy->coversDirective(Directive::FrameSrc, new UriValue('https://example.nl/another-page')));
+    }
+
+    /**
+     * The frames may load the origins of all hosts of the preview, because a page in the
+     * frames can link to its translation on another host.
+     */
+    #[Test]
+    public function contentSecurityPolicyAllowsFramesOfAllHostsOfThePreview(): void
+    {
+        $this->renderPreview(1);
+
+        $policy = $this->get(PolicyProvider::class)->provideFor(Scope::backend());
+        self::assertTrue($policy->coversDirective(Directive::FrameSrc, new UriValue('https://example.nl/another-page')));
+        self::assertFalse($policy->coversDirective(Directive::FrameSrc, new UriValue('https://unknown.example.org/')));
+    }
+
+    #[Test]
+    public function contentSecurityPolicyLeavesOutFramesOfLanguagesTheBackendUserHasNoAccessTo(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/be_users_editor.csv');
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_workspace')->update('sys_workspace', ['members' => 'be_users_2'], ['uid' => 91]);
+        $backendUser = $this->setUpBackendUser(2);
+        $backendUser->workspace = 91;
+
+        $this->renderPreview(1);
+
+        $policy = $this->get(PolicyProvider::class)->provideFor(Scope::backend());
+        self::assertFalse($policy->coversDirective(Directive::FrameSrc, new UriValue('https://example.nl/another-page')));
+    }
+
+    /**
+     * The resolver returns no origins if they take too much of the header. The preview then
+     * still has to show the page.
+     */
+    #[Test]
+    public function contentSecurityPolicyAllowsFramesOfThePageIfTheBackendUserHasTooManyHosts(): void
+    {
+        foreach (range(1, 100) as $number) {
+            $this->writeSiteConfiguration(
+                'site-' . $number,
+                $this->buildSiteConfiguration(1000 + $number, 'https://site-' . $number . '.example.org/'),
+                [$this->buildDefaultLanguageConfiguration('EN', '/')],
+            );
+        }
+
+        $this->renderPreview(1, 2);
+
+        $policy = $this->get(PolicyProvider::class)->provideFor(Scope::backend());
+        self::assertTrue($policy->coversDirective(Directive::FrameSrc, new UriValue('https://example.nl/')));
+        self::assertFalse($policy->coversDirective(Directive::FrameSrc, new UriValue('https://site-1.example.org/')));
     }
 
     private function renderPreview(int $pageId, int $languageId = 0): string

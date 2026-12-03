@@ -85,7 +85,7 @@ final readonly class SourceHostProvider
         }
 
         foreach ($this->webMountSiteFinder->getSitesForBackendUser($backendUser) as $site) {
-            $languages = $backendUser->isAdmin() ? $site->getAllLanguages() : $site->getAvailableLanguages($backendUser);
+            $languages = $site->getAvailableLanguages($backendUser);
             $hosts = $this->addSiteHosts($hosts, $site, $languages, $includeAllBaseVariants);
         }
 
