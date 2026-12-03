@@ -21,6 +21,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Configuration\Features;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\ExpressionLanguage\FunctionsProvider\ConstantFunctionsProvider;
 use TYPO3\CMS\Core\ExpressionLanguage\FunctionsProvider\DefaultFunctionsProvider;
 use TYPO3\CMS\Core\Information\Typo3Version;
 
@@ -49,5 +50,6 @@ class DefaultProvider extends AbstractProvider
             'features' => $features,
         ];
         $this->expressionLanguageProviders[] = DefaultFunctionsProvider::class;
+        $this->expressionLanguageProviders[] = ConstantFunctionsProvider::class;
     }
 }

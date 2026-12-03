@@ -17,18 +17,22 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Tests\Unit\ExpressionLanguage;
 
+use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\ExpressionLanguage\Exception\RuntimeException;
 use Symfony\Component\ExpressionLanguage\ExpressionFunction;
 use TYPO3\CMS\Core\Cache\Frontend\NullFrontend;
 use TYPO3\CMS\Core\Configuration\Features;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\ExpressionLanguage\DefaultProvider;
 use TYPO3\CMS\Core\ExpressionLanguage\FunctionsProvider\DefaultFunctionsProvider;
 use TYPO3\CMS\Core\ExpressionLanguage\ProviderConfigurationLoader;
 use TYPO3\CMS\Core\ExpressionLanguage\Resolver;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Tests\Unit\Utility\AccessibleProxies\ExtensionManagementUtilityAccessibleProxy;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -71,6 +75,55 @@ final class ResolverTest extends UnitTestCase
         GeneralUtility::addInstance(DefaultProvider::class, $defaultProvider);
         $expressionLanguageResolver = new Resolver('default', []);
         self::assertSame($expectedResult, $expressionLanguageResolver->evaluate($expression));
+    }
+
+    public static function allowedConstantsDataProvider(): array
+    {
+        return [
+            'PHP constant' => ['constant("PHP_INT_MAX")', PHP_INT_MAX],
+            'TYPO3 global constant' => ['constant("LF")', "\n"],
+            'TYPO3 class constant' => ['constant("TYPO3\\\\CMS\\\\Core\\\\Database\\\\Connection::PARAM_INT")', Connection::PARAM_INT],
+            'TYPO3 enum case' => ['enum("TYPO3\\\\CMS\\\\Core\\\\Type\\\\ContextualFeedbackSeverity::OK")', ContextualFeedbackSeverity::OK],
+        ];
+    }
+
+    #[DataProvider('allowedConstantsDataProvider')]
+    #[Test]
+    public function allowedConstantsAreResolvedWithoutDeprecation(string $expression, mixed $expectedResult): void
+    {
+        GeneralUtility::addInstance(DefaultProvider::class, new DefaultProvider(new Typo3Version(), new Context(), new Features()));
+        $expressionLanguageResolver = new Resolver('default', []);
+        $deprecations = [];
+        set_error_handler(static function (int $level, string $message) use (&$deprecations): bool {
+            $deprecations[] = $message;
+            return true;
+        }, E_USER_DEPRECATED);
+        try {
+            $result = $expressionLanguageResolver->evaluate($expression);
+        } finally {
+            restore_error_handler();
+        }
+        self::assertSame($expectedResult, $result);
+        self::assertSame([], $deprecations);
+    }
+
+    #[Test]
+    public function constantNotAllowedByDefaultIsRejected(): void
+    {
+        GeneralUtility::addInstance(DefaultProvider::class, new DefaultProvider(new Typo3Version(), new Context(), new Features()));
+        $expressionLanguageResolver = new Resolver('default', []);
+        $this->expectException(RuntimeException::class);
+        $expressionLanguageResolver->evaluate('constant("E_ALL")');
+    }
+
+    #[BackupGlobals(true)]
+    #[Test]
+    public function constantAllowedByConfigurationIsResolved(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['expressionLanguage']['allowedConstants'][] = 'E_*';
+        GeneralUtility::addInstance(DefaultProvider::class, new DefaultProvider(new Typo3Version(), new Context(), new Features()));
+        $expressionLanguageResolver = new Resolver('default', []);
+        self::assertSame(E_ALL, $expressionLanguageResolver->evaluate('constant("E_ALL")'));
     }
 
     public static function basicExpressionsWithVariablesDataProvider(): array

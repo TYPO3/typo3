@@ -309,6 +309,9 @@ return [
         'exceptionalErrors' => E_ALL & ~(E_NOTICE | E_COMPILE_WARNING | E_COMPILE_ERROR | E_CORE_WARNING | E_CORE_ERROR | E_PARSE | E_ERROR | E_DEPRECATED | E_USER_DEPRECATED | E_WARNING | E_USER_ERROR | E_USER_NOTICE | E_USER_WARNING),
         'belogErrorReporting' => E_ALL & ~E_NOTICE,
         'allowedPhpDisableFunctions' => [],
+        'expressionLanguage' => [
+            'allowedConstants' => [],
+        ],
         'generateApacheHtaccess' => 1,
         'ipAnonymization' => 1,
         'Objects' => [],

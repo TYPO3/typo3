@@ -165,6 +165,13 @@ SYS:
         allowedPhpDisableFunctions:
           type: element-list
           description: 'A list of function names, which will not trigger an error but only a warning, if they can be found in your php.ini setting "disable_functions".'
+        expressionLanguage:
+            type: container
+            description: 'Options for the expression language of TypoScript, TSconfig and site conditions'
+            items:
+                allowedConstants:
+                    type: array
+                    description: 'Constants and enum cases the "constant()" and "enum()" functions may read in addition to PHP_*, LF, CR, CRLF and the class constants and enum cases of the TYPO3\CMS namespace. Each entry is a constant name like "MY_CONSTANT" or "MyVendor\MyExtension\Status::ACTIVE", in which "*" matches any characters except "::", e.g. "MyVendor\MyExtension\*::*".'
         generateApacheHtaccess:
             type: bool
             description: 'TYPO3 can create <em>.htaccess</em> files which are used by Apache Webserver. They are useful for access protection or performance improvements. Currently <em>.htaccess</em> files in the following directories are created, if they do not exist: <ul><li>typo3temp/var/log/</li></ul>You want to disable this feature, if you are not running Apache or want to use own rulesets.'
