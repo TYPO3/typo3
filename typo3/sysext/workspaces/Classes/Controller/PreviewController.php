@@ -37,6 +37,7 @@ use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Information\Typo3Information;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Page\PageRenderer;
+use TYPO3\CMS\Core\Preview\PreviewHostsResolver;
 use TYPO3\CMS\Core\Routing\InvalidRouteArgumentsException;
 use TYPO3\CMS\Core\Routing\UnableToLinkToPageException;
 use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Directive;
@@ -72,6 +73,7 @@ final readonly class PreviewController
         private LanguageServiceFactory $languageServiceFactory,
         private PreviewSimulatorCalculator $previewSimulatorCalculator,
         private PolicyRegistry $policyRegistry,
+        private PreviewHostsResolver $previewHostsResolver,
     ) {}
 
     /**
@@ -181,6 +183,10 @@ final readonly class PreviewController
         if ($liveUrl !== false) {
             $this->allowFrameSource($liveUrl);
         }
+        $frameSources = $this->previewHostsResolver->resolve($backendUser, $request->getUri())->getFrameSources();
+        $this->policyRegistry->appendMutationCollection(new MutationCollection(
+            new Mutation(MutationMode::Extend, Directive::FrameSrc, ...$frameSources)
+        ));
 
         $view->assignMultiple([
             'logoLink' => Typo3Information::URL_COMMUNITY,

@@ -1,0 +1,6 @@
+"be_groups"
+,"uid","pid","title","db_mountpoints","allowed_languages"
+,1,0,"editors of the default language","1","0"
+"be_users"
+,"uid","pid","username","admin","usergroup","workspace_perms","workspace_id"
+,2,0,"editor",0,"1",1,91

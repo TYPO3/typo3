@@ -26,6 +26,7 @@ use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\User\SharedUserPreferences;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
@@ -198,6 +199,72 @@ final class ViewModuleControllerTest extends FunctionalTestCase
             }
         }
         self::assertSame([$expectedSource], $previewSiteSources);
+    }
+
+    /**
+     * The frame may load the origins of all hosts of the preview, because a page in the
+     * frame can link to another site of the backend user.
+     */
+    #[Test]
+    public function frameSrcContainsTheOriginOfAnotherSiteOfTheBackendUser(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/pages_preview_site.csv');
+        $this->writeSiteConfiguration(
+            'preview-site',
+            $this->buildSiteConfiguration(10, 'https://preview.example.org/'),
+            [$this->buildDefaultLanguageConfiguration('EN', '/')]
+        );
+
+        $controller = $this->get(ViewModuleController::class);
+        $controller->handleRequest($this->createRequest(1));
+
+        $policy = $this->get(PolicyProvider::class)->provideFor(Scope::backend());
+        self::assertTrue($policy->coversDirective(Directive::FrameSrc, new UriValue('https://preview.example.org/sub-page')));
+        self::assertFalse($policy->coversDirective(Directive::FrameSrc, new UriValue('https://unknown.example.org/')));
+    }
+
+    #[Test]
+    public function frameSrcLeavesOutTheOriginOfASiteOutsideTheWebMountsOfTheBackendUser(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/pages_preview_site.csv');
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/be_users_editor.csv');
+        $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['perms_everybody' => 31], ['pid' => 0]);
+        $this->writeSiteConfiguration(
+            'preview-site',
+            $this->buildSiteConfiguration(10, 'https://preview.example.org/'),
+            [$this->buildDefaultLanguageConfiguration('EN', '/')]
+        );
+        $this->backendUser = $this->setUpBackendUser(2);
+
+        $controller = $this->get(ViewModuleController::class);
+        $controller->handleRequest($this->createRequest(1));
+
+        $policy = $this->get(PolicyProvider::class)->provideFor(Scope::backend());
+        self::assertTrue($policy->coversDirective(Directive::FrameSrc, new UriValue('https://example.com/')));
+        self::assertFalse($policy->coversDirective(Directive::FrameSrc, new UriValue('https://preview.example.org/sub-page')));
+    }
+
+    /**
+     * The resolver returns no origins if they take too much of the header. The module then
+     * still has to show the page.
+     */
+    #[Test]
+    public function frameSrcContainsTheOriginOfThePageIfTheBackendUserHasTooManyHosts(): void
+    {
+        foreach (range(1, 100) as $number) {
+            $this->writeSiteConfiguration(
+                'site-' . $number,
+                $this->buildSiteConfiguration(1000 + $number, 'https://site-' . $number . '.example.org/'),
+                [$this->buildDefaultLanguageConfiguration('EN', '/')]
+            );
+        }
+
+        $controller = $this->get(ViewModuleController::class);
+        $controller->handleRequest($this->createRequest(1));
+
+        $policy = $this->get(PolicyProvider::class)->provideFor(Scope::backend());
+        self::assertTrue($policy->coversDirective(Directive::FrameSrc, new UriValue('https://example.com/')));
+        self::assertFalse($policy->coversDirective(Directive::FrameSrc, new UriValue('https://site-1.example.org/')));
     }
 
     #[Test]
