@@ -636,6 +636,7 @@ export default class FormEngineValidation {
    */
   public static suspend() {
     validationSuspended = true;
+    formEngineInstance.formElement.noValidate = true;
   }
 
   /**
@@ -643,6 +644,7 @@ export default class FormEngineValidation {
    */
   public static resume() {
     validationSuspended = false;
+    formEngineInstance.formElement.noValidate = false;
   }
 
   public static isValid(): boolean {

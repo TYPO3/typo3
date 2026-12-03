@@ -422,4 +422,36 @@ describe('TYPO3/CMS/Backend/FormEngineValidationTest:', () => {
       expect(tabLink.querySelector('.t3js-validation-hint')).to.be.null;
     });
   });
+
+  describe('tests for suspend', () => {
+    let form: HTMLFormElement;
+
+    beforeEach(() => {
+      form = document.createElement('form');
+      form.innerHTML = '<input type="number" min="1" value="0">';
+      document.body.append(form);
+    });
+
+    afterEach(() => {
+      form.remove();
+    });
+
+    it('submits a natively invalid form only while validation is suspended', () => {
+      let submits = 0;
+      form.addEventListener('submit', (e: Event) => {
+        e.preventDefault();
+        submits++;
+      });
+      FormEngineValidation.initialize({ formElement: form } as any);
+
+      form.requestSubmit();
+      expect(submits).to.equal(0);
+      FormEngineValidation.suspend();
+      form.requestSubmit();
+      FormEngineValidation.resume();
+      expect(submits).to.equal(1);
+      form.requestSubmit();
+      expect(submits).to.equal(1);
+    });
+  });
 });
