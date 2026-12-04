@@ -77,6 +77,7 @@ export class CKEditor5Element extends LitElement {
   private isEditorStarting: boolean = false;
   private editorEnded: Promise<unknown> | null = null;
   private contentsCss: Promise<void> | null = null;
+  private pendingFocus: { activeElement: Element | null, select: boolean } | null = null;
 
   public override connectedCallback(): void {
     super.connectedCallback();
@@ -109,6 +110,21 @@ export class CKEditor5Element extends LitElement {
         this.destroyEditor();
       }
     });
+  }
+
+  /**
+   * Focuses the editing area. While the editor is still starting, the focus follows
+   * once it is ready, unless it has been moved elsewhere in the meantime.
+   */
+  public override focus(): void {
+    this.focusEditor(false);
+  }
+
+  /**
+   * Focuses the editing area and selects its content.
+   */
+  public select(): void {
+    this.focusEditor(true);
   }
 
   protected override firstUpdated(): void {
@@ -208,6 +224,13 @@ export class CKEditor5Element extends LitElement {
         this.handleWordCountPlugin(editor, wordCount);
         this.applyReadOnly(editor, readOnly ?? false);
         this.omitListItemIds(editor);
+        if (this.pendingFocus !== null) {
+          const { activeElement, select } = this.pendingFocus;
+          this.pendingFocus = null;
+          if (document.activeElement === activeElement) {
+            this.focusEditor(select);
+          }
+        }
         editor.model.document.on('change:data', (): void => {
           editor.updateSourceElement();
           this.target[0].dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
@@ -270,7 +293,20 @@ export class CKEditor5Element extends LitElement {
     this.initCKEditor();
   }
 
+  private focusEditor(select: boolean): void {
+    const editor = this.editor;
+    if (editor === null) {
+      this.pendingFocus = { activeElement: document.activeElement, select };
+      return;
+    }
+    editor.focus();
+    if (select) {
+      editor.model.change((writer) => writer.setSelection(editor.model.document.getRoot()!, 'in'));
+    }
+  }
+
   private destroyEditor(): void {
+    this.pendingFocus = null;
     if (this.editor !== null) {
       this.editorEnded = this.editor.destroy().catch((): void => undefined);
     }

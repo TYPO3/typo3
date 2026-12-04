@@ -803,6 +803,7 @@ function subscribeEvents(): void {
     getViewModel().renderAbstractStageArea();
     getViewModel().renderPagination();
     getViewModel().renderInspectorEditors();
+    getViewModel().revealInsertedFormElement();
   });
 
   /**
