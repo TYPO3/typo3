@@ -258,6 +258,7 @@ class LanguagePackService
                 $operationResult = GeneralUtility::writeFileToTypo3tempDir($absolutePathToZipFile, $languagePackContent) === null;
             }
             $this->unzipTranslationFile($absolutePathToZipFile, $absoluteLanguagePath);
+            $this->convertXliff2Files($absoluteExtractionPath);
             if ($operationResult) {
                 $operationResult = unlink($absolutePathToZipFile);
             }
@@ -317,6 +318,22 @@ class LanguagePackService
         $zipService = GeneralUtility::makeInstance(ZipService::class);
         if ($zipService->verify($file)) {
             $zipService->extract($file, $path);
+        }
+    }
+
+    /**
+     * Third party language packs may ship XLIFF 2.x, which can not be parsed by this version
+     */
+    protected function convertXliff2Files(string $path): void
+    {
+        if (!is_dir($path)) {
+            return;
+        }
+        $converter = new Xliff2Converter();
+        // Collected upfront, as the converter adds a copy of each original file
+        $files = iterator_to_array((new Finder())->files()->in($path)->name('*.xlf'));
+        foreach ($files as $file) {
+            $converter->convertFile($file->getPathname());
         }
     }
 }

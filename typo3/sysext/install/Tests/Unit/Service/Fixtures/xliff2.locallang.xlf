@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="de">
+	<file id="f1">
+		<unit id="simple">
+			<segment>
+				<source>Load more items</source>
+				<target>Mehr Einträge laden</target>
+			</segment>
+		</unit>
+		<group id="g1">
+			<unit id="markup">
+				<segment state="final">
+					<source><![CDATA[<b>Bold</b> & more]]></source>
+					<target><![CDATA[<b>Fett</b> & mehr]]></target>
+				</segment>
+			</unit>
+		</group>
+		<unit id="plural">
+			<segment>
+				<source>%d item</source>
+				<target>%d Eintrag</target>
+			</segment>
+			<segment>
+				<source>%d items</source>
+				<target>%d Einträge</target>
+			</segment>
+		</unit>
+		<unit id="unapproved">
+			<segment state="translated">
+				<source>Draft</source>
+				<target>Entwurf</target>
+			</segment>
+		</unit>
+		<unit id="untranslated">
+			<segment>
+				<source>Load previous items</source>
+			</segment>
+		</unit>
+	</file>
+</xliff>
