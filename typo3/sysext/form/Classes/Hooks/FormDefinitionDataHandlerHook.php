@@ -32,7 +32,8 @@ use TYPO3\CMS\Form\Storage\Security\FormDefinitionPersistenceGuard;
  * which applies the form persistence manager's validation and permission checks.
  *
  * Registered as processDatamapClass (create/update) and processCmdmapClass
- * (delete) so each path carries command, identifier, and field-level checks.
+ * (delete, all other commands are denied) so each path carries command,
+ * identifier, and field-level checks.
  *
  * @internal
  */
@@ -89,11 +90,13 @@ final readonly class FormDefinitionDataHandlerHook
     }
 
     /**
-     * Blocks unauthorised delete commands on form_definition records.
+     * Blocks all command map operations on form_definition records, except
+     * a delete command for which FormDefinitionPersistenceGuard holds a
+     * pending COMMAND_FORM_DELETE grant.
      *
-     * Sets $commandIsProcessed to true (preventing DataHandler's built-in
-     * delete) when no COMMAND_FORM_DELETE grant is pending. This mirrors the
-     * FilePersistenceSlot pattern for FAL-based form definitions.
+     * Sets $commandIsProcessed to true to prevent DataHandler's built-in
+     * processing of the command (e.g. delete, undelete, move or copy). This
+     * mirrors the FilePersistenceSlot pattern for FAL-based form definitions.
      */
     public function processCmdmap(
         string $command,
@@ -103,7 +106,30 @@ final readonly class FormDefinitionDataHandlerHook
         bool &$commandIsProcessed,
         DataHandler $dataHandler,
     ): void {
-        if ($table !== 'form_definition' || $command !== 'delete') {
+        if ($table !== 'form_definition') {
+            return;
+        }
+
+        if ($command !== 'delete') {
+            $commandIsProcessed = true;
+            $dataHandler->log(
+                $table,
+                (int)$id,
+                match ($command) {
+                    'copy' => SystemLogDatabaseAction::INSERT,
+                    'move' => SystemLogDatabaseAction::MOVE,
+                    'undelete' => SystemLogDatabaseAction::DELETE,
+                    'localize', 'copyToLanguage', 'inlineLocalizeSynchronize' => SystemLogDatabaseAction::LOCALIZE,
+                    'version' => SystemLogDatabaseAction::VERSIONIZE,
+                    'discard' => SystemLogDatabaseAction::DISCARD,
+                    default => SystemLogDatabaseAction::UPDATE,
+                },
+                null,
+                SystemLogErrorClassification::USER_ERROR,
+                'Executing command "%s" on form definition "%s" via DataHandler is denied',
+                null,
+                [$command, $id],
+            );
             return;
         }
 
