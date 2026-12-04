@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '../../fixtures/setup-fixtures';
+import type { BackendPage } from '../../fixtures/backend-page';
 import type { Locator, Page } from '@playwright/test';
 
 // The form definition with uid 1 is provided by BackendEnvironment.csv
@@ -11,6 +12,14 @@ async function stageOrder(stage: Locator): Promise<string[]> {
     (elements) => elements.map((element) => element.getAttribute('data-element-identifier-path') ?? '')
   );
   return paths.filter((path) => path.startsWith(pagePath)).map((path) => path.substring(pagePath.length));
+}
+
+async function dockInspector(page: Page, backend: BackendPage): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement & { collapseNavigation(): void }>('typo3-backend-content-navigation')?.collapseNavigation();
+  });
+  await expect.poll(() => backend.contentFrame.locator('html').evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(950);
 }
 
 async function insertTextElement(page: Page): Promise<void> {
@@ -60,6 +69,80 @@ test.describe('form editor stage', () => {
     await element.getByRole('button', { name: 'Edit' }).press('Enter');
 
     await expect(element).toHaveClass(/\bselected\b/);
+  });
+
+  test('inserted element is scrolled into view and its label field is focused', async ({ page, backend }) => {
+    await dockInspector(page, backend);
+    const lastElement = backend.contentFrame.locator('[data-element-identifier-path="stageAccessibility/page-1/fieldset-1/text-2"]');
+    await lastElement.getByRole('button', { name: 'Edit' }).click();
+    await lastElement.evaluate((element) => element.scrollIntoView({ block: 'end' }));
+
+    await lastElement.getByTitle('Create new element after').click();
+    await page.getByRole('dialog').locator('button[data-identifier="Text"]').click();
+
+    const insertedElement = backend.contentFrame.locator('[data-element-identifier-path="stageAccessibility/page-1/fieldset-1/text-3"]');
+    await expect(insertedElement).toHaveClass(/\bselected\b/);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    const labelField = backend.contentFrame.locator('[data-identifier="inspectorSection"]').getByRole('textbox', { name: 'Label' });
+    await expect(labelField).toBeFocused();
+    await expect(insertedElement).toBeInViewport({ ratio: 1 });
+
+    await page.keyboard.type('Company');
+    await expect(labelField).toHaveValue('Company');
+  });
+
+  test('rich text label of an inserted element is focused', async ({ page, backend }) => {
+    await dockInspector(page, backend);
+
+    await backend.contentFrame.locator(`[data-element-identifier-path="${pagePath}text-1"]`)
+      .getByTitle('Create new element after').click();
+    await page.getByRole('dialog').locator('button[data-identifier="Checkbox"]').click();
+
+    const labelField = backend.contentFrame.locator('[data-identifier="inspectorSection"] .ck-editor__editable').first();
+    await expect(labelField).toBeFocused();
+    await page.keyboard.type('Accept terms');
+    await expect(labelField).toHaveText('Accept terms');
+    await expect(
+      backend.contentFrame.locator(`[data-element-identifier-path="${pagePath}checkbox-1"]`)
+    ).toContainText('Accept terms');
+  });
+
+  test('inserted element is focused on the stage where the inspector is not docked', async ({ page, backend }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+
+    await backend.contentFrame.locator(`[data-element-identifier-path="${pagePath}text-1"]`)
+      .getByTitle('Create new element after').press('Enter');
+    await insertTextElement(page);
+
+    await expect(backend.contentFrame.locator(`[data-element-identifier-path="${pagePath}text-3"]`)).toBeFocused();
+  });
+
+  test('inserted element is not covered by the document header', async ({ page, backend }) => {
+    await dockInspector(page, backend);
+    // The form has to be long enough to keep its scroll position when the stage is rendered again
+    for (const identifier of ['text-3', 'text-4']) {
+      await backend.contentFrame.locator(`[data-element-identifier-path="${pagePath}text-1"]`)
+        .getByTitle('Create new element after').click();
+      await insertTextElement(page);
+      await expect(page.locator('typo3-backend-modal')).toHaveCount(0);
+      await expect(backend.contentFrame.locator(`[data-element-identifier-path="${pagePath}${identifier}"]`)).toBeVisible();
+    }
+    const docHeader = backend.contentFrame.locator('.module-docheader-wrapper');
+    const docHeaderBottom = await docHeader.evaluate((element) => element.getBoundingClientRect().bottom);
+    const referenceElement = backend.contentFrame.locator(`[data-element-identifier-path="${pagePath}text-3"]`);
+    await referenceElement.evaluate((element, top) => {
+      window.scrollBy({ top: element.getBoundingClientRect().top - top + 20, behavior: 'instant' });
+    }, docHeaderBottom);
+    expect(await referenceElement.evaluate((element) => element.getBoundingClientRect().top)).toBeLessThan(docHeaderBottom);
+
+    await referenceElement.getByTitle('Create new element before').evaluate((element: HTMLElement) => element.click());
+    await insertTextElement(page);
+
+    await expect(page.locator('typo3-backend-modal')).toHaveCount(0);
+    const insertedElement = backend.contentFrame.locator(`[data-element-identifier-path="${pagePath}text-5"]`);
+    await expect.poll(
+      () => insertedElement.evaluate((element) => Math.ceil(element.getBoundingClientRect().top))
+    ).toBeGreaterThanOrEqual(Math.floor(docHeaderBottom));
   });
 
   test('other toolbar buttons keep their own keyboard action', async ({ page, backend }) => {

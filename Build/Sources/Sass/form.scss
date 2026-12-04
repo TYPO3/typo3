@@ -369,6 +369,7 @@ typo3-form-form-element-stage-item-toolbar {
 // Stage Element
 //
 .formeditor-element {
+    scroll-margin-top: var(--module-docheader-sticky-height);
     display: flex;
     flex-direction: column;
     background-color: var(--formeditor-stage-element-bg);
