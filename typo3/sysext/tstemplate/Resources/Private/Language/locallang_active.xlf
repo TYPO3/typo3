@@ -88,6 +88,9 @@
       <trans-unit id="editAction.clearObject.infotextWithProperty">
         <source>The object will be cleared via the statement:</source>
       </trans-unit>
+      <trans-unit id="editAction.sources.headline">
+        <source>Defined in</source>
+      </trans-unit>
       <trans-unit id="editAction.clearObject.btn">
         <source>Clear now</source>
       </trans-unit>

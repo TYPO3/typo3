@@ -27,6 +27,15 @@
         </f:if>
     </h1>
 
+    <f:if condition="{sources}">
+        <h2><f:translate key="tstemplate.active:editAction.sources.headline" /></h2>
+        <ol>
+            <f:for each="{sources}" as="source">
+                <li><code>{source}</code></li>
+            </f:for>
+        </ol>
+    </f:if>
+
     <f:comment><!--  Show "no template on this page" infobox, or render edit options --></f:comment>
     <f:if condition="{isSiteTypoScript}">
         <f:then>

@@ -83,7 +83,7 @@ final class IncludeTreeCommentAwareAstBuilderVisitor implements IncludeTreeVisit
     {
         $tokenStream = $include->getLineStream();
         if ($tokenStream && !$include->isSplit()) {
-            $this->ast = $this->astBuilder->build($tokenStream, $this->ast, $this->flatConstants);
+            $this->ast = $this->astBuilder->build($tokenStream, $this->ast, $this->flatConstants, $include->getName());
         }
     }
 }

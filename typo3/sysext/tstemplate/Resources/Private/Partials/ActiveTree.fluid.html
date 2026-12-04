@@ -41,7 +41,8 @@
         <span class="treelist-group treelist-group-monospace">
 
             <span class="treelist-label">
-                <a href="{editUri}&nodeIdentifier={child.identifier}">{child.name}</a>
+                <a href="{editUri}&nodeIdentifier={child.identifier}" title="{child.sources -> f:join(separator: '
+')}">{child.name}</a>
             </span>
 
             <f:if condition="!{child.valueNull}">

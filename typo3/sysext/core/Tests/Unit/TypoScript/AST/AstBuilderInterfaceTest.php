@@ -3206,6 +3206,47 @@ final class AstBuilderInterfaceTest extends UnitTestCase
         self::assertNull($ast->getChildByName('foo')->getOriginalValueTokenStream());
     }
 
+    public static function buildCommentAwareTracksSourcesDataProvider(): \Generator
+    {
+        yield 'assignments and functions of all builds are collected' => [
+            ["foo.bar = 1\nother = 2", "\nfoo {\n  bar := addToList(2)\n}"],
+            ['file0:1', 'file1:3'],
+        ];
+        yield 'unset starts over' => [
+            ["foo.bar = 1\nfoo.bar >\nfoo.bar = 2"],
+            ['file0:3'],
+        ];
+        yield 'copy adds sources of copy source and the copying line' => [
+            ["source.bar = 1\nfoo < source"],
+            ['file0:1'],
+            ['file0:2'],
+        ];
+        yield 'copy without value keeps sources of overridden target' => [
+            ["foo = TEXT\nsource.bar = 1\nfoo < source"],
+            ['file0:2'],
+            ['file0:1', 'file0:3'],
+        ];
+        yield 'reference keeps sources of previous definition' => [
+            ["foo.bar = 1\nfoo = TEXT\nfoo =< lib.foo"],
+            ['file0:1'],
+            ['file0:2', 'file0:3'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('buildCommentAwareTracksSourcesDataProvider')]
+    public function buildCommentAwareTracksSources(array $sources, array $expectedBarSources, array $expectedFooSources = []): void
+    {
+        $builder = new CommentAwareAstBuilder(new NoopEventDispatcher());
+        $ast = new RootNode();
+        foreach ($sources as $key => $source) {
+            $ast = $builder->build(new LosslessTokenizer()->tokenize($source), $ast, [], 'file' . $key);
+        }
+        $foo = $ast->getChildByName('foo');
+        self::assertSame($expectedBarSources, $foo->getChildByName('bar')->getSources());
+        self::assertSame($expectedFooSources, $foo->getSources());
+    }
+
     /**
      * The TYPO3 caching framework serializes cached objects.
      * A successful serialize/unserialize round-trip proves the AST is cacheable.

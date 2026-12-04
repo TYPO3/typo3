@@ -114,6 +114,16 @@ interface NodeInterface
     public function getComments(): array;
 
     /**
+     * Remember where a node has been defined, only set by CommentAwareAstBuilder.
+     */
+    public function addSource(string $source): void;
+
+    /**
+     * @return list<string> "include name:line number", in order of evaluation
+     */
+    public function getSources(): array;
+
+    /**
      * b/w compat method to turn AST into an array.
      * Note we're NOT using magic __toArray() here to avoid calling array-cast of AST by
      * accident: toArray() should be called explicitly if needed, which makes it much easier

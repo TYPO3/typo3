@@ -134,6 +134,9 @@ abstract class AbstractAstBuilder
         if ($isSourceNodeValueNull && $existingTargetNodeValue) {
             // If value of old existing target should be kept, set in now.
             $targetNode->setValue($existingTargetNodeValue);
+            foreach ($existingTarget->getSources() as $source) {
+                $targetNode->addSource($source);
+            }
         }
 
         return $targetNode;
@@ -172,6 +175,9 @@ abstract class AbstractAstBuilder
                 $newNode->setReferenceSourceStream($line->getValueTokenStream());
                 foreach ($foundNode->getNextChild() as $existingNodeChild) {
                     $newNode->addChild($existingNodeChild);
+                }
+                foreach ($foundNode->getSources() as $source) {
+                    $newNode->addSource($source);
                 }
                 $node->removeChildByName($identifierTokenValue);
                 $node->addChild($newNode);

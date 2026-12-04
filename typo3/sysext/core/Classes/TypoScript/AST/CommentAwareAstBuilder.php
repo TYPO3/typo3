@@ -44,7 +44,7 @@ use TYPO3\CMS\Core\TypoScript\Tokenizer\Token\ConstantAwareTokenStream;
  *
  * This AST builder is comment aware: Comments are assigned to nodes. This is used
  * in ext:tstemplate and page TSconfig backend modules to add the comment related
- * TypoScript functionality.
+ * TypoScript functionality. It also remembers where nodes have been defined.
  *
  * This AST builder variant adds runtime overhead and is slower than the main
  * AstBuilder class.
@@ -61,8 +61,9 @@ final class CommentAwareAstBuilder extends AbstractAstBuilder implements AstBuil
 
     /**
      * @param array<string, string> $flatConstants
+     * @param string $sourceName Name of the include, node definitions are not tracked if empty
      */
-    public function build(LineStream $lineStream, RootNode $ast, array $flatConstants = []): RootNode
+    public function build(LineStream $lineStream, RootNode $ast, array $flatConstants = [], string $sourceName = ''): RootNode
     {
         $this->flatConstants = $flatConstants;
 
@@ -159,6 +160,16 @@ final class CommentAwareAstBuilder extends AbstractAstBuilder implements AstBuil
                 ) {
                     $previousLineComments[] = $line->getTokenStream();
                 }
+            }
+            if ($sourceName !== ''
+                && ($line instanceof IdentifierAssignmentLine
+                    || $line instanceof IdentifierCopyLine
+                    || $line instanceof IdentifierFunctionLine
+                    || $line instanceof IdentifierReferenceLine)
+            ) {
+                // Token line numbers are zero based
+                $lineNumber = $line->getIdentifierTokenStream()->reset()->peekNext()->getLine() + 1;
+                $node?->addSource($sourceName . ':' . $lineNumber);
             }
         }
 

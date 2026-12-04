@@ -38,7 +38,6 @@ use TYPO3\CMS\Core\TypoScript\IncludeTree\SysTemplateRepository;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\SysTemplateTreeBuilder;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\Traverser\ConditionVerdictAwareIncludeTreeTraverser;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\Traverser\IncludeTreeTraverser;
-use TYPO3\CMS\Core\TypoScript\IncludeTree\Visitor\IncludeTreeAstBuilderVisitor;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\Visitor\IncludeTreeCommentAwareAstBuilderVisitor;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\Visitor\IncludeTreeConditionAggregatorVisitor;
 use TYPO3\CMS\Core\TypoScript\IncludeTree\Visitor\IncludeTreeConditionEnforcerVisitor;
@@ -258,7 +257,7 @@ final class ActiveTypoScriptController extends AbstractTemplateModuleController
         $treeTraverser = new ConditionVerdictAwareIncludeTreeTraverser();
         $treeTraverserVisitors = [];
         $treeTraverserVisitors[] = $conditionEnforcerVisitor;
-        $constantAstBuilderVisitor = $this->container->get(IncludeTreeAstBuilderVisitor::class);
+        $constantAstBuilderVisitor = $this->container->get(IncludeTreeCommentAwareAstBuilderVisitor::class);
         $treeTraverserVisitors[] = $constantAstBuilderVisitor;
         $treeTraverser->traverse($constantIncludeTree, $treeTraverserVisitors);
 
@@ -280,7 +279,7 @@ final class ActiveTypoScriptController extends AbstractTemplateModuleController
             $treeTraverser = new ConditionVerdictAwareIncludeTreeTraverser();
             $treeTraverserVisitors = [];
             $treeTraverserVisitors[] = $conditionEnforcerVisitor;
-            $setupAstBuilderVisitor = $this->container->get(IncludeTreeAstBuilderVisitor::class);
+            $setupAstBuilderVisitor = $this->container->get(IncludeTreeCommentAwareAstBuilderVisitor::class);
             $setupAstBuilderVisitor->setFlatConstants($flattenedConstants);
             $treeTraverserVisitors[] = $setupAstBuilderVisitor;
             $treeTraverser->traverse($setupIncludeTree, $treeTraverserVisitors);
@@ -308,6 +307,7 @@ final class ActiveTypoScriptController extends AbstractTemplateModuleController
             'type' => $type,
             'currentObjectPath' => $foundNodeCurrentObjectPath->getPathAsString(),
             'currentValue' => $foundNode->getValue(),
+            'sources' => $foundNode->getSources(),
         ]);
 
         return $view->renderResponse('ActiveEdit');

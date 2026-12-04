@@ -40,6 +40,11 @@ abstract class AbstractNode implements NodeInterface
     private array $comments = [];
 
     /**
+     * @var list<string>
+     */
+    private array $sources = [];
+
+    /**
      * When storing to cache, we only store FE relevant properties and skip
      * various BE related properties which then default to class defaults when
      * unserialized. This is done to create smaller php cache files.
@@ -181,5 +186,15 @@ abstract class AbstractNode implements NodeInterface
     public function getComments(): array
     {
         return $this->comments;
+    }
+
+    public function addSource(string $source): void
+    {
+        $this->sources[] = $source;
+    }
+
+    public function getSources(): array
+    {
+        return $this->sources;
     }
 }
