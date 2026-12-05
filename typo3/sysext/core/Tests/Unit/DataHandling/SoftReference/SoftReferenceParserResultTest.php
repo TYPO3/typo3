@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Tests\Unit\DataHandling\SoftReference;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReference;
 use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceParserResult;
@@ -62,6 +63,7 @@ final class SoftReferenceParserResultTest extends UnitTestCase
         ];
     }
 
+    #[IgnoreDeprecations]
     #[DataProvider('getSoftReferencesCreatesObjectsFromMatchedElementsDataProvider')]
     #[Test]
     public function getSoftReferencesCreatesObjectsFromMatchedElements(array $element, SoftReference $expected): void
@@ -91,7 +93,7 @@ final class SoftReferenceParserResultTest extends UnitTestCase
                 'ghi:1' => ['matchString' => 'foo', 'subst' => ['type' => 'string', 'tokenID' => 'ghi', 'tokenValue' => 'foo', 'title' => 'A title']],
                 'jkl:2' => ['matchString' => 'bar', 'error' => 'An error'],
             ],
-            $subject->getMatchedElements()
+            $subject->toArray()
         );
     }
 

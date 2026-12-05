@@ -74,7 +74,7 @@ final class ExtensionPathSoftReferenceParserTest extends AbstractSoftReferencePa
         $subject = $this->getParserByKey('ext_fileref');
         $result = $subject->parse('sys_template', 'include_static_file', 1, $text);
         self::assertSame($content, $result->getContent());
-        self::assertSame($expectedElements, $result->getMatchedElements());
+        self::assertSame($expectedElements, $result->toArray());
         self::assertSame($expectedHasMatched, $result->hasMatched());
     }
 }

@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Tests\Functional\Database;
 
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
 use TYPO3\CMS\Core\DataHandling\SoftReference\AbstractSoftReferenceParser;
@@ -90,6 +91,7 @@ final class ReferenceIndexTest extends FunctionalTestCase
      * A parser of an extension that still returns arrays: "external" was the type of URLs
      * before the typolink parsers created "string" substitutions, other types are not indexed.
      */
+    #[IgnoreDeprecations]
     #[Test]
     public function updateIndexAddsStringReferencesForExternalSubstitutionsOfArrayRepresentation(): void
     {

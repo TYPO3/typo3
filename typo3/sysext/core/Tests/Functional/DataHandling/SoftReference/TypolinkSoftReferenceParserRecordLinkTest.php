@@ -54,7 +54,7 @@ final class TypolinkSoftReferenceParserRecordLinkTest extends FunctionalTestCase
         $result = $this->get(TypolinkSoftReferenceParser::class)->parse('tt_content', 'header_link', $referenceUid, $link);
 
         self::assertTrue($result->hasMatched());
-        $elements = array_values($result->getMatchedElements());
+        $elements = array_values($result->toArray());
         self::assertCount(1, $elements);
         self::assertSame('db', $elements[0]['subst']['type']);
         self::assertSame($expectedRecordReference, $elements[0]['subst']['recordRef']);
@@ -67,7 +67,7 @@ final class TypolinkSoftReferenceParserRecordLinkTest extends FunctionalTestCase
 
         $result = $this->get(TypolinkSoftReferenceParser::class)->parse('tt_content', 'header_link', 1, 't3://record?identifier=news&uid=99 _blank - "Title"');
 
-        $element = array_values($result->getMatchedElements())[0];
+        $element = array_values($result->toArray())[0];
         self::assertSame('t3://record?identifier=news&uid=99', $element['subst']['tokenValue']);
         self::assertSame(
             't3://record?identifier=news&uid=99 _blank - Title',

@@ -413,7 +413,7 @@ class LinkAnalyzer
     {
         $softReferences = $parserResult->getSoftReferences();
         $substitutions = [];
-        foreach ($parserResult->getMatchedElements() as $key => $element) {
+        foreach ($parserResult->toArray() as $key => $element) {
             $substitution = is_array($element['subst'] ?? null) ? $element['subst'] : [];
             $linkType = $softReferences[$key]->substitution->linkType ?? '';
             if ($substitution !== [] && $linkType !== '') {

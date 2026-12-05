@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Tests\Functional\DataHandling\SoftReference;
 
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DependencyInjection\Container;
 use TYPO3\CMS\Core\DataHandling\Event\AppendLinkHandlerElementsEvent;
@@ -30,6 +31,7 @@ final class TypolinkTagSoftReferenceParserTest extends FunctionalTestCase
 {
     protected bool $initializeDatabase = false;
 
+    #[IgnoreDeprecations]
     #[Test]
     public function appendLinkHandlerElementsEventIsTriggeredForUnknownLinkTypes(): void
     {
@@ -68,7 +70,7 @@ final class TypolinkTagSoftReferenceParserTest extends FunctionalTestCase
         self::assertTrue($result->hasMatched());
 
         $customElement = null;
-        foreach ($result->getMatchedElements() as $element) {
+        foreach ($result->toArray() as $element) {
             if ($element['matchString'] === '<a href="customhandler:123">') {
                 $customElement = $element;
                 break;
@@ -92,7 +94,7 @@ final class TypolinkTagSoftReferenceParserTest extends FunctionalTestCase
         $container->set(
             'test-append-link-handler-elements-tag-match-string-listener',
             static function (AppendLinkHandlerElementsEvent $event) use (&$elements) {
-                $elements = $event->getElements();
+                $elements = $event->getSoftReferences();
             }
         );
 
@@ -102,7 +104,7 @@ final class TypolinkTagSoftReferenceParserTest extends FunctionalTestCase
         $content = '<p><a href="customhandler:123">Click here</a></p>';
         $this->get(TypolinkTagSoftReferenceParser::class)->parse('tt_content', 'bodytext', 1, $content);
 
-        self::assertSame([1 => ['matchString' => '<a href="customhandler:123">']], $elements);
+        self::assertEquals([1 => new SoftReference('<a href="customhandler:123">')], $elements);
     }
 
     #[Test]
@@ -127,9 +129,9 @@ final class TypolinkTagSoftReferenceParserTest extends FunctionalTestCase
 
         self::assertTrue($eventFired);
         self::assertSame($content, $result->getContent());
-        self::assertSame(
-            [1 => ['matchString' => '<a href="customhandler:123">', 'error' => 'Couldn\'t decide typolink mode.']],
-            $result->getMatchedElements()
+        self::assertEquals(
+            [1 => new SoftReference('<a href="customhandler:123">', null, 'Couldn\'t decide typolink mode.')],
+            $result->getSoftReferences()
         );
     }
 

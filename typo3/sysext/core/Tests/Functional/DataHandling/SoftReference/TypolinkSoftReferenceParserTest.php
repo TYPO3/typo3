@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Tests\Functional\DataHandling\SoftReference;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DependencyInjection\Container;
 use TYPO3\CMS\Core\DataHandling\Event\AppendLinkHandlerElementsEvent;
@@ -31,6 +32,7 @@ final class TypolinkSoftReferenceParserTest extends FunctionalTestCase
 {
     protected bool $initializeDatabase = false;
 
+    #[IgnoreDeprecations]
     #[Test]
     public function appendLinkHandlerElementsEventIsTriggeredForUnknownLinkTypes(): void
     {
@@ -69,7 +71,7 @@ final class TypolinkSoftReferenceParserTest extends FunctionalTestCase
         self::assertTrue($result->hasMatched());
 
         $customElement = null;
-        foreach ($result->getMatchedElements() as $element) {
+        foreach ($result->toArray() as $element) {
             if ($element['matchString'] === 'customhandler:123') {
                 $customElement = $element;
                 break;
@@ -106,7 +108,7 @@ final class TypolinkSoftReferenceParserTest extends FunctionalTestCase
         self::assertTrue($result->hasMatched());
 
         $errorElement = null;
-        foreach ($result->getMatchedElements() as $element) {
+        foreach ($result->toArray() as $element) {
             if (isset($element['error'])) {
                 $errorElement = $element;
                 break;
@@ -140,10 +142,11 @@ final class TypolinkSoftReferenceParserTest extends FunctionalTestCase
         self::assertSame('customhandler:123', $softReferences[0]->matchString);
         self::assertSame('tx_example:123', $softReferences[0]->substitution?->getRecordReference());
         self::assertSame('customhandler', $softReferences[0]->substitution->linkType);
-        self::assertSame('db', array_values($result->getMatchedElements())[0]['subst']['type']);
+        self::assertSame('db', array_values($result->toArray())[0]['subst']['type']);
         self::assertSame('{softref:' . $softReferences[0]->substitution->tokenId . '}', $result->getContent());
     }
 
+    #[IgnoreDeprecations]
     #[Test]
     public function customSubstitutionTypeOfAppendLinkHandlerElementsEventIsKept(): void
     {
@@ -168,7 +171,7 @@ final class TypolinkSoftReferenceParserTest extends FunctionalTestCase
 
         $result = $this->get(TypolinkSoftReferenceParser::class)->parse('tt_content', 'bodytext', 1, 'customhandler:123');
 
-        $element = array_values($result->getMatchedElements())[0];
+        $element = array_values($result->toArray())[0];
         self::assertSame('customhandler', $element['subst']['type']);
         self::assertSame('123', $element['subst']['tokenValue']);
         self::assertNull(array_values($result->getSoftReferences())[0]->substitution);
@@ -213,7 +216,7 @@ final class TypolinkSoftReferenceParserTest extends FunctionalTestCase
         $result = $this->get(TypolinkSoftReferenceParser::class)->parse('tt_content', 'header_link', 1, $content);
 
         self::assertTrue($result->hasMatched());
-        $element = array_values($result->getMatchedElements())[0];
+        $element = array_values($result->toArray())[0];
         self::assertSame('string', $element['subst']['type']);
         self::assertSame($expectedTokenValue, $element['subst']['tokenValue']);
     }

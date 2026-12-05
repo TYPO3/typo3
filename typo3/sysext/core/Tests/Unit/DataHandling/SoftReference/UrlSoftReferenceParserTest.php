@@ -272,7 +272,7 @@ final class UrlSoftReferenceParserTest extends AbstractSoftReferenceParserTestCa
         $subject = $this->getParserByKey('url');
         $result = $subject->parse('pages', 'url', 1, $content);
         self::assertSame($expectedContent, $result->getContent());
-        self::assertEquals($expectedElements, $result->getMatchedElements());
+        self::assertEquals($expectedElements, $result->toArray());
     }
 
     #[Test]
@@ -282,7 +282,7 @@ final class UrlSoftReferenceParserTest extends AbstractSoftReferenceParserTestCa
         $subject = $this->getParserByKey('url');
         $subject->setParserKey('url', ['subst']);
         $result = $subject->parse('pages', 'url', 1, $content);
-        $matchedElements = $result->getMatchedElements();
+        $matchedElements = $result->toArray();
         self::assertArrayHasKey('subst', $matchedElements[0]);
         self::assertArrayHasKey('tokenID', $matchedElements[0]['subst']);
         unset($matchedElements[0]['subst']['tokenID']);
@@ -306,13 +306,13 @@ final class UrlSoftReferenceParserTest extends AbstractSoftReferenceParserTestCa
         $subject = $this->getParserByKey('url');
         $subject->setParserKey('url', ['subst']);
         $tokenIds = [
-            $subject->parse('pages', 'url', 1, $content)->getMatchedElements()[0]['subst']['tokenID'],
-            $subject->parse('pages', 'url', 2, $content)->getMatchedElements()[0]['subst']['tokenID'],
-            $subject->parse('pages', 'description', 1, $content)->getMatchedElements()[0]['subst']['tokenID'],
-            $subject->parse('tt_content', 'url', 1, $content)->getMatchedElements()[0]['subst']['tokenID'],
-            $subject->parse('pages', 'url', 1, $content, 'sDEF/lDEF/url/vDEF/')->getMatchedElements()[0]['subst']['tokenID'],
+            $subject->parse('pages', 'url', 1, $content)->getSoftReferences()[0]->substitution?->tokenId,
+            $subject->parse('pages', 'url', 2, $content)->getSoftReferences()[0]->substitution?->tokenId,
+            $subject->parse('pages', 'description', 1, $content)->getSoftReferences()[0]->substitution?->tokenId,
+            $subject->parse('tt_content', 'url', 1, $content)->getSoftReferences()[0]->substitution?->tokenId,
+            $subject->parse('pages', 'url', 1, $content, 'sDEF/lDEF/url/vDEF/')->getSoftReferences()[0]->substitution?->tokenId,
         ];
         self::assertSame($tokenIds, array_unique($tokenIds));
-        self::assertSame($tokenIds[0], $subject->parse('pages', 'url', 1, $content)->getMatchedElements()[0]['subst']['tokenID']);
+        self::assertSame($tokenIds[0], $subject->parse('pages', 'url', 1, $content)->getSoftReferences()[0]->substitution?->tokenId);
     }
 }

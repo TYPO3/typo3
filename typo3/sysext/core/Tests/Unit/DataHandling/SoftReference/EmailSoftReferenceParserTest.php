@@ -84,7 +84,7 @@ final class EmailSoftReferenceParserTest extends AbstractSoftReferenceParserTest
         $subject = $this->getParserByKey('email');
         $result = $subject->parse('be_users', 'email', 1, $content);
         self::assertEquals($expectedContent, $result->getContent());
-        self::assertEquals($expectedElements, $result->getMatchedElements());
+        self::assertEquals($expectedElements, $result->toArray());
         self::assertEquals($expectedHasMatched, $result->hasMatched());
     }
 
@@ -95,7 +95,7 @@ final class EmailSoftReferenceParserTest extends AbstractSoftReferenceParserTest
         $subject = $this->getParserByKey('email');
         $subject->setParserKey('email', ['subst']);
         $result = $subject->parse('be_users', 'email', 1, $content);
-        $matchedElements = $result->getMatchedElements();
+        $matchedElements = $result->toArray();
         self::assertArrayHasKey('subst', $matchedElements[2]);
         self::assertArrayHasKey('tokenID', $matchedElements[2]['subst']);
         unset($matchedElements[2]['subst']['tokenID']);

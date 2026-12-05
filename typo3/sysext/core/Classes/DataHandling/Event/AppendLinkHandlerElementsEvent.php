@@ -53,9 +53,14 @@ final class AppendLinkHandlerElementsEvent
 
     /**
      * @return array The soft references found so far in their array representation
+     * @deprecated since v15, will be removed in v16. Use getSoftReferences() instead.
      */
     public function getElements(): array
     {
+        trigger_error(
+            __METHOD__ . '() is deprecated since TYPO3 v15 and will be removed in TYPO3 v16. Use getSoftReferences() instead.',
+            E_USER_DEPRECATED
+        );
         return array_map(
             static fn(mixed $element): mixed => $element instanceof SoftReference ? $element->toArray() : $element,
             $this->elements
@@ -112,9 +117,26 @@ final class AppendLinkHandlerElementsEvent
         $this->content = $content;
     }
 
+    /**
+     * @deprecated since v15, will be removed in v16. Use setSoftReferences() instead.
+     */
     public function setElements(array $elements): void
     {
+        trigger_error(
+            __METHOD__ . '() is deprecated since TYPO3 v15 and will be removed in TYPO3 v16. Use setSoftReferences() instead.',
+            E_USER_DEPRECATED
+        );
         $this->elements = $elements;
+    }
+
+    /**
+     * Replaces the soft references found so far
+     *
+     * @param array<array-key, SoftReference> $softReferences
+     */
+    public function setSoftReferences(array $softReferences): void
+    {
+        $this->elements = $softReferences;
     }
 
     /**
@@ -127,8 +149,15 @@ final class AppendLinkHandlerElementsEvent
         $this->isResolved = true;
     }
 
+    /**
+     * @deprecated since v15, will be removed in v16. Use addSoftReference() instead.
+     */
     public function addElements(array $elements)
     {
+        trigger_error(
+            __METHOD__ . '() is deprecated since TYPO3 v15 and will be removed in TYPO3 v16. Use addSoftReference() instead.',
+            E_USER_DEPRECATED
+        );
         foreach ($elements as $key => $element) {
             $existingElement = $this->elements[$key] ?? null;
             if ($existingElement instanceof SoftReference) {

@@ -196,7 +196,7 @@ final class TypoLinkTagSoftReferenceParserTest extends AbstractSoftReferencePars
             $softrefConfiguration['content']
         );
 
-        $matchedElements = $result->getMatchedElements();
+        $matchedElements = $result->toArray();
         self::assertTrue($result->hasMatched());
         self::assertEquals($amountOfMatches, count($matchedElements));
 
@@ -253,7 +253,7 @@ final class TypoLinkTagSoftReferenceParserTest extends AbstractSoftReferencePars
         $this->container->set(LinkService::class, new LinkService(new NoopEventDispatcher()));
         $result = $this->getParserByKey('typolink_tag')->parse('tt_content', 'bodytext', 1, '<p><a href="t3://page?uid=42&amp;L=1#953">Click here</a></p>');
 
-        $matchedElements = $result->getMatchedElements();
+        $matchedElements = $result->toArray();
         $pageToken = $matchedElements[1]['subst']['tokenID'];
         unset($matchedElements[1]);
         $contentElement = reset($matchedElements);
@@ -271,7 +271,7 @@ final class TypoLinkTagSoftReferenceParserTest extends AbstractSoftReferencePars
         $this->container->set(LinkService::class, new LinkService(new NoopEventDispatcher()));
         $result = $this->getParserByKey('typolink_tag')->parse('tt_content', 'bodytext', 1, $content);
 
-        $token = $result->getMatchedElements()[1]['subst']['tokenID'];
+        $token = $result->toArray()[1]['subst']['tokenID'];
         self::assertSame(str_replace('###TOKEN###', $token, $expectedContent), $result->getContent());
     }
 
@@ -324,7 +324,7 @@ final class TypoLinkTagSoftReferenceParserTest extends AbstractSoftReferencePars
             $softrefConfiguration['content'],
         );
 
-        $matchedElements = $result->getMatchedElements();
+        $matchedElements = $result->toArray();
         self::assertTrue($result->hasMatched());
 
         // Remove tokenID as this one depends on the softrefKey and doesn't need to be verified

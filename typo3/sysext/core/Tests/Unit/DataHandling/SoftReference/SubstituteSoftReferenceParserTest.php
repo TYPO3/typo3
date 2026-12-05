@@ -26,7 +26,7 @@ final class SubstituteSoftReferenceParserTest extends AbstractSoftReferenceParse
     {
         $subject = $this->getParserByKey('substitute');
         $subject->setParserKey('substitute', []);
-        $result = $subject->parse('aTable', 'aField', 1, 'fooBar')->getMatchedElements();
+        $result = $subject->parse('aTable', 'aField', 1, 'fooBar')->toArray();
         unset($result[0]['subst']['tokenID']);
         $expected = [
             [

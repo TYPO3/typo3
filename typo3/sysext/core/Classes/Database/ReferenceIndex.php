@@ -485,11 +485,11 @@ class ReferenceIndex
         $relations = $this->collectRelations($tableName, $record, $workspaceUid);
         foreach ($relations as $fieldName => $fieldRelations) {
             foreach ($fieldRelations['softrefs']['keys'] ?? [] as $parserKey => $parserResult) {
-                $relations[$fieldName]['softrefs']['keys'][$parserKey] = $parserResult->getMatchedElements();
+                $relations[$fieldName]['softrefs']['keys'][$parserKey] = $parserResult->toArray();
             }
             foreach ($fieldRelations['flexFormRels']['softrefs'] ?? [] as $structurePath => $flexSoftReferences) {
                 foreach ($flexSoftReferences['keys'] ?? [] as $parserKey => $parserResult) {
-                    $relations[$fieldName]['flexFormRels']['softrefs'][$structurePath]['keys'][$parserKey] = $parserResult->getMatchedElements();
+                    $relations[$fieldName]['flexFormRels']['softrefs'][$structurePath]['keys'][$parserKey] = $parserResult->toArray();
                 }
             }
         }

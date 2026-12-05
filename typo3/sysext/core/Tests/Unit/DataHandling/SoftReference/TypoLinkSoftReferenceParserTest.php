@@ -181,7 +181,7 @@ final class TypoLinkSoftReferenceParserTest extends AbstractSoftReferenceParserT
             1,
             $softrefConfiguration['content']
         );
-        $matchedElements = $result->getMatchedElements();
+        $matchedElements = $result->toArray();
 
         self::assertTrue($result->hasMatched());
         self::assertArrayHasKey($softrefConfiguration['elementKey'], $matchedElements);
@@ -290,7 +290,7 @@ final class TypoLinkSoftReferenceParserTest extends AbstractSoftReferenceParserT
             $softrefConfiguration['content'],
         );
 
-        $matchedElements = $result->getMatchedElements();
+        $matchedElements = $result->toArray();
         self::assertTrue($result->hasMatched());
 
         // Remove tokenID as this one depends on the softrefKey and doesn't need to be verified

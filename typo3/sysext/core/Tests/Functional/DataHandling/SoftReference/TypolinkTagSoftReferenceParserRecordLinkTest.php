@@ -55,7 +55,7 @@ final class TypolinkTagSoftReferenceParserRecordLinkTest extends FunctionalTestC
         $result = $this->get(TypolinkTagSoftReferenceParser::class)->parse('tt_content', 'bodytext', $referenceUid, $content);
 
         self::assertTrue($result->hasMatched());
-        $elements = array_values($result->getMatchedElements());
+        $elements = array_values($result->toArray());
         self::assertCount(1, $elements);
         self::assertSame('db', $elements[0]['subst']['type']);
         self::assertSame($expectedRecordReference, $elements[0]['subst']['recordRef']);
@@ -72,7 +72,7 @@ final class TypolinkTagSoftReferenceParserRecordLinkTest extends FunctionalTestC
 
         $result = $this->get(TypolinkTagSoftReferenceParser::class)->parse('tt_content', 'bodytext', 1, $content);
 
-        $recordReferences = array_column(array_column($result->getMatchedElements(), 'subst'), 'recordRef');
+        $recordReferences = array_column(array_column($result->toArray(), 'subst'), 'recordRef');
         self::assertSame(['tx_news_domain_model_news:42', 'tx_news_domain_model_news:43'], array_values($recordReferences));
     }
 }

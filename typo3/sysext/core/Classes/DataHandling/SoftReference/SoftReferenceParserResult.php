@@ -18,33 +18,21 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\DataHandling\SoftReference;
 
 /**
- * The result object has two properties: "content" and matched elements.
+ * The result of a soft reference parser: the content with tokens and the matches.
  *
  * content:
  * Is a string containing the input content but possibly with tokens inside.
  * Tokens are strings like {softref:[tokenID]}, which is a placeholder for a value extracted by a softref parser.
- * For each token there MUST be an entry in the "elements" key, which has a "subst" key defining the tokenID and the tokenValue. See below.
+ * For each token there MUST be a SoftReference with a SoftReferenceSubstitution defining the tokenID and the tokenValue.
  *
- * matched elements:
- * is an array where the keys identify the match within the content, the values are arrays with these keys:
- * "matchString" => // The value of the match. This is only for informational purposes to show what was found.
- * "error"       => // An error message can be set here, like "file not found" etc.
- * "subst"       => [ // If this array is found there MUST be a token in the output content as well!
- *     "tokenID"     => // The tokenID string corresponding to the token in output content, {softref:[tokenID]}. This is typically an md5 hash of a string defining uniquely the position of the element.
- *     "tokenValue"  => // The value that the token substitutes in the text. Basically, if this value is inserted instead of the token the content should match what was inputted originally.
- *     "type"        => // file / db / string = the type of substitution. "file" means it is a relative file [automatically mapped], "db" means a database record reference [automatically mapped], "string" means it is manually modified string content (eg. an email address)
- *     "relFileName" => // (for "file" type): Relative filename. May not necessarily exist. This could be noticed in the error key.
- *     "recordRef"   => // (for "db" type) : Reference to DB record on the form [table]:[uid]. May not necessarily exist.
- *     "title"       => // Title of element (for backend information)
- *     "description" => // Description of element (for backend information)
- * ]
+ * matches:
+ * SoftReference objects, the keys identify the match within the content. Parsers create the result
+ * with fromSoftReferences(), consumers read the matches with getSoftReferences(). The reference index
+ * stores the keys as "softref_id".
  *
- * Parsers can return the matches as SoftReference objects with fromSoftReferences()
- * instead, consumers read them with getSoftReferences(). The keys of the matches are
- * kept in both representations, the reference index stores them as "softref_id".
- * Matches given as arrays are kept as they are for getMatchedElements(), since their
- * substitution "type" may be one only a consumer knows, such as a custom link type of
- * ext:linkvalidator.
+ * Matches in their array representation, with the keys "matchString", "error" and "subst" ("tokenID",
+ * "tokenValue", "type", "recordRef", "title", "description"), are deprecated since v15 and will be
+ * removed in v16. Until then, they are kept as they are for consumers of the array representation.
  */
 final class SoftReferenceParserResult
 {
@@ -58,12 +46,22 @@ final class SoftReferenceParserResult
 
     /**
      * @param string $content The content with tokens in place of the substituted values
-     * @param array<array-key, SoftReference|array> $elements The matches, as objects or in the array representation
+     * @param array<array-key, SoftReference|array> $elements The matches, as objects or in the array representation,
+     *        which is deprecated since v15 and will be removed in v16
      */
     public static function create(string $content, array $elements): self
     {
         if ($elements === []) {
             return self::createWithoutMatches();
+        }
+        foreach ($elements as $element) {
+            if (!$element instanceof SoftReference) {
+                trigger_error(
+                    'Passing matches in their array representation to ' . __METHOD__ . '() is deprecated since TYPO3 v15 and will stop working in TYPO3 v16. Pass ' . SoftReference::class . ' objects instead.',
+                    E_USER_DEPRECATED
+                );
+                break;
+            }
         }
 
         $obj = new self();
@@ -117,7 +115,24 @@ final class SoftReferenceParserResult
         );
     }
 
+    /**
+     * @deprecated since v15, will be removed in v16. Use getSoftReferences() instead.
+     */
     public function getMatchedElements(): array
+    {
+        trigger_error(
+            __METHOD__ . '() is deprecated since TYPO3 v15 and will be removed in TYPO3 v16. Use getSoftReferences() instead.',
+            E_USER_DEPRECATED
+        );
+        return $this->toArray();
+    }
+
+    /**
+     * The matches in their array representation, matches given as arrays as they are.
+     *
+     * @internal Only for the array based data structures of the reference index and its consumers
+     */
+    public function toArray(): array
     {
         return array_map(
             static fn(mixed $match): mixed => $match instanceof SoftReference ? $match->toArray() : $match,

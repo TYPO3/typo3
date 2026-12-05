@@ -18,7 +18,9 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Form\SoftReference;
 
 use TYPO3\CMS\Core\DataHandling\SoftReference\AbstractSoftReferenceParser;
+use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReference;
 use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceParserResult;
+use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceSubstitution;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Core\Utility\PathUtility;
@@ -68,30 +70,15 @@ class FormPersistenceIdentifierSoftReferenceParser extends AbstractSoftReference
             return SoftReferenceParserResult::createWithoutMatches();
         }
 
-        return SoftReferenceParserResult::create('{softref:' . $tokenId . '}', [
-            $tokenId => [
-                'matchString' => $content,
-                'subst' => [
-                    'type' => 'db',
-                    'recordRef' => 'sys_file:' . $file->getUid(),
-                    'tokenID' => $tokenId,
-                    'tokenValue' => $content,
-                ],
-            ],
+        return SoftReferenceParserResult::fromSoftReferences('{softref:' . $tokenId . '}', [
+            $tokenId => new SoftReference($content, SoftReferenceSubstitution::forRecord($tokenId, $content, 'sys_file', $file->getUid())),
         ]);
     }
 
     private function createResultForExtensionReference(string $extensionReference, string $tokenId): SoftReferenceParserResult
     {
-        return SoftReferenceParserResult::create('{softref:' . $tokenId . '}', [
-            $tokenId => [
-                'matchString' => $extensionReference,
-                'subst' => [
-                    'type' => 'string',
-                    'tokenID' => $tokenId,
-                    'tokenValue' => $extensionReference,
-                ],
-            ],
+        return SoftReferenceParserResult::fromSoftReferences('{softref:' . $tokenId . '}', [
+            $tokenId => new SoftReference($extensionReference, SoftReferenceSubstitution::forValue($tokenId, $extensionReference)),
         ]);
     }
 
@@ -101,16 +88,11 @@ class FormPersistenceIdentifierSoftReferenceParser extends AbstractSoftReference
      */
     private function createResultForDatabaseReference(string $databaseReference, string $tokenId): SoftReferenceParserResult
     {
-        return SoftReferenceParserResult::create('{softref:' . $tokenId . '}', [
-            $tokenId => [
-                'matchString' => $databaseReference,
-                'subst' => [
-                    'type' => 'db',
-                    'recordRef' => FormDefinitionRepository::TABLE_NAME . ':' . $databaseReference,
-                    'tokenID' => $tokenId,
-                    'tokenValue' => $databaseReference,
-                ],
-            ],
+        return SoftReferenceParserResult::fromSoftReferences('{softref:' . $tokenId . '}', [
+            $tokenId => new SoftReference(
+                $databaseReference,
+                SoftReferenceSubstitution::forRecord($tokenId, $databaseReference, FormDefinitionRepository::TABLE_NAME, (int)$databaseReference)
+            ),
         ]);
     }
 }

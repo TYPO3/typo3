@@ -7304,6 +7304,13 @@ return [
             'Deprecation-111386-SiteLanguageOptionFallbackType.rst',
         ],
     ],
+    'TYPO3\\CMS\\Core\\DataHandling\\SoftReference\\SoftReferenceParserResult->getMatchedElements' => [
+        'numberOfMandatoryArguments' => 0,
+        'maximumNumberOfArguments' => 0,
+        'restFiles' => [
+            'Deprecation-111739-ArrayRepresentationOfSoftReferences.rst',
+        ],
+    ],
     /** Note (leave this at the bottom):
      *  The FQCN object definitions here are not actually checked, only
      *  the method name itself. That means, never list generic method names
