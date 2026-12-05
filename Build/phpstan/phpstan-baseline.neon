@@ -85,12 +85,6 @@ parameters:
 			path: ../../typo3/sysext/core/Classes/Mail/Rfc822AddressesParser.php
 
 		-
-			rawMessage: Empty array passed to foreach.
-			identifier: foreach.emptyArray
-			count: 1
-			path: ../../typo3/sysext/core/Classes/Mail/Rfc822AddressesParser.php
-
-		-
 			rawMessage: Offset 'address' does not exist on string.
 			identifier: offsetAccess.notFound
 			count: 3
@@ -221,15 +215,3 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: ../../typo3/sysext/form/Classes/Domain/Model/FormElements/AbstractSection.php
-
-		-
-			rawMessage: 'Call to function is_array() with null will always evaluate to false.'
-			identifier: function.impossibleType
-			count: 1
-			path: ../../typo3/sysext/frontend/Classes/ContentObject/RecordsContentObject.php
-
-		-
-			rawMessage: 'Offset mixed on array{} on left side of ?? does not exist.'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: ../../typo3/sysext/frontend/Classes/ContentObject/RecordsContentObject.php
