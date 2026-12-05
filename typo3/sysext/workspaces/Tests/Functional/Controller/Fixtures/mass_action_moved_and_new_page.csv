@@ -1,0 +1,5 @@
+"pages"
+,"uid","pid","title","sorting","t3ver_oid","t3ver_state","t3ver_stage","t3ver_wsid","deleted","perms_everybody","sys_language_uid","l10n_parent"
+,1100,1,"Page 1100",2048,0,0,0,0,0,15,0,0
+,2100,5,"Page 1100",2048,1100,4,0,90,0,15,0,0
+,2101,1,"New page 2101",2080,0,1,0,90,0,15,0,0
