@@ -51,6 +51,7 @@ class UrlSoftReferenceParser extends AbstractSoftReferenceParser
 
     public function parse(string $table, string $field, int $uid, string $content, string $structurePath = ''): SoftReferenceParserResult
     {
+        $this->setTokenIdBasePrefix($table, (string)$uid, $field, $structurePath);
         $elements = [];
         $modifiedContent = ' ' . $content . ' ';
 
