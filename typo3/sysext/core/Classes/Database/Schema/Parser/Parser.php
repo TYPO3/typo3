@@ -666,8 +666,6 @@ final class Parser
                         case $columnDefinitionItem->dataType instanceof CharDataType:
                         case $columnDefinitionItem->dataType instanceof VarCharDataType:
                         case $columnDefinitionItem->dataType instanceof TextDataType:
-                        case $columnDefinitionItem->dataType instanceof MediumTextDataType:
-                        case $columnDefinitionItem->dataType instanceof LongTextDataType:
                             $this->match(Lexer::T_CHARACTER);
                             $this->match(Lexer::T_SET);
                             $this->match(Lexer::T_STRING);
@@ -688,8 +686,6 @@ final class Parser
                         case $columnDefinitionItem->dataType instanceof CharDataType:
                         case $columnDefinitionItem->dataType instanceof VarCharDataType:
                         case $columnDefinitionItem->dataType instanceof TextDataType:
-                        case $columnDefinitionItem->dataType instanceof MediumTextDataType:
-                        case $columnDefinitionItem->dataType instanceof LongTextDataType:
                             $this->match(Lexer::T_COLLATE);
                             $this->match(Lexer::T_STRING);
                             $options = $columnDefinitionItem->dataType->getOptions();

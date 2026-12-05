@@ -120,7 +120,6 @@ final class RecoveryConfigurationTest extends UnitTestCase
         $this->expectException(IncompleteConfigurationException::class);
         $this->expectExceptionCode(1584998393);
         $this->setupSubject();
-        $this->subject->getMailTemplateName();
     }
 
     #[Test]
