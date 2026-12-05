@@ -31,6 +31,10 @@ final class LinkAnalyzerTest extends FunctionalTestCase
         'linkvalidator',
     ];
 
+    protected array $testExtensionsToLoad = [
+        'typo3/sysext/linkvalidator/Tests/Functional/Fixtures/Extensions/test_softreference_linktype',
+    ];
+
     /**
      * Set up for set up the backend user, initialize the language object
      * and creating the Export instance
@@ -597,5 +601,24 @@ final class LinkAnalyzerTest extends FunctionalTestCase
         $linkAnalyzer->getLinkStatistics($linkTypes);
 
         $this->assertCSVDataSet($expectedOutputFile);
+    }
+
+    #[Test]
+    public function getLinkStatisticsChecksSoftReferencesOfCustomLinkHandlerByTheirLinkType(): void
+    {
+        $tsConfig = [
+            'searchFields' => [
+                'tt_content' => ['header_link'],
+            ],
+            'linktypes' => 'db,file,external,shop',
+            'checkhidden' => '0',
+        ];
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/input_content_with_custom_link_handler.csv');
+
+        $linkAnalyzer = $this->get(LinkAnalyzer::class);
+        $linkAnalyzer->init($tsConfig['searchFields'], [1], $tsConfig);
+        $linkAnalyzer->getLinkStatistics(explode(',', $tsConfig['linktypes']));
+
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/expected_output_content_with_custom_link_handler.csv');
     }
 }

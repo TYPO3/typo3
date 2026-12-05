@@ -6,6 +6,8 @@ namespace MyVendor\MyExtension\EventListener;
 
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\DataHandling\Event\AppendLinkHandlerElementsEvent;
+use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReference;
+use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceSubstitution;
 
 #[AsEventListener]
 final class AppendShopLinkElements
@@ -18,16 +20,14 @@ final class AppendShopLinkElements
             return;
         }
 
-        $tokenId = $event->getTokenId();
-        $event->addElements([
-            $tokenId . ':' . $event->getIdx() => [
-                'matchString' => $event->getContent(),
-                'subst' => [
-                    'type' => 'shop',
-                    'tokenID' => $tokenId,
-                    'tokenValue' => (string)($linkParts['identifier'] ?? ''),
-                ],
-            ],
-        ]);
+        $event->addSoftReference(new SoftReference(
+            $event->getSoftReferences()[$event->getKey()]->matchString,
+            SoftReferenceSubstitution::forValue(
+                $event->getTokenId(),
+                (string)($linkParts['identifier'] ?? ''),
+                // Link type, matched by the identifier of the linktype
+                'shop'
+            )
+        ));
     }
 }

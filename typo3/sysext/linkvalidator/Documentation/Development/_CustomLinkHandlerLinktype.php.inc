@@ -13,8 +13,17 @@ final class ShopLinktype extends AbstractLinktype
 
     public function checkLink(string $url, array $softRefEntry, LinkAnalyzer $reference): bool
     {
-        // $url is the "tokenValue" set in the event listener
-        return $this->productExists($url);
+        // $url is the token value set in the event listener
+        if ($this->productExists($url)) {
+            return true;
+        }
+        $this->setErrorParams(['product' => $url]);
+        return false;
+    }
+
+    public function getErrorMessage(array $errorParams): string
+    {
+        return sprintf('Product "%s" does not exist', $errorParams['product'] ?? '');
     }
 
     private function productExists(string $identifier): bool

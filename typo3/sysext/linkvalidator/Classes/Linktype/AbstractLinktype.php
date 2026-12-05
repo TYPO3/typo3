@@ -45,7 +45,8 @@ abstract class AbstractLinktype implements LinktypeInterface, LabelledLinktypeIn
     }
 
     /**
-     * Base type fetching method, based on the type that softRefParserObj returns
+     * Base type fetching method: The linktype is selected if its identifier is the link type of
+     * the soft reference substitution ("linkType") or the type of the substitution ("type")
      *
      * @param array $value Reference properties
      * @param string $type Current type
@@ -54,8 +55,8 @@ abstract class AbstractLinktype implements LinktypeInterface, LabelledLinktypeIn
      */
     public function fetchType(array $value, string $type, string $key): string
     {
-        if (($value['type'] ?? false) == $key) {
-            $type = $value['type'];
+        if (($value['linkType'] ?? '') === $key || ($value['type'] ?? false) == $key) {
+            $type = $key;
         }
         return $type;
     }

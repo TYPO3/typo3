@@ -30,17 +30,21 @@ as the field already uses :php:`typolink_tag` or :php:`typolink`.
 Event listener
 ==============
 
-The listener returns an element whose :php:`subst` array describes the link. The
-:php:`type` is matched by the linktype, the :php:`tokenValue` is passed to
+The listener adds a soft reference describing the link. Its link type is
+matched by the linktype, its token value is passed to
 :php:`LinktypeInterface->checkLink()` as the URL to check.
 
 ..  literalinclude:: _CustomLinkHandlerListener.php.inc
     :language: php
     :caption: packages/my_extension/Classes/EventListener/AppendShopLinkElements.php
 
-Calling :php:`addElements()` marks the event as resolved. Links without a
+Calling :php:`addSoftReference()` marks the event as resolved. Links without a
 resolved event are skipped by :php:`typolink_tag` and reported as
 "Couldn't decide typolink mode." by :php:`typolink`.
+
+Use :php:`SoftReferenceSubstitution::forRecord()` instead, if the link points
+to a record: The reference index then stores it as relation to that record,
+while :php:`forValue()` stores the token value as string.
 
 ..  _linktype-custom-linkhandler-linktype:
 
@@ -52,7 +56,9 @@ Linktype
     :caption: packages/my_extension/Classes/Linktype/ShopLinktype.php
 
 The default :php:`AbstractLinktype->fetchType()` selects the linktype if the
-:php:`type` of the entry equals the identifier of the linktype, here `shop`.
+link type of the soft reference, or the :php:`type` of an element added as
+array with :php:`addElements()`, equals the identifier of the linktype, here
+`shop`.
 Register and activate the linktype as described in
 :ref:`linktype-implementation`:
 

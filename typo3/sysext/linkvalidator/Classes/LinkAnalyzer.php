@@ -403,6 +403,28 @@ class LinkAnalyzer
     }
 
     /**
+     * The "subst" arrays of the matches, with the link type of their SoftReferenceSubstitution as
+     * "linkType", if there is one. Linktypes can be selected by this link type, while the "type"
+     * of matches added as arrays may be a custom one.
+     *
+     * @return array<array-key, array>
+     */
+    private function getSubstitutions(SoftReferenceParserResult $parserResult): array
+    {
+        $softReferences = $parserResult->getSoftReferences();
+        $substitutions = [];
+        foreach ($parserResult->getMatchedElements() as $key => $element) {
+            $substitution = is_array($element['subst'] ?? null) ? $element['subst'] : [];
+            $linkType = $softReferences[$key]->substitution->linkType ?? '';
+            if ($substitution !== [] && $linkType !== '') {
+                $substitution['linkType'] = $linkType;
+            }
+            $substitutions[$key] = $substitution;
+        }
+        return $substitutions;
+    }
+
+    /**
      * Find all supported broken links for a specific link list
      *
      * @param SoftReferenceParserResult $parserResult findRef parsed records
@@ -416,8 +438,7 @@ class LinkAnalyzer
      */
     protected function analyzeLinks(SoftReferenceParserResult $parserResult, array &$results, array $record, $field, $table, array &$foundTokenValues = [])
     {
-        foreach ($parserResult->getMatchedElements() as $element) {
-            $reference = $element['subst'] ?? [];
+        foreach ($this->getSubstitutions($parserResult) as $reference) {
             $type = '';
             $idRecord = $record['uid'];
             if (empty($reference)) {
@@ -475,8 +496,7 @@ class LinkAnalyzer
             $currentR = [];
             $wasPage = false;
             $pageAndAnchor = '';
-            foreach ($parserResult->getMatchedElements() as $element) {
-                $r = $element['subst'] ?? [];
+            foreach ($this->getSubstitutions($parserResult) as $r) {
                 if (empty($r)) {
                     continue;
                 }
@@ -538,12 +558,12 @@ class LinkAnalyzer
         $type = '';
         $title = '';
         $countLinkTags = count($linkTags);
+        $substitutions = $this->getSubstitutions($parserResult);
         for ($i = 1; $i < $countLinkTags; $i += 2) {
             $currentR = [];
             $referencedRecordType = '';
-            foreach ($parserResult->getMatchedElements() as $element) {
+            foreach ($substitutions as $r) {
                 $type = '';
-                $r = $element['subst'];
                 if (empty($r['tokenID']) || substr_count($linkTags[$i], $r['tokenID']) === 0) {
                     continue;
                 }

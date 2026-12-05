@@ -1,0 +1,24 @@
+{
+	"name": "typo3tests/test-softreference-linktype",
+	"type": "typo3-cms-extension",
+	"description": "Linkvalidator testing a linktype for soft references of a custom link handler",
+	"version": "1.0.0",
+	"license": "GPL-2.0-or-later",
+	"require": {
+		"typo3/cms-core": "15.0.*@dev",
+		"typo3/cms-linkvalidator": "15.0.*@dev"
+	},
+	"extra": {
+		"typo3/cms": {
+			"extension-key": "test_softreference_linktype",
+			"Package": {
+				"providesPackages": []
+			}
+		}
+	},
+	"autoload": {
+		"psr-4": {
+			"TYPO3Tests\\TestSoftreferenceLinktype\\": "Classes/"
+		}
+	}
+}
