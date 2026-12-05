@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { javaScriptItemsProcessed } from '../../fixtures/module-loaded';
 
 test.describe('modules', () => {
   const dataprovider = {
@@ -38,12 +39,12 @@ test.describe('modules', () => {
       const url = `${data.route}`;
       await page.goto(url);
       await expect(page).toHaveURL(url);
-      await page.waitForLoadState('networkidle');
-      const iframeElement = await page.$('#typo3-contentIframe');
-      const frame = await iframeElement.contentFrame();
+      const moduleFrame = '#typo3-contentIframe';
+      await expect(page.frameLocator(moduleFrame).locator('.module-body')).toBeVisible();
+      await javaScriptItemsProcessed(page);
       const disableRules = data.disableRules ? defaultDisableRules.concat(data.disableRules) : defaultDisableRules;
-      const accessibilityScanResults = await new AxeBuilder({ page: frame.page() })
-        .include('#typo3-contentIframe')
+      const accessibilityScanResults = await new AxeBuilder({ page })
+        .include(moduleFrame)
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .disableRules(disableRules)
         .analyze();
