@@ -9,10 +9,22 @@ test.describe('Database record list filtering', () => {
   test.beforeEach(async ({ backend }) => {
     await backend.gotoModule('records');
     await backend.pageTree.open('styleguide TCA demo', 'displaycond');
-    // Ensure clean state independent of order: check all then uncheck all
-    // leaves only the default language selected.
-    await toggleAllLanguages(backend, true);
-    await toggleAllLanguages(backend, false);
+
+    const menu = backend.contentFrame.locator(`${docHeaderNav} .dropdown-menu`);
+    const selectedTranslations = menu.locator('a[data-dropdowntoggle-status="active"]');
+    const selectedCount = await selectedTranslations.count();
+    if (selectedCount === 1) {
+      await openLanguageDropdown(backend);
+      const moduleResponse = backend.waitForModuleResponse();
+      await selectedTranslations.click();
+      await moduleResponse;
+    } else if (selectedCount > 1) {
+      // The bulk action only offers "Uncheck all" when every language is selected.
+      if (await menu.getByText('Uncheck all').count() === 0) {
+        await toggleAllLanguages(backend, true);
+      }
+      await toggleAllLanguages(backend, false);
+    }
   });
 
   test('record list can be filtered by language', async ({ backend }) => {
