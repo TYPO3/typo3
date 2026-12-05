@@ -25,6 +25,7 @@ use TYPO3\CMS\Core\Configuration\SiteWriter;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\DataHandling\SoftReference\TokenizedContent;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Exception;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
@@ -1667,6 +1668,7 @@ class Import extends ImportExport
      */
     protected function processSoftReferencesSubstTokens(string $tokenizedContent, array $softrefs, string $table, string $uid): string
     {
+        $values = [];
         foreach ($softrefs as $softref) {
             $tokenID = $softref['subst']['tokenID'];
             $insertValue = $softref['subst']['tokenValue'];
@@ -1697,10 +1699,9 @@ class Import extends ImportExport
                         }
                     }
             }
-            // Finally, replace the soft reference token in tokenized content
-            $tokenizedContent = str_replace('{softref:' . $tokenID . '}', (string)$insertValue, $tokenizedContent);
+            $values[(string)$tokenID] = (string)$insertValue;
         }
-        return $tokenizedContent;
+        return new TokenizedContent($tokenizedContent, $softrefs)->substitute($values);
     }
 
     /**

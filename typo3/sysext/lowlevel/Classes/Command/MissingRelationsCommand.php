@@ -30,6 +30,7 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\DataHandling\SoftReference\TokenizedContent;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
@@ -548,24 +549,20 @@ If you want to get more detailed information, use the --verbose option.')
         if (!is_array($softref['keys'][$refRec['softref_key']][$refRec['softref_id']])) {
             return 'ERROR: Soft reference parser key "' . $refRec['softref_key'] . '" or the index "' . $refRec['softref_id'] . '" was not found.';
         }
-        // Set new value:
-        $softref['keys'][$refRec['softref_key']][$refRec['softref_id']]['subst']['tokenValue'] = '';
-        // Traverse softreferences and replace in tokenized content to rebuild it with new value inside:
-        foreach ($softref['keys'] as $sfIndexes) {
-            foreach ($sfIndexes as $data) {
-                $softref['tokenizedContent'] = str_replace('{softref:' . $data['subst']['tokenID'] . '}', $data['subst']['tokenValue'], $softref['tokenizedContent']);
-            }
-        }
+        // Rebuild the content with the removed soft reference and the values of all others
+        $tokenId = (string)($softref['keys'][$refRec['softref_key']][$refRec['softref_id']]['subst']['tokenID'] ?? '');
+        $content = new TokenizedContent((string)($softref['tokenizedContent'] ?? ''), array_merge(...array_map(array_values(...), array_values($softref['keys']))))
+            ->substitute([$tokenId => '']);
         // Set in data array:
-        if (!str_contains($softref['tokenizedContent'], '{softref:')) {
+        if (!TokenizedContent::containsTokens($content)) {
             if ($flexPointer) {
                 $dataArray[$refRec['tablename']][$refRec['recuid']][$refRec['field']]['data'] = ArrayUtility::setValueByPath(
                     [],
                     substr($flexPointer, 0, -1),
-                    $softref['tokenizedContent']
+                    $content
                 );
             } else {
-                $dataArray[$refRec['tablename']][$refRec['recuid']][$refRec['field']] = $softref['tokenizedContent'];
+                $dataArray[$refRec['tablename']][$refRec['recuid']][$refRec['field']] = $content;
             }
         } else {
             return 'ERROR: After substituting all found soft references there were still soft reference tokens in the text. (theoretically this does not have to be an error if the string "{softref:" happens to be in the field for another reason.)';

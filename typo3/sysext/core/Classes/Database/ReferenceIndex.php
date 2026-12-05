@@ -29,6 +29,7 @@ use TYPO3\CMS\Core\Database\Platform\PlatformInformation;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\DataHandling\Event\IsTableExcludedFromReferenceIndexEvent;
 use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceParserFactory;
+use TYPO3\CMS\Core\DataHandling\SoftReference\TokenizedContent;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
@@ -543,7 +544,7 @@ class ReferenceIndex
                         }
                     }
                 }
-                if (!empty($result[$fieldName]['softrefs']) && (string)$value !== (string)$softRefValue && str_contains($softRefValue, '{softref:')) {
+                if (!empty($result[$fieldName]['softrefs']) && (string)$value !== (string)$softRefValue && TokenizedContent::containsTokens($softRefValue)) {
                     $result[$fieldName]['softrefs']['tokenizedContent'] = $softRefValue;
                 }
             }
