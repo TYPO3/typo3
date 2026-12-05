@@ -298,4 +298,21 @@ final class UrlSoftReferenceParserTest extends AbstractSoftReferenceParserTestCa
         ];
         self::assertEquals($expected, $matchedElements);
     }
+
+    #[Test]
+    public function tokenIdDependsOnTheParsedRecordAndField(): void
+    {
+        $content = 'My website is: https://www.foo-bar.baz';
+        $subject = $this->getParserByKey('url');
+        $subject->setParserKey('url', ['subst']);
+        $tokenIds = [
+            $subject->parse('pages', 'url', 1, $content)->getMatchedElements()[0]['subst']['tokenID'],
+            $subject->parse('pages', 'url', 2, $content)->getMatchedElements()[0]['subst']['tokenID'],
+            $subject->parse('pages', 'description', 1, $content)->getMatchedElements()[0]['subst']['tokenID'],
+            $subject->parse('tt_content', 'url', 1, $content)->getMatchedElements()[0]['subst']['tokenID'],
+            $subject->parse('pages', 'url', 1, $content, 'sDEF/lDEF/url/vDEF/')->getMatchedElements()[0]['subst']['tokenID'],
+        ];
+        self::assertSame($tokenIds, array_unique($tokenIds));
+        self::assertSame($tokenIds[0], $subject->parse('pages', 'url', 1, $content)->getMatchedElements()[0]['subst']['tokenID']);
+    }
 }
