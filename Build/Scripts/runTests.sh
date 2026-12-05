@@ -771,7 +771,7 @@ Options:
             - phpstanGenerateBaseline: regenerate phpstan baseline, handy after phpstan updates
             - unit (default): PHP unit tests
             - unitJavascript: JavaScript unit tests
-            - unitRandom: PHP unit tests in random order, "-- --random-order-seed=<number>" to use specific seed
+            - unitRandom: PHP unit tests in random order, "-- --random-seed=<number>" to use specific seed
 
     -b <docker|podman>
         Container environment:
