@@ -72,6 +72,18 @@ abstract class AbstractSoftReferenceParser implements SoftReferenceParserInterfa
         return $pageTsConfig['TCEMAIN.']['linkHandler.'][$identifier . '.']['configuration.']['table'] ?? $identifier;
     }
 
+    /**
+     * The token of the substitution of a soft reference in its object or array representation,
+     * an empty string if it has none.
+     */
+    protected function getSubstitutionToken(SoftReference|array|null $element): string
+    {
+        $token = $element instanceof SoftReference
+            ? $element->substitution?->tokenId
+            : ($element['subst']['tokenID'] ?? null);
+        return is_string($token) ? $token : '';
+    }
+
     protected function setTokenIdBasePrefix(string $table, string $uid, string $field, string $structurePath): void
     {
         $this->tokenID_basePrefix = implode(':', [$table, $uid, $field, $structurePath, $this->getParserKey()]);

@@ -50,99 +50,68 @@ class TypolinkTagSoftReferenceParser extends AbstractSoftReferenceParser
             if ($key % 2 && preg_match('/href="([^"]+)"/', $foundValue, $matches)) {
                 try {
                     $linkDetails = $linkService->resolve($matches[1]);
-                    if ($linkDetails['type'] === LinkService::TYPE_FILE && preg_match('/file\?uid=(\d+)/', $matches[1], $fileIdMatch)) {
+                    $linkType = (string)$linkDetails['type'];
+                    if ($linkType === LinkService::TYPE_FILE && preg_match('/file\?uid=(\d+)/', $matches[1], $fileIdMatch)) {
                         $token = $this->makeTokenID((string)$key);
-                        $elements[$key]['matchString'] = $foundValue;
                         $linkTags[$key] = str_replace($matches[1], '{softref:' . $token . '}', $foundValue);
-                        $elements[$key]['subst'] = [
-                            'type' => 'db',
-                            'recordRef' => 'sys_file:' . $fileIdMatch[1],
-                            'tokenID' => $token,
-                            'tokenValue' => $matches[1],
-                        ];
-                    } elseif ($linkDetails['type'] === LinkService::TYPE_PAGE && preg_match('/page\?(?:[^#]*?&(?:amp;)?)?uid=(\d+)[^#]*(?:#(\d+)$)?/', $matches[1], $pageAndAnchorMatches, PREG_OFFSET_CAPTURE)) {
+                        $elements[$key] = new SoftReference($foundValue, SoftReferenceSubstitution::forRecord($token, $matches[1], 'sys_file', (int)$fileIdMatch[1], $linkType));
+                    } elseif ($linkType === LinkService::TYPE_PAGE && preg_match('/page\?(?:[^#]*?&(?:amp;)?)?uid=(\d+)[^#]*(?:#(\d+)$)?/', $matches[1], $pageAndAnchorMatches, PREG_OFFSET_CAPTURE)) {
                         $token = $this->makeTokenID((string)$key);
                         // Only the page uid and a content element uid in the fragment are tokenized,
                         // the link keeps its scheme, parameters and fragment
                         $tokenizedHref = $matches[1];
-                        $elements[$key]['matchString'] = $foundValue;
-                        $elements[$key]['subst'] = [
-                            'type' => 'db',
-                            'recordRef' => 'pages:' . ($linkDetails['pageuid'] ?? 0),
-                            'tokenID' => $token,
-                            'tokenValue' => $linkDetails['pageuid'] ?? '',
-                        ];
+                        $pageUid = (int)($linkDetails['pageuid'] ?? 0);
+                        $elements[$key] = new SoftReference($foundValue, SoftReferenceSubstitution::forRecord($token, (string)($linkDetails['pageuid'] ?? ''), 'pages', $pageUid, $linkType));
                         if (isset($pageAndAnchorMatches[2]) && $pageAndAnchorMatches[2][1] >= 0) {
                             // Anchor is assumed to point to a content element:
                             [$contentElementUid, $contentElementUidOffset] = $pageAndAnchorMatches[2];
                             // Initialize a new entry because we have a new relation:
                             $newTokenID = $this->makeTokenID('setTypoLinkPartsElement:anchor:' . $key);
-                            $elements[$newTokenID . ':' . $key] = [];
-                            $elements[$newTokenID . ':' . $key]['matchString'] = 'Anchor Content Element: ' . $contentElementUid;
                             $tokenizedHref = substr_replace($tokenizedHref, '{softref:' . $newTokenID . '}', $contentElementUidOffset, strlen($contentElementUid));
-                            $elements[$newTokenID . ':' . $key]['subst'] = [
-                                'type' => 'db',
-                                'recordRef' => 'tt_content:' . $contentElementUid,
-                                'tokenID' => $newTokenID,
-                                'tokenValue' => $contentElementUid,
-                            ];
+                            $elements[$newTokenID . ':' . $key] = new SoftReference(
+                                'Anchor Content Element: ' . $contentElementUid,
+                                SoftReferenceSubstitution::forRecord($newTokenID, $contentElementUid, 'tt_content', (int)$contentElementUid, $linkType)
+                            );
                         }
-                        [$pageUid, $pageUidOffset] = $pageAndAnchorMatches[1];
-                        $tokenizedHref = substr_replace($tokenizedHref, '{softref:' . $token . '}', $pageUidOffset, strlen($pageUid));
+                        [$pageUidInHref, $pageUidOffset] = $pageAndAnchorMatches[1];
+                        $tokenizedHref = substr_replace($tokenizedHref, '{softref:' . $token . '}', $pageUidOffset, strlen($pageUidInHref));
                         $linkTags[$key] = str_replace($matches[1], $tokenizedHref, $foundValue);
-                    } elseif ($linkDetails['type'] === LinkService::TYPE_RECORD) {
+                    } elseif ($linkType === LinkService::TYPE_RECORD) {
                         $token = $this->makeTokenID((string)$key);
-                        $elements[$key]['matchString'] = $foundValue;
                         $linkTags[$key] = str_replace($matches[1], '{softref:' . $token . '}', $foundValue);
                         $recordTable = $this->resolveRecordLinkTable((string)$linkDetails['identifier'], $table, $uid);
-                        $elements[$key]['subst'] = [
-                            'type' => 'db',
-                            'recordRef' => $recordTable . ':' . $linkDetails['uid'],
-                            'tokenID' => $token,
-                            'tokenValue' => $matches[1],
-                        ];
-                    } elseif ($linkDetails['type'] === LinkService::TYPE_URL) {
+                        $elements[$key] = new SoftReference($foundValue, SoftReferenceSubstitution::forRecord($token, $matches[1], $recordTable, (int)$linkDetails['uid'], $linkType));
+                    } elseif ($linkType === LinkService::TYPE_URL) {
                         $token = $this->makeTokenID((string)$key);
-                        $elements[$key]['matchString'] = $foundValue;
                         $linkTags[$key] = str_replace($matches[1], '{softref:' . $token . '}', $foundValue);
-                        $elements[$key]['subst'] = [
-                            'type' => 'string',
-                            'tokenID' => $token,
-                            'tokenValue' => (string)($linkDetails['url'] ?? ''),
-                        ];
-                    } elseif ($linkDetails['type'] === LinkService::TYPE_EMAIL) {
+                        $elements[$key] = new SoftReference($foundValue, SoftReferenceSubstitution::forValue($token, (string)($linkDetails['url'] ?? ''), $linkType));
+                    } elseif ($linkType === LinkService::TYPE_EMAIL || $linkType === LinkService::TYPE_TELEPHONE) {
                         $token = $this->makeTokenID((string)$key);
-                        $tokenValue = (string)($linkDetails['email'] ?? '');
-                        $elements[$key]['matchString'] = $foundValue;
+                        $tokenValue = (string)($linkDetails[$linkType === LinkService::TYPE_EMAIL ? 'email' : 'telephone'] ?? '');
                         $linkTags[$key] = str_replace($matches[1], $this->tokenizeLinkValue($matches[1], $tokenValue, $token), $foundValue);
-                        $elements[$key]['subst'] = [
-                            'type' => 'string',
-                            'tokenID' => $token,
-                            'tokenValue' => $tokenValue,
-                        ];
-                    } elseif ($linkDetails['type'] === LinkService::TYPE_TELEPHONE) {
-                        $token = $this->makeTokenID((string)$key);
-                        $tokenValue = (string)($linkDetails['telephone'] ?? '');
-                        $elements[$key]['matchString'] = $foundValue;
-                        $linkTags[$key] = str_replace($matches[1], $this->tokenizeLinkValue($matches[1], $tokenValue, $token), $foundValue);
-                        $elements[$key]['subst'] = [
-                            'type' => 'string',
-                            'tokenID' => $token,
-                            'tokenValue' => $tokenValue,
-                        ];
+                        $elements[$key] = new SoftReference($foundValue, SoftReferenceSubstitution::forValue($token, $tokenValue, $linkType));
                     } else {
                         $token = $this->makeTokenID((string)$key);
-                        $elements[$key]['matchString'] = $foundValue;
-                        $event = new AppendLinkHandlerElementsEvent($linkDetails, $content, $elements, $key, $token);
+                        $elements[$key] = new SoftReference($foundValue);
+                        $event = new AppendLinkHandlerElementsEvent($linkDetails, $content, $elements, $key, $token, $key);
                         $this->eventDispatcher->dispatch($event);
-                        $elements = $event->getElements();
+                        $elements = $event->getMatches();
                         if ($event->isResolved()) {
+                            $substitutionToken = $this->getSubstitutionToken($elements[$key] ?? null);
+                            if ($substitutionToken !== '') {
+                                $linkTags[$key] = str_replace($matches[1], '{softref:' . $substitutionToken . '}', $foundValue);
+                            }
                             continue;
                         }
-                        if ($linkDetails['type'] === LinkService::TYPE_FOLDER || $linkDetails['type'] === LinkService::TYPE_FILE) {
+                        if ($linkType === LinkService::TYPE_FOLDER || $linkType === LinkService::TYPE_FILE) {
                             unset($elements[$key]);
                         } else {
-                            $elements[$key]['error'] = 'Couldn\'t decide typolink mode.';
+                            $element = $elements[$key] ?? [];
+                            if ($element instanceof SoftReference) {
+                                $elements[$key] = new SoftReference($element->matchString, $element->substitution, 'Couldn\'t decide typolink mode.');
+                            } else {
+                                $elements[$key]['error'] = 'Couldn\'t decide typolink mode.';
+                            }
                         }
                     }
                 } catch (\Exception $e) {

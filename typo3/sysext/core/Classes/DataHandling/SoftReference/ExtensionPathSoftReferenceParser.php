@@ -33,12 +33,11 @@ class ExtensionPathSoftReferenceParser implements SoftReferenceParserInterface
         $parts = preg_split(self::REGEXP, ' ' . $content . ' ', 10000, PREG_SPLIT_DELIM_CAPTURE) ?: [];
         foreach ($parts as $idx => $value) {
             if ($idx % 3 === 2) {
-                $elements[$idx] = [];
-                $elements[$idx]['matchString'] = $value;
+                $elements[$idx] = new SoftReference($value);
             }
         }
 
-        return SoftReferenceParserResult::create(
+        return SoftReferenceParserResult::fromSoftReferences(
             substr(implode('', $parts), 1, -1),
             $elements
         );

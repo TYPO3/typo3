@@ -474,10 +474,31 @@ class ReferenceIndex
     /**
      * Returns relation information for a record from a TCA table.
      *
+     * Soft references are returned in their array representation, see SoftReferenceParserResult.
+     *
      * @return array Array with information about relations
      * @internal
      */
     public function getRelations(string $tableName, array $record, int $workspaceUid): array
+    {
+        $relations = $this->collectRelations($tableName, $record, $workspaceUid);
+        foreach ($relations as $fieldName => $fieldRelations) {
+            foreach ($fieldRelations['softrefs']['keys'] ?? [] as $parserKey => $parserResult) {
+                $relations[$fieldName]['softrefs']['keys'][$parserKey] = $parserResult->getMatchedElements();
+            }
+            foreach ($fieldRelations['flexFormRels']['softrefs'] ?? [] as $structurePath => $flexSoftReferences) {
+                foreach ($flexSoftReferences['keys'] ?? [] as $parserKey => $parserResult) {
+                    $relations[$fieldName]['flexFormRels']['softrefs'][$structurePath]['keys'][$parserKey] = $parserResult->getMatchedElements();
+                }
+            }
+        }
+        return $relations;
+    }
+
+    /**
+     * Same as getRelations(), with soft references as SoftReferenceParserResult per parser key.
+     */
+    private function collectRelations(string $tableName, array $record, int $workspaceUid): array
     {
         $result = [];
         $relationFields = $this->getTableRelationFields($tableName);
@@ -515,7 +536,7 @@ class ReferenceIndex
                     foreach ($this->softReferenceParserFactory->getParsersBySoftRefParserList(implode(',', $softReferenceKeys)) as $softReferenceParser) {
                         $parserResult = $softReferenceParser->parse($tableName, $fieldName, (int)$record['uid'], $softRefValue);
                         if ($parserResult->hasMatched()) {
-                            $result[$fieldName]['softrefs']['keys'][$softReferenceParser->getParserKey()] = $parserResult->getMatchedElements();
+                            $result[$fieldName]['softrefs']['keys'][$softReferenceParser->getParserKey()] = $parserResult;
                             if ($parserResult->hasContent()) {
                                 $softRefValue = $parserResult->getContent();
                             }
@@ -614,7 +635,7 @@ class ReferenceIndex
             ? (int)($record[$tableTcaSchema->getCapability(TcaSchemaCapability::RestrictionEndTime)->getFieldName()] ?: 2147483647)
             : 2147483647; // @todo: 2^31-1 (year 2038) and not 2^32-1 since postgres 32-bit int is always signed
 
-        $recordRelations = $this->getRelations($tableName, $record, $workspaceUid);
+        $recordRelations = $this->collectRelations($tableName, $record, $workspaceUid);
         foreach ($recordRelations as $fieldName => $fieldRelations) {
             $field = $tableTcaSchema->getField($fieldName);
             if ($tableTcaSchema->isWorkspaceAware()
@@ -752,12 +773,10 @@ class ReferenceIndex
             }
             if (is_array($fieldRelations['softrefs']['keys'] ?? false)) {
                 // Soft reference relations in a db field
-                foreach ($fieldRelations['softrefs']['keys'] as $softrefKey => $elements) {
-                    if (!is_array($elements)) {
-                        continue;
-                    }
-                    foreach ($elements as $softrefId => $element) {
-                        if (!in_array($element['subst']['type'] ?? '', ['db', 'string'], true)) {
+                foreach ($fieldRelations['softrefs']['keys'] as $softrefKey => $parserResult) {
+                    foreach ($parserResult->getSoftReferences() as $softrefId => $softReference) {
+                        $substitution = $softReference->substitution;
+                        if ($substitution === null) {
                             continue;
                         }
                         $refTable = '_STRING';
@@ -765,10 +784,9 @@ class ReferenceIndex
                         $refString = '';
                         $refRecord = [];
                         $refTcaTableSchema = null;
-                        if ($element['subst']['type'] === 'db') {
-                            $explodedRefTableUid = explode(':', $element['subst']['recordRef']);
-                            $refTable = $explodedRefTableUid[0];
-                            $refUid = (int)$explodedRefTableUid[1];
+                        if ($substitution->isRecord()) {
+                            $refTable = $substitution->recordTable;
+                            $refUid = $substitution->recordUid;
                             if ($refRecord = BackendUtility::getRecord($refTable, $refUid)) {
                                 // @todo: It would be great to refactor the softref parser mess "data structure"
                                 //        and let it return the reference record along the way - "db" type softrefs
@@ -790,7 +808,7 @@ class ReferenceIndex
                                 continue;
                             }
                         } else {
-                            $refString = mb_substr($element['subst']['tokenValue'], 0, 1024);
+                            $refString = mb_substr($substitution->tokenValue, 0, 1024);
                         }
                         $relations[] = [
                             'tablename' => $tableName,
@@ -864,12 +882,10 @@ class ReferenceIndex
             if (is_array($fieldRelations['flexFormRels']['softrefs'] ?? false)) {
                 // Soft reference relations in a flex field
                 foreach ($fieldRelations['flexFormRels']['softrefs'] as $flexPointer => $subList) {
-                    foreach ($subList['keys'] as $softrefKey => $elements) {
-                        if (!is_array($elements)) {
-                            continue;
-                        }
-                        foreach ($elements as $softrefId => $element) {
-                            if (!in_array($element['subst']['type'] ?? '', ['db', 'string'], true)) {
+                    foreach ($subList['keys'] as $softrefKey => $parserResult) {
+                        foreach ($parserResult->getSoftReferences() as $softrefId => $softReference) {
+                            $substitution = $softReference->substitution;
+                            if ($substitution === null) {
                                 continue;
                             }
                             $refTable = '_STRING';
@@ -877,10 +893,9 @@ class ReferenceIndex
                             $refString = '';
                             $refRecord = [];
                             $refTcaTableSchema = null;
-                            if ($element['subst']['type'] === 'db') {
-                                $explodedRefTableUid = explode(':', $element['subst']['recordRef']);
-                                $refTable = $explodedRefTableUid[0];
-                                $refUid = (int)$explodedRefTableUid[1];
+                            if ($substitution->isRecord()) {
+                                $refTable = $substitution->recordTable;
+                                $refUid = $substitution->recordUid;
                                 if ($refRecord = BackendUtility::getRecord($refTable, $refUid)) {
                                     // @todo: It would be great to refactor the softref parser mess "data structure"
                                     //        and let it return the reference record along the way - "db" type softrefs
@@ -888,7 +903,7 @@ class ReferenceIndex
                                     $refTcaTableSchema = $this->tcaSchemaFactory->get($refTable);
                                 }
                             } else {
-                                $refString = mb_substr($element['subst']['tokenValue'], 0, 1024);
+                                $refString = mb_substr($substitution->tokenValue, 0, 1024);
                             }
                             $relations[] = [
                                 'tablename' => $tableName,
@@ -1037,7 +1052,7 @@ class ReferenceIndex
                                         foreach ($this->softReferenceParserFactory->getParsersBySoftRefParserList($containerElementTca['config']['softref']) as $softReferenceParser) {
                                             $parserResult = $softReferenceParser->parse($tableName, $fieldName, (int)$row['uid'], $fieldValue, $structurePath);
                                             if ($parserResult->hasMatched()) {
-                                                $flexRelations['softrefs'][$structurePath]['keys'][$softReferenceParser->getParserKey()] = $parserResult->getMatchedElements();
+                                                $flexRelations['softrefs'][$structurePath]['keys'][$softReferenceParser->getParserKey()] = $parserResult;
                                                 if ($parserResult->hasContent()) {
                                                     $tokenizedContent = $parserResult->getContent();
                                                 }
@@ -1064,7 +1079,7 @@ class ReferenceIndex
                         foreach ($this->softReferenceParserFactory->getParsersBySoftRefParserList($sheetElementTca['config']['softref']) as $softReferenceParser) {
                             $parserResult = $softReferenceParser->parse($tableName, $fieldName, (int)$row['uid'], $fieldValue, $structurePath);
                             if ($parserResult->hasMatched()) {
-                                $flexRelations['softrefs'][$structurePath]['keys'][$softReferenceParser->getParserKey()] = $parserResult->getMatchedElements();
+                                $flexRelations['softrefs'][$structurePath]['keys'][$softReferenceParser->getParserKey()] = $parserResult;
                                 if ($parserResult->hasContent()) {
                                     $tokenizedContent = $parserResult->getContent();
                                 }

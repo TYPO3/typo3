@@ -21,6 +21,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DependencyInjection\Container;
 use TYPO3\CMS\Core\DataHandling\Event\AppendLinkHandlerElementsEvent;
+use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReference;
+use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceSubstitution;
 use TYPO3\CMS\Core\DataHandling\SoftReference\TypolinkSoftReferenceParser;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -113,6 +115,79 @@ final class TypolinkSoftReferenceParserTest extends FunctionalTestCase
 
         self::assertNotNull($errorElement);
         self::assertEquals('Couldn\'t decide typolink mode.', $errorElement['error']);
+    }
+
+    #[Test]
+    public function appendLinkHandlerElementsEventAcceptsSoftReference(): void
+    {
+        /** @var Container $container */
+        $container = $this->get('service_container');
+        $container->set(
+            'test-append-link-handler-soft-reference-listener',
+            static function (AppendLinkHandlerElementsEvent $event) {
+                $event->addSoftReference(new SoftReference(
+                    $event->getSoftReferences()[$event->getKey()]->matchString,
+                    SoftReferenceSubstitution::forRecord($event->getTokenId(), 'customhandler:123', 'tx_example', 123, 'customhandler')
+                ));
+            }
+        );
+        $container->get(ListenerProvider::class)->addListener(AppendLinkHandlerElementsEvent::class, 'test-append-link-handler-soft-reference-listener');
+
+        $result = $this->get(TypolinkSoftReferenceParser::class)->parse('tt_content', 'bodytext', 1, 'customhandler:123');
+
+        $softReferences = array_values($result->getSoftReferences());
+        self::assertCount(1, $softReferences);
+        self::assertSame('customhandler:123', $softReferences[0]->matchString);
+        self::assertSame('tx_example:123', $softReferences[0]->substitution?->getRecordReference());
+        self::assertSame('customhandler', $softReferences[0]->substitution->linkType);
+        self::assertSame('db', array_values($result->getMatchedElements())[0]['subst']['type']);
+        self::assertSame('{softref:' . $softReferences[0]->substitution->tokenId . '}', $result->getContent());
+    }
+
+    #[Test]
+    public function customSubstitutionTypeOfAppendLinkHandlerElementsEventIsKept(): void
+    {
+        /** @var Container $container */
+        $container = $this->get('service_container');
+        $container->set(
+            'test-append-link-handler-custom-type-listener',
+            static function (AppendLinkHandlerElementsEvent $event) {
+                $event->addElements([
+                    $event->getTokenId() . ':' . $event->getIdx() => [
+                        'matchString' => $event->getContent(),
+                        'subst' => [
+                            'type' => 'customhandler',
+                            'tokenID' => $event->getTokenId(),
+                            'tokenValue' => '123',
+                        ],
+                    ],
+                ]);
+            }
+        );
+        $container->get(ListenerProvider::class)->addListener(AppendLinkHandlerElementsEvent::class, 'test-append-link-handler-custom-type-listener');
+
+        $result = $this->get(TypolinkSoftReferenceParser::class)->parse('tt_content', 'bodytext', 1, 'customhandler:123');
+
+        $element = array_values($result->getMatchedElements())[0];
+        self::assertSame('customhandler', $element['subst']['type']);
+        self::assertSame('123', $element['subst']['tokenValue']);
+        self::assertNull(array_values($result->getSoftReferences())[0]->substitution);
+    }
+
+    public static function linkTypeOfSubstitutionIsSetDataProvider(): iterable
+    {
+        yield 'page' => ['t3://page?uid=1', 'page'];
+        yield 'url' => ['https://example.org', 'url'];
+        yield 'email' => ['mailto:foo@example.org', 'email'];
+        yield 'telephone' => ['tel:+49123456789', 'telephone'];
+    }
+
+    #[DataProvider('linkTypeOfSubstitutionIsSetDataProvider')]
+    #[Test]
+    public function linkTypeOfSubstitutionIsSet(string $content, string $expectedLinkType): void
+    {
+        $result = $this->get(TypolinkSoftReferenceParser::class)->parse('tt_content', 'header_link', 1, $content);
+        self::assertSame($expectedLinkType, array_values($result->getSoftReferences())[0]->substitution?->linkType);
     }
 
     public static function systemResourceLinksAreReferencedByTheirIdentifierDataProvider(): iterable

@@ -19,6 +19,9 @@ namespace TYPO3\CMS\Core\Tests\Functional\Database;
 
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
+use TYPO3\CMS\Core\DataHandling\SoftReference\AbstractSoftReferenceParser;
+use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceParserFactory;
+use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceParserResult;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class ReferenceIndexTest extends FunctionalTestCase
@@ -81,6 +84,33 @@ final class ReferenceIndexTest extends FunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/UpdateIndexHandlesSoftrefForExternalLinkImport.csv');
         $this->get(ReferenceIndex::class)->updateIndex(false);
         $this->assertCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/UpdateIndexHandlesSoftrefForExternalLinkResult.csv');
+    }
+
+    /**
+     * A parser of an extension that still returns arrays: "external" was the type of URLs
+     * before the typolink parsers created "string" substitutions, other types are not indexed.
+     */
+    #[Test]
+    public function updateIndexAddsStringReferencesForExternalSubstitutionsOfArrayRepresentation(): void
+    {
+        $this->get(SoftReferenceParserFactory::class)->addParser(
+            new class extends AbstractSoftReferenceParser {
+                public function parse(string $table, string $field, int $uid, string $content, string $structurePath = ''): SoftReferenceParserResult
+                {
+                    return SoftReferenceParserResult::create(
+                        '{softref:abc} {softref:def}',
+                        [
+                            'abc:0' => ['matchString' => $content, 'subst' => ['type' => 'external', 'tokenID' => 'abc', 'tokenValue' => $content]],
+                            'def:1' => ['matchString' => $content, 'subst' => ['type' => 'file', 'tokenID' => 'def', 'tokenValue' => $content]],
+                        ]
+                    );
+                }
+            },
+            'test_array_representation'
+        );
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/UpdateIndexHandlesSoftrefForExternalSubstitutionImport.csv');
+        $this->get(ReferenceIndex::class)->updateIndex(false);
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/ReferenceIndex/UpdateIndexHandlesSoftrefForExternalSubstitutionResult.csv');
     }
 
     #[Test]

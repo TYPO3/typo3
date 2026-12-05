@@ -26,7 +26,7 @@ namespace TYPO3\CMS\Core\DataHandling\SoftReference;
  * For each token there MUST be an entry in the "elements" key, which has a "subst" key defining the tokenID and the tokenValue. See below.
  *
  * matched elements:
- * is an array where the keys are insignificant, but the values are arrays with these keys:
+ * is an array where the keys identify the match within the content, the values are arrays with these keys:
  * "matchString" => // The value of the match. This is only for informational purposes to show what was found.
  * "error"       => // An error message can be set here, like "file not found" etc.
  * "subst"       => [ // If this array is found there MUST be a token in the output content as well!
@@ -38,13 +38,28 @@ namespace TYPO3\CMS\Core\DataHandling\SoftReference;
  *     "title"       => // Title of element (for backend information)
  *     "description" => // Description of element (for backend information)
  * ]
+ *
+ * Parsers can return the matches as SoftReference objects with fromSoftReferences()
+ * instead, consumers read them with getSoftReferences(). The keys of the matches are
+ * kept in both representations, the reference index stores them as "softref_id".
+ * Matches given as arrays are kept as they are for getMatchedElements(), since their
+ * substitution "type" may be one only a consumer knows, such as a custom link type of
+ * ext:linkvalidator.
  */
 final class SoftReferenceParserResult
 {
     private string $content = '';
-    private array $elements = [];
     private bool $hasMatched = false;
 
+    /**
+     * @var array<array-key, SoftReference|array>
+     */
+    private array $matches = [];
+
+    /**
+     * @param string $content The content with tokens in place of the substituted values
+     * @param array<array-key, SoftReference|array> $elements The matches, as objects or in the array representation
+     */
     public static function create(string $content, array $elements): self
     {
         if ($elements === []) {
@@ -53,10 +68,19 @@ final class SoftReferenceParserResult
 
         $obj = new self();
         $obj->content = $content;
-        $obj->elements = $elements;
+        $obj->matches = $elements;
         $obj->hasMatched = true;
 
         return $obj;
+    }
+
+    /**
+     * @param string $content The content with tokens in place of the substituted values
+     * @param array<array-key, SoftReference> $softReferences
+     */
+    public static function fromSoftReferences(string $content, array $softReferences): self
+    {
+        return self::create($content, $softReferences);
     }
 
     public static function createWithoutMatches(): self
@@ -80,8 +104,24 @@ final class SoftReferenceParserResult
         return $this->content;
     }
 
+    /**
+     * @return array<array-key, SoftReference>
+     */
+    public function getSoftReferences(): array
+    {
+        return array_map(
+            static fn(mixed $match): SoftReference => $match instanceof SoftReference
+                ? $match
+                : SoftReference::fromArray(is_array($match) ? $match : []),
+            $this->matches
+        );
+    }
+
     public function getMatchedElements(): array
     {
-        return $this->elements;
+        return array_map(
+            static fn(mixed $match): mixed => $match instanceof SoftReference ? $match->toArray() : $match,
+            $this->matches
+        );
     }
 }

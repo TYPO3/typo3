@@ -147,7 +147,7 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
      * Recompile a TypoLink value from the array of properties made with getTypoLinkParts() into an elements array
      *
      * @param array $tLP TypoLink properties
-     * @param array $elements Array of elements to be modified with substitution / information entries.
+     * @param array<array-key, SoftReference|array> $elements The soft references, to be modified with the one of this link
      * @param string $content The content to process.
      * @param int $idx Index value of the found element - user to make unique but stable tokenID
      * @return string The input content, possibly containing tokens now according to the added substitution entries in $elements
@@ -157,67 +157,47 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
     {
         // Initialize, set basic values. In any case a link will be shown
         $tokenID = $this->makeTokenID('setTypoLinkPartsElement:' . $idx);
-        $elements[$tokenID . ':' . $idx] = [];
-        $elements[$tokenID . ':' . $idx]['matchString'] = $content;
+        $key = $tokenID . ':' . $idx;
+        $matchString = (string)$content;
+        $linkType = (string)($tLP['type'] ?? '');
+        $elements[$key] = new SoftReference($matchString);
         // Based on link type, maybe do more:
-        switch ((string)($tLP['type'] ?? '')) {
+        switch ($linkType) {
             case LinkService::TYPE_EMAIL:
                 // Mail addresses can be substituted manually:
-                $elements[$tokenID . ':' . $idx]['subst'] = [
-                    'type' => 'string',
-                    'tokenID' => $tokenID,
-                    'tokenValue' => (string)($tLP['email'] ?? ''),
-                ];
+                $elements[$key] = new SoftReference($matchString, SoftReferenceSubstitution::forValue($tokenID, (string)($tLP['email'] ?? ''), $linkType));
                 // Output content will be the token instead:
                 $content = '{softref:' . $tokenID . '}';
                 break;
             case LinkService::TYPE_TELEPHONE:
                 // phone number can be substituted manually:
-                $elements[$tokenID . ':' . $idx]['subst'] = [
-                    'type' => 'string',
-                    'tokenID' => $tokenID,
-                    'tokenValue' => (string)($tLP['telephone'] ?? ''),
-                ];
+                $elements[$key] = new SoftReference($matchString, SoftReferenceSubstitution::forValue($tokenID, (string)($tLP['telephone'] ?? ''), $linkType));
                 // Output content will be the token instead:
                 $content = '{softref:' . $tokenID . '}';
                 break;
             case LinkService::TYPE_URL:
                 // URLs can be substituted manually
-                $elements[$tokenID . ':' . $idx]['subst'] = [
-                    'type' => 'string',
-                    'tokenID' => $tokenID,
-                    'tokenValue' => (string)($tLP['url'] ?? ''),
-                ];
+                $elements[$key] = new SoftReference($matchString, SoftReferenceSubstitution::forValue($tokenID, (string)($tLP['url'] ?? ''), $linkType));
                 // Output content will be the token instead:
                 $content = '{softref:' . $tokenID . '}';
                 break;
             case LinkService::TYPE_FOLDER:
                 // This is a link to a folder...
-                unset($elements[$tokenID . ':' . $idx]);
+                unset($elements[$key]);
                 return $content;
             case LinkService::TYPE_FILE:
                 // Process files referenced by their FAL uid
                 if (isset($tLP['file'])) {
-                    $fileId = $tLP['file'] instanceof AbstractFile ? $tLP['file']->getUid() : $tLP['file'];
+                    $fileId = (int)($tLP['file'] instanceof AbstractFile ? $tLP['file']->getUid() : $tLP['file']);
                     // Token and substitute value
-                    $elements[$tokenID . ':' . $idx]['subst'] = [
-                        'type' => 'db',
-                        'recordRef' => 'sys_file:' . $fileId,
-                        'tokenID' => $tokenID,
-                        'tokenValue' => 'file:' . $fileId,
-                    ];
+                    $elements[$key] = new SoftReference($matchString, SoftReferenceSubstitution::forRecord($tokenID, 'file:' . $fileId, 'sys_file', $fileId, $linkType));
                     // Output content will be the token instead:
                     $content = '{softref:' . $tokenID . '}';
                 } elseif ($tLP['identifier'] ?? false) {
                     $linkHandlerValue = explode(':', trim($tLP['identifier']), 2)[1];
                     if (MathUtility::canBeInterpretedAsInteger($linkHandlerValue)) {
                         // Token and substitute value
-                        $elements[$tokenID . ':' . $idx]['subst'] = [
-                            'type' => 'db',
-                            'recordRef' => 'sys_file:' . $linkHandlerValue,
-                            'tokenID' => $tokenID,
-                            'tokenValue' => (string)$tLP['identifier'],
-                        ];
+                        $elements[$key] = new SoftReference($matchString, SoftReferenceSubstitution::forRecord($tokenID, (string)$tLP['identifier'], 'sys_file', (int)$linkHandlerValue, $linkType));
                         // Output content will be the token instead:
                         $content = '{softref:' . $tokenID . '}';
                     } else {
@@ -234,12 +214,7 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
                 // Set page id:
                 if ($tLP['pageuid']) {
                     $content .= '{softref:' . $tokenID . '}';
-                    $elements[$tokenID . ':' . $idx]['subst'] = [
-                        'type' => 'db',
-                        'recordRef' => 'pages:' . $tLP['pageuid'],
-                        'tokenID' => $tokenID,
-                        'tokenValue' => (string)$tLP['pageuid'],
-                    ];
+                    $elements[$key] = new SoftReference($matchString, SoftReferenceSubstitution::forRecord($tokenID, (string)$tLP['pageuid'], 'pages', (int)$tLP['pageuid'], $linkType));
                 }
                 // Add type if applicable
                 if ((string)($tLP['pagetype'] ?? '') !== '') {
@@ -251,15 +226,11 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
                     if (MathUtility::canBeInterpretedAsInteger($tLP['anchor'])) {
                         // Initialize a new entry because we have a new relation:
                         $newTokenID = $this->makeTokenID('setTypoLinkPartsElement:anchor:' . $idx);
-                        $elements[$newTokenID . ':' . $idx] = [];
-                        $elements[$newTokenID . ':' . $idx]['matchString'] = 'Anchor Content Element: ' . $tLP['anchor'];
                         $content .= '#{softref:' . $newTokenID . '}';
-                        $elements[$newTokenID . ':' . $idx]['subst'] = [
-                            'type' => 'db',
-                            'recordRef' => 'tt_content:' . $tLP['anchor'],
-                            'tokenID' => $newTokenID,
-                            'tokenValue' => (string)$tLP['anchor'],
-                        ];
+                        $elements[$newTokenID . ':' . $idx] = new SoftReference(
+                            'Anchor Content Element: ' . $tLP['anchor'],
+                            SoftReferenceSubstitution::forRecord($newTokenID, (string)$tLP['anchor'], 'tt_content', (int)$tLP['anchor'], $linkType)
+                        );
                     } else {
                         // Anchor is a hardcoded string
                         $content .= '#' . $tLP['anchor'];
@@ -267,25 +238,29 @@ class TypolinkSoftReferenceParser extends AbstractSoftReferenceParser
                 }
                 break;
             case LinkService::TYPE_RECORD:
-                $elements[$tokenID . ':' . $idx]['subst'] = [
-                    'type' => 'db',
-                    'recordRef' => $tLP['table'] . ':' . $tLP['uid'],
-                    'tokenID' => $tokenID,
-                    'tokenValue' => (string)$tLP['recordLink'],
-                ];
-
+                $elements[$key] = new SoftReference($matchString, SoftReferenceSubstitution::forRecord($tokenID, (string)$tLP['recordLink'], (string)$tLP['table'], (int)$tLP['uid'], $linkType));
                 $content = '{softref:' . $tokenID . '}';
                 break;
             default:
-                $event = new AppendLinkHandlerElementsEvent($tLP, $content, $elements, $idx, $tokenID);
+                $event = new AppendLinkHandlerElementsEvent($tLP, $content, $elements, $idx, $tokenID, $key);
                 $this->eventDispatcher->dispatch($event);
 
-                $elements = $event->getElements();
+                $elements = $event->getMatches();
                 $tLP = $event->getLinkParts();
-                $content = $event->getContent();
+                $substitutionToken = $this->getSubstitutionToken($elements[$key] ?? null);
+                if ($event->isResolved() && $event->getContent() === $content && $substitutionToken !== '') {
+                    $content = '{softref:' . $substitutionToken . '}';
+                } else {
+                    $content = $event->getContent();
+                }
 
                 if (!$event->isResolved()) {
-                    $elements[$tokenID . ':' . $idx]['error'] = 'Couldn\'t decide typolink mode.';
+                    $element = $elements[$key] ?? [];
+                    if ($element instanceof SoftReference) {
+                        $elements[$key] = new SoftReference($element->matchString, $element->substitution, 'Couldn\'t decide typolink mode.');
+                    } else {
+                        $elements[$key]['error'] = 'Couldn\'t decide typolink mode.';
+                    }
                     return $content;
                 }
         }

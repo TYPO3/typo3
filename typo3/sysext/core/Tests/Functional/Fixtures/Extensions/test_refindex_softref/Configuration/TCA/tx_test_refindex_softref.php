@@ -26,6 +26,13 @@ return [
                 'softref' => 'email[subst]',
             ],
         ],
+        'text_2' => [
+            'label' => 'text_2',
+            'config' => [
+                'type' => 'text',
+                'softref' => 'test_array_representation',
+            ],
+        ],
         'flex_1' => [
             'label' => 'flex_1',
             'config' => [
@@ -122,7 +129,7 @@ return [
         '0' => [
             'showitem' => '
                 --div--;test,
-                    text_1, flex_1,
+                    text_1, text_2, flex_1,
                 --div--;meta,
                     sys_language_uid, l10n_parent, l10n_source,
             ',

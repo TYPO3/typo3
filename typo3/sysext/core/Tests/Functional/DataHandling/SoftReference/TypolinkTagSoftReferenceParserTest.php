@@ -20,6 +20,8 @@ namespace TYPO3\CMS\Core\Tests\Functional\DataHandling\SoftReference;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DependencyInjection\Container;
 use TYPO3\CMS\Core\DataHandling\Event\AppendLinkHandlerElementsEvent;
+use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReference;
+use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReferenceSubstitution;
 use TYPO3\CMS\Core\DataHandling\SoftReference\TypolinkTagSoftReferenceParser;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -128,6 +130,35 @@ final class TypolinkTagSoftReferenceParserTest extends FunctionalTestCase
         self::assertSame(
             [1 => ['matchString' => '<a href="customhandler:123">', 'error' => 'Couldn\'t decide typolink mode.']],
             $result->getMatchedElements()
+        );
+    }
+
+    #[Test]
+    public function appendLinkHandlerElementsEventAcceptsSoftReference(): void
+    {
+        /** @var Container $container */
+        $container = $this->get('service_container');
+        $container->set(
+            'test-append-link-handler-elements-tag-soft-reference-listener',
+            static function (AppendLinkHandlerElementsEvent $event) {
+                $event->addSoftReference(new SoftReference(
+                    $event->getSoftReferences()[$event->getKey()]->matchString,
+                    SoftReferenceSubstitution::forRecord($event->getTokenId(), 'customhandler:123', 'tx_example', 123, 'customhandler')
+                ));
+            }
+        );
+        $container->get(ListenerProvider::class)->addListener(AppendLinkHandlerElementsEvent::class, 'test-append-link-handler-elements-tag-soft-reference-listener');
+
+        $result = $this->get(TypolinkTagSoftReferenceParser::class)->parse('tt_content', 'bodytext', 1, '<p><a href="customhandler:123">Click here</a></p>');
+
+        $softReferences = $result->getSoftReferences();
+        self::assertCount(1, $softReferences);
+        $softReference = reset($softReferences);
+        self::assertSame('<a href="customhandler:123">', $softReference->matchString);
+        self::assertSame('tx_example:123', $softReference->substitution?->getRecordReference());
+        self::assertSame(
+            '<p><a href="{softref:' . $softReference->substitution->tokenId . '}">Click here</a></p>',
+            $result->getContent()
         );
     }
 }

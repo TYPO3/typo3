@@ -68,24 +68,19 @@ class UrlSoftReferenceParser extends AbstractSoftReferenceParser
                     continue;
                 }
 
-                $tokenID = $this->makeTokenID((string)$idx);
-                $elements[$idx] = [];
-                $elements[$idx]['matchString'] = $url;
-
+                $substitution = null;
                 if (in_array('subst', $this->parameters, true)) {
+                    $tokenID = $this->makeTokenID((string)$idx);
                     // Replace the URL with a token in the content
                     $modifiedContent = str_replace($prefix . $url, $prefix . '{softref:' . $tokenID . '}', $modifiedContent);
-                    $elements[$idx]['subst'] = [
-                        'type' => 'string',
-                        'tokenID' => $tokenID,
-                        'tokenValue' => $url,
-                    ];
+                    $substitution = SoftReferenceSubstitution::forValue($tokenID, $url);
                 }
+                $elements[$idx] = new SoftReference($url, $substitution);
                 $idx++;
             }
         }
 
-        return SoftReferenceParserResult::create(
+        return SoftReferenceParserResult::fromSoftReferences(
             substr($modifiedContent, 1, -1),
             $elements
         );

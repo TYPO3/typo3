@@ -27,18 +27,9 @@ class SubstituteSoftReferenceParser extends AbstractSoftReferenceParser
         $this->setTokenIdBasePrefix($table, (string)$uid, $field, $structurePath);
         $tokenID = $this->makeTokenID();
 
-        return SoftReferenceParserResult::create(
+        return SoftReferenceParserResult::fromSoftReferences(
             '{softref:' . $tokenID . '}',
-            [
-                [
-                    'matchString' => $content,
-                    'subst' => [
-                        'type' => 'string',
-                        'tokenID' => $tokenID,
-                        'tokenValue' => $content,
-                    ],
-                ],
-            ]
+            [new SoftReference($content, SoftReferenceSubstitution::forValue($tokenID, $content))]
         );
     }
 }

@@ -17,19 +17,28 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\DataHandling\Event;
 
+use TYPO3\CMS\Core\DataHandling\SoftReference\SoftReference;
+
 /**
- * Event fired so listeners can intercept add elements when checking links within the SoftRef parser
+ * Event fired by the typolink soft reference parsers for links of a type they do not know,
+ * for example of a custom link handler. Listeners add the soft reference of such a link with
+ * addSoftReference(), which marks the event as resolved.
  */
 final class AppendLinkHandlerElementsEvent
 {
     private bool $isResolved = false;
 
+    /**
+     * @param array<array-key, SoftReference|array> $elements The soft references found so far
+     * @param string|int|null $key The key of the link in the soft references, defaults to "<tokenId>:<idx>"
+     */
     public function __construct(
         private array $linkParts,
         private string $content,
         private array $elements,
         private readonly int $idx,
-        private readonly string $tokenId
+        private readonly string $tokenId,
+        private readonly string|int|null $key = null,
     ) {}
 
     public function getLinkParts(): array
@@ -42,7 +51,35 @@ final class AppendLinkHandlerElementsEvent
         return $this->content;
     }
 
+    /**
+     * @return array The soft references found so far in their array representation
+     */
     public function getElements(): array
+    {
+        return array_map(
+            static fn(mixed $element): mixed => $element instanceof SoftReference ? $element->toArray() : $element,
+            $this->elements
+        );
+    }
+
+    /**
+     * @return array<array-key, SoftReference> The soft references found so far
+     */
+    public function getSoftReferences(): array
+    {
+        return array_map(
+            static fn(mixed $element): SoftReference => $element instanceof SoftReference
+                ? $element
+                : SoftReference::fromArray(is_array($element) ? $element : []),
+            $this->elements
+        );
+    }
+
+    /**
+     * @internal The soft references as objects or arrays, as they have been added, for the parsers
+     * @return array<array-key, SoftReference|array>
+     */
+    public function getMatches(): array
     {
         return $this->elements;
     }
@@ -55,6 +92,14 @@ final class AppendLinkHandlerElementsEvent
     public function getTokenId(): string
     {
         return $this->tokenId;
+    }
+
+    /**
+     * The key of the link in the soft references, as the soft reference parser uses it
+     */
+    public function getKey(): string|int
+    {
+        return $this->key ?? $this->tokenId . ':' . $this->idx;
     }
 
     public function setLinkParts(array $linkParts): void
@@ -72,9 +117,27 @@ final class AppendLinkHandlerElementsEvent
         $this->elements = $elements;
     }
 
+    /**
+     * Adds the soft reference of the link and marks the event as resolved. The key defaults to
+     * the one the soft reference parser uses for the link, see getKey().
+     */
+    public function addSoftReference(SoftReference $softReference, string|int|null $key = null): void
+    {
+        $this->elements[$key ?? $this->getKey()] = $softReference;
+        $this->isResolved = true;
+    }
+
     public function addElements(array $elements)
     {
-        $this->elements = array_replace_recursive($this->elements, $elements);
+        foreach ($elements as $key => $element) {
+            $existingElement = $this->elements[$key] ?? null;
+            if ($existingElement instanceof SoftReference) {
+                $existingElement = $existingElement->toArray();
+            }
+            $this->elements[$key] = is_array($existingElement) && is_array($element)
+                ? array_replace_recursive($existingElement, $element)
+                : $element;
+        }
         $this->isResolved = true;
     }
 

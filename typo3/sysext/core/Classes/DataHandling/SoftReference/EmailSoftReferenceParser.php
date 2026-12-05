@@ -34,21 +34,17 @@ class EmailSoftReferenceParser extends AbstractSoftReferenceParser
                 if (!filter_var($value, FILTER_VALIDATE_EMAIL)) {
                     continue;
                 }
-                $tokenID = $this->makeTokenID((string)$idx);
-                $elements[$idx] = [];
-                $elements[$idx]['matchString'] = $value;
+                $substitution = null;
                 if (in_array('subst', $this->parameters, true)) {
+                    $tokenID = $this->makeTokenID((string)$idx);
                     $parts[$idx] = '{softref:' . $tokenID . '}';
-                    $elements[$idx]['subst'] = [
-                        'type' => 'string',
-                        'tokenID' => $tokenID,
-                        'tokenValue' => $value,
-                    ];
+                    $substitution = SoftReferenceSubstitution::forValue($tokenID, $value);
                 }
+                $elements[$idx] = new SoftReference($value, $substitution);
             }
         }
 
-        return SoftReferenceParserResult::create(
+        return SoftReferenceParserResult::fromSoftReferences(
             substr(implode('', $parts), 1, -1),
             $elements
         );
