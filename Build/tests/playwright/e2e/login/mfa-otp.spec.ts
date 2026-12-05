@@ -2,20 +2,19 @@ import { test, expect } from '../../fixtures/setup-fixtures';
 import config from '../../config';
 import { TOTP } from 'otpauth';
 import { BackendPage } from '../../fixtures/backend-page';
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 const testpass = 'Pa$$w0rd';
 
-const handleSudoModeVerification = async (page: Locator, backend: BackendPage, password: string): Promise<void> => {
-  const sudoModal = page.locator('typo3-backend-modal > dialog');
-  try {
-    await expect(sudoModal).toContainText('Verify with user password');
+const handleSudoModeVerification = async (page: Page, destination: Locator, password: string): Promise<void> => {
+  const sudoModal = page.getByRole('dialog', { name: 'Verify with user password' });
+  await expect.poll(async () => await sudoModal.isVisible() || await destination.isVisible()).toBe(true);
+  if (await sudoModal.isVisible()) {
     await sudoModal.locator('input[type="password"]').fill(password);
-    await backend.modal.click({ name: 'verify' });
+    await sudoModal.getByRole('button', { name: 'Verify', exact: true }).click();
     await expect(sudoModal).not.toBeVisible();
-  } catch {
-    // No sudo verification required
   }
+  await expect(destination).toBeVisible();
 };
 
 async function openBackendUsers(backend: BackendPage): Promise<void> {
@@ -53,14 +52,10 @@ test('Create OTP user and test login with OTP authentication', async ({ backend,
       await formEngine.closeButton.click();
       await page.getByRole('button', { name: 'Save and close' }).click();
 
-      const loaded = await formEngine.formEngineLoaded();
-      await handleSudoModeVerification(page, backend, 'password');
-      await loaded();
-
       const switchToUser = contentFrame.locator('#typo3-backend-user-list tr')
         .filter({ has: contentFrame.getByRole('link', { name: new RegExp(`^${testuser}(?:\\s|$)`) }) })
         .getByRole('button', { name: 'Switch to user' });
-      await expect(switchToUser).toBeVisible();
+      await handleSudoModeVerification(page, switchToUser, 'password');
     });
 
     let totp: TOTP;
@@ -92,12 +87,12 @@ test('Create OTP user and test login with OTP authentication', async ({ backend,
       await contentFrame.getByRole('tab', { name: 'Account security' }).click();
       await contentFrame.getByRole('link', { name: 'Setup multi-factor authentication' }).click();
 
-      await handleSudoModeVerification(incognitoPage, backend, testpass);
-
       // @todo update to playwright 1.60 and use
       //   `await contentFrame.getByRole('button', { description: 'Setup Time-based one-time password' }).click();`
       // instead of:
-      await contentFrame.getByRole('link', { name: 'Setup' }).first().click();
+      const setup = contentFrame.getByRole('link', { name: 'Setup', exact: true }).first();
+      await handleSudoModeVerification(incognitoPage, setup, testpass);
+      await setup.click();
 
       const secret = await contentFrame.locator('#secret').inputValue();
 
