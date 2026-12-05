@@ -4,6 +4,24 @@ import { test, expect, INSTALL_TOOL_PASSWORD } from '../../fixtures/install-tool
 // Install Tool has its own authentication, so we reset the storage state to start clean.
 test.use({ storageState: { cookies: [], origins: [] } });
 
+function reuseInstallToolSession(section: 'Upgrade' | 'Environment'): void {
+  let sessionCookie: { name: string, value: string, domain: string, path: string } | undefined;
+
+  test.beforeEach(async ({ installTool, context }) => {
+    await installTool.enable();
+    if (sessionCookie !== undefined) {
+      await context.addCookies([sessionCookie]);
+    }
+    await installTool.goto();
+    if (sessionCookie === undefined) {
+      await installTool.login();
+    }
+    await installTool.navigateTo(section);
+    sessionCookie = (await context.cookies()).find(({ name }) => name === 'Typo3InstallTool');
+    expect(sessionCookie).toBeDefined();
+  });
+}
+
 test.describe('Install Tool', () => {
   test.describe.configure({ mode: 'serial' });
 
@@ -338,12 +356,7 @@ test.describe('Install Tool', () => {
   });
 
   test.describe('Upgrade', () => {
-    test.beforeEach(async ({ installTool }) => {
-      await installTool.enable();
-      await installTool.goto();
-      await installTool.login();
-      await installTool.navigateTo('Upgrade');
-    });
+    reuseInstallToolSession('Upgrade');
 
     test('view upgrade documentation works', async ({ installTool, page }) => {
       const versionPanel = '#version-2 .t3js-changelog-list > div:first-child';
@@ -427,22 +440,7 @@ test.describe('Install Tool', () => {
   });
 
   test.describe('Environment', () => {
-    // Reuse authentication across fresh browser contexts in this read-only group.
-    let sessionCookie: { name: string, value: string, domain: string, path: string } | undefined;
-
-    test.beforeEach(async ({ installTool, context }) => {
-      await installTool.enable();
-      if (sessionCookie !== undefined) {
-        await context.addCookies([sessionCookie]);
-      }
-      await installTool.goto();
-      if (sessionCookie === undefined) {
-        await installTool.login();
-      }
-      await installTool.navigateTo('Environment');
-      sessionCookie = (await context.cookies()).find(({ name }) => name === 'Typo3InstallTool');
-      expect(sessionCookie).toBeDefined();
-    });
+    reuseInstallToolSession('Environment');
 
     const cardsWithModals = [
       { title: 'Environment Overview', button: 'Show System Information…', seeInModal: 'Operating system' },
