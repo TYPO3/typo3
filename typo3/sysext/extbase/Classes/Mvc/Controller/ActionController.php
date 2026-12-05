@@ -706,7 +706,6 @@ abstract class ActionController implements ControllerInterface
     /**
      * Creates a Message object and adds it to the FlashMessageQueue.
      *
-     * @throws \InvalidArgumentException if the message body is no string
      * @see FlashMessage
      */
     public function addFlashMessage(
