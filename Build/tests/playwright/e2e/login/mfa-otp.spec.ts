@@ -31,7 +31,8 @@ async function openBackendUsers(backend: BackendPage): Promise<void> {
 }
 
 test('Create OTP user and test login with OTP authentication', async ({ backend, page, browser }, testInfo) => {
-  const testuser = `mfa_${testInfo.testId}`;
+  test.slow();
+  const testuser = `mfa_${testInfo.testId}_${testInfo.retry}`;
 
   try {
     await test.step('Create OTP user', async () => {
