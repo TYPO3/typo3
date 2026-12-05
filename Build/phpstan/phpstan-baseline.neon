@@ -883,7 +883,19 @@ parameters:
 			path: ../../typo3/sysext/core/Classes/EventDispatcher/ListenerProvider.php
 
 		-
-			message: '#^Comparison operation "\>" between 1\|2\|3\|6\|7\|8 and 0 is always true\.$#'
+			message: '#^Call to function is_string\(\) with non\-falsy\-string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: ../../typo3/sysext/core/Classes/Hooks/TcaItemsProcessorFunctions.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../../typo3/sysext/core/Classes/Hooks/TcaItemsProcessorFunctions.php
+
+		-
+			message: '#^Comparison operation "\>" between 1\|2\|3\|4\|5\|6\|7\|8 and 0 is always true\.$#'
 			identifier: greater.alwaysTrue
 			count: 1
 			path: ../../typo3/sysext/core/Classes/Html/SimpleParser.php
@@ -999,12 +1011,6 @@ parameters:
 		-
 			message: '#^Cannot assign offset ''address'' to string\.$#'
 			identifier: offsetAssign.dimType
-			count: 1
-			path: ../../typo3/sysext/core/Classes/Mail/Rfc822AddressesParser.php
-
-		-
-			message: '#^Empty array passed to foreach\.$#'
-			identifier: foreach.emptyArray
 			count: 1
 			path: ../../typo3/sysext/core/Classes/Mail/Rfc822AddressesParser.php
 
@@ -1351,8 +1357,20 @@ parameters:
 			path: ../../typo3/sysext/core/Classes/Routing/PageRouter.php
 
 		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 2
+			path: ../../typo3/sysext/core/Classes/Routing/PageRouter.php
+
+		-
 			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(TYPO3\\CMS\\Core\\Routing\\Aspect\\AspectInterface\)\: mixed\)\|null, ''count'' given\.$#'
 			identifier: argument.type
+			count: 1
+			path: ../../typo3/sysext/core/Classes/Routing/PageRouter.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
 			count: 1
 			path: ../../typo3/sysext/core/Classes/Routing/PageRouter.php
 
@@ -2417,6 +2435,18 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: ../../typo3/sysext/extbase/Classes/Mvc/Request.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-empty\-array\<non\-empty\-string, non\-empty\-array\<mixed\>\> and array\{\} will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../typo3/sysext/extbase/Classes/Mvc/Web/RequestBuilderDefaultValues.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-empty\-string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../typo3/sysext/extbase/Classes/Mvc/Web/RequestBuilderDefaultValues.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
@@ -3619,27 +3649,15 @@ parameters:
 			path: ../../typo3/sysext/frontend/Classes/ContentObject/PageViewContentObject.php
 
 		-
-			message: '#^Offset mixed on array\{\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: ../../typo3/sysext/frontend/Classes/ContentObject/RecordsContentObject.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
-			identifier: identical.alwaysTrue
-			count: 1
-			path: ../../typo3/sysext/frontend/Classes/ContentObject/RecordsContentObject.php
-
-		-
-			message: '#^Unreachable statement \- code above always terminates\.$#'
-			identifier: deadCode.unreachable
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
 			count: 1
 			path: ../../typo3/sysext/frontend/Classes/ContentObject/RecordsContentObject.php
 
 		-
 			message: '#^Variable \$conf on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.variable
-			count: 3
+			count: 4
 			path: ../../typo3/sysext/frontend/Classes/ContentObject/RecordsContentObject.php
 
 		-
