@@ -19,7 +19,9 @@ namespace TYPO3\CMS\Workspaces\Tests\Functional\Controller;
 
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\StreamFactory;
@@ -77,12 +79,178 @@ final class WorkspacesAjaxControllerTest extends FunctionalTestCase
         self::assertSame('Dummy 1-2', BackendUtility::getRecord('pages', 2)['title'] ?? null);
     }
 
-    private function setUpWorkspaceUser(int $uid): void
+    #[Test]
+    public function publishEntireWorkspacePublishesTranslationOfDeletedPageInLaterBatch(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/mass_action_changed_pages.csv');
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/mass_action_deleted_translated_page.csv');
+        $this->setUpWorkspaceUser(1, 90);
+
+        $results = $this->runMassAction('publishEntireWorkspace');
+
+        $lastResult = end($results);
+        self::assertFalse($lastResult['error']);
+        self::assertSame(32, $lastResult['total']);
+        self::assertSame(32, $lastResult['processed']);
+        self::assertSame(1, (int)BackendUtility::getRecord('pages', 1000, '*', '', false)['deleted']);
+        self::assertSame(1, (int)BackendUtility::getRecord('pages', 1050, '*', '', false)['deleted']);
+        self::assertSame('Page 1039 modified', BackendUtility::getRecord('pages', 1039)['title'] ?? null);
+        self::assertSame(0, $this->countVersionsInWorkspace('pages', 90));
+    }
+
+    #[Test]
+    public function publishEntireWorkspacePublishesChangedContentOfDeletedPageInLaterBatch(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/mass_action_changed_pages.csv');
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/mass_action_changed_content_on_deleted_page.csv');
+        $this->setUpWorkspaceUser(1, 90);
+
+        $results = $this->runMassAction('publishEntireWorkspace');
+
+        $lastResult = end($results);
+        self::assertFalse($lastResult['error']);
+        self::assertSame(32, $lastResult['total']);
+        self::assertSame(32, $lastResult['processed']);
+        self::assertSame(1, (int)BackendUtility::getRecord('pages', 1000, '*', '', false)['deleted']);
+        self::assertSame('Page 1039 modified', BackendUtility::getRecord('pages', 1039)['title'] ?? null);
+        self::assertSame(0, $this->countVersionsInWorkspace('pages', 90));
+        self::assertSame(0, $this->countVersionsInWorkspace('tt_content', 90));
+        self::assertSame(1, (int)BackendUtility::getRecord('tt_content', 1, '*', '', false)['deleted']);
+    }
+
+    /**
+     * The legacy "version" command is keyed by the live uid and names the workspace
+     * version in "swapWith". Translation 1050 is queued last, its version is published
+     * along with deleted page 1000 in the first batch.
+     */
+    #[Test]
+    public function publishEntireWorkspacePublishesLegacyVersionCommandsInBatches(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/mass_action_changed_pages.csv');
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/mass_action_deleted_translated_page.csv');
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/mass_action_moved_and_new_page.csv');
+        $backendUser = $this->setUpWorkspaceUser(1, 90);
+        $versionIds = [1000 => 2000];
+        for ($liveId = 1010; $liveId <= 1039; $liveId++) {
+            $versionIds[$liveId] = $liveId + 991;
+        }
+        $versionIds += [1100 => 2100, 2101 => 2101, 1050 => 2050];
+        $commandMap = [
+            'pages' => array_map(static fn(int $versionId): array => ['version' => ['action' => 'swap', 'swapWith' => $versionId]], $versionIds),
+        ];
+        $backendUser->setAndSaveSessionData('workspaceMassAction', $commandMap);
+        $backendUser->setAndSaveSessionData('workspaceMassAction_total', 34);
+        $backendUser->setAndSaveSessionData('workspaceMassAction_processed', 0);
+
+        $results = $this->runMassAction('publishEntireWorkspace', ['total' => 34, 'processed' => 0]);
+
+        $lastResult = end($results);
+        self::assertFalse($lastResult['error']);
+        self::assertSame(34, $lastResult['total']);
+        self::assertSame(34, $lastResult['processed']);
+        self::assertSame(1, (int)BackendUtility::getRecord('pages', 1000, '*', '', false)['deleted']);
+        self::assertSame(1, (int)BackendUtility::getRecord('pages', 1050, '*', '', false)['deleted']);
+        self::assertSame('Page 1010 modified', BackendUtility::getRecord('pages', 1010)['title'] ?? null);
+        self::assertSame('Page 1039 modified', BackendUtility::getRecord('pages', 1039)['title'] ?? null);
+        self::assertSame(5, (int)(BackendUtility::getRecord('pages', 1100)['pid'] ?? 0));
+        self::assertSame(0, (int)(BackendUtility::getRecord('pages', 2101)['t3ver_wsid'] ?? -1));
+        self::assertSame(0, $this->countVersionsInWorkspace('pages', 90));
+    }
+
+    #[Test]
+    public function discardEntireWorkspaceDiscardsTranslationOfDeletedPageInLaterBatch(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/mass_action_changed_pages.csv');
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/mass_action_deleted_translated_page.csv');
+        $this->setUpWorkspaceUser(1, 90);
+
+        $results = $this->runMassAction('discardEntireWorkspace');
+
+        $lastResult = end($results);
+        self::assertFalse($lastResult['error']);
+        self::assertSame(32, $lastResult['total']);
+        self::assertSame(32, $lastResult['processed']);
+        self::assertSame(0, (int)BackendUtility::getRecord('pages', 1000, '*', '', false)['deleted']);
+        self::assertSame(0, (int)BackendUtility::getRecord('pages', 1050, '*', '', false)['deleted']);
+        self::assertSame('Page 1039', BackendUtility::getRecord('pages', 1039)['title'] ?? null);
+        self::assertSame(0, $this->countVersionsInWorkspace('pages', 90));
+    }
+
+    #[Test]
+    public function publishEntireWorkspaceReportsProgressAndErrorOfFailingBatch(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/mass_action_changed_pages.csv');
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('pages');
+        $connection->insert('pages', ['uid' => 1100, 'pid' => 1, 'title' => 'Page 1100']);
+        $connection->insert('pages', ['uid' => 2100, 'pid' => 1, 'title' => 'Page 1100 modified', 't3ver_oid' => 1100, 't3ver_wsid' => 90]);
+        $backendUser = $this->setUpWorkspaceUser(1, 90);
+        $initResult = $this->dispatchMassAction('publishEntireWorkspace', ['init' => true]);
+        $firstResult = $this->dispatchMassAction('publishEntireWorkspace', $initResult);
+        // Restricting publishing to the publish stage lets the remaining batch fail
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_workspace')->update('sys_workspace', ['publish_access' => 1], ['uid' => 90]);
+
+        $secondResult = $this->dispatchMassAction('publishEntireWorkspace', $firstResult);
+
+        self::assertSame(['total' => 31, 'processed' => 30, 'error' => false], $firstResult);
+        self::assertSame(31, $secondResult['total']);
+        self::assertSame(30, $secondResult['processed']);
+        self::assertIsString($secondResult['error']);
+        self::assertStringContainsString('Publish', $secondResult['error']);
+        self::assertNull($backendUser->getSessionData('workspaceMassAction'));
+        self::assertSame('Page 1100', BackendUtility::getRecord('pages', 1100)['title'] ?? null);
+    }
+
+    private function setUpWorkspaceUser(int $uid, int $workspaceId = 91): BackendUserAuthentication
     {
         $backendUser = $this->setUpBackendUser($uid);
-        $backendUser->setWorkspace(91);
-        self::assertSame(91, $backendUser->workspace);
+        $backendUser->setWorkspace($workspaceId);
+        self::assertSame($workspaceId, $backendUser->workspace);
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        return $backendUser;
+    }
+
+    /**
+     * Drives a mass action the same way the workspaces module does: an
+     * initial call, followed by calls until all records are processed.
+     */
+    private function runMassAction(string $method, array $initialData = ['init' => true]): array
+    {
+        $results = [$this->dispatchMassAction($method, $initialData)];
+        for ($i = 0; $i < 10; $i++) {
+            $lastResult = end($results);
+            if ($lastResult['error'] !== false || $lastResult['processed'] >= $lastResult['total']) {
+                break;
+            }
+            $results[] = $this->dispatchMassAction($method, $lastResult);
+        }
+        return $results;
+    }
+
+    private function dispatchMassAction(string $method, array $data): array
+    {
+        $body = $this->get(StreamFactory::class)->createStream(json_encode([
+            'method' => $method,
+            'data' => [(object)$data],
+        ], JSON_THROW_ON_ERROR));
+        $body->rewind();
+        $request = new ServerRequest('https://example.com/typo3/ajax/workspace/dispatch', 'POST')
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
+            ->withBody($body);
+        $response = $this->get(WorkspacesAjaxController::class)->dispatch($request);
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        return json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR)[0]['result'];
+    }
+
+    private function countVersionsInWorkspace(string $table, int $workspaceId): int
+    {
+        $queryBuilder = $this->get(ConnectionPool::class)->getQueryBuilderForTable($table);
+        $queryBuilder->getRestrictions()->removeAll();
+        return (int)$queryBuilder
+            ->count('uid')
+            ->from($table)
+            ->where($queryBuilder->expr()->eq('t3ver_wsid', $queryBuilder->createNamedParameter($workspaceId, Connection::PARAM_INT)))
+            ->executeQuery()
+            ->fetchOne();
     }
 
     private function createPublishRequest(): ServerRequest

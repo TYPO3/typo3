@@ -25,6 +25,9 @@ use TYPO3\CMS\Backend\Module\ModuleProvider;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Platform\PlatformInformation;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Localization\LanguageService;
@@ -65,6 +68,7 @@ final readonly class WorkspacesAjaxController
         private WorkspaceStageRepository $workspaceStageRepository,
         private WorkspacePublishGate $workspacePublishGate,
         private LoggerInterface $logger,
+        private ConnectionPool $connectionPool,
     ) {}
 
     public function dispatch(ServerRequestInterface $request): ResponseInterface
@@ -838,10 +842,12 @@ final readonly class WorkspacesAjaxController
                 }
                 $result['total'] = $recordCount;
             } else {
+                $result['total'] = (int)$backendUser->getSessionData('workspaceMassAction_total');
+                $result['processed'] = (int)$backendUser->getSessionData('workspaceMassAction_processed');
                 $result['processed'] = $this->executeMassActionBatch();
-                $result['total'] = $backendUser->getSessionData('workspaceMassAction_total');
             }
         } catch (\Exception $e) {
+            $this->resetMassAction();
             $result['error'] = $e->getMessage();
         }
         return $result;
@@ -879,10 +885,12 @@ final readonly class WorkspacesAjaxController
                 }
                 $result['total'] = $recordCount;
             } else {
+                $result['total'] = (int)$backendUser->getSessionData('workspaceMassAction_total');
+                $result['processed'] = (int)$backendUser->getSessionData('workspaceMassAction_processed');
                 $result['processed'] = $this->executeMassActionBatch();
-                $result['total'] = $backendUser->getSessionData('workspaceMassAction_total');
             }
         } catch (\Exception $e) {
+            $this->resetMassAction();
             $result['error'] = $e->getMessage();
         }
         return $result;
@@ -1000,8 +1008,8 @@ final readonly class WorkspacesAjaxController
     private function executeMassActionBatch(): int
     {
         $backendUser = $this->getBackendUser();
-        $processData = $backendUser->getSessionData('workspaceMassAction');
-        $recordsProcessed = $backendUser->getSessionData('workspaceMassAction_processed');
+        $processData = $backendUser->getSessionData('workspaceMassAction') ?? [];
+        $recordsProcessed = (int)$backendUser->getSessionData('workspaceMassAction_processed');
         $limitedCmd = [];
         $numRecs = 0;
         foreach ($processData as $table => $recs) {
@@ -1018,15 +1026,17 @@ final readonly class WorkspacesAjaxController
         }
         if ($numRecs == 0) {
             // All done
-            $backendUser->setAndSaveSessionData('workspaceMassAction', null);
-            $backendUser->setAndSaveSessionData('workspaceMassAction_total', 0);
+            $this->resetMassAction();
         } else {
-            $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-            $dataHandler->start([], $limitedCmd);
-            $dataHandler->process_cmdmap();
-            $errors = $dataHandler->errorLog;
-            if (!empty($errors)) {
-                throw new \Exception(implode(', ', $errors), 1476048278);
+            $commandsOfExistingVersions = $this->removeCommandsOfVanishedVersions($limitedCmd);
+            if ($commandsOfExistingVersions !== []) {
+                $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+                $dataHandler->start([], $commandsOfExistingVersions);
+                $dataHandler->process_cmdmap();
+                $errors = $dataHandler->errorLog;
+                if (!empty($errors)) {
+                    throw new \Exception(implode(', ', $errors), 1476048278);
+                }
             }
             // Unset processed records
             foreach ($limitedCmd as $table => $recs) {
@@ -1039,6 +1049,54 @@ final readonly class WorkspacesAjaxController
             $backendUser->setAndSaveSessionData('workspaceMassAction_processed', $recordsProcessed);
         }
         return $recordsProcessed;
+    }
+
+    /**
+     * Commands of a mass action address a workspace version. The "publish" and "discard"
+     * commands are keyed by its uid, the legacy "version" command is keyed by the live uid
+     * and names the version in "swapWith". Versions published or discarded along with a
+     * record of an earlier batch, for instance the translation of a deleted page, do not
+     * exist anymore and are removed from the batch.
+     */
+    private function removeCommandsOfVanishedVersions(array $commandMap): array
+    {
+        foreach ($commandMap as $table => $commands) {
+            $versionIdsOfCommands = [];
+            foreach ($commands as $id => $command) {
+                $versionIdsOfCommands[$id] = (int)($command['version']['swapWith'] ?? $id);
+            }
+            $connection = $this->connectionPool->getConnectionForTable($table);
+            $maxBindParameters = PlatformInformation::getMaxBindParameters($connection->getDatabasePlatform());
+            $existingVersionIds = [];
+            foreach (array_chunk(array_unique($versionIdsOfCommands), $maxBindParameters - 1) as $versionIds) {
+                $queryBuilder = $connection->createQueryBuilder();
+                $queryBuilder->getRestrictions()->removeAll();
+                $existingVersionIds[] = $queryBuilder
+                    ->select('uid')
+                    ->from($table)
+                    ->where(
+                        $queryBuilder->expr()->in('uid', $queryBuilder->createNamedParameter($versionIds, Connection::PARAM_INT_ARRAY)),
+                        $queryBuilder->expr()->neq('t3ver_wsid', $queryBuilder->createNamedParameter(0, Connection::PARAM_INT))
+                    )
+                    ->executeQuery()
+                    ->fetchFirstColumn();
+            }
+            $existingVersionIds = array_flip(array_map(intval(...), array_merge(...$existingVersionIds)));
+            $commandMap[$table] = array_filter(
+                $commands,
+                static fn(int|string $id): bool => isset($existingVersionIds[$versionIdsOfCommands[$id]]),
+                ARRAY_FILTER_USE_KEY
+            );
+        }
+        return array_filter($commandMap);
+    }
+
+    private function resetMassAction(): void
+    {
+        $backendUser = $this->getBackendUser();
+        $backendUser->setAndSaveSessionData('workspaceMassAction', null);
+        $backendUser->setAndSaveSessionData('workspaceMassAction_total', 0);
+        $backendUser->setAndSaveSessionData('workspaceMassAction_processed', 0);
     }
 
     private function getBackendUser(): BackendUserAuthentication

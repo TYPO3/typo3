@@ -1,0 +1,8 @@
+"pages"
+,"uid","pid","title","sorting","t3ver_oid","t3ver_state","t3ver_stage","t3ver_wsid","deleted","perms_everybody","sys_language_uid","l10n_parent"
+,1000,1,"Deleted page",512,0,0,0,0,0,15,0,0
+,2000,1,"Deleted page",512,1000,2,0,90,0,15,0,0
+"tt_content"
+,"uid","pid","header","sorting","t3ver_oid","t3ver_state","t3ver_stage","t3ver_wsid","deleted","sys_language_uid","l18n_parent"
+,1,1000,"Content",256,0,0,0,0,0,0,0
+,2,1000,"Content modified",256,1,0,0,90,0,0,0
