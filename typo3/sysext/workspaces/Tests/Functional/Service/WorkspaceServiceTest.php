@@ -191,6 +191,20 @@ final class WorkspaceServiceTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function versionsAreRestrictedToPagesTheBackendUserCanAccess(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/WorkspaceServiceTestPagePermissions.csv');
+        $this->setUpBackendUser(3);
+        $subject = $this->get(WorkspaceService::class);
+
+        $result = $subject->selectVersionsInWorkspace(91, -99, 2);
+        self::assertSame([111, 112], array_column($result['tt_content'], 'uid'));
+
+        $result = $subject->selectVersionsInWorkspace(91, -99, 3);
+        self::assertArrayNotHasKey('tt_content', $result);
+    }
+
+    #[Test]
     public function availableWorkspacesAreResolvedPerBackendUser(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/WorkspaceServiceTestUsers.csv');

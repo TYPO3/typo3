@@ -760,9 +760,15 @@ readonly class WorkspaceService
         if ($pageId === 0 && $capability->shallIgnoreRootLevelRestriction()) {
             return true;
         }
+        $cacheId = 'workspace-service-page-access-' . $pageId . '-' . $this->getBackendUser()->getUserId();
+        if ($this->runtimeCache->has($cacheId)) {
+            return (bool)$this->runtimeCache->get($cacheId);
+        }
         $page = BackendUtility::getRecord('pages', $pageId, 'uid,pid,perms_userid,perms_user,perms_groupid,perms_group,perms_everybody');
+        $hasAccess = $this->getBackendUser()->doesUserHaveAccess($page, Permission::PAGE_SHOW);
+        $this->runtimeCache->set($cacheId, $hasAccess);
 
-        return $this->getBackendUser()->doesUserHaveAccess($page, Permission::PAGE_SHOW);
+        return $hasAccess;
     }
 
     /**
