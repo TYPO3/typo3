@@ -523,14 +523,16 @@ export function createAndAddAbstractViewFormElementToolbar(
     toolbar.addEventListener('toolbar-new-element-before', () => {
       getPublisherSubscriber().publish('view/stage/abstract/elementToolbar/button/newElement/clicked', [
         'view/insertElements/perform/before',
-        { disableElementTypes: [] }
+        { disableElementTypes: [] },
+        formElement!.get('__identifierPath')
       ]);
     });
 
     toolbar.addEventListener('toolbar-new-element-after', () => {
       getPublisherSubscriber().publish('view/stage/abstract/elementToolbar/button/newElement/clicked', [
         'view/insertElements/perform/after',
-        { disableElementTypes: [] }
+        { disableElementTypes: [] },
+        formElement!.get('__identifierPath')
       ]);
     });
 
@@ -806,14 +808,16 @@ export function renderFormElementStageItem(formElement: FormElement, template: H
   stageItem.addEventListener('toolbar-new-element-before', () => {
     getPublisherSubscriber().publish('view/stage/abstract/elementToolbar/button/newElement/clicked', [
       'view/insertElements/perform/before',
-      { disableElementTypes: [] }
+      { disableElementTypes: [] },
+      formElement.get('__identifierPath')
     ]);
   });
 
   stageItem.addEventListener('toolbar-new-element-after', () => {
     getPublisherSubscriber().publish('view/stage/abstract/elementToolbar/button/newElement/clicked', [
       'view/insertElements/perform/after',
-      { disableElementTypes: [] }
+      { disableElementTypes: [] },
+      formElement.get('__identifierPath')
     ]);
   });
 
@@ -870,7 +874,8 @@ declare global {
     ];
     'view/stage/abstract/elementToolbar/button/newElement/clicked': readonly [
       targetEvent: 'view/insertElements/perform/before' | 'view/insertElements/perform/after' | 'view/insertElements/perform/inside',
-      modalConfiguration: InsertElementsModalConfiguration
+      modalConfiguration: InsertElementsModalConfiguration,
+      formElementIdentifierPath?: string
     ];
     'view/insertElements/perform/before': readonly [
       formElementType: string

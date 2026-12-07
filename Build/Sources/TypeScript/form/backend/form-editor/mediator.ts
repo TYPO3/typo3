@@ -308,12 +308,27 @@ function subscribeEvents(): void {
     topic: string,
     [
       targetEvent,
-      modalConfiguration
+      modalConfiguration,
+      formElementIdentifierPath
     ]: readonly [
       'view/insertElements/perform/before' | 'view/insertElements/perform/after' | 'view/insertElements/perform/inside',
-      InsertElementsModalConfiguration
+      InsertElementsModalConfiguration,
+      string?
     ]
   ): void => {
+    // The insert handlers use the selected element as reference, so the
+    // element whose toolbar was clicked has to be selected first.
+    if (
+      formElementIdentifierPath
+      && getCurrentlySelectedFormElement().get('__identifierPath') !== formElementIdentifierPath
+    ) {
+      getFormEditorApp().setCurrentlySelectedFormElement(formElementIdentifierPath);
+      getViewModel().selectStructureNode();
+      getViewModel().renewStructure();
+      getViewModel().refreshSelectedElementItemsBatch();
+      getViewModel().addAbstractViewValidationResults();
+      getViewModel().renderInspectorEditors();
+    }
     if (getFormEditorApp().isRootFormElementSelected()) {
       getViewModel().selectPageBatch(0);
     }
