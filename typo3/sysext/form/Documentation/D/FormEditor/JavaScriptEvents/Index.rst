@@ -1124,6 +1124,11 @@ the "New element" dialog with the appropriate target event.
         -   :js:`object`
         -   Modal configuration (``disableElementTypes``,
             ``onlyEnableElementTypes``).
+    *   -   ``args[2]``
+        -   :js:`string | undefined`
+        -   Optional identifier path of the element whose toolbar was
+            clicked. It is selected before the dialog opens, so the new
+            element is inserted relative to it.
 
 
 ..  _apireference-formeditor-basicjavascriptconcepts-events-view-stage-abstract-dnd-start:
