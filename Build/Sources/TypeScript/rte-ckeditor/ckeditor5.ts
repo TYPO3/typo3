@@ -73,30 +73,54 @@ export class CKEditor5Element extends LitElement {
   @queryAssignedElements({ slot: 'textarea' }) target!: HTMLElement[];
 
   private readonly styleSheets: Map<CSSStyleSheet, true> = new Map();
+  private editor: ClassicEditor | null = null;
+  private isEditorStarting: boolean = false;
+  private editorEnded: Promise<unknown> | null = null;
+  private contentsCss: Promise<void> | null = null;
 
   public override connectedCallback(): void {
     super.connectedCallback();
-    this.prefixAndLoadContentsCss();
+    this.contentsCss ??= this.loadContentsCss();
+    // firstUpdated() starts the editor on the first connect
+    if (this.hasUpdated) {
+      this.startEditorIfNeeded();
+    }
+  }
+
+  /**
+   * moveBefore() calls disconnectedCallback() and connectedCallback() in place of this
+   * callback when the element does not define it, see
+   * https://html.spec.whatwg.org/multipage/custom-elements.html#enqueue-a-custom-element-callback-reaction
+   */
+  public connectedMoveCallback(): void {
+    // Intentionally empty: a move needs no handling. Defining it only spares moveBefore() the
+    // detour through disconnectedCallback() and connectedCallback(), which handle a traditional move.
   }
 
   public override disconnectedCallback(): void {
     super.disconnectedCallback();
-    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(styleSheet => !this.styleSheets.has(styleSheet));
-    this.styleSheets.clear();
+    // Sorting uses a traditional move (not moveBefore()), which connects the element again at once.
+    // The microtask destroys the editor and its styles only after a removal.
+    queueMicrotask((): void => {
+      if (!this.isConnected) {
+        document.adoptedStyleSheets = document.adoptedStyleSheets.filter(styleSheet => !this.styleSheets.has(styleSheet));
+        this.styleSheets.clear();
+        this.contentsCss = null;
+        this.destroyEditor();
+      }
+    });
   }
 
   protected override firstUpdated(): void {
-    if (this.target[0] instanceof HTMLTextAreaElement) {
-      this.initCKEditor();
-    } else {
-      this.renderRoot.querySelector('slot[name="textarea"]')?.addEventListener('slotchange', () => this.initCKEditor(), { once: true });
-    }
+    this.renderRoot.querySelector('slot[name="textarea"]')?.addEventListener('slotchange', () => this.startEditorIfNeeded());
+    this.startEditorIfNeeded();
   }
 
   protected async initCKEditor(): Promise<void> {
     if (!(this.target[0] instanceof HTMLTextAreaElement)) {
       throw new Error('No rich-text <textarea> content target found.');
     }
+    this.isEditorStarting = true;
 
     // The textarea content may still be streamed in while the document is being parsed
     await DocumentService.ready();
@@ -140,6 +164,11 @@ export class CKEditor5Element extends LitElement {
     fullscreenConfiguration.container = document.querySelector('.module-body') ?? undefined;
 
     const plugins = await this.resolvePlugins(defaultPlugins, importModules, removeImportModules);
+    if (!this.isConnected) {
+      // The element was removed while its editor was starting. connectedCallback() starts the editor when the element comes back.
+      this.isEditorStarting = false;
+      return;
+    }
 
     const config: EditorConfig = {
       licenseKey: 'GPL',
@@ -166,7 +195,15 @@ export class CKEditor5Element extends LitElement {
 
     ClassicEditor
       .create(this.target[0], config)
+      .finally((): void => {
+        this.isEditorStarting = false;
+      })
       .then((editor: ClassicEditor) => {
+        this.editor = editor;
+        if (!this.isConnected) {
+          this.destroyEditor();
+          return;
+        }
         this.applyEditableElementStyles(editor, width, height);
         this.handleWordCountPlugin(editor, wordCount);
         this.applyReadOnly(editor, readOnly ?? false);
@@ -209,6 +246,35 @@ export class CKEditor5Element extends LitElement {
       <slot name="textarea"></slot>
       <slot></slot>
     `;
+  }
+
+  /**
+   * The only place that starts an editor: on the first update, when a textarea is slotted in
+   * and when the element is connected again. It waits until destroy() of an old editor has
+   * finished and starts an editor only when the element has neither a running nor a starting one.
+   */
+  private async startEditorIfNeeded(): Promise<void> {
+    await this.editorEnded;
+    // The element may have been removed again while the old editor was destroyed
+    if (!this.isConnected) {
+      return;
+    }
+    // An editor is already running or starting, for example after a traditional move (not moveBefore())
+    if (this.editor !== null || this.isEditorStarting) {
+      return;
+    }
+    if (!(this.target[0] instanceof HTMLTextAreaElement)) {
+      return;
+    }
+    this.editorEnded = null;
+    this.initCKEditor();
+  }
+
+  private destroyEditor(): void {
+    if (this.editor !== null) {
+      this.editorEnded = this.editor.destroy().catch((): void => undefined);
+    }
+    this.editor = null;
   }
 
   private async resolvePlugins(
@@ -274,18 +340,28 @@ export class CKEditor5Element extends LitElement {
       .filter(plugin => !overriddenPlugins.includes(plugin as PluginConstructor<Editor>));
   }
 
-  private async prefixAndLoadContentsCss(): Promise<void> {
+  private loadContentsCss(): Promise<void> {
+    const loading: Promise<void> = this.prefixAllContentsCss().then((styleSheets): void => {
+      // A removal during loading discards this request. A later connect starts a new request.
+      if (this.contentsCss !== loading) {
+        return;
+      }
+      styleSheets.forEach(styleSheet => this.styleSheets.set(styleSheet, true));
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, ...styleSheets];
+    });
+    return loading;
+  }
+
+  private async prefixAllContentsCss(): Promise<CSSStyleSheet[]> {
     if (!Array.isArray(this.options.contentsCss)) {
-      return;
+      return [];
     }
     const styleSheetStates = await Promise.allSettled(
       this.options.contentsCss.map(url => this.prefixContentsCss(url, this.getAttribute('id') ?? ''))
     );
-    const styleSheets = styleSheetStates
+    return styleSheetStates
       .map(state => state.status === 'fulfilled' ? state.value : null)
       .filter(v => v !== null);
-    styleSheets.forEach(styleSheet => this.styleSheets.set(styleSheet, true));
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, ...styleSheets];
   }
 
   private async prefixContentsCss(url: string, fieldId: string): Promise<CSSStyleSheet> {
