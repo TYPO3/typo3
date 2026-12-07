@@ -21,6 +21,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Controller\EditDocumentController;
 use TYPO3\CMS\Backend\Routing\Route;
+use TYPO3\CMS\Backend\Tests\Functional\Controller\Fixtures\EditDocumentControllerWithItsOwnSlugFields;
 use TYPO3\CMS\Backend\Tests\Functional\Controller\Fixtures\RejectNewRecordsHook;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
@@ -475,23 +476,73 @@ final class EditDocumentControllerTest extends FunctionalTestCase
         yield 'command is not an array' => [[0 => 'edit']];
     }
 
+    #[DataProvider('invalidEditParametersDoNotRenderAnEditFormWithColumnsOnlyGivenDataProvider')]
     #[Test]
-    public function invalidEditParametersDoNotRenderAnEditFormWithColumnsOnlyGiven(): void
+    public function invalidEditParametersDoNotRenderAnEditFormWithColumnsOnlyGiven(mixed $editParameter, array $columnsOnly): void
     {
-        $request = new ServerRequest('https://www.example.com/', 'GET')
-            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
-            ->withAttribute('normalizedParams', $this->normalizedParams)
-            ->withAttribute('route', new Route('path', ['packageName' => 'typo3/cms-backend']))
-            ->withQueryParams([
-                'edit' => 'fail',
-                'columnsOnly' => ['tt_content' => ['header']],
-            ]);
-        $GLOBALS['TYPO3_REQUEST'] = $request;
+        $request = $this->createGetRequest([
+            'edit' => $editParameter,
+            'columnsOnly' => $columnsOnly,
+        ]);
 
         $response = $this->subject->mainAction($request);
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('Edit form could not be loaded', (string)$response->getBody());
+    }
+
+    public static function invalidEditParametersDoNotRenderAnEditFormWithColumnsOnlyGivenDataProvider(): \Generator
+    {
+        yield 'edit is not an array' => ['fail', ['tt_content' => ['header']]];
+        yield 'table name is an integer' => [[0 => [1 => 'edit']], [0 => ['header']]];
+    }
+
+    #[Test]
+    public function fieldsGivenAsArraysInColumnsOnlyAreSkipped(): void
+    {
+        $request = $this->createGetRequest([
+            'edit' => ['tt_content' => [1 => 'edit']],
+            'columnsOnly' => ['tt_content' => [['bodytext'], 'header']],
+        ]);
+
+        $html = (string)$this->subject->mainAction($request)->getBody();
+
+        self::assertStringContainsString('name="data[tt_content][1][header]"', $html);
+        self::assertStringNotContainsString('name="data[tt_content][1][bodytext]"', $html);
+    }
+
+    #[Test]
+    public function aControllerThatExtendsAddSlugFieldsToColumnsOnlyChangesTheHiddenFields(): void
+    {
+        $request = $this->createGetRequest([
+            'edit' => ['pages' => [0 => 'new']],
+            'columnsOnly' => ['pages' => ['slug']],
+        ]);
+        $arguments = array_map(
+            fn(\ReflectionParameter $parameter): object => $this->get(ltrim((string)$parameter->getType(), '?')),
+            new \ReflectionMethod(EditDocumentController::class, '__construct')->getParameters()
+        );
+        $subject = new EditDocumentControllerWithItsOwnSlugFields(...$arguments);
+
+        $html = (string)$subject->mainAction($request)->getBody();
+        $htmlWithoutTheExtension = (string)$this->subject->mainAction($request)->getBody();
+
+        self::assertMatchesRegularExpression('/name="data\[pages\]\[NEW[^\]]+\]\[title\]"/', $html);
+        self::assertMatchesRegularExpression('/name="data\[pages\]\[NEW[^\]]+\]\[abstract\]"/', $html);
+        self::assertMatchesRegularExpression('/name="data\[pages\]\[NEW[^\]]+\]\[title\]"/', $htmlWithoutTheExtension);
+        self::assertDoesNotMatchRegularExpression('/name="data\[pages\]\[NEW[^\]]+\]\[abstract\]"/', $htmlWithoutTheExtension);
+    }
+
+    private function createGetRequest(array $queryParams): ServerRequest
+    {
+        $request = new ServerRequest('https://www.example.com/', 'GET');
+        $request = $request
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
+            ->withAttribute('normalizedParams', $this->normalizedParams)
+            ->withAttribute('route', new Route('path', ['packageName' => 'typo3/cms-backend']))
+            ->withQueryParams($queryParams);
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+        return $request;
     }
 
     private function getParsedBody(array $additionalData = []): array

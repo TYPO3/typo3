@@ -15,13 +15,11 @@ declare(strict_types=1);
  * The TYPO3 project - inspiring people to share!
  */
 
-namespace TYPO3\CMS\Backend\Tests\Unit\Controller;
+namespace TYPO3\CMS\Backend\Tests\Unit\Form;
 
-use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
-use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Backend\Controller\EditDocumentController;
+use TYPO3\CMS\Backend\Form\ColumnsOnlyResolver;
 use TYPO3\CMS\Core\Cache\Frontend\PhpFrontend;
 use TYPO3\CMS\Core\Configuration\FlexForm\FlexFormTools;
 use TYPO3\CMS\Core\Schema\FieldTypeFactory;
@@ -30,38 +28,32 @@ use TYPO3\CMS\Core\Schema\TcaSchemaBuilder;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-#[AllowMockObjectsWithoutExpectations]
-#[BackupGlobals(true)]
-final class EditDocumentControllerTest extends UnitTestCase
+final class ColumnsOnlyResolverTest extends UnitTestCase
 {
-    protected bool $resetSingletonInstances = true;
-
-    #[DataProvider('slugDependentFieldsAreAddedToColumnsOnlyDataProvider')]
+    /**
+     * @param list<string> $expectedResult
+     * @param list<string> $selectedFields
+     * @param array<string, array<string, mixed>> $configuration
+     */
+    #[DataProvider('addSlugSourceFieldsAddsTheSourcesOfASlugFieldAsHiddenFieldsDataProvider')]
     #[Test]
-    public function slugDependentFieldsAreAddedToColumnsOnly(array $expectedResult, array $selectedFields, string $tableName, array $configuration): void
+    public function addSlugSourceFieldsAddsTheSourcesOfASlugFieldAsHiddenFields(array $expectedResult, array $selectedFields, string $tableName, array $configuration): void
     {
-        $GLOBALS['TCA'][$tableName]['columns'] = $configuration;
-
-        $editDocumentControllerMock = $this->getAccessibleMock(EditDocumentController::class, null, [], '', false);
-        $incomingColumnsOnly = [$tableName => $selectedFields];
-        $queryParams = [
-            'edit' => [
-                $tableName => [
-                    '123,456' => 'edit',
-                ],
-            ],
-        ];
-
+        $tca = [$tableName => ['columns' => $configuration]];
         $tcaSchemaFactory = $this->getTcaSchemaFactory();
-        $tcaSchemaFactory->rebuild($GLOBALS['TCA']);
-        $editDocumentControllerMock->_set('tcaSchemaFactory', $tcaSchemaFactory);
-        $result = $editDocumentControllerMock->_call('addSlugFieldsToColumnsOnly', $incomingColumnsOnly, array_keys($queryParams['edit']));
+        $tcaSchemaFactory->rebuild($tca);
+        $subject = new ColumnsOnlyResolver($tcaSchemaFactory);
 
-        self::assertEquals($selectedFields, array_values($result[$tableName] ?? []));
-        self::assertEquals($expectedResult, array_values($result['__hiddenGeneratorFields'][$tableName] ?? []));
+        $result = $subject->addSlugSourceFields($subject->resolve([$tableName => $selectedFields]), [$tableName]);
+
+        self::assertEquals($selectedFields, $result[$tableName] ?? []);
+        self::assertEquals($expectedResult, $this->getHiddenFields($result, $tableName));
     }
 
-    public static function slugDependentFieldsAreAddedToColumnsOnlyDataProvider(): array
+    /**
+     * @return array<string, array{list<string>, list<string>, string, array<string, array<string, mixed>>}>
+     */
+    public static function addSlugSourceFieldsAddsTheSourcesOfASlugFieldAsHiddenFieldsDataProvider(): array
     {
         return [
             'fields in string' => [
@@ -143,9 +135,9 @@ final class EditDocumentControllerTest extends UnitTestCase
     }
 
     #[Test]
-    public function addSlugFieldsToColumnsOnlySupportsMultipleTables(): void
+    public function addSlugSourceFieldsSupportsMultipleTables(): void
     {
-        $GLOBALS['TCA']['aTable']['columns'] = [
+        $aColumns = [
             'aField' => [
                 'config' => [
                     'type' => 'slug',
@@ -155,7 +147,7 @@ final class EditDocumentControllerTest extends UnitTestCase
                 ],
             ],
         ];
-        $GLOBALS['TCA']['bTable']['columns'] = [
+        $bColumns = [
             'bField' => [
                 'config' => [
                     'type' => 'slug',
@@ -165,47 +157,98 @@ final class EditDocumentControllerTest extends UnitTestCase
                 ],
             ],
         ];
-
-        $editDocumentControllerMock = $this->getAccessibleMock(EditDocumentController::class, null, [], '', false);
-        $incomingColumnsOnly = [
-            'aTable' => ['aField'],
-            'bTable' => ['bField'],
-        ];
-        $queryParams = [
-            'edit' => [
-                'aTable' => [
-                    '123' => 'edit',
-                ],
-                'bTable' => [
-                    '456' => 'edit',
-                ],
-            ],
-        ];
-
+        $tca = ['aTable' => ['columns' => $aColumns], 'bTable' => ['columns' => $bColumns]];
         $tcaSchemaFactory = $this->getTcaSchemaFactory();
-        $tcaSchemaFactory->rebuild($GLOBALS['TCA']);
+        $tcaSchemaFactory->rebuild($tca);
+        $subject = new ColumnsOnlyResolver($tcaSchemaFactory);
 
-        $editDocumentControllerMock->_set('tcaSchemaFactory', $tcaSchemaFactory);
+        $result = $subject->addSlugSourceFields(
+            $subject->resolve(['aTable' => ['aField'], 'bTable' => ['bField']]),
+            ['aTable', 'bTable']
+        );
 
-        $result = $editDocumentControllerMock->_call('addSlugFieldsToColumnsOnly', $incomingColumnsOnly, array_keys($queryParams['edit']));
+        self::assertEquals(['aField'], $result['aTable'] ?? []);
+        self::assertEquals(['aTitle'], $this->getHiddenFields($result, 'aTable'));
+        self::assertEquals(['bField'], $result['bTable'] ?? []);
+        self::assertEquals(['bTitle'], $this->getHiddenFields($result, 'bTable'));
+    }
 
-        self::assertEquals(['aField'], array_values($result['aTable']));
-        self::assertEquals(['aTitle'], array_values($result['__hiddenGeneratorFields']['aTable']));
-        self::assertEquals(['bField'], array_values($result['bTable']));
-        self::assertEquals(['bTitle'], array_values($result['__hiddenGeneratorFields']['bTable']));
+    #[Test]
+    public function resolveSplitsACommaSeparatedListOfFields(): void
+    {
+        $tcaSchemaFactory = $this->getTcaSchemaFactory();
+        $tcaSchemaFactory->rebuild(['aTable' => ['columns' => ['title' => ['config' => ['type' => 'input']]]]]);
+
+        $subject = new ColumnsOnlyResolver($tcaSchemaFactory);
+
+        $result = $subject->resolve(['aTable' => 'title, doktype']);
+
+        self::assertSame(['aTable' => ['title', 'doktype']], $result);
+    }
+
+    #[Test]
+    public function resolveReturnsNothingWithoutColumns(): void
+    {
+        $subject = new ColumnsOnlyResolver($this->getTcaSchemaFactory());
+
+        self::assertSame([], $subject->resolve(null));
+        self::assertSame([], $subject->resolve('title'));
+    }
+
+    #[Test]
+    public function resolveKeepsOnlyFieldNamesGivenAsStrings(): void
+    {
+        $subject = new ColumnsOnlyResolver($this->getTcaSchemaFactory());
+
+        $result = $subject->resolve(['aTable' => [['nested'], ' title ', '', 'slug']]);
+
+        self::assertSame(['aTable' => ['title', 'slug']], $result);
+    }
+
+    #[Test]
+    public function resolveDropsHiddenGeneratorFieldsFromTheRequest(): void
+    {
+        $subject = new ColumnsOnlyResolver($this->getTcaSchemaFactory());
+
+        $result = $subject->resolve(['aTable' => ['slug'], '__hiddenGeneratorFields' => ['aTable' => ['title']]]);
+
+        self::assertSame(['aTable' => ['slug']], $result);
+    }
+
+    #[Test]
+    public function addSlugSourceFieldsSkipsATableNameGivenAsInteger(): void
+    {
+        $tcaSchemaFactory = $this->getTcaSchemaFactory();
+        $tcaSchemaFactory->rebuild(['aTable' => ['columns' => ['title' => ['config' => ['type' => 'input']]]]]);
+        $subject = new ColumnsOnlyResolver($tcaSchemaFactory);
+
+        $result = $subject->addSlugSourceFields($subject->resolve([0 => ['header']]), [0]);
+
+        self::assertSame([0 => ['header']], $result);
+    }
+
+    /**
+     * @param array<string, list<string>|array<string, list<string>>> $result
+     * @return array<mixed>
+     */
+    private function getHiddenFields(array $result, string $table): array
+    {
+        $hiddenFields = $result['__hiddenGeneratorFields'][$table] ?? [];
+        self::assertIsArray($hiddenFields);
+        return $hiddenFields;
     }
 
     private function getTcaSchemaFactory(): TcaSchemaFactory
     {
-        $cacheMock = $this->createMock(PhpFrontend::class);
-        $cacheMock->expects($this->atMost(PHP_INT_MAX))->method('has')->with(self::isString())->willReturn(false);
+        $cache = self::createStub(PhpFrontend::class);
+        $cache->method('has')->willReturn(false);
         return new TcaSchemaFactory(
             new TcaSchemaBuilder(
                 new RelationMapBuilder(self::createStub(FlexFormTools::class)),
                 new FieldTypeFactory(),
             ),
             '',
-            $cacheMock
+            $cache
         );
     }
 }

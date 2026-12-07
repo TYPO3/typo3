@@ -175,4 +175,26 @@ final class ContextualRecordEditControllerTest extends FunctionalTestCase
         $record = BackendUtility::getRecord('test_persist_null', 1);
         self::assertSame($expectedValue, $record[$expectedField]);
     }
+
+    #[Test]
+    public function fieldsGivenAsArraysInColumnsOnlyAreSkipped(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages.csv');
+        $request = new ServerRequest('https://www.example.com/', 'GET');
+        $request = $request
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
+            ->withAttribute('normalizedParams', $this->normalizedParams)
+            ->withAttribute('route', new Route('path', ['packageName' => 'typo3/cms-backend']))
+            ->withQueryParams([
+                'edit' => ['pages' => [1 => 'edit']],
+                'columnsOnly' => ['pages' => [['abstract'], 'slug']],
+            ]);
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+
+        $html = (string)$this->subject->mainAction($request)->getBody();
+
+        self::assertStringContainsString('name="data[pages][1][slug]"', $html);
+        self::assertStringContainsString('name="data[pages][1][title]"', $html);
+        self::assertStringNotContainsString('name="data[pages][1][abstract]"', $html);
+    }
 }

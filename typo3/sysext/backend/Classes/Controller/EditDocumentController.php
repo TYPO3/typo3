@@ -29,6 +29,7 @@ use TYPO3\CMS\Backend\Controller\Event\AfterRecordOpenedEvent;
 use TYPO3\CMS\Backend\Controller\Event\BeforeFormEnginePageInitializedEvent;
 use TYPO3\CMS\Backend\Domain\Repository\Localization\LocalizationRepository;
 use TYPO3\CMS\Backend\Dto\FormElementData;
+use TYPO3\CMS\Backend\Form\ColumnsOnlyResolver;
 use TYPO3\CMS\Backend\Form\Exception\AccessDeniedException;
 use TYPO3\CMS\Backend\Form\Exception\DatabaseRecordException;
 use TYPO3\CMS\Backend\Form\Exception\DatabaseRecordWorkspaceDeletePlaceholderException;
@@ -63,7 +64,6 @@ use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
-use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Domain\RecordFactory;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Imaging\IconFactory;
@@ -222,6 +222,7 @@ class EditDocumentController
         protected readonly FlashMessageService $flashMessageService,
         private readonly RecordIdentityRenderer $recordIdentityRenderer,
         private readonly RecordTypeLabelResolver $recordTypeLabelResolver,
+        private readonly ColumnsOnlyResolver $columnsOnlyResolver,
     ) {}
 
     /**
@@ -482,17 +483,14 @@ class EditDocumentController
 
     protected function prepareColumnsOnlyConfigurationFromRequest(ServerRequestInterface $request): array
     {
-        $columnsOnly = $request->getParsedBody()['columnsOnly'] ?? $request->getQueryParams()['columnsOnly'] ?? null;
-        $editConf = $request->getQueryParams()['edit'] ?? [];
-        $usedTables = is_array($editConf) ? array_keys($editConf) : [];
-        $finalColumnsOnly = [];
-        if (is_array($columnsOnly) && $columnsOnly !== []) {
-            $finalColumnsOnly = array_map(function ($fields) {
-                return is_array($fields) ? $fields : GeneralUtility::trimExplode(',', $fields, true);
-            }, $columnsOnly);
-            $finalColumnsOnly = $this->addSlugFieldsToColumnsOnly($finalColumnsOnly, $usedTables);
+        $columnsOnly = $this->columnsOnlyResolver->resolve(
+            $request->getParsedBody()['columnsOnly'] ?? $request->getQueryParams()['columnsOnly'] ?? null
+        );
+        if ($columnsOnly === []) {
+            return [];
         }
-        return $finalColumnsOnly;
+        $editConf = $request->getQueryParams()['edit'] ?? [];
+        return $this->addSlugFieldsToColumnsOnly($columnsOnly, is_array($editConf) ? array_keys($editConf) : []);
     }
 
     /**
@@ -500,39 +498,7 @@ class EditDocumentController
      */
     protected function addSlugFieldsToColumnsOnly(array $finalColumnsOnly, array $tables): array
     {
-        foreach ($tables as $table) {
-            if (!empty($finalColumnsOnly[$table]) && $this->tcaSchemaFactory->has($table)) {
-                $schema = $this->tcaSchemaFactory->get($table);
-                foreach ($finalColumnsOnly[$table] as $field) {
-                    if (!$schema->hasField($field)) {
-                        continue;
-                    }
-                    $field = $schema->getField($field);
-                    $postModifiers = $field->getConfiguration()['generatorOptions']['postModifiers'] ?? [];
-                    if ($field->isType(TableColumnType::SLUG)
-                        && (!is_array($postModifiers) || $postModifiers === [])
-                    ) {
-                        $fieldGroups = $field->getConfiguration()['generatorOptions']['fields'] ?? [];
-                        if (is_string($fieldGroups)) {
-                            $fieldGroups = [$fieldGroups];
-                        }
-                        foreach ($fieldGroups as $fields) {
-                            $finalColumnsOnly['__hiddenGeneratorFields'][$table] = array_merge(
-                                $finalColumnsOnly['__hiddenGeneratorFields'][$table] ?? [],
-                                (is_array($fields) ? $fields : GeneralUtility::trimExplode(',', $fields, true))
-                            );
-                        }
-                    }
-                }
-                if (!empty($finalColumnsOnly['__hiddenGeneratorFields'][$table])) {
-                    $finalColumnsOnly['__hiddenGeneratorFields'][$table] = array_diff(
-                        array_unique($finalColumnsOnly['__hiddenGeneratorFields'][$table]),
-                        $finalColumnsOnly[$table]
-                    );
-                }
-            }
-        }
-        return $finalColumnsOnly;
+        return $this->columnsOnlyResolver->addSlugSourceFields($finalColumnsOnly, $tables);
     }
 
     /**

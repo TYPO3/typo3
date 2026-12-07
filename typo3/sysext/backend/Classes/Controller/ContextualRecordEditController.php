@@ -22,6 +22,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Dto\FormElementData;
+use TYPO3\CMS\Backend\Form\ColumnsOnlyResolver;
 use TYPO3\CMS\Backend\Form\Exception\AccessDeniedException;
 use TYPO3\CMS\Backend\Form\Exception\DatabaseRecordException;
 use TYPO3\CMS\Backend\Form\Exception\DatabaseRecordWorkspaceDeletePlaceholderException;
@@ -78,6 +79,7 @@ readonly class ContextualRecordEditController
         private FormResultHandler $formResultHandler,
         private TcaSchemaFactory $tcaSchemaFactory,
         private IconFactory $iconFactory,
+        private ColumnsOnlyResolver $columnsOnlyResolver,
     ) {}
 
     public function mainAction(ServerRequestInterface $request): ResponseInterface
@@ -134,7 +136,10 @@ readonly class ContextualRecordEditController
 
         $returnUrl = GeneralUtility::sanitizeLocalUrl($queryParams['returnUrl'] ?? '', $request);
         $overrideVals = is_array($queryParams['overrideVals'] ?? false) ? $queryParams['overrideVals'] : [];
-        $columnsOnly = $this->prepareColumnsOnlyConfiguration($queryParams['columnsOnly'] ?? null, $table);
+        $columnsOnly = $this->columnsOnlyResolver->addSlugSourceFields(
+            $this->columnsOnlyResolver->resolve($queryParams['columnsOnly'] ?? null),
+            [$table]
+        );
         $module = $this->moduleProvider->getModule((string)($queryParams['module'] ?? ''), $this->getBackendUser());
 
         if ($module !== null) {
@@ -231,49 +236,6 @@ readonly class ContextualRecordEditController
             }
         }
         throw new \InvalidArgumentException('ContextualRecordEditController requires exactly one existing record to edit', 1772580317);
-    }
-
-    private function prepareColumnsOnlyConfiguration(mixed $columnsOnly, string $table): array
-    {
-        if (!is_array($columnsOnly) || $columnsOnly === []) {
-            return [];
-        }
-        $finalColumnsOnly = array_map(
-            static fn($fields) => is_array($fields) ? $fields : GeneralUtility::trimExplode(',', $fields, true),
-            $columnsOnly
-        );
-        // Add slug generator fields as hidden fields
-        if (!empty($finalColumnsOnly[$table]) && $this->tcaSchemaFactory->has($table)) {
-            $schema = $this->tcaSchemaFactory->get($table);
-            foreach ($finalColumnsOnly[$table] as $fieldName) {
-                if (!$schema->hasField($fieldName)) {
-                    continue;
-                }
-                $field = $schema->getField($fieldName);
-                $postModifiers = $field->getConfiguration()['generatorOptions']['postModifiers'] ?? [];
-                if ($field->isType(\TYPO3\CMS\Core\DataHandling\TableColumnType::SLUG)
-                    && (!is_array($postModifiers) || $postModifiers === [])
-                ) {
-                    $fieldGroups = $field->getConfiguration()['generatorOptions']['fields'] ?? [];
-                    if (is_string($fieldGroups)) {
-                        $fieldGroups = [$fieldGroups];
-                    }
-                    foreach ($fieldGroups as $fields) {
-                        $finalColumnsOnly['__hiddenGeneratorFields'][$table] = array_merge(
-                            $finalColumnsOnly['__hiddenGeneratorFields'][$table] ?? [],
-                            (is_array($fields) ? $fields : GeneralUtility::trimExplode(',', $fields, true))
-                        );
-                    }
-                }
-            }
-            if (!empty($finalColumnsOnly['__hiddenGeneratorFields'][$table])) {
-                $finalColumnsOnly['__hiddenGeneratorFields'][$table] = array_diff(
-                    array_unique($finalColumnsOnly['__hiddenGeneratorFields'][$table]),
-                    $finalColumnsOnly[$table]
-                );
-            }
-        }
-        return $finalColumnsOnly;
     }
 
     /**
