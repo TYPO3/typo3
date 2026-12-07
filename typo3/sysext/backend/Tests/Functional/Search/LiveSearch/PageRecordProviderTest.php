@@ -27,15 +27,18 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class PageRecordProviderTest extends FunctionalTestCase
 {
+    protected array $coreExtensionsToLoad = ['workspaces'];
+
     #[Test]
     public function liveSearchFindsInMountPageForNonAdmin(): void
     {
         self::assertGreaterThan(0, $this->countForBackendUser(2, 'InMountPage'));
     }
 
-    private function countForBackendUser(int $userUid, string $query): int
+    private function countForBackendUser(int $userUid, string $query, int $workspaceId = 0): int
     {
         $backendUser = $this->setUpBackendUser($userUid);
+        $backendUser->workspace = $workspaceId;
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
         $searchDemand = new SearchDemand([
             new DemandProperty(DemandPropertyName::query, $query),
@@ -77,12 +80,20 @@ final class PageRecordProviderTest extends FunctionalTestCase
         self::assertStringContainsString('module=web_layout', $editAction['url']);
     }
 
+    #[Test]
+    public function liveSearchFindsPageBelowNewWorkspacePageForNonAdminInWorkspace(): void
+    {
+        self::assertSame(1, $this->countForBackendUser(2, 'BelowWorkspacePage', 1));
+    }
+
     /**
      * "InMountPage" (uid 10) lives inside the editor's page mount (page 1). "OutOfMountPage"
      * (uid 20) grants SHOW to everybody but lives outside the mount. Editor (uid 2) is a non-admin
      * with page 1 as DB mount; the out-of-mount page must not be found (the count path must apply
      * the same page-id restriction as the find path). Editor (uid 3) has no page mounts at all;
      * "OutOfMountChildPage" (uid 21, below page 20) grants SHOW to everybody but must not be found.
+     * "BelowWorkspacePage" (uid 13) lies below "InMountWorkspacePage" (uid 12), both only exist
+     * in workspace 1.
      */
     protected function setUp(): void
     {
