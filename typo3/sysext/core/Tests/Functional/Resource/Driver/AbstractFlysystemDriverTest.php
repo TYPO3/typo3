@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Tests\Functional\Resource\Driver;
 
+use League\Flysystem\UnableToMoveFile;
 use League\Flysystem\UnableToReadFile;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -346,6 +347,43 @@ final class AbstractFlysystemDriverTest extends FunctionalTestCase
         );
         self::assertDirectoryDoesNotExist($this->baseDirectory . '/renamed');
         self::assertStringEqualsFile($this->baseDirectory . '/target/moved/sub/file.txt', 'content');
+    }
+
+    #[Test]
+    public function filesAndFoldersCanBeRenamedToTheirNameInOtherCase(): void
+    {
+        mkdir($this->baseDirectory . '/folder/sub', 0777, true);
+        file_put_contents($this->baseDirectory . '/folder/sub/file.txt', 'content');
+        $subject = $this->getSubject();
+
+        self::assertSame('/folder/sub/File.txt', $subject->renameFile('/folder/sub/file.txt', 'File.txt'));
+        self::assertSame(['File.txt'], array_values(array_diff(scandir($this->baseDirectory . '/folder/sub'), ['.', '..'])));
+
+        self::assertSame(
+            ['/folder/' => '/Folder/', '/folder/sub/' => '/Folder/sub/', '/folder/sub/File.txt' => '/Folder/sub/File.txt'],
+            $subject->renameFolder('/folder/', 'Folder')
+        );
+        self::assertSame(['Folder'], array_values(array_diff(scandir($this->baseDirectory), ['.', '..'])));
+        self::assertStringEqualsFile($this->baseDirectory . '/Folder/sub/File.txt', 'content');
+    }
+
+    #[Test]
+    public function failedChangeOfCaseKeepsTheOldName(): void
+    {
+        mkdir($this->baseDirectory . '/folder');
+        file_put_contents($this->baseDirectory . '/folder/file.txt', 'content');
+        $subject = $this->getSubject();
+
+        foreach (['folder/File.txt' => static fn() => $subject->renameFile('/folder/file.txt', 'File.txt'), 'Folder/file.txt' => static fn() => $subject->renameFolder('/folder/', 'Folder')] as $target => $rename) {
+            $subject->countingAdapter->failMovesTo = $target;
+            try {
+                $rename();
+                self::fail('Renaming to "' . $target . '" did not fail.');
+            } catch (UnableToMoveFile) {
+            }
+            self::assertSame(['folder'], array_values(array_diff(scandir($this->baseDirectory), ['.', '..'])));
+            self::assertSame(['file.txt'], array_values(array_diff(scandir($this->baseDirectory . '/folder'), ['.', '..'])));
+        }
     }
 
     #[Test]

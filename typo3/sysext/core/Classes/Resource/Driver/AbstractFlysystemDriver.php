@@ -274,7 +274,29 @@ abstract class AbstractFlysystemDriver extends AbstractHierarchicalFilesystemDri
         );
         $this->forgetFolder($folderIdentifier);
         $this->forgetFolder($newIdentifier);
-        return $this->transferFolder($folderIdentifier, $newIdentifier, true);
+        if (!$this->differsOnlyInCase($folderIdentifier, $newIdentifier)) {
+            return $this->transferFolder($folderIdentifier, $newIdentifier, true);
+        }
+        if ($this->isListedWithExactName($newIdentifier)) {
+            throw new ExistingTargetFileNameException(
+                'The target folder "' . $newIdentifier . '" already exists.',
+                1796761184
+            );
+        }
+        // A case-insensitive file system ignores a rename to the same name in other case
+        $temporaryIdentifier = $this->getTemporaryIdentifierForRename($newIdentifier);
+        $temporaryMap = $this->transferFolder($folderIdentifier, $temporaryIdentifier, true);
+        try {
+            $targetMap = $this->transferFolder($temporaryIdentifier, $newIdentifier, true);
+        } catch (\Throwable $e) {
+            // A remote storage may fail after parts of the folder have been moved
+            if ($this->folderExists($newIdentifier)) {
+                $this->transferFolder($newIdentifier, $temporaryIdentifier, true);
+            }
+            $this->transferFolder($temporaryIdentifier, $folderIdentifier, true);
+            throw $e;
+        }
+        return array_map(static fn(string $identifier): string => $targetMap[$identifier], $temporaryMap);
     }
 
     public function deleteFolder(string $folderIdentifier, bool $deleteRecursively = false): bool
@@ -358,14 +380,27 @@ abstract class AbstractFlysystemDriver extends AbstractHierarchicalFilesystemDri
         $newIdentifier = $this->canonicalizeAndCheckFileIdentifier(
             $this->getParentFolderIdentifierOfIdentifier($fileIdentifier) . $this->sanitizeFileName($newName)
         );
-        if ($this->fileExists($newIdentifier)) {
+        $differsOnlyInCase = $this->differsOnlyInCase($fileIdentifier, $newIdentifier);
+        if ($differsOnlyInCase ? $this->isListedWithExactName($newIdentifier) : $this->fileExists($newIdentifier)) {
             throw new ExistingTargetFileNameException(
                 'The target file "' . $newIdentifier . '" already exists.',
                 1320291063
             );
         }
         $this->forgetFile($fileIdentifier);
-        $this->getFilesystem()->move($this->getPath($fileIdentifier), $this->getPath($newIdentifier));
+        if (!$differsOnlyInCase) {
+            $this->getFilesystem()->move($this->getPath($fileIdentifier), $this->getPath($newIdentifier));
+            return $newIdentifier;
+        }
+        // A case-insensitive file system ignores a rename to the same name in other case
+        $temporaryIdentifier = $this->getTemporaryIdentifierForRename($newIdentifier);
+        $this->getFilesystem()->move($this->getPath($fileIdentifier), $this->getPath($temporaryIdentifier));
+        try {
+            $this->getFilesystem()->move($this->getPath($temporaryIdentifier), $this->getPath($newIdentifier));
+        } catch (FilesystemException $e) {
+            $this->getFilesystem()->move($this->getPath($temporaryIdentifier), $this->getPath($fileIdentifier));
+            throw $e;
+        }
         return $newIdentifier;
     }
 
@@ -639,6 +674,38 @@ abstract class AbstractFlysystemDriver extends AbstractHierarchicalFilesystemDri
         }
         $this->fileMetadata[$fileIdentifier] = array_filter($metadata, static fn(mixed $value): bool => $value !== null)
             + ($this->fileMetadata[$fileIdentifier] ?? []);
+    }
+
+    protected function differsOnlyInCase(string $identifier, string $otherIdentifier): bool
+    {
+        return $identifier !== $otherIdentifier && mb_strtolower($identifier, 'utf-8') === mb_strtolower($otherIdentifier, 'utf-8');
+    }
+
+    /**
+     * Checks the listing of the parent folder for a file or folder, as a
+     * case-insensitive file system reports it to exist under any case of its name.
+     */
+    protected function isListedWithExactName(string $identifier): bool
+    {
+        $name = rtrim($identifier, '/');
+        foreach ($this->listDirectoryEntries($this->getParentFolderIdentifierOfIdentifier($identifier), true, true, false) as $listedIdentifier => $attributes) {
+            if (rtrim($listedIdentifier, '/') === $name) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The name does not contain the target name, which may use up the maximum length
+     *
+     * @param non-empty-string $identifier
+     * @return non-empty-string
+     */
+    protected function getTemporaryIdentifierForRename(string $identifier): string
+    {
+        $temporaryIdentifier = $this->getParentFolderIdentifierOfIdentifier($identifier) . '.rename-' . bin2hex(random_bytes(8));
+        return str_ends_with($identifier, '/') ? $temporaryIdentifier . '/' : $temporaryIdentifier;
     }
 
     /**

@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Core\Tests\Functional\Resource\Driver\Fixtures;
 use League\Flysystem\Config;
 use League\Flysystem\FileAttributes;
 use League\Flysystem\FilesystemAdapter;
+use League\Flysystem\UnableToMoveFile;
 use League\Flysystem\UnableToReadFile;
 
 /**
@@ -36,6 +37,11 @@ final class CountingFilesystemAdapter implements FilesystemAdapter
      * Lets reading fail, like a remote storage that cannot be reached
      */
     public bool $failReads = false;
+
+    /**
+     * Lets moving to this path fail, like a remote storage that cannot be reached
+     */
+    public ?string $failMovesTo = null;
 
     /**
      * Ends read streams after the given number of bytes, like an interrupted download
@@ -169,6 +175,9 @@ final class CountingFilesystemAdapter implements FilesystemAdapter
     public function move(string $source, string $destination, Config $config): void
     {
         $this->track(__FUNCTION__);
+        if ($destination === $this->failMovesTo) {
+            throw UnableToMoveFile::fromLocationTo($source, $destination);
+        }
         $this->adapter->move($source, $destination, $config);
     }
 
