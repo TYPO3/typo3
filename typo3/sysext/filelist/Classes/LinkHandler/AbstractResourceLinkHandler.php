@@ -189,9 +189,9 @@ abstract class AbstractResourceLinkHandler implements LinkHandlerInterface, Link
                 if ($selectedFolder->checkActionPermission('read')) {
                     $this->selectedFolder = $selectedFolder;
                 }
-            } catch (FolderDoesNotExistException|InsufficientFolderAccessPermissionsException) {
-                // Outdated module session data: Last used folder has been removed meanwhile, or
-                // access to last used folder has been removed. Do not set a preselected folder.
+            } catch (FolderDoesNotExistException|InsufficientFolderAccessPermissionsException|\InvalidArgumentException) {
+                // Outdated module session data: The last used folder or its storage has been removed meanwhile,
+                // or access to the last used folder has been removed. Do not set a preselected folder.
             }
         }
 

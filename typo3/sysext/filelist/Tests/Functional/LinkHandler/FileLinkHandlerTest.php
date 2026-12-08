@@ -52,7 +52,16 @@ final class FileLinkHandlerTest extends FunctionalTestCase
         self::assertStringNotContainsString('name="newMediaForm"', $content);
     }
 
-    private function renderFileTab(array $fieldParams): string
+    #[Test]
+    public function fileTabIsRenderedWithoutSelectedFolderWhenExpandFolderPointsToNonExistingStorage(): void
+    {
+        $content = $this->renderFileTab([], '4711:/');
+
+        self::assertStringContainsString('active-folder=""', $content);
+        self::assertStringNotContainsString('name="newMediaForm"', $content);
+    }
+
+    private function renderFileTab(array $fieldParams, string $expandFolder = '1:/'): string
     {
         $request = new ServerRequest('https://www.example.com/typo3/wizard/link/browse', 'GET')
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
@@ -60,7 +69,7 @@ final class FileLinkHandlerTest extends FunctionalTestCase
             ->withAttribute('route', new Route('/wizard/link/browse', ['_identifier' => 'wizard_link']))
             ->withQueryParams([
                 'act' => 'file',
-                'expandFolder' => '1:/',
+                'expandFolder' => $expandFolder,
                 'P' => [
                     'table' => 'tt_content',
                     'uid' => 1,
