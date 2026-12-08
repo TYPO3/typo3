@@ -23,6 +23,7 @@ use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\History\RecordHistory;
 use TYPO3\CMS\Backend\History\RecordHistoryRollback;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\DataHandling\History\RecordHistoryStore;
 use TYPO3\CMS\Core\DataHandling\Model\CorrelationId;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
@@ -96,26 +97,26 @@ readonly class RecordHistoryRollbackController
             return;
         }
 
-        // Redirects are created for users without access to the table as well, so they can revert them, too.
-        // Everything else is reverted with the permissions the user has.
         $isRedirectCreation = $correlationId->getAspects() === [SlugService::CORRELATION_ID_IDENTIFIER, 'redirect'];
-        $addedTableSelect = $isRedirectCreation && $this->temporaryPermissionMutationService->addTableSelect();
-        $addedTableModify = $isRedirectCreation && $this->temporaryPermissionMutationService->addTableModify();
-
-        try {
-            foreach ($historyEntries as $recordHistoryEntry) {
-                $element = $recordHistoryEntry['tablename'] . ':' . $recordHistoryEntry['recuid'];
-                $tempRecordHistory = GeneralUtility::makeInstance(RecordHistory::class, $element);
-                $tempRecordHistory->setLastHistoryEntryNumber((int)$recordHistoryEntry['uid']);
-                $this->recordHistoryRollback->performRollback('ALL', $tempRecordHistory->getDiff($tempRecordHistory->getChangeLog()));
+        foreach ($historyEntries as $recordHistoryEntry) {
+            if ($isRedirectCreation
+                && $recordHistoryEntry['tablename'] === 'sys_redirect'
+                && (int)$recordHistoryEntry['actiontype'] === RecordHistoryStore::ACTION_ADD
+                && (int)$recordHistoryEntry['userid'] === $currentUserId
+            ) {
+                // Automatically created redirects are stored on the site root page, which the user
+                // may neither see nor edit, so they are deleted the way they were created.
+                $this->recordHistoryRollback->performRollback(
+                    'ALL',
+                    ['insertsDeletes' => ['sys_redirect:' . (int)$recordHistoryEntry['recuid'] => 1]],
+                    $this->temporaryPermissionMutationService->createRedirectPersistenceUser()
+                );
+                continue;
             }
-        } finally {
-            if ($addedTableSelect) {
-                $this->temporaryPermissionMutationService->removeTableSelect();
-            }
-            if ($addedTableModify) {
-                $this->temporaryPermissionMutationService->removeTableModify();
-            }
+            $element = $recordHistoryEntry['tablename'] . ':' . $recordHistoryEntry['recuid'];
+            $tempRecordHistory = GeneralUtility::makeInstance(RecordHistory::class, $element);
+            $tempRecordHistory->setLastHistoryEntryNumber((int)$recordHistoryEntry['uid']);
+            $this->recordHistoryRollback->performRollback('ALL', $tempRecordHistory->getDiff($tempRecordHistory->getChangeLog()));
         }
     }
 

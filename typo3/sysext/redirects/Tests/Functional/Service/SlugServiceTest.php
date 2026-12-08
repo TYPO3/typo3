@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Redirects\Tests\Functional\Service;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\NullLogger;
@@ -32,6 +33,7 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\DataHandling\Model\CorrelationId;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
+use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
@@ -41,6 +43,7 @@ use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\StringUtility;
+use TYPO3\CMS\Redirects\Controller\RecordHistoryRollbackController;
 use TYPO3\CMS\Redirects\Event\AfterAutoCreateRedirectHasBeenPersistedEvent;
 use TYPO3\CMS\Redirects\Event\ModifyAutoCreateRedirectRecordBeforePersistingEvent;
 use TYPO3\CMS\Redirects\RedirectUpdate\SlugRedirectChangeItem;
@@ -1025,6 +1028,99 @@ final class SlugServiceTest extends FunctionalTestCase
 
         self::assertSame([], $dataHandler->errorLog);
         $this->assertCSVDataSet(__DIR__ . '/Fixtures/AssertionDataSets/RelativeTargetDataHandler.csv');
+    }
+
+    public static function editorWithoutAccessToSiteRootPageCreatesRedirectDataProvider(): array
+    {
+        return [
+            'site root page in web mount without permission to edit content' => [3],
+            'site root page outside of web mount' => [2],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('editorWithoutAccessToSiteRootPageCreatesRedirectDataProvider')]
+    public function editorWithoutAccessToSiteRootPageCreatesRedirect(int $backendUserUid): void
+    {
+        $this->get(SiteWriter::class)->write('testing', ['rootPageId' => 1, 'base' => 'https://example.com/']);
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SlugServiceTest_editorWithoutSiteRootAccess.csv');
+        $backendUser = $this->setUpBackendUser($backendUserUid);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $dataHandler = $this->get(DataHandler::class);
+        $dataHandler->start(['pages' => [5 => ['slug' => '/dummy-1-2/renamed']]], []);
+        $dataHandler->process_datamap();
+
+        self::assertSame([], $dataHandler->errorLog);
+        self::assertFalse($backendUser->isAdmin());
+        $redirects = $this->getConnectionPool()->getConnectionForTable('sys_redirect')
+            ->select(['pid', 'createdby', 'source_host', 'source_path', 'target'], 'sys_redirect')
+            ->fetchAllAssociative();
+        self::assertSame([
+            [
+                'pid' => 1,
+                'createdby' => $backendUserUid,
+                'source_host' => 'example.com',
+                'source_path' => '/dummy-1-2/dummy-1-2-5',
+                'target' => 't3://page?uid=5&_language=0',
+            ],
+        ], $redirects);
+    }
+
+    #[Test]
+    #[DataProvider('editorWithoutAccessToSiteRootPageCreatesRedirectDataProvider')]
+    public function editorWithoutAccessToSiteRootPageFlushesCachesOfCreatedRedirectWithOwnPermissions(int $backendUserUid): void
+    {
+        $this->get(SiteWriter::class)->write('testing', ['rootPageId' => 1, 'base' => 'https://example.com/']);
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SlugServiceTest_editorWithoutSiteRootAccess.csv');
+        $backendUser = $this->setUpBackendUser($backendUserUid);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $flushingUserIsAdmin = [];
+        $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['t3lib/class.t3lib_tcemain.php']['clearCachePostProc']['slugServiceTest']
+            = static function (array $parameters, DataHandler $dataHandler) use (&$flushingUserIsAdmin): void {
+                if (isset($parameters['table'])) {
+                    $flushingUserIsAdmin[$parameters['table']] = $dataHandler->BE_USER->isAdmin();
+                }
+            };
+
+        $dataHandler = $this->get(DataHandler::class);
+        $dataHandler->start(['pages' => [5 => ['slug' => '/dummy-1-2/renamed']]], []);
+        $dataHandler->process_datamap();
+
+        self::assertSame([], $dataHandler->errorLog);
+        self::assertArrayHasKey('sys_redirect', $flushingUserIsAdmin);
+        self::assertFalse($flushingUserIsAdmin['sys_redirect']);
+    }
+
+    #[Test]
+    #[DataProvider('editorWithoutAccessToSiteRootPageCreatesRedirectDataProvider')]
+    public function editorWithoutAccessToSiteRootPageRevertsCreatedRedirect(int $backendUserUid): void
+    {
+        $this->initializeNonCliEnvironment();
+        $this->get(SiteWriter::class)->write('testing', ['rootPageId' => 1, 'base' => 'https://example.com/']);
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/SlugServiceTest_editorWithoutSiteRootAccess.csv');
+        $backendUser = $this->setUpBackendUser($backendUserUid);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $dataHandler = $this->get(DataHandler::class);
+        $dataHandler->start(['pages' => [5 => ['slug' => '/dummy-1-2/renamed']]], []);
+        $dataHandler->process_datamap();
+        $notifications = $this->getSlugChangedNotifications();
+        self::assertCount(1, $notifications);
+
+        $response = $this->get(RecordHistoryRollbackController::class)->revertCorrelation(
+            (new ServerRequest())->withParsedBody([
+                'correlation_ids' => [$notifications[0]['correlations']['correlationIdRedirectCreation']],
+            ])
+        );
+
+        self::assertSame('ok', json_decode((string)$response->getBody(), true)['status']);
+        self::assertFalse($backendUser->isAdmin());
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable('sys_redirect');
+        $queryBuilder->getRestrictions()->removeAll();
+        self::assertSame(
+            [['deleted' => 1]],
+            $queryBuilder->select('deleted')->from('sys_redirect')->executeQuery()->fetchAllAssociative()
+        );
     }
 
     private function createCorrelationId(): CorrelationId

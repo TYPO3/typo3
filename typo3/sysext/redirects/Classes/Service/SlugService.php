@@ -185,9 +185,6 @@ class SlugService implements LoggerAwareInterface
                 )
             )->getRedirectRecord();
 
-            // Temporary add permissions to the user to perform the action.
-            // Store if we need to revert those changes after the actions.
-            $addedTableModify = $this->temporaryPermissionMutationService->addTableModify();
             $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
             $redirectNewId = StringUtility::getUniqueId('NEW');
             $data = [
@@ -195,12 +192,8 @@ class SlugService implements LoggerAwareInterface
                     $redirectNewId => $record,
                 ],
             ];
-            $dataHandler->start($data, [], null, $this->referenceIndexUpdater, $this->correlationIdRedirectCreation);
+            $dataHandler->start($data, [], $this->temporaryPermissionMutationService->createRedirectPersistenceUser(), $this->referenceIndexUpdater, $this->correlationIdRedirectCreation);
             $dataHandler->process_datamap();
-            if ($addedTableModify) {
-                // Revert temporary permissions
-                $this->temporaryPermissionMutationService->removeTableModify();
-            }
             $record['uid'] = $dataHandler->substNEWwithIDs[$redirectNewId] ?? null;
 
             if ($dataHandler->errorLog !== [] || $record['uid'] === null) {
