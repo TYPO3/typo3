@@ -19,6 +19,8 @@ namespace TYPO3\CMS\Reports\Report\Status;
 
 use TYPO3\CMS\Core\Configuration\SiteConfiguration;
 use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Localization\Locale;
+use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\LanguageMode;
@@ -29,7 +31,9 @@ use TYPO3\CMS\Reports\StatusProviderInterface;
 /**
  * Reports site languages that still use the deprecated option "fallbackType",
  * which is converted to "languageMode" when the site configuration is read, and
- * site languages in language mode "free" with fallbacks, which are not used.
+ * site languages in language mode "free" with fallbacks, which are not used,
+ * and site languages whose labels are rendered in English because TYPO3 does
+ * not list their locale.
  */
 readonly class SiteConfigurationStatus implements StatusProviderInterface
 {
@@ -37,6 +41,7 @@ readonly class SiteConfigurationStatus implements StatusProviderInterface
 
     public function __construct(
         private SiteConfiguration $siteConfiguration,
+        private Locales $locales,
     ) {}
 
     /**
@@ -47,6 +52,7 @@ readonly class SiteConfigurationStatus implements StatusProviderInterface
         return [
             'siteLanguageFallbackType' => $this->getFallbackTypeStatus(),
             'siteLanguageFreeModeFallbacks' => $this->getFreeModeFallbacksStatus(),
+            'siteLanguageLocale' => $this->getLocaleStatus(),
         ];
     }
 
@@ -132,11 +138,47 @@ readonly class SiteConfigurationStatus implements StatusProviderInterface
     }
 
     /**
-     * Returns the configurations of all site languages except the default language.
+     * Resolves the locale of each site language the way the frontend does when
+     * it sets up the labels of a page, and reports the ones that fall back to English.
+     */
+    protected function getLocaleStatus(): Status
+    {
+        $languageService = $this->getLanguageService();
+        $items = [];
+        foreach ($this->getSiteLanguageConfigurations(true) as [$siteIdentifier, $languageConfiguration]) {
+            $localeKey = (string)($languageConfiguration['typo3Language'] ?? '');
+            if ($localeKey === '') {
+                $localeKey = (string)new Locale((string)($languageConfiguration['locale'] ?? ''));
+            }
+            if ($this->locales->isValidLanguageKey($localeKey)) {
+                continue;
+            }
+            $items[] = sprintf(
+                '<li><strong>%s</strong>, %s (%d): locale "%s"</li>',
+                htmlspecialchars($siteIdentifier),
+                htmlspecialchars((string)($languageConfiguration['title'] ?? '')),
+                (int)($languageConfiguration['languageId'] ?? 0),
+                htmlspecialchars((string)($languageConfiguration['locale'] ?? ''))
+            );
+        }
+        $title = $languageService->sL(self::LABELS . 'status_siteLanguageLocale');
+        if ($items === []) {
+            return new Status($title, $languageService->sL(self::LABELS . 'status_ok'));
+        }
+        return new Status(
+            $title,
+            sprintf($languageService->sL(self::LABELS . 'status_siteLanguageLocale_count'), count($items)),
+            '<p>' . htmlspecialchars($languageService->sL(self::LABELS . 'status_siteLanguageLocale_message')) . '</p><ul>' . implode('', $items) . '</ul>',
+            ContextualFeedbackSeverity::WARNING
+        );
+    }
+
+    /**
+     * Returns the configurations of all site languages, by default without the default language.
      *
      * @return iterable<array{0: string, 1: array}>
      */
-    protected function getSiteLanguageConfigurations(): iterable
+    protected function getSiteLanguageConfigurations(bool $includeDefaultLanguage = false): iterable
     {
         foreach (array_keys($this->siteConfiguration->getAllSiteConfigurationPaths()) as $siteIdentifier) {
             $siteIdentifier = (string)$siteIdentifier;
@@ -147,7 +189,7 @@ readonly class SiteConfigurationStatus implements StatusProviderInterface
                 continue;
             }
             foreach ($configuration['languages'] ?? [] as $languageConfiguration) {
-                if ((int)($languageConfiguration['languageId'] ?? 0) > LanguageMarker::DEFAULT_LANGUAGE) {
+                if ($includeDefaultLanguage || (int)($languageConfiguration['languageId'] ?? 0) > LanguageMarker::DEFAULT_LANGUAGE) {
                     yield [$siteIdentifier, $languageConfiguration];
                 }
             }

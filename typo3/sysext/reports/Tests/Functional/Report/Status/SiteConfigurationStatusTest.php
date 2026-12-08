@@ -28,6 +28,18 @@ final class SiteConfigurationStatusTest extends FunctionalTestCase
 {
     protected array $coreExtensionsToLoad = ['reports'];
 
+    protected array $configurationToUseInTestInstance = [
+        'SYS' => [
+            'localization' => [
+                'locales' => [
+                    'user' => [
+                        'am' => 'Amharic',
+                    ],
+                ],
+            ],
+        ],
+    ];
+
     #[Test]
     public function formerFallbackTypesInSiteConfigurationFilesAreReported(): void
     {
@@ -50,5 +62,41 @@ final class SiteConfigurationStatusTest extends FunctionalTestCase
         self::assertStringContainsString('Deutsch', $status->getMessage());
         self::assertStringNotContainsString('Dansk', $status->getMessage());
         self::assertStringContainsString('Untranslated pages result in &quot;page not found&quot;', $status->getMessage());
+    }
+
+    #[Test]
+    public function siteLanguagesWithALocaleTheCoreDoesNotListAreReported(): void
+    {
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->create('en');
+        $this->get(SiteWriter::class)->write('main', [
+            'rootPageId' => 1,
+            'base' => 'https://website.local/',
+            'languages' => [
+                ['languageId' => 0, 'title' => 'English', 'base' => '/', 'locale' => 'en_US.UTF-8'],
+                ['languageId' => 1, 'title' => 'isiZulu', 'base' => '/zu/', 'locale' => 'zu_ZA.UTF-8'],
+                ['languageId' => 2, 'title' => 'Kiswahili', 'base' => '/sw/', 'locale' => 'sw_KE.UTF-8'],
+                ['languageId' => 3, 'title' => 'Amharic', 'base' => '/am/', 'locale' => 'am_ET.UTF-8'],
+                ['languageId' => 4, 'title' => 'Yoruba', 'base' => '/yo/', 'locale' => 'yo_NG.UTF-8', 'typo3Language' => 'default'],
+            ],
+        ]);
+        $this->get(SiteWriter::class)->write('second', [
+            'rootPageId' => 2,
+            'base' => 'https://second.local/',
+            'languages' => [
+                ['languageId' => 0, 'title' => 'Hausa', 'base' => '/', 'locale' => 'ha_NG.UTF-8'],
+            ],
+        ]);
+
+        $status = $this->get(SiteConfigurationStatus::class)->getStatus()['siteLanguageLocale'];
+
+        self::assertSame('Locales of site languages', $status->getTitle());
+        self::assertSame('2 site language(s) use a locale TYPO3 does not list', $status->getValue());
+        self::assertSame(ContextualFeedbackSeverity::WARNING, $status->getSeverity());
+        self::assertStringContainsString('zu_ZA', $status->getMessage());
+        self::assertStringContainsString('ha_NG', $status->getMessage());
+        self::assertStringNotContainsString('en_US', $status->getMessage());
+        self::assertStringNotContainsString('sw_KE', $status->getMessage());
+        self::assertStringNotContainsString('am_ET', $status->getMessage());
+        self::assertStringNotContainsString('yo_NG', $status->getMessage());
     }
 }

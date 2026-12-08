@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Reports\Tests\Unit\Report\Status;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Configuration\SiteConfiguration;
 use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Localization\Locales;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Reports\Report\Status\SiteConfigurationStatus;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -156,7 +157,7 @@ final class SiteConfigurationStatusTest extends UnitTestCase
         $siteConfigurationStub->method('load')->willReturnCallback(
             static fn(string $identifier): array => ['rootPageId' => 1, 'languages' => $languagesPerSite[$identifier] ?? []]
         );
-        $statuses = new SiteConfigurationStatus($siteConfigurationStub)->getStatus();
+        $statuses = new SiteConfigurationStatus($siteConfigurationStub, new Locales())->getStatus();
         self::assertArrayHasKey($statusKey, $statuses);
         return $statuses[$statusKey];
     }
