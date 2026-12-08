@@ -1,0 +1,1171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" target-language="am" datatype="plaintext" original="EXT:core/Resources/Private/Language/countries.xlf" product-name="typo3/cms-core">
+    <body>
+      <trans-unit id="AD.name" approved="yes">
+        <source>Andorra</source>
+        <target>ጐን፦ሲ</target>
+      </trans-unit>
+      <trans-unit id="AE.name" approved="yes">
+        <source>United Arab Emirates</source>
+        <target>ፘተባበሩት ጐረብ ጔሤሳትስ</target>
+      </trans-unit>
+      <trans-unit id="AF.name" approved="yes">
+        <source>Afghanistan</source>
+        <target>Afghanistan</target>
+      </trans-unit>
+      <trans-unit id="AF.official_name" approved="yes">
+        <source>Islamic Republic of Afghanistan</source>
+        <target>Islamic Republic of Afghanistan</target>
+      </trans-unit>
+      <trans-unit id="AG.name" approved="yes">
+        <source>Antigua and Barbuda</source>
+        <target>Antigua and Barbuda</target>
+      </trans-unit>
+      <trans-unit id="AL.name" approved="yes">
+        <source>Albania</source>
+        <target>ጐሔባኒ።</target>
+      </trans-unit>
+      <trans-unit id="AM.name" approved="yes">
+        <source>Armenia</source>
+        <target>ጐሴሣኒ።</target>
+      </trans-unit>
+      <trans-unit id="AO.name" approved="yes">
+        <source>Angola</source>
+        <target>Angola</target>
+      </trans-unit>
+      <trans-unit id="AO.official_name" approved="yes">
+        <source>Republic of Angola</source>
+        <target>Republic of Angola</target>
+      </trans-unit>
+      <trans-unit id="AR.name" approved="yes">
+        <source>Argentina</source>
+        <target>ጐሴጀንቲና</target>
+      </trans-unit>
+      <trans-unit id="AR.official_name" approved="yes">
+        <source>Argentine Republic</source>
+        <target>Argentine Republic</target>
+      </trans-unit>
+      <trans-unit id="AT.name" approved="yes">
+        <source>Austria</source>
+        <target>጖ስትሱ።</target>
+      </trans-unit>
+      <trans-unit id="AU.name" approved="yes">
+        <source>Australia</source>
+        <target>ጐፄስትሳሑ።</target>
+      </trans-unit>
+      <trans-unit id="AW.name" approved="yes">
+        <source>Aruba</source>
+        <target>Aruba</target>
+      </trans-unit>
+      <trans-unit id="AZ.name" approved="yes">
+        <source>Azerbaijan</source>
+        <target>ጐፈሴባጃን</target>
+      </trans-unit>
+      <trans-unit id="AZ.official_name" approved="yes">
+        <source>Republic of Azerbaijan</source>
+        <target>Republic of Azerbaijan</target>
+      </trans-unit>
+      <trans-unit id="BA.name" approved="yes">
+        <source>Bosnia and Herzegovina</source>
+        <target>ቦስኒ። ጕና ሄሴፕጕቱኒ።</target>
+      </trans-unit>
+      <trans-unit id="BA.official_name" approved="yes">
+        <source>Republic of Bosnia and Herzegovina</source>
+        <target>Republic of Bosnia and Herzegovina</target>
+      </trans-unit>
+      <trans-unit id="BB.name" approved="yes">
+        <source>Barbados</source>
+        <target>ባሴቤ፦ስ</target>
+      </trans-unit>
+      <trans-unit id="BD.name" approved="yes">
+        <source>Bangladesh</source>
+        <target>Bangladesh</target>
+      </trans-unit>
+      <trans-unit id="BE.name" approved="yes">
+        <source>Belgium</source>
+        <target>ቤሔጄሤ</target>
+      </trans-unit>
+      <trans-unit id="BF.name" approved="yes">
+        <source>Burkina Faso</source>
+        <target>Burkina Faso</target>
+      </trans-unit>
+      <trans-unit id="BG.name" approved="yes">
+        <source>Bulgaria</source>
+        <target>ቡሔጓሱ።</target>
+      </trans-unit>
+      <trans-unit id="BH.name" approved="yes">
+        <source>Bahrain</source>
+        <target>ባህሳን</target>
+      </trans-unit>
+      <trans-unit id="BH.official_name" approved="yes">
+        <source>Kingdom of Bahrain</source>
+        <target>Kingdom of Bahrain</target>
+      </trans-unit>
+      <trans-unit id="BI.name" approved="yes">
+        <source>Burundi</source>
+        <target>Burundi</target>
+      </trans-unit>
+      <trans-unit id="BJ.name" approved="yes">
+        <source>Benin</source>
+        <target>Benin</target>
+      </trans-unit>
+      <trans-unit id="BJ.official_name" approved="yes">
+        <source>Republic of Benin</source>
+        <target>Republic of Benin</target>
+      </trans-unit>
+      <trans-unit id="BM.name" approved="yes">
+        <source>Bermuda</source>
+        <target>ቤሴሙ፣</target>
+      </trans-unit>
+      <trans-unit id="BR.name" approved="yes">
+        <source>Brazil</source>
+        <target>ብሲፑሔ</target>
+      </trans-unit>
+      <trans-unit id="BT.name" approved="yes">
+        <source>Bhutan</source>
+        <target>ቡህታን</target>
+      </trans-unit>
+      <trans-unit id="BW.name" approved="yes">
+        <source>Botswana</source>
+        <target>Botswana</target>
+      </trans-unit>
+      <trans-unit id="BY.name" approved="yes">
+        <source>Belarus</source>
+        <target>ቤሒሩስ</target>
+      </trans-unit>
+      <trans-unit id="BZ.name" approved="yes">
+        <source>Belize</source>
+        <target>ቤሑፈ</target>
+      </trans-unit>
+      <trans-unit id="CA.name" approved="yes">
+        <source>Canada</source>
+        <target>Canada</target>
+      </trans-unit>
+      <trans-unit id="CD.name" approved="yes">
+        <source>Congo, The Democratic Republic of the</source>
+        <target>Congo, The Democratic Republic of the</target>
+      </trans-unit>
+      <trans-unit id="CF.name" approved="yes">
+        <source>Central African Republic</source>
+        <target>ፘመጢጘለኢፄ ጐፔሱጢ ሱፐብሑጤ</target>
+      </trans-unit>
+      <trans-unit id="CG.name" approved="yes">
+        <source>Congo</source>
+        <target>ኮንጎ</target>
+      </trans-unit>
+      <trans-unit id="CG.official_name" approved="yes">
+        <source>Republic of the Congo</source>
+        <target>Republic of the Congo</target>
+      </trans-unit>
+      <trans-unit id="CH.name" approved="yes">
+        <source>Switzerland</source>
+        <target>ስፁፈሴሒን፥</target>
+      </trans-unit>
+      <trans-unit id="CH.official_name" approved="yes">
+        <source>Swiss Confederation</source>
+        <target>Swiss Confederation</target>
+      </trans-unit>
+      <trans-unit id="CI.official_name" approved="yes">
+        <source>Republic of Côte d'Ivoire</source>
+        <target>Republic of Côte d'Ivoire</target>
+      </trans-unit>
+      <trans-unit id="CL.name" approved="yes">
+        <source>Chile</source>
+        <target>ኁሑ</target>
+      </trans-unit>
+      <trans-unit id="CL.official_name" approved="yes">
+        <source>Republic of Chile</source>
+        <target>Republic of Chile</target>
+      </trans-unit>
+      <trans-unit id="CM.name" approved="yes">
+        <source>Cameroon</source>
+        <target>ጢሣሩን</target>
+      </trans-unit>
+      <trans-unit id="CN.name" approved="yes">
+        <source>China</source>
+        <target>ኂ፤ና</target>
+      </trans-unit>
+      <trans-unit id="CN.official_name" approved="yes">
+        <source>People's Republic of China</source>
+        <target>People's Republic of China</target>
+      </trans-unit>
+      <trans-unit id="CO.name" approved="yes">
+        <source>Colombia</source>
+        <target>ጥሕሤቢ።</target>
+      </trans-unit>
+      <trans-unit id="CR.name" approved="yes">
+        <source>Costa Rica</source>
+        <target>Costa Rica</target>
+      </trans-unit>
+      <trans-unit id="CU.name" approved="yes">
+        <source>Cuba</source>
+        <target>Cuba</target>
+      </trans-unit>
+      <trans-unit id="CU.official_name" approved="yes">
+        <source>Republic of Cuba</source>
+        <target>Republic of Cuba</target>
+      </trans-unit>
+      <trans-unit id="CV.name" approved="yes">
+        <source>Cabo Verde</source>
+        <target>Cabo Verde</target>
+      </trans-unit>
+      <trans-unit id="CV.official_name" approved="yes">
+        <source>Republic of Cabo Verde</source>
+        <target>Republic of Cabo Verde</target>
+      </trans-unit>
+      <trans-unit id="CY.name" approved="yes">
+        <source>Cyprus</source>
+        <target>ሳ፤ፕረስ</target>
+      </trans-unit>
+      <trans-unit id="CY.official_name" approved="yes">
+        <source>Republic of Cyprus</source>
+        <target>Republic of Cyprus</target>
+      </trans-unit>
+      <trans-unit id="CZ.official_name" approved="yes">
+        <source>Czech Republic</source>
+        <target>ኃጤ ሱፑብሑጤ</target>
+      </trans-unit>
+      <trans-unit id="DE.name" approved="yes">
+        <source>Germany</source>
+        <target>ጀሴመን</target>
+      </trans-unit>
+      <trans-unit id="DE.official_name" approved="yes">
+        <source>Federal Republic of Germany</source>
+        <target>Federal Republic of Germany</target>
+      </trans-unit>
+      <trans-unit id="DJ.name" approved="yes">
+        <source>Djibouti</source>
+        <target>Djibouti</target>
+      </trans-unit>
+      <trans-unit id="DK.name" approved="yes">
+        <source>Denmark</source>
+        <target>፤ንሢሴጤ</target>
+      </trans-unit>
+      <trans-unit id="DM.name" approved="yes">
+        <source>Dominica</source>
+        <target>፦ሡኒጢ</target>
+      </trans-unit>
+      <trans-unit id="DO.name" approved="yes">
+        <source>Dominican Republic</source>
+        <target>፦ሡኒጤ ሱፑብሑጤ</target>
+      </trans-unit>
+      <trans-unit id="DZ.name" approved="yes">
+        <source>Algeria</source>
+        <target>ጐሔጄሱ።</target>
+      </trans-unit>
+      <trans-unit id="DZ.official_name" approved="yes">
+        <source>People's Democratic Republic of Algeria</source>
+        <target>People's Democratic Republic of Algeria</target>
+      </trans-unit>
+      <trans-unit id="EC.name" approved="yes">
+        <source>Ecuador</source>
+        <target>ጒጣ፦ሴ</target>
+      </trans-unit>
+      <trans-unit id="EE.name" approved="yes">
+        <source>Estonia</source>
+        <target>ጔስቶኒ።</target>
+      </trans-unit>
+      <trans-unit id="EG.name" approved="yes">
+        <source>Egypt</source>
+        <target>ጔብፄ</target>
+      </trans-unit>
+      <trans-unit id="EG.official_name" approved="yes">
+        <source>Arab Republic of Egypt</source>
+        <target>Arab Republic of Egypt</target>
+      </trans-unit>
+      <trans-unit id="EH.name" approved="yes">
+        <source>Western Sahara</source>
+        <target>ሤፅሲባፁ ሳህሲ</target>
+      </trans-unit>
+      <trans-unit id="ER.name" approved="yes">
+        <source>Eritrea</source>
+        <target>ጔሴትሲ</target>
+      </trans-unit>
+      <trans-unit id="ER.official_name" approved="yes">
+        <source>the State of Eritrea</source>
+        <target>the State of Eritrea</target>
+      </trans-unit>
+      <trans-unit id="ES.name" approved="yes">
+        <source>Spain</source>
+        <target>ስፔን</target>
+      </trans-unit>
+      <trans-unit id="ET.name" approved="yes">
+        <source>Ethiopia</source>
+        <target>ጒት፥ጵ።</target>
+      </trans-unit>
+      <trans-unit id="ET.official_name" approved="yes">
+        <source>Federal Democratic Republic of Ethiopia</source>
+        <target>Federal Democratic Republic of Ethiopia</target>
+      </trans-unit>
+      <trans-unit id="FI.name" approved="yes">
+        <source>Finland</source>
+        <target>ፑንሒን፥</target>
+      </trans-unit>
+      <trans-unit id="FJ.name" approved="yes">
+        <source>Fiji</source>
+        <target>ፑጂ</target>
+      </trans-unit>
+      <trans-unit id="FJ.official_name" approved="yes">
+        <source>Republic of Fiji</source>
+        <target>Republic of Fiji</target>
+      </trans-unit>
+      <trans-unit id="FM.name" approved="yes">
+        <source>Micronesia, Federated States of</source>
+        <target>ሡጤስኔፒ።</target>
+      </trans-unit>
+      <trans-unit id="FM.official_name" approved="yes">
+        <source>Federated States of Micronesia</source>
+        <target>Federated States of Micronesia</target>
+      </trans-unit>
+      <trans-unit id="FO.name" approved="yes">
+        <source>Faroe Islands</source>
+        <target>Faroe Islands</target>
+      </trans-unit>
+      <trans-unit id="FR.name" approved="yes">
+        <source>France</source>
+        <target>France</target>
+      </trans-unit>
+      <trans-unit id="FR.official_name" approved="yes">
+        <source>French Republic</source>
+        <target>French Republic</target>
+      </trans-unit>
+      <trans-unit id="GA.name" approved="yes">
+        <source>Gabon</source>
+        <target>Gabon</target>
+      </trans-unit>
+      <trans-unit id="GA.official_name" approved="yes">
+        <source>Gabonese Republic</source>
+        <target>Gabonese Republic</target>
+      </trans-unit>
+      <trans-unit id="GB.name" approved="yes">
+        <source>United Kingdom</source>
+        <target>ጕንጔሑፔ</target>
+      </trans-unit>
+      <trans-unit id="GD.name" approved="yes">
+        <source>Grenada</source>
+        <target>Grenada</target>
+      </trans-unit>
+      <trans-unit id="GE.name" approved="yes">
+        <source>Georgia</source>
+        <target>ጆሴጂ።</target>
+      </trans-unit>
+      <trans-unit id="GF.name" approved="yes">
+        <source>French Guiana</source>
+        <target>ፘፈረንሳ፤ ጉፁጐና</target>
+      </trans-unit>
+      <trans-unit id="GH.name" approved="yes">
+        <source>Ghana</source>
+        <target>Ghana</target>
+      </trans-unit>
+      <trans-unit id="GH.official_name" approved="yes">
+        <source>Republic of Ghana</source>
+        <target>Republic of Ghana</target>
+      </trans-unit>
+      <trans-unit id="GI.name" approved="yes">
+        <source>Gibraltar</source>
+        <target>Gibraltar</target>
+      </trans-unit>
+      <trans-unit id="GL.name" approved="yes">
+        <source>Greenland</source>
+        <target>Greenland</target>
+      </trans-unit>
+      <trans-unit id="GM.name" approved="yes">
+        <source>Gambia</source>
+        <target>ጒሤቢ።</target>
+      </trans-unit>
+      <trans-unit id="GM.official_name" approved="yes">
+        <source>Republic of the Gambia</source>
+        <target>Republic of the Gambia</target>
+      </trans-unit>
+      <trans-unit id="GN.name" approved="yes">
+        <source>Guinea</source>
+        <target>ጊኔ</target>
+      </trans-unit>
+      <trans-unit id="GN.official_name" approved="yes">
+        <source>Republic of Guinea</source>
+        <target>Republic of Guinea</target>
+      </trans-unit>
+      <trans-unit id="GQ.name" approved="yes">
+        <source>Equatorial Guinea</source>
+        <target>Equatorial Guinea</target>
+      </trans-unit>
+      <trans-unit id="GQ.official_name" approved="yes">
+        <source>Republic of Equatorial Guinea</source>
+        <target>Republic of Equatorial Guinea</target>
+      </trans-unit>
+      <trans-unit id="GR.name" approved="yes">
+        <source>Greece</source>
+        <target>ጔሱጤ</target>
+      </trans-unit>
+      <trans-unit id="GR.official_name" approved="yes">
+        <source>Hellenic Republic</source>
+        <target>Hellenic Republic</target>
+      </trans-unit>
+      <trans-unit id="GT.name" approved="yes">
+        <source>Guatemala</source>
+        <target>Guatemala</target>
+      </trans-unit>
+      <trans-unit id="GW.name" approved="yes">
+        <source>Guinea-Bissau</source>
+        <target>ቢሳፅ</target>
+      </trans-unit>
+      <trans-unit id="GW.official_name" approved="yes">
+        <source>Republic of Guinea-Bissau</source>
+        <target>Republic of Guinea-Bissau</target>
+      </trans-unit>
+      <trans-unit id="GY.name" approved="yes">
+        <source>Guyana</source>
+        <target>ጉ።ና</target>
+      </trans-unit>
+      <trans-unit id="GY.official_name" approved="yes">
+        <source>Republic of Guyana</source>
+        <target>Republic of Guyana</target>
+      </trans-unit>
+      <trans-unit id="HK.name" approved="yes">
+        <source>Hong Kong</source>
+        <target>ሆንጔ ጥንጔ</target>
+      </trans-unit>
+      <trans-unit id="HN.name" approved="yes">
+        <source>Honduras</source>
+        <target>Honduras</target>
+      </trans-unit>
+      <trans-unit id="HR.name" approved="yes">
+        <source>Croatia</source>
+        <target>ጤስጔቄ።</target>
+      </trans-unit>
+      <trans-unit id="HT.name" approved="yes">
+        <source>Haiti</source>
+        <target>ሀ፤ቲ</target>
+      </trans-unit>
+      <trans-unit id="HT.official_name" approved="yes">
+        <source>Republic of Haiti</source>
+        <target>Republic of Haiti</target>
+      </trans-unit>
+      <trans-unit id="HU.name" approved="yes">
+        <source>Hungary</source>
+        <target>ሀንጒሱ</target>
+      </trans-unit>
+      <trans-unit id="HU.official_name" approved="yes">
+        <source>Hungary</source>
+        <target>ሀንጒሱ</target>
+      </trans-unit>
+      <trans-unit id="ID.name" approved="yes">
+        <source>Indonesia</source>
+        <target>ጒን፦ኔፒ።</target>
+      </trans-unit>
+      <trans-unit id="ID.official_name" approved="yes">
+        <source>Republic of Indonesia</source>
+        <target>Republic of Indonesia</target>
+      </trans-unit>
+      <trans-unit id="IE.name" approved="yes">
+        <source>Ireland</source>
+        <target>ጐፘሴሒን፥</target>
+      </trans-unit>
+      <trans-unit id="IL.name" approved="yes">
+        <source>Israel</source>
+        <target>ጕስሲጔሔ</target>
+      </trans-unit>
+      <trans-unit id="IN.name" approved="yes">
+        <source>India</source>
+        <target>ህን፥</target>
+      </trans-unit>
+      <trans-unit id="IN.official_name" approved="yes">
+        <source>Republic of India</source>
+        <target>Republic of India</target>
+      </trans-unit>
+      <trans-unit id="IO.name" approved="yes">
+        <source>British Indian Ocean Territory</source>
+        <target>British Indian Ocean Territory</target>
+      </trans-unit>
+      <trans-unit id="IQ.name" approved="yes">
+        <source>Iraq</source>
+        <target>ጒሲቅ</target>
+      </trans-unit>
+      <trans-unit id="IQ.official_name" approved="yes">
+        <source>Republic of Iraq</source>
+        <target>Republic of Iraq</target>
+      </trans-unit>
+      <trans-unit id="IR.official_name" approved="yes">
+        <source>Islamic Republic of Iran</source>
+        <target>Islamic Republic of Iran</target>
+      </trans-unit>
+      <trans-unit id="IS.name" approved="yes">
+        <source>Iceland</source>
+        <target>ጐ፤ስሒን፥</target>
+      </trans-unit>
+      <trans-unit id="IT.name" approved="yes">
+        <source>Italy</source>
+        <target>ጣሑ።ን</target>
+      </trans-unit>
+      <trans-unit id="IT.official_name" approved="yes">
+        <source>Italian Republic</source>
+        <target>Italian Republic</target>
+      </trans-unit>
+      <trans-unit id="JM.name" approved="yes">
+        <source>Jamaica</source>
+        <target>ጃሢ፤ጢ</target>
+      </trans-unit>
+      <trans-unit id="JO.name" approved="yes">
+        <source>Jordan</source>
+        <target>ጆሴ፣ን</target>
+      </trans-unit>
+      <trans-unit id="JP.name" approved="yes">
+        <source>Japan</source>
+        <target>ጃፓን</target>
+      </trans-unit>
+      <trans-unit id="KE.name" approved="yes">
+        <source>Kenya</source>
+        <target>Kenya</target>
+      </trans-unit>
+      <trans-unit id="KE.official_name" approved="yes">
+        <source>Republic of Kenya</source>
+        <target>Republic of Kenya</target>
+      </trans-unit>
+      <trans-unit id="KG.name" approved="yes">
+        <source>Kyrgyzstan</source>
+        <target>Kyrgyzstan</target>
+      </trans-unit>
+      <trans-unit id="KG.official_name" approved="yes">
+        <source>Kyrgyz Republic</source>
+        <target>Kyrgyz Republic</target>
+      </trans-unit>
+      <trans-unit id="KH.name" approved="yes">
+        <source>Cambodia</source>
+        <target>ጢሤቦ።።</target>
+      </trans-unit>
+      <trans-unit id="KI.name" approved="yes">
+        <source>Kiribati</source>
+        <target>Kiribati</target>
+      </trans-unit>
+      <trans-unit id="KM.name" approved="yes">
+        <source>Comoros</source>
+        <target>ጥሥስስ</target>
+      </trans-unit>
+      <trans-unit id="KN.name" approved="yes">
+        <source>Saint Kitts and Nevis</source>
+        <target>Saint Kitts and Nevis</target>
+      </trans-unit>
+      <trans-unit id="KP.name" approved="yes">
+        <source>Korea, Democratic People's Republic of</source>
+        <target>፠ቡብ ጥሱ።</target>
+      </trans-unit>
+      <trans-unit id="KP.official_name" approved="yes">
+        <source>Democratic People's Republic of Korea</source>
+        <target>Democratic People's Republic of Korea</target>
+      </trans-unit>
+      <trans-unit id="KR.name" approved="yes">
+        <source>Korea, Republic of</source>
+        <target>ሰሣን ጥሱ።</target>
+      </trans-unit>
+      <trans-unit id="KW.name" approved="yes">
+        <source>Kuwait</source>
+        <target>ጤፃት</target>
+      </trans-unit>
+      <trans-unit id="KZ.name" approved="yes">
+        <source>Kazakhstan</source>
+        <target>Kazakhstan</target>
+      </trans-unit>
+      <trans-unit id="LB.name" approved="yes">
+        <source>Lebanon</source>
+        <target>ሑባኖስ</target>
+      </trans-unit>
+      <trans-unit id="LB.official_name" approved="yes">
+        <source>Lebanese Republic</source>
+        <target>Lebanese Republic</target>
+      </trans-unit>
+      <trans-unit id="LC.name" approved="yes">
+        <source>Saint Lucia</source>
+        <target>Saint Lucia</target>
+      </trans-unit>
+      <trans-unit id="LI.name" approved="yes">
+        <source>Liechtenstein</source>
+        <target>Liechtenstein</target>
+      </trans-unit>
+      <trans-unit id="LK.name" approved="yes">
+        <source>Sri Lanka</source>
+        <target>ሽሪ ላንካ</target>
+      </trans-unit>
+      <trans-unit id="LK.official_name" approved="yes">
+        <source>Democratic Socialist Republic of Sri Lanka</source>
+        <target>Democratic Socialist Republic of Sri Lanka</target>
+      </trans-unit>
+      <trans-unit id="LR.name" approved="yes">
+        <source>Liberia</source>
+        <target>Liberia</target>
+      </trans-unit>
+      <trans-unit id="LS.name" approved="yes">
+        <source>Lesotho</source>
+        <target>Lesotho</target>
+      </trans-unit>
+      <trans-unit id="LT.name" approved="yes">
+        <source>Lithuania</source>
+        <target>ሑቱፃኒ።</target>
+      </trans-unit>
+      <trans-unit id="LT.official_name" approved="yes">
+        <source>Republic of Lithuania</source>
+        <target>Republic of Lithuania</target>
+      </trans-unit>
+      <trans-unit id="LU.name" approved="yes">
+        <source>Luxembourg</source>
+        <target>Luxembourg</target>
+      </trans-unit>
+      <trans-unit id="LV.name" approved="yes">
+        <source>Latvia</source>
+        <target>ሒትቱ።</target>
+      </trans-unit>
+      <trans-unit id="LV.official_name" approved="yes">
+        <source>Republic of Latvia</source>
+        <target>Republic of Latvia</target>
+      </trans-unit>
+      <trans-unit id="LY.name" approved="yes">
+        <source>Libya</source>
+        <target>Libya</target>
+      </trans-unit>
+      <trans-unit id="LY.official_name" approved="yes">
+        <source>Libya</source>
+        <target>Libya</target>
+      </trans-unit>
+      <trans-unit id="MA.name" approved="yes">
+        <source>Morocco</source>
+        <target>ሥስጥ</target>
+      </trans-unit>
+      <trans-unit id="MC.name" approved="yes">
+        <source>Monaco</source>
+        <target>Monaco</target>
+      </trans-unit>
+      <trans-unit id="MD.name" approved="yes">
+        <source>Moldova, Republic of</source>
+        <target>Moldova, Republic of</target>
+      </trans-unit>
+      <trans-unit id="ME.name" approved="yes">
+        <source>Montenegro</source>
+        <target>Montenegro</target>
+      </trans-unit>
+      <trans-unit id="ME.official_name" approved="yes">
+        <source>Montenegro</source>
+        <target>Montenegro</target>
+      </trans-unit>
+      <trans-unit id="MG.name" approved="yes">
+        <source>Madagascar</source>
+        <target>Madagascar</target>
+      </trans-unit>
+      <trans-unit id="MK.name" approved="yes">
+        <source>North Macedonia</source>
+        <target>North Macedonia</target>
+      </trans-unit>
+      <trans-unit id="MK.official_name" approved="yes">
+        <source>Republic of North Macedonia</source>
+        <target>Republic of North Macedonia</target>
+      </trans-unit>
+      <trans-unit id="ML.name" approved="yes">
+        <source>Mali</source>
+        <target>Mali</target>
+      </trans-unit>
+      <trans-unit id="ML.official_name" approved="yes">
+        <source>Republic of Mali</source>
+        <target>Republic of Mali</target>
+      </trans-unit>
+      <trans-unit id="MM.name" approved="yes">
+        <source>Myanmar</source>
+        <target>Myanmar</target>
+      </trans-unit>
+      <trans-unit id="MM.official_name" approved="yes">
+        <source>Republic of Myanmar</source>
+        <target>Republic of Myanmar</target>
+      </trans-unit>
+      <trans-unit id="MN.name" approved="yes">
+        <source>Mongolia</source>
+        <target>ሥንጕሑ።</target>
+      </trans-unit>
+      <trans-unit id="MO.name" approved="yes">
+        <source>Macao</source>
+        <target>ሢጢፅ</target>
+      </trans-unit>
+      <trans-unit id="MR.name" approved="yes">
+        <source>Mauritania</source>
+        <target>ሥሱቴኒ።</target>
+      </trans-unit>
+      <trans-unit id="MT.name" approved="yes">
+        <source>Malta</source>
+        <target>ሢሔታ</target>
+      </trans-unit>
+      <trans-unit id="MT.official_name" approved="yes">
+        <source>Republic of Malta</source>
+        <target>Republic of Malta</target>
+      </trans-unit>
+      <trans-unit id="MU.name" approved="yes">
+        <source>Mauritius</source>
+        <target>ሢሩሸስ</target>
+      </trans-unit>
+      <trans-unit id="MU.official_name" approved="yes">
+        <source>Republic of Mauritius</source>
+        <target>Republic of Mauritius</target>
+      </trans-unit>
+      <trans-unit id="MV.name" approved="yes">
+        <source>Maldives</source>
+        <target>Maldives</target>
+      </trans-unit>
+      <trans-unit id="MW.name" approved="yes">
+        <source>Malawi</source>
+        <target>Malawi</target>
+      </trans-unit>
+      <trans-unit id="MW.official_name" approved="yes">
+        <source>Republic of Malawi</source>
+        <target>Republic of Malawi</target>
+      </trans-unit>
+      <trans-unit id="MX.name" approved="yes">
+        <source>Mexico</source>
+        <target>ሣጤሲጥ</target>
+      </trans-unit>
+      <trans-unit id="MX.official_name" approved="yes">
+        <source>United Mexican States</source>
+        <target>United Mexican States</target>
+      </trans-unit>
+      <trans-unit id="MY.name" approved="yes">
+        <source>Malaysia</source>
+        <target>ሢሓፒ።</target>
+      </trans-unit>
+      <trans-unit id="MZ.name" approved="yes">
+        <source>Mozambique</source>
+        <target>Mozambique</target>
+      </trans-unit>
+      <trans-unit id="NA.name" approved="yes">
+        <source>Namibia</source>
+        <target>ናሡቢ።</target>
+      </trans-unit>
+      <trans-unit id="NC.name" approved="yes">
+        <source>New Caledonia</source>
+        <target>ኒፄ ጢሓ፦ኒ።</target>
+      </trans-unit>
+      <trans-unit id="NE.name" approved="yes">
+        <source>Niger</source>
+        <target>Niger</target>
+      </trans-unit>
+      <trans-unit id="NG.name" approved="yes">
+        <source>Nigeria</source>
+        <target>ና፤ጄሱ።</target>
+      </trans-unit>
+      <trans-unit id="NG.official_name" approved="yes">
+        <source>Federal Republic of Nigeria</source>
+        <target>Federal Republic of Nigeria</target>
+      </trans-unit>
+      <trans-unit id="NI.name" approved="yes">
+        <source>Nicaragua</source>
+        <target>Nicaragua</target>
+      </trans-unit>
+      <trans-unit id="NL.name" approved="yes">
+        <source>Netherlands</source>
+        <target>ኔፈሴሒን፥</target>
+      </trans-unit>
+      <trans-unit id="NO.name" approved="yes">
+        <source>Norway</source>
+        <target>ኖሴፃ</target>
+      </trans-unit>
+      <trans-unit id="NP.name" approved="yes">
+        <source>Nepal</source>
+        <target>ኔፓሔ</target>
+      </trans-unit>
+      <trans-unit id="NP.official_name" approved="yes">
+        <source>Federal Democratic Republic of Nepal</source>
+        <target>Federal Democratic Republic of Nepal</target>
+      </trans-unit>
+      <trans-unit id="NR.name" approved="yes">
+        <source>Nauru</source>
+        <target>Nauru</target>
+      </trans-unit>
+      <trans-unit id="NR.official_name" approved="yes">
+        <source>Republic of Nauru</source>
+        <target>Republic of Nauru</target>
+      </trans-unit>
+      <trans-unit id="NU.name" approved="yes">
+        <source>Niue</source>
+        <target>Niue</target>
+      </trans-unit>
+      <trans-unit id="NU.official_name" approved="yes">
+        <source>Niue</source>
+        <target>Niue</target>
+      </trans-unit>
+      <trans-unit id="NZ.name" approved="yes">
+        <source>New Zealand</source>
+        <target>ኒፄ ፑሒን፥</target>
+      </trans-unit>
+      <trans-unit id="OM.name" approved="yes">
+        <source>Oman</source>
+        <target>Oman</target>
+      </trans-unit>
+      <trans-unit id="PA.name" approved="yes">
+        <source>Panama</source>
+        <target>Panama</target>
+      </trans-unit>
+      <trans-unit id="PA.official_name" approved="yes">
+        <source>Republic of Panama</source>
+        <target>Republic of Panama</target>
+      </trans-unit>
+      <trans-unit id="PE.name" approved="yes">
+        <source>Peru</source>
+        <target>ፔሩ</target>
+      </trans-unit>
+      <trans-unit id="PE.official_name" approved="yes">
+        <source>Republic of Peru</source>
+        <target>Republic of Peru</target>
+      </trans-unit>
+      <trans-unit id="PF.name" approved="yes">
+        <source>French Polynesia</source>
+        <target>ፘፈረንሳ፤ ፖሑኔፒ።</target>
+      </trans-unit>
+      <trans-unit id="PG.name" approved="yes">
+        <source>Papua New Guinea</source>
+        <target>Papua New Guinea</target>
+      </trans-unit>
+      <trans-unit id="PG.official_name" approved="yes">
+        <source>Independent State of Papua New Guinea</source>
+        <target>Independent State of Papua New Guinea</target>
+      </trans-unit>
+      <trans-unit id="PH.name" approved="yes">
+        <source>Philippines</source>
+        <target>Philippines</target>
+      </trans-unit>
+      <trans-unit id="PK.name" approved="yes">
+        <source>Pakistan</source>
+        <target>Pakistan</target>
+      </trans-unit>
+      <trans-unit id="PL.name" approved="yes">
+        <source>Poland</source>
+        <target>ፖሒን፥</target>
+      </trans-unit>
+      <trans-unit id="PL.official_name" approved="yes">
+        <source>Republic of Poland</source>
+        <target>Republic of Poland</target>
+      </trans-unit>
+      <trans-unit id="PR.name" approved="yes">
+        <source>Puerto Rico</source>
+        <target>ፖሴታ ሱጥ</target>
+      </trans-unit>
+      <trans-unit id="PS.official_name" approved="yes">
+        <source>the State of Palestine</source>
+        <target>the State of Palestine</target>
+      </trans-unit>
+      <trans-unit id="PT.name" approved="yes">
+        <source>Portugal</source>
+        <target>Portugal</target>
+      </trans-unit>
+      <trans-unit id="PT.official_name" approved="yes">
+        <source>Portuguese Republic</source>
+        <target>Portuguese Republic</target>
+      </trans-unit>
+      <trans-unit id="PW.name" approved="yes">
+        <source>Palau</source>
+        <target>Palau</target>
+      </trans-unit>
+      <trans-unit id="PW.official_name" approved="yes">
+        <source>Republic of Palau</source>
+        <target>Republic of Palau</target>
+      </trans-unit>
+      <trans-unit id="PY.name" approved="yes">
+        <source>Paraguay</source>
+        <target>Paraguay</target>
+      </trans-unit>
+      <trans-unit id="QA.name" approved="yes">
+        <source>Qatar</source>
+        <target>Qatar</target>
+      </trans-unit>
+      <trans-unit id="RE.name" approved="yes">
+        <source>Réunion</source>
+        <target>Réunion</target>
+      </trans-unit>
+      <trans-unit id="RO.name" approved="yes">
+        <source>Romania</source>
+        <target>ስሣኒ።</target>
+      </trans-unit>
+      <trans-unit id="RS.name" approved="yes">
+        <source>Serbia</source>
+        <target>Serbia</target>
+      </trans-unit>
+      <trans-unit id="RS.official_name" approved="yes">
+        <source>Republic of Serbia</source>
+        <target>Republic of Serbia</target>
+      </trans-unit>
+      <trans-unit id="RU.name" approved="yes">
+        <source>Russian Federation</source>
+        <target>ሲቁ።</target>
+      </trans-unit>
+      <trans-unit id="RW.name" approved="yes">
+        <source>Rwanda</source>
+        <target>Rwanda</target>
+      </trans-unit>
+      <trans-unit id="RW.official_name" approved="yes">
+        <source>Rwandese Republic</source>
+        <target>Rwandese Republic</target>
+      </trans-unit>
+      <trans-unit id="SA.name" approved="yes">
+        <source>Saudi Arabia</source>
+        <target>ሳፄ፥ጐረቢ።</target>
+      </trans-unit>
+      <trans-unit id="SA.official_name" approved="yes">
+        <source>Kingdom of Saudi Arabia</source>
+        <target>Kingdom of Saudi Arabia</target>
+      </trans-unit>
+      <trans-unit id="SB.name" approved="yes">
+        <source>Solomon Islands</source>
+        <target>Solomon Islands</target>
+      </trans-unit>
+      <trans-unit id="SC.name" approved="yes">
+        <source>Seychelles</source>
+        <target>Seychelles</target>
+      </trans-unit>
+      <trans-unit id="SD.name" approved="yes">
+        <source>Sudan</source>
+        <target>ሱ፣ን</target>
+      </trans-unit>
+      <trans-unit id="SE.name" approved="yes">
+        <source>Sweden</source>
+        <target>ስፁ፥ን</target>
+      </trans-unit>
+      <trans-unit id="SG.name" approved="yes">
+        <source>Singapore</source>
+        <target>ሲንጒፖሴ</target>
+      </trans-unit>
+      <trans-unit id="SG.official_name" approved="yes">
+        <source>Republic of Singapore</source>
+        <target>Republic of Singapore</target>
+      </trans-unit>
+      <trans-unit id="SH.name" approved="yes">
+        <source>Saint Helena, Ascension and Tristan da Cunha</source>
+        <target>Saint Helena, Ascension and Tristan da Cunha</target>
+      </trans-unit>
+      <trans-unit id="SI.name" approved="yes">
+        <source>Slovenia</source>
+        <target>ስሕታኒ።</target>
+      </trans-unit>
+      <trans-unit id="SK.name" approved="yes">
+        <source>Slovakia</source>
+        <target>ስሕቲጡ።</target>
+      </trans-unit>
+      <trans-unit id="SK.official_name" approved="yes">
+        <source>Slovak Republic</source>
+        <target>Slovak Republic</target>
+      </trans-unit>
+      <trans-unit id="SL.name" approved="yes">
+        <source>Sierra Leone</source>
+        <target>Sierra Leone</target>
+      </trans-unit>
+      <trans-unit id="SM.name" approved="yes">
+        <source>San Marino</source>
+        <target>San Marino</target>
+      </trans-unit>
+      <trans-unit id="SN.name" approved="yes">
+        <source>Senegal</source>
+        <target>ሴኔጒሔ</target>
+      </trans-unit>
+      <trans-unit id="SO.name" approved="yes">
+        <source>Somalia</source>
+        <target>ሱሢሓ</target>
+      </trans-unit>
+      <trans-unit id="SO.official_name" approved="yes">
+        <source>Federal Republic of Somalia</source>
+        <target>Federal Republic of Somalia</target>
+      </trans-unit>
+      <trans-unit id="SR.name" approved="yes">
+        <source>Suriname</source>
+        <target>Suriname</target>
+      </trans-unit>
+      <trans-unit id="SS.name" approved="yes">
+        <source>South Sudan</source>
+        <target>South Sudan</target>
+      </trans-unit>
+      <trans-unit id="SS.official_name" approved="yes">
+        <source>Republic of South Sudan</source>
+        <target>Republic of South Sudan</target>
+      </trans-unit>
+      <trans-unit id="ST.name" approved="yes">
+        <source>Sao Tome and Principe</source>
+        <target>Sao Tome and Principe</target>
+      </trans-unit>
+      <trans-unit id="SV.name" approved="yes">
+        <source>El Salvador</source>
+        <target>El Salvador</target>
+      </trans-unit>
+      <trans-unit id="SY.name" approved="yes">
+        <source>Syrian Arab Republic</source>
+        <target>ሲሱ።</target>
+      </trans-unit>
+      <trans-unit id="SZ.official_name" approved="yes">
+        <source>Kingdom of Eswatini</source>
+        <target>Kingdom of Eswatini</target>
+      </trans-unit>
+      <trans-unit id="TD.name" approved="yes">
+        <source>Chad</source>
+        <target>ኂ፥</target>
+      </trans-unit>
+      <trans-unit id="TD.official_name" approved="yes">
+        <source>Republic of Chad</source>
+        <target>Republic of Chad</target>
+      </trans-unit>
+      <trans-unit id="TF.name" approved="yes">
+        <source>French Southern Territories</source>
+        <target>ፘፈረንሳ፤ ፠ቡባፁ ጔፒቶኄ</target>
+      </trans-unit>
+      <trans-unit id="TG.name" approved="yes">
+        <source>Togo</source>
+        <target>Togo</target>
+      </trans-unit>
+      <trans-unit id="TG.official_name" approved="yes">
+        <source>Togolese Republic</source>
+        <target>Togolese Republic</target>
+      </trans-unit>
+      <trans-unit id="TH.name" approved="yes">
+        <source>Thailand</source>
+        <target>ታ፤ሒን፥</target>
+      </trans-unit>
+      <trans-unit id="TJ.name" approved="yes">
+        <source>Tajikistan</source>
+        <target>ታጃጡስታን</target>
+      </trans-unit>
+      <trans-unit id="TJ.official_name" approved="yes">
+        <source>Republic of Tajikistan</source>
+        <target>Republic of Tajikistan</target>
+      </trans-unit>
+      <trans-unit id="TL.name" approved="yes">
+        <source>Timor-Leste</source>
+        <target>ሤስሲቅ ቲሥሴ</target>
+      </trans-unit>
+      <trans-unit id="TL.official_name" approved="yes">
+        <source>Democratic Republic of Timor-Leste</source>
+        <target>Democratic Republic of Timor-Leste</target>
+      </trans-unit>
+      <trans-unit id="TM.name" approved="yes">
+        <source>Turkmenistan</source>
+        <target>Turkmenistan</target>
+      </trans-unit>
+      <trans-unit id="TN.name" approved="yes">
+        <source>Tunisia</source>
+        <target>ቱኒፑ።</target>
+      </trans-unit>
+      <trans-unit id="TO.name" approved="yes">
+        <source>Tonga</source>
+        <target>Tonga</target>
+      </trans-unit>
+      <trans-unit id="TR.official_name" approved="yes">
+        <source>Republic of Türkiye</source>
+        <target>Republic of Türkiye</target>
+      </trans-unit>
+      <trans-unit id="TT.name" approved="yes">
+        <source>Trinidad and Tobago</source>
+        <target>ትሱኒ፣፥ ጕና ቶባጕ</target>
+      </trans-unit>
+      <trans-unit id="TT.official_name" approved="yes">
+        <source>Republic of Trinidad and Tobago</source>
+        <target>Republic of Trinidad and Tobago</target>
+      </trans-unit>
+      <trans-unit id="TV.name" approved="yes">
+        <source>Tuvalu</source>
+        <target>Tuvalu</target>
+      </trans-unit>
+      <trans-unit id="TZ.name" approved="yes">
+        <source>Tanzania, United Republic of</source>
+        <target>ታንፒኒ።</target>
+      </trans-unit>
+      <trans-unit id="TZ.official_name" approved="yes">
+        <source>United Republic of Tanzania</source>
+        <target>United Republic of Tanzania</target>
+      </trans-unit>
+      <trans-unit id="UA.name" approved="yes">
+        <source>Ukraine</source>
+        <target>Ukraine</target>
+      </trans-unit>
+      <trans-unit id="UG.name" approved="yes">
+        <source>Uganda</source>
+        <target>ፙጒን፣</target>
+      </trans-unit>
+      <trans-unit id="UG.official_name" approved="yes">
+        <source>Republic of Uganda</source>
+        <target>Republic of Uganda</target>
+      </trans-unit>
+      <trans-unit id="US.name" approved="yes">
+        <source>United States</source>
+        <target>ጐሣሱጢ</target>
+      </trans-unit>
+      <trans-unit id="US.official_name" approved="yes">
+        <source>United States of America</source>
+        <target>United States of America</target>
+      </trans-unit>
+      <trans-unit id="UY.name" approved="yes">
+        <source>Uruguay</source>
+        <target>Uruguay</target>
+      </trans-unit>
+      <trans-unit id="UZ.name" approved="yes">
+        <source>Uzbekistan</source>
+        <target>ፙፔበጡስታን</target>
+      </trans-unit>
+      <trans-unit id="UZ.official_name" approved="yes">
+        <source>Republic of Uzbekistan</source>
+        <target>Republic of Uzbekistan</target>
+      </trans-unit>
+      <trans-unit id="VC.name" approved="yes">
+        <source>Saint Vincent and the Grenadines</source>
+        <target>Saint Vincent and the Grenadines</target>
+      </trans-unit>
+      <trans-unit id="VE.name" approved="yes">
+        <source>Venezuela, Bolivarian Republic of</source>
+        <target>Venezuela, Bolivarian Republic of</target>
+      </trans-unit>
+      <trans-unit id="VE.official_name" approved="yes">
+        <source>Bolivarian Republic of Venezuela</source>
+        <target>Bolivarian Republic of Venezuela</target>
+      </trans-unit>
+      <trans-unit id="VG.name" approved="yes">
+        <source>Virgin Islands, British</source>
+        <target>ፘጕንጔሑፔ ፥ንጔሔ ፠ሴቶኄ</target>
+      </trans-unit>
+      <trans-unit id="VG.official_name" approved="yes">
+        <source>British Virgin Islands</source>
+        <target>British Virgin Islands</target>
+      </trans-unit>
+      <trans-unit id="VI.name" approved="yes">
+        <source>Virgin Islands, U.S.</source>
+        <target>ፘጐሣሱጢ ቨሴጂን ፠ሴቶኄ</target>
+      </trans-unit>
+      <trans-unit id="VI.official_name" approved="yes">
+        <source>Virgin Islands of the United States</source>
+        <target>Virgin Islands of the United States</target>
+      </trans-unit>
+      <trans-unit id="VU.name" approved="yes">
+        <source>Vanuatu</source>
+        <target>Vanuatu</target>
+      </trans-unit>
+      <trans-unit id="WS.name" approved="yes">
+        <source>Samoa</source>
+        <target>Samoa</target>
+      </trans-unit>
+      <trans-unit id="YE.name" approved="yes">
+        <source>Yemen</source>
+        <target>ፘመን</target>
+      </trans-unit>
+      <trans-unit id="YE.official_name" approved="yes">
+        <source>Republic of Yemen</source>
+        <target>Republic of Yemen</target>
+      </trans-unit>
+      <trans-unit id="ZA.name" approved="yes">
+        <source>South Africa</source>
+        <target>፠ቡብ ጐፔሱጢ</target>
+      </trans-unit>
+      <trans-unit id="ZA.official_name" approved="yes">
+        <source>Republic of South Africa</source>
+        <target>Republic of South Africa</target>
+      </trans-unit>
+      <trans-unit id="ZM.name" approved="yes">
+        <source>Zambia</source>
+        <target>ዛምቢያ</target>
+      </trans-unit>
+      <trans-unit id="ZM.official_name" approved="yes">
+        <source>Republic of Zambia</source>
+        <target>Republic of Zambia</target>
+      </trans-unit>
+      <trans-unit id="ZW.name" approved="yes">
+        <source>Zimbabwe</source>
+        <target>ፒሤቢ።</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

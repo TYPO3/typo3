@@ -44,6 +44,7 @@ class Locales
     protected array $languages = [
         'en' => 'English',
         'af' => 'Afrikaans',
+        'am' => 'Amharic',
         'ar' => 'Arabic',
         'bs' => 'Bosnian',
         'bg' => 'Bulgarian',
