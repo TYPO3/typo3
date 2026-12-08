@@ -96,6 +96,7 @@ class Locales
         'sk' => 'Slovak',
         'sl' => 'Slovenian',
         'sn' => 'Shona (Bantu)',
+        'so' => 'Somali',
         'sq' => 'Albanian',
         'sr' => 'Serbian',
         'sv' => 'Swedish',
