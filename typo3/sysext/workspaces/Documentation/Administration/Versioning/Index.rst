@@ -71,22 +71,12 @@ and deleting poses other problems. This is solved the following way:
 Unique fields
 ~~~~~~~~~~~~~
 
-- Unique fields like a page alias or user name are tricky in a
-  versioning scenario because the publication process must perform a
-  check if the field is unique in the "Live" situation. The implications
-  of implementing this means that we have chosen a solution where unique
-  fields are simply not swapped at all! It means that publication of a
-  new version of a page cannot and will not alter the alias of the live
-  version. The "Live" unique value will remain until changed in the live
-  version.
-
-- You can hide fields with the "unique" keyword when there are offline
-  versions. This is done with the display condition:
-
-.. code-block:: php
-
-	'displayCond' => 'VERSION:IS:false',
-
+Input and email fields with the :code:`eval` keywords "unique" or
+"uniqueInPid" are published like any other field. Saving and moving a
+record in a workspace already makes these values unique. As the "Live"
+situation may have changed since the version was saved, the publication
+process checks the values again. A value that is already taken in
+"Live" gets a number appended, the same way saving a record does.
 
 .. _permissions:
 

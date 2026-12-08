@@ -164,20 +164,28 @@ final class ActionTest extends AbstractActionTestCase
         self::assertSame([
             // Still unique globally
             'input unique' => 'alpha',
-            // WRONG: element 3 on the target page already uses "delta", so this should be
-            // "delta0". moveRecord() calls fixUniqueInPid() with the record as it was read
-            // *before* the move, so the value is checked against the source page instead of
-            // the target page and the duplicate is left in place.
-            'input uniqueInPid' => 'delta',
+            // Element 3 on the target page already uses "delta"
+            'input uniqueInPid' => 'delta0',
             'input unique (l10n excluded)' => 'omega',
             'slug unique' => 'alpha',
             // Target page is in the same site, "sigma" is still free there
             'slug uniqueInSite' => 'sigma',
-            // WRONG: should be "delta-1" for the same reason. On top of that, fixUniqueInPid()
-            // only looks at type=input and type=email fields, so a slug with eval=uniqueInPid
-            // is never re-evaluated on move at all.
+            // WRONG: should be "delta-1". fixUniqueInPid() only looks at type=input and
+            // type=email fields, so a slug with eval=uniqueInPid is not re-evaluated on move.
             'slug uniqueInPid' => 'delta',
         ], $this->getUniqueValues(self::VALUE_ElementIdFirst));
+    }
+
+    #[Test]
+    public function moveElementToOtherSiteWithUsedSlug(): void
+    {
+        parent::moveElementToOtherSiteWithUsedSlug();
+
+        // "sigma" and "sigma-1" are taken in the second site
+        self::assertSame(
+            'sigma-2',
+            $this->getUniqueValues(self::VALUE_ElementIdFirst)['slug uniqueInSite']
+        );
     }
 
     #[Test]

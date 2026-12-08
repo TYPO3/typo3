@@ -268,6 +268,24 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
         $this->actionService->moveRecord(self::TABLE_Element, self::VALUE_ElementIdFirst, self::VALUE_TargetPageId);
     }
 
+    /**
+     * Create an element in the second site, which uses the "uniqueInSite" slug of element 1,
+     * then move element 1 to that site.
+     */
+    public function moveElementToOtherSiteWithUsedSlug(): void
+    {
+        $this->actionService->createNewRecord(self::TABLE_Element, self::VALUE_OtherSitePageId, [
+            'title' => 'Created in second site',
+            self::FIELD_UniqueInput => 'upsilon',
+            self::FIELD_UniqueInPidInput => 'phi',
+            self::FIELD_UniqueExcludedInput => 'chi',
+            self::FIELD_UniqueSlug => 'upsilon',
+            self::FIELD_UniqueInSiteSlug => 'sigma',
+            self::FIELD_UniqueInPidSlug => 'phi',
+        ]);
+        $this->actionService->moveRecord(self::TABLE_Element, self::VALUE_ElementIdFirst, self::VALUE_OtherSitePageId);
+    }
+
     public function localizeElement(): void
     {
         $newTableIds = $this->actionService->localizeRecord(self::TABLE_Element, self::VALUE_ElementIdFirst, self::VALUE_LanguageId);

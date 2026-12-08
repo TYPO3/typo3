@@ -2704,7 +2704,6 @@ class DataHandler
      * @param int $id UID to filter out in the lookup (the record itself...)
      * @param int $newPid If set, the value will be unique for this PID
      * @return string Modified value (if not-unique). Will be the value appended with a number (until 100, then the function just breaks).
-     * @todo: publishing a workspace value that is already taken in live is not handled, see #52070
      * @internal should only be used from within DataHandler
      */
     public function getUnique($table, $field, $value, $id, $newPid = 0)
@@ -2839,6 +2838,48 @@ class DataHandler
             return (int)$this->checkValue_currentRecord['t3ver_oid'];
         }
         return (int)(BackendUtility::getLiveVersionIdOfRecord($table, $uid) ?? 0);
+    }
+
+    /**
+     * Returns the replacements for eval=unique and eval=uniqueInPid values in $row that other
+     * records already use, keyed by field name. The values belong to the record $uid, and
+     * "uniqueInPid" is checked on the page in $row['pid'].
+     *
+     * @internal should only be used by EXT:workspaces when publishing a version
+     */
+    public function getUniqueValueReplacements(string $table, int $uid, array $row): array
+    {
+        return $this->collectUniqueValueReplacements($table, $uid, $row, ['uniqueInPid', 'unique']);
+    }
+
+    /**
+     * @param string[] $evalKeywords "uniqueInPid" and/or "unique"
+     */
+    protected function collectUniqueValueReplacements(string $table, int $uid, array $row, array $evalKeywords): array
+    {
+        // getUnique() reads translation and version information from the record being checked,
+        // which otherwise still holds the last record processed by the data map
+        $this->checkValue_currentRecord = $row;
+        $newData = [];
+        foreach ($this->getTypeSpecificFields($table, $row) as $field) {
+            $fieldName = $field->getName();
+            $value = (string)($row[$fieldName] ?? '');
+            if ($value === '' || !$field->isType(TableColumnType::INPUT, TableColumnType::EMAIL)) {
+                continue;
+            }
+            $evalCodesArray = GeneralUtility::trimExplode(',', $field->getConfiguration()['eval'] ?? '', true);
+            $newValue = $value;
+            if (in_array('uniqueInPid', $evalKeywords, true) && in_array('uniqueInPid', $evalCodesArray, true)) {
+                $newValue = (string)$this->getUnique($table, $fieldName, $newValue, $uid, (int)$row['pid']);
+            }
+            if (in_array('unique', $evalKeywords, true) && in_array('unique', $evalCodesArray, true)) {
+                $newValue = (string)$this->getUnique($table, $fieldName, $newValue, $uid);
+            }
+            if ($newValue !== $value) {
+                $newData[$fieldName] = $newValue;
+            }
+        }
+        return $newData;
     }
 
     /**
@@ -4808,8 +4849,9 @@ class DataHandler
         } else {
             $this->log($table, $sourceUid, SystemLogDatabaseAction::MOVE, null, SystemLogErrorClassification::MESSAGE, 'Moved record {table}:{uid} on page {pid}', null, ['table' => $table, 'uid' => $sourceUid, 'pid' => $updateFields['pid']], $updateFields['pid']);
         }
-        $this->fixUniqueInPid($table, $workspaceRecord ?? $liveRecord);
-        $this->fixUniqueInSite($table, $workspaceRecord ?? $liveRecord);
+        // The record as it is after the move, "uniqueInPid" is checked on the target page
+        $this->fixUniqueInPid($table, array_replace($workspaceRecord ?? $liveRecord, $updateFields));
+        $this->fixUniqueInSite($table, array_replace($workspaceRecord ?? $liveRecord, $updateFields));
         if ($table === 'pages') {
             $this->fixUniqueInSiteForSubpages($sourceUid);
         }
@@ -8933,22 +8975,7 @@ class DataHandler
      */
     protected function fixUniqueInPid(string $table, array $row): void
     {
-        // getUnique() reads translation and version information from the record being checked,
-        // which otherwise still holds the last record processed by the data map
-        $this->checkValue_currentRecord = $row;
-        $newData = [];
-        // Use type-specific sub-schema fields if available, otherwise main schema fields
-        foreach ($this->getTypeSpecificFields($table, $row) as $field) {
-            if ($field->isType(TableColumnType::INPUT, TableColumnType::EMAIL) && (string)($row[$field->getName()] ?? '') !== '') {
-                $evalCodesArray = GeneralUtility::trimExplode(',', $field->getConfiguration()['eval'] ?? '', true);
-                if (in_array('uniqueInPid', $evalCodesArray, true)) {
-                    $newValue = $this->getUnique($table, $field->getName(), $row[$field->getName()], (int)$row['uid'], (int)$row['pid']);
-                    if ((string)$newValue !== (string)$row[$field->getName()]) {
-                        $newData[$field->getName()] = $newValue;
-                    }
-                }
-            }
-        }
+        $newData = $this->collectUniqueValueReplacements($table, (int)$row['uid'], $row, ['uniqueInPid']);
         if (!empty($newData)) {
             $this->updateFixedFields($table, $row, $newData);
         }
