@@ -6,14 +6,14 @@ $EM_CONF[$_EXTKEY] = [
     'title' => 'Test TCA require in scoped environment (b)',
     'description' => 'Test TCA require in scoped environment (b)',
     'category' => 'example',
-    'version' => '13.4.41',
+    'version' => '13.4.42',
     'state' => 'beta',
     'author' => 'Stefan Bürk',
     'author_email' => 'stefan@buerk.tech',
     'author_company' => '',
     'constraints' => [
         'depends' => [
-            'typo3' => '13.4.41',
+            'typo3' => '13.4.42',
         ],
         'conflicts' => [],
         'suggests' => [],
