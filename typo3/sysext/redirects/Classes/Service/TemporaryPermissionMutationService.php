@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Redirects\Service;
 
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -25,6 +26,20 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 final class TemporaryPermissionMutationService
 {
+    /**
+     * Redirects are created as a consequence of a slug change the user is allowed to do,
+     * and are stored on the site root page, which the user may neither have in a web
+     * mount nor be allowed to edit. This copy of the current user is an admin, for
+     * persisting and reverting such redirect records only, and keeps the user id for
+     * the record history.
+     */
+    public function createRedirectPersistenceUser(): BackendUserAuthentication
+    {
+        $backendUser = clone $GLOBALS['BE_USER'];
+        $backendUser->user['admin'] = 1;
+        return $backendUser;
+    }
+
     public function addTableSelect(): bool
     {
         if (!$this->containsSysRedirectPermission('tables_select')) {
