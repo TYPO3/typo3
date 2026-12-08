@@ -90,6 +90,47 @@ final class InlineRecordContainerTest extends FunctionalTestCase
         self::assertStringContainsString(self::DELETE_CONTROL_MARKER, $this->renderChild($child));
     }
 
+    #[Test]
+    public function collapseToggleHasNoHiddenPrefixWithoutAHiddenField(): void
+    {
+        self::assertStringNotContainsString(
+            't3js-hidden-record-prefix',
+            $this->renderChild($this->compileChild()),
+        );
+    }
+
+    #[Test]
+    public function hiddenRecordPrefixesTheCollapseToggleAccessibleName(): void
+    {
+        $html = $this->renderChild($this->hiddenChild(1));
+
+        self::assertStringContainsString('panel-hidden', $html);
+        self::assertMatchesRegularExpression(
+            '#<button class="panel-button collapsed"[^>]*>\s*<span class="visually-hidden t3js-hidden-record-prefix">Hidden: </span>#',
+            $html,
+        );
+    }
+
+    #[Test]
+    public function visibleRecordHasNoHiddenPrefixOnTheCollapseToggle(): void
+    {
+        $html = $this->renderChild($this->hiddenChild(0));
+
+        self::assertStringNotContainsString('panel-hidden', $html);
+        self::assertStringNotContainsString('t3js-hidden-record-prefix', $html);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function hiddenChild(int $hidden): array
+    {
+        $child = $this->compileChild();
+        $child['processedTca']['ctrl']['enablecolumns']['disabled'] = 'hidden';
+        $child['databaseRow']['hidden'] = $hidden;
+        return $child;
+    }
+
     /**
      * @return array<string, mixed>
      */

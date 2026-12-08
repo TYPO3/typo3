@@ -137,7 +137,8 @@ class InlineRecordContainer extends AbstractContainer
             if ($data['isInlineDefaultLanguageRecordInLocalizedParentContext']) {
                 $classes[] = 'panel-placeholder';
             }
-            if (!empty($hiddenField) && isset($record[$hiddenField]) && (int)$record[$hiddenField]) {
+            $isHidden = !empty($hiddenField) && isset($record[$hiddenField]) && (int)$record[$hiddenField];
+            if ($isHidden) {
                 $classes[] = 'panel-hidden';
             }
             if ($isNewRecord) {
@@ -180,7 +181,7 @@ class InlineRecordContainer extends AbstractContainer
                 <div ' . GeneralUtility::implodeAttributes($containerAttributes, true) . '>
                     <div class="panel-heading">
                         <div class="panel-heading-row">
-                            ' . $this->renderForeignRecordHeader($data, $isExpanded, $ariaControls) . '
+                            ' . $this->renderForeignRecordHeader($data, $isExpanded, $ariaControls, $isHidden) . '
                         </div>
                     </div>
                     <div class="panel-collapse collapse' . ($isExpanded ? ' show' : '') . '" id="' . $ariaControls . '">' . $html . $combinationHtml . '</div>
@@ -283,9 +284,10 @@ class InlineRecordContainer extends AbstractContainer
      * @param array $data Current data
      * @param bool $isExpanded Whether the record is currently expanded
      * @param string $ariaControls The ID of the collapse target element
+     * @param bool $isHidden Whether the record is hidden
      * @return string The HTML code of the header
      */
-    protected function renderForeignRecordHeader(array $data, bool $isExpanded, string $ariaControls): string
+    protected function renderForeignRecordHeader(array $data, bool $isExpanded, string $ariaControls, bool $isHidden): string
     {
         $record = $data['databaseRow'];
         $recordTitle = $data['recordTitle'];
@@ -310,6 +312,9 @@ class InlineRecordContainer extends AbstractContainer
         }
 
         $objectId = htmlspecialchars($domObjectId . '-' . $foreignTable . '-' . ($record['uid'] ?? 0));
+        $hiddenPrefix = $isHidden
+            ? '<span class="visually-hidden t3js-hidden-record-prefix">' . htmlspecialchars($this->getLanguageService()->sL('core.core:labels.hidden')) . ': </span>'
+            : '';
         // The object id may contain dots, e.g. for FlexForm field identifiers like "settings.image".
         // Bootstrap does not escape "data-bs-target", so an attribute selector is used instead of
         // an id selector, where a dot would be treated as a class.
@@ -317,6 +322,7 @@ class InlineRecordContainer extends AbstractContainer
             <button class="panel-button' . ($isExpanded ? '' : ' collapsed') . '" type="button"
                     data-bs-toggle="collapse" data-bs-target="[id=&quot;' . $ariaControls . '&quot;]"
                     aria-expanded="' . ($isExpanded ? 'true' : 'false') . '" aria-controls="' . $ariaControls . '">
+                ' . $hiddenPrefix . '
                 <span class="caret"></span>
                 <div class="panel-icon" id="' . $objectId . '_iconcontainer">
                     ' . $this->iconFactory->getIconForRecord($foreignTable, $record, IconSize::SMALL, $this->data['tcaSchemata']->get($foreignTable))->setTitle(BackendUtility::getRecordIconAltText($record, $foreignTable, false))->render() . '

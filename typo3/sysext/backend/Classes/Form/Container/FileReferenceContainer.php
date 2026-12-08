@@ -137,7 +137,8 @@ class FileReferenceContainer extends AbstractContainer
         if ($this->data['isInlineDefaultLanguageRecordInLocalizedParentContext']) {
             $classes[] = 'panel-placeholder';
         }
-        if ($record[$hiddenFieldName] ?? false) {
+        $isHidden = (bool)($record[$hiddenFieldName] ?? false);
+        if ($isHidden) {
             $classes[] = 'panel-hidden';
         }
         if ($isNewRecord) {
@@ -165,7 +166,7 @@ class FileReferenceContainer extends AbstractContainer
             <div ' . GeneralUtility::implodeAttributes($containerAttributes, true) . '>
                 <div class="panel-heading">
                     <div class="panel-heading-row">
-                        ' . $this->renderFileHeader($isExpanded, $ariaControls) . '
+                        ' . $this->renderFileHeader($isExpanded, $ariaControls, $isHidden) . '
                     </div>
                 </div>
                 <div class="panel-collapse collapse' . ($isExpanded ? ' show' : '') . '" id="' . $ariaControls . '">' . $html . $combinationHtml . '</div>
@@ -195,7 +196,7 @@ class FileReferenceContainer extends AbstractContainer
      * Renders the HTML header for the file, such as the title, toggle-function, drag'n'drop, etc.
      * Later on the command-icons are inserted here, too.
      */
-    protected function renderFileHeader(bool $isExpanded, string $ariaControls): string
+    protected function renderFileHeader(bool $isExpanded, string $ariaControls, bool $isHidden): string
     {
         $languageService = $this->getLanguageService();
 
@@ -268,6 +269,9 @@ class FileReferenceContainer extends AbstractContainer
                 </div>';
         }
 
+        $hiddenPrefix = $isHidden
+            ? '<span class="visually-hidden t3js-hidden-record-prefix">' . htmlspecialchars($languageService->sL('core.core:labels.hidden')) . ': </span>'
+            : '';
         // The object id may contain dots, e.g. for FlexForm field identifiers like "settings.image".
         // Bootstrap does not escape "data-bs-target", so an attribute selector is used instead of
         // an id selector, where a dot would be treated as a class.
@@ -275,6 +279,7 @@ class FileReferenceContainer extends AbstractContainer
             <button class="panel-button' . ($isExpanded ? '' : ' collapsed') . '" type="button"
                     data-bs-toggle="collapse" data-bs-target="[id=&quot;' . $ariaControls . '&quot;]"
                     aria-expanded="' . ($isExpanded ? 'true' : 'false') . '" aria-controls="' . $ariaControls . '">
+                ' . $hiddenPrefix . '
                 <span class="caret"></span>
                 ' . $headerImage . '
                 <div class="panel-title"><span id="' . $objectId . '_label">' . $recordTitle . '</span></div>

@@ -582,14 +582,23 @@ class InlineControlContainer extends HTMLElement {
 
       const hiddenClass = 'panel-hidden';
       const isHidden = recordContainer.classList.contains(hiddenClass);
+      const toggleButton = recordContainer.querySelector<HTMLElement>(':scope > .panel-heading .panel-button');
+      const hiddenPrefix = toggleButton?.querySelector<HTMLElement>('.t3js-hidden-record-prefix') ?? null;
       let toggleIcon: string;
 
       if (isHidden) {
         toggleIcon = 'actions-edit-hide';
         recordContainer.classList.remove(hiddenClass);
+        hiddenPrefix?.remove();
       } else {
         toggleIcon = 'actions-edit-unhide';
         recordContainer.classList.add(hiddenClass);
+        if (toggleButton !== null && hiddenPrefix === null) {
+          const prefix = document.createElement('span');
+          prefix.className = 'visually-hidden t3js-hidden-record-prefix';
+          prefix.textContent = `${coreCoreLabels.get('labels.hidden')}: `;
+          toggleButton.prepend(prefix);
+        }
       }
 
       Icons.getIcon(toggleIcon, Icons.sizes.small).then((markup: string): void => {

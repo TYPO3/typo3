@@ -42,11 +42,12 @@ describe('@typo3/backend/form-engine/container/inline-control-container', (): vo
     .filter((message) => message.notificationTitle === title).length;
 
   const record = (uid: string): string => `<div class="form-irre-object" data-object-id="${group}-${uid}" data-object-uid="${uid}" data-object-parent-group="${group}" data-placeholder-record="0" data-field-name="[tx_child][${uid}]">`
+    + '<div class="panel-heading"><button type="button" class="panel-button"></button>'
     + '<div class="t3js-formengine-irre-control">'
     + '<button type="button" data-action="sort" data-direction="up"><span class="t3js-icon"></span></button>'
     + '<button type="button" data-action="sort" data-direction="down"><span class="t3js-icon"></span></button>'
     + '<button type="button" class="t3js-toggle-visibility-button" data-hidden-field="hidden"><span class="t3js-icon"></span></button>'
-    + '</div></div>';
+    + '</div></div></div>';
 
   const render = async (): Promise<HTMLElement> => {
     const container = fixtureSync<HTMLElement>(
@@ -113,6 +114,25 @@ describe('@typo3/backend/form-engine/container/inline-control-container', (): vo
       expect(unhandled[0]).to.be.instanceOf(TypeError);
     });
   }
+
+  it('prefixes the collapse toggle name while the record is hidden', async (): Promise<void> => {
+    sandbox.stub(Icons, 'getIcon').resolves('<span class="t3js-icon"></span>');
+    const container = await render();
+    const recordContainer = container.querySelector<HTMLElement>('[data-object-uid="7"]')!;
+    const toggle = recordContainer.querySelector<HTMLElement>('.t3js-toggle-visibility-button')!;
+
+    expect(recordContainer.querySelector('.t3js-hidden-record-prefix')).to.equal(null);
+
+    toggle.click();
+
+    expect(recordContainer.classList.contains('panel-hidden')).to.equal(true);
+    expect(recordContainer.querySelector('.t3js-hidden-record-prefix')?.textContent).to.equal('labels.hidden: ');
+
+    toggle.click();
+
+    expect(recordContainer.classList.contains('panel-hidden')).to.equal(false);
+    expect(recordContainer.querySelector('.t3js-hidden-record-prefix')).to.equal(null);
+  });
 
   it('leaves no rejection unhandled when the icon of the visibility toggle fails to load', async (): Promise<void> => {
     sandbox.stub(Icons, 'getIcon').rejects(new Error('No icon'));
