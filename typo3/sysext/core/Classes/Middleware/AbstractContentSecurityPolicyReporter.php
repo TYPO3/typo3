@@ -39,6 +39,22 @@ use TYPO3\CMS\Core\Utility\IpAnonymizationUtility;
 abstract class AbstractContentSecurityPolicyReporter implements MiddlewareInterface
 {
     protected const URI_KEYS = ['document-uri', 'report-uri', 'blocked-uri', 'referrer'];
+    protected const MAX_PAYLOAD_SIZE = 65536;
+    protected const MAX_SCRIPT_SAMPLE_LENGTH = 40;
+    protected const DETAIL_TYPES = [
+        'document-uri' => 'string',
+        'referrer' => 'string',
+        'blocked-uri' => 'string',
+        'source-file' => 'string',
+        'violated-directive' => 'string',
+        'effective-directive' => 'string',
+        'original-policy' => 'string',
+        'disposition' => 'string',
+        'line-number' => 'int',
+        'column-number' => 'int',
+        'status-code' => 'int',
+        'script-sample' => 'string',
+    ];
 
     public function __construct(
         protected readonly EventDispatcherInterface $eventDispatcher,
@@ -50,8 +66,8 @@ abstract class AbstractContentSecurityPolicyReporter implements MiddlewareInterf
 
     protected function persistCspReport(Scope $scope, ServerRequestInterface $request): void
     {
-        $payload = (string)$request->getBody();
-        if (!$this->isJson($payload)) {
+        $payload = $this->readPayload($request);
+        if ($payload === null || !$this->isJson($payload)) {
             return;
         }
         $normalizedParams = $request->getAttribute('normalizedParams');
@@ -68,8 +84,11 @@ abstract class AbstractContentSecurityPolicyReporter implements MiddlewareInterf
         ) {
             return;
         }
-        $originalDetails = json_decode($payload, true)['csp-report'] ?? [];
-        $originalDetails = $this->anonymizeDetails($originalDetails);
+        $originalDetails = json_decode($payload, true)['csp-report'] ?? null;
+        if (!is_array($originalDetails)) {
+            return;
+        }
+        $originalDetails = $this->anonymizeDetails($this->sanitizeDetails($originalDetails));
         $details = new ReportDetails($originalDetails);
         $summary = $this->generateReportSummary($scope, $details);
         $report = new Report(
@@ -99,6 +118,52 @@ abstract class AbstractContentSecurityPolicyReporter implements MiddlewareInterf
             ]),
             self::class,
         );
+    }
+
+    protected function isPayloadSizeAccepted(ServerRequestInterface $request): bool
+    {
+        return $this->readPayload($request) !== null;
+    }
+
+    /**
+     * Reads the request body, or returns `null` if it exceeds the accepted size.
+     */
+    protected function readPayload(ServerRequestInterface $request): ?string
+    {
+        $contentLength = $request->getHeaderLine('content-length');
+        if ($contentLength !== '' && (int)$contentLength > self::MAX_PAYLOAD_SIZE) {
+            return null;
+        }
+        $body = $request->getBody();
+        if ($body->isSeekable()) {
+            $body->rewind();
+        }
+        $payload = '';
+        while (!$body->eof() && strlen($payload) <= self::MAX_PAYLOAD_SIZE) {
+            $chunk = $body->read(self::MAX_PAYLOAD_SIZE + 1 - strlen($payload));
+            if ($chunk === '') {
+                break;
+            }
+            $payload .= $chunk;
+        }
+        return strlen($payload) > self::MAX_PAYLOAD_SIZE ? null : $payload;
+    }
+
+    /**
+     * Keeps only the known keys of a CSP violation report having the expected value type.
+     */
+    protected function sanitizeDetails(array $details): array
+    {
+        $sanitizedDetails = [];
+        foreach (self::DETAIL_TYPES as $key => $type) {
+            if (isset($details[$key]) && get_debug_type($details[$key]) === $type) {
+                $sanitizedDetails[$key] = $details[$key];
+            }
+        }
+        if (isset($sanitizedDetails['script-sample'])) {
+            $sanitizedDetails['script-sample'] = mb_substr($sanitizedDetails['script-sample'], 0, self::MAX_SCRIPT_SAMPLE_LENGTH);
+        }
+        return $sanitizedDetails;
     }
 
     protected function anonymizeDetails(array $details): array
