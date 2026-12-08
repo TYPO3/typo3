@@ -1033,8 +1033,9 @@ class LocalDriver extends AbstractHierarchicalFilesystemDriver implements Stream
         $newName = $this->sanitizeFileName($newName);
         $newIdentifier = rtrim(GeneralUtility::fixWindowsFilePath(PathUtility::dirname($fileIdentifier)), '/') . '/' . $newName;
         $newIdentifier = $this->canonicalizeAndCheckFileIdentifier($newIdentifier);
+        $differsOnlyInCase = $this->differsOnlyInCase($fileIdentifier, $newIdentifier);
         // The target should not exist already
-        if ($this->fileExists($newIdentifier)) {
+        if ($differsOnlyInCase ? $this->isListedWithExactName($newIdentifier) : $this->fileExists($newIdentifier)) {
             throw new ExistingTargetFileNameException(
                 'The target file "' . $newIdentifier . '" already exists.',
                 1320291063
@@ -1042,8 +1043,7 @@ class LocalDriver extends AbstractHierarchicalFilesystemDriver implements Stream
         }
         $sourcePath = $this->getAbsolutePath($fileIdentifier);
         $targetPath = $this->getAbsolutePath($newIdentifier);
-        $result = @rename($sourcePath, $targetPath);
-        if ($result === false) {
+        if (!$this->renameOnDisk($sourcePath, $targetPath, $differsOnlyInCase)) {
             throw new \RuntimeException('Renaming file ' . $sourcePath . ' to ' . $targetPath . ' failed.', 1320375115);
         }
         return $newIdentifier;
@@ -1065,12 +1065,19 @@ class LocalDriver extends AbstractHierarchicalFilesystemDriver implements Stream
         $newIdentifier = PathUtility::dirname($folderIdentifier) . '/' . $newName;
         $newIdentifier = $this->canonicalizeAndCheckFolderIdentifier($newIdentifier);
 
+        $differsOnlyInCase = $this->differsOnlyInCase($folderIdentifier, $newIdentifier);
+        if ($differsOnlyInCase && $this->isListedWithExactName($newIdentifier)) {
+            throw new ExistingTargetFileNameException(
+                'The target folder "' . $newIdentifier . '" already exists.',
+                1796761184
+            );
+        }
+
         $sourcePath = $this->getAbsolutePath($folderIdentifier);
         $targetPath = $this->getAbsolutePath($newIdentifier);
         // get all files and folders we are going to move, to have a map for updating later.
         $filesAndFolders = $this->retrieveFileAndFoldersInPath($sourcePath, true);
-        $result = @rename($sourcePath, $targetPath);
-        if ($result === false) {
+        if (!$this->renameOnDisk($sourcePath, $targetPath, $differsOnlyInCase)) {
             throw new \RuntimeException(sprintf('Renaming folder "%1$s" to "%2$s" failed."', $sourcePath, $targetPath), 1320375116);
         }
         try {
@@ -1089,6 +1096,42 @@ class LocalDriver extends AbstractHierarchicalFilesystemDriver implements Stream
             );
         }
         return $identifierMap;
+    }
+
+    protected function differsOnlyInCase(string $identifier, string $otherIdentifier): bool
+    {
+        return $identifier !== $otherIdentifier && mb_strtolower($identifier, 'utf-8') === mb_strtolower($otherIdentifier, 'utf-8');
+    }
+
+    /**
+     * Checks the listing of the parent folder for a file or folder, as a
+     * case-insensitive file system reports it to exist under any case of its name.
+     */
+    protected function isListedWithExactName(string $identifier): bool
+    {
+        $entries = scandir($this->getAbsolutePath($this->getParentFolderIdentifierOfIdentifier($identifier)));
+        return is_array($entries) && in_array(PathUtility::basename(rtrim($identifier, '/')), $entries, true);
+    }
+
+    /**
+     * A case-insensitive file system ignores a rename to the same name in other case,
+     * so such a rename goes via a temporary name, which does not contain the target
+     * name, as that may use up the maximum length.
+     */
+    protected function renameOnDisk(string $sourcePath, string $targetPath, bool $differsOnlyInCase): bool
+    {
+        if (!$differsOnlyInCase) {
+            return @rename($sourcePath, $targetPath);
+        }
+        $temporaryPath = PathUtility::dirname($targetPath) . '/.rename-' . bin2hex(random_bytes(8));
+        if (!@rename($sourcePath, $temporaryPath)) {
+            return false;
+        }
+        if (!@rename($temporaryPath, $targetPath)) {
+            @rename($temporaryPath, $sourcePath);
+            return false;
+        }
+        return true;
     }
 
     /**

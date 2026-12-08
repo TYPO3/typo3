@@ -872,6 +872,76 @@ final class LocalDriverTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function renamingFilesChangesCaseOfFilenameOnDisk(): void
+    {
+        mkdir($this->baseDirectory . '/targetFolder');
+        file_put_contents($this->baseDirectory . '/targetFolder/file.txt', 'content');
+        $subject = $this->getDefaultInitializedSubject();
+        self::assertSame('/targetFolder/File.txt', $subject->renameFile('/targetFolder/file.txt', 'File.txt'));
+        self::assertSame(['File.txt'], array_values(array_diff(scandir($this->baseDirectory . '/targetFolder'), ['.', '..'])));
+        self::assertStringEqualsFile($this->baseDirectory . '/targetFolder/File.txt', 'content');
+    }
+
+    #[Test]
+    public function renamingFilesFailsIfTargetFileWithOtherCaseExists(): void
+    {
+        file_put_contents($this->baseDirectory . '/file.txt', 'lower');
+        file_put_contents($this->baseDirectory . '/File.txt', 'upper');
+        if (count(array_diff(scandir($this->baseDirectory), ['.', '..'])) !== 2) {
+            self::markTestSkipped('The file system of the test instance is not case-sensitive.');
+        }
+        $this->expectException(ExistingTargetFileNameException::class);
+        $this->expectExceptionCode(1320291063);
+        $this->getDefaultInitializedSubject()->renameFile('/file.txt', 'File.txt');
+    }
+
+    #[Test]
+    public function renamingFoldersChangesCaseOfFolderNameOnDisk(): void
+    {
+        mkdir($this->baseDirectory . '/folder/sub', 0777, true);
+        file_put_contents($this->baseDirectory . '/folder/sub/file.txt', 'content');
+        $subject = $this->getDefaultInitializedSubject();
+        self::assertEquals(
+            ['/folder/' => '/Folder/', '/folder/sub/' => '/Folder/sub/', '/folder/sub/file.txt' => '/Folder/sub/file.txt'],
+            $subject->renameFolder('/folder/', 'Folder')
+        );
+        self::assertSame(['Folder'], array_values(array_diff(scandir($this->baseDirectory), ['.', '..'])));
+        self::assertStringEqualsFile($this->baseDirectory . '/Folder/sub/file.txt', 'content');
+    }
+
+    #[Test]
+    public function renamingFoldersFailsIfTargetFolderWithOtherCaseExists(): void
+    {
+        mkdir($this->baseDirectory . '/folder');
+        if (is_dir($this->baseDirectory . '/Folder')) {
+            self::markTestSkipped('The file system of the test instance is not case-sensitive.');
+        }
+        mkdir($this->baseDirectory . '/Folder');
+        file_put_contents($this->baseDirectory . '/Folder/file.txt', 'content');
+        try {
+            $this->getDefaultInitializedSubject()->renameFolder('/folder/', 'Folder');
+            self::fail('Renaming to an existing folder did not fail.');
+        } catch (ExistingTargetFileNameException $e) {
+            self::assertSame(1796761184, $e->getCode());
+        }
+        self::assertDirectoryExists($this->baseDirectory . '/folder');
+        self::assertCount(2, array_diff(scandir($this->baseDirectory), ['.', '..']));
+    }
+
+    #[Test]
+    public function renamingChangesCaseOfLongNames(): void
+    {
+        $name = str_repeat('a', 240);
+        mkdir($this->baseDirectory . '/' . $name);
+        file_put_contents($this->baseDirectory . '/' . $name . '/' . $name, 'content');
+        $subject = $this->getDefaultInitializedSubject();
+        $subject->renameFile('/' . $name . '/' . $name, strtoupper($name));
+        $subject->renameFolder('/' . $name . '/', strtoupper($name));
+        self::assertSame([strtoupper($name)], array_values(array_diff(scandir($this->baseDirectory), ['.', '..'])));
+        self::assertSame([strtoupper($name)], array_values(array_diff(scandir($this->baseDirectory . '/' . strtoupper($name)), ['.', '..'])));
+    }
+
+    #[Test]
     public function renamingFoldersChangesFolderNameOnDiskInRootFolder(): void
     {
         mkdir($this->baseDirectory . '/someFolder');
