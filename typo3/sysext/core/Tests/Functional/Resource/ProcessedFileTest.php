@@ -159,6 +159,41 @@ final class ProcessedFileTest extends FunctionalTestCase
         self::assertSame([], array_values(array_diff(glob($temporaryFilePattern) ?: [], $temporaryFilesBefore)));
     }
 
+    #[Test]
+    public function maskingAnImageReturnsTheMaskedImage(): void
+    {
+        unset($GLOBALS['TYPO3_REQUEST']);
+        if (!$this->get(GraphicalFunctions::class)->isProcessingEnabled()) {
+            self::markTestSkipped('Image processor (ImageMagick/GraphicsMagick) is not enabled.');
+        }
+        // A black mask hides the whole image, only the background remains
+        $processedFile = $this->retrieveTestImage()->process(ProcessedFile::CONTEXT_IMAGECROPSCALEMASK, [
+            'width' => '50c',
+            'height' => '50c',
+            'maskImages' => [
+                'maskImage' => $this->createSingleColorImage('mask.png', 0, 0, 0),
+                'backgroundImage' => $this->createSingleColorImage('background.png', 255, 0, 0),
+            ],
+        ]);
+
+        $image = imagecreatefromstring($processedFile->getContents());
+        self::assertInstanceOf(\GdImage::class, $image);
+        $color = imagecolorsforindex($image, imagecolorat($image, 25, 25));
+        self::assertGreaterThan(240, $color['red']);
+        self::assertLessThan(15, $color['green']);
+        self::assertLessThan(15, $color['blue']);
+    }
+
+    private function createSingleColorImage(string $name, int $red, int $green, int $blue): File
+    {
+        $image = imagecreatetruecolor(50, 50);
+        imagefill($image, 0, 0, imagecolorallocate($image, $red, $green, $blue));
+        imagepng($image, Environment::getPublicPath() . '/fileadmin/' . $name);
+        $file = $this->get(ResourceFactory::class)->retrieveFileOrFolderObject('fileadmin/' . $name);
+        self::assertInstanceOf(File::class, $file);
+        return $file;
+    }
+
     /**
      * The file system of the test instance is shared between the tests of this class,
      * so the image content is restored explicitly to make each test self-contained.

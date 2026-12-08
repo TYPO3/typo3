@@ -20,6 +20,7 @@ use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Imaging\GraphicalFunctions;
 use TYPO3\CMS\Core\Imaging\ImageProcessingInstructions;
+use TYPO3\CMS\Core\Imaging\ImageProcessingResult;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\FileType;
@@ -297,7 +298,9 @@ class LocalImageProcessor implements ResourceAwareProcessorInterface, LoggerAwar
                 } finally {
                     array_map(unlink(...), $temporaryMaskFiles);
                 }
-                $result = $tempFileInfo;
+                if ($tempFileInfo !== null && file_exists($temporaryFileName)) {
+                    $result = new ImageProcessingResult($temporaryFileName, $tempFileInfo->getWidth(), $tempFileInfo->getHeight());
+                }
             }
         }
 
