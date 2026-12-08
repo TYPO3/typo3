@@ -175,10 +175,12 @@ abstract class AbstractLinkBrowserController
 
         $menuData = $this->buildMenuArray($request);
         $this->initLinkAttributeDefaults();
+        // BackendViewFactory resolves template overrides from the page TSconfig of the page given as "id"
+        $viewRequest = $request->withQueryParams(array_replace($request->getQueryParams(), ['id' => $this->getCurrentPageId()]));
         if ($this->displayedLinkHandler instanceof LinkHandlerViewProviderInterface) {
-            $view = $this->displayedLinkHandler->createView($this->backendViewFactory, $request);
+            $view = $this->displayedLinkHandler->createView($this->backendViewFactory, $viewRequest);
         } else {
-            $view = $this->backendViewFactory->create($request, ['typo3/cms-backend']);
+            $view = $this->backendViewFactory->create($viewRequest, ['typo3/cms-backend']);
         }
         if ($this->displayedLinkHandler instanceof LinkHandlerVariableProviderInterface) {
             $this->displayedLinkHandler->initializeVariables($request);
