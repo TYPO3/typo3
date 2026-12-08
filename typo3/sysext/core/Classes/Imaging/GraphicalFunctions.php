@@ -506,9 +506,7 @@ class GraphicalFunctions
         if ($this->dontCheckForExistingTempFile || !file_exists($output)) {
             $temporaryOutput = $this->temporaryOutputPath($output);
             $this->imageMagickExec($sourceFile, $temporaryOutput, $command, $frame);
-            if (file_exists($temporaryOutput)) {
-                rename($temporaryOutput, $output);
-            }
+            $this->moveTemporaryOutput($temporaryOutput, $output);
         }
         if (file_exists($output)) {
             // params might change some image data, so this should be calculated again
@@ -703,9 +701,7 @@ class GraphicalFunctions
         $cmd = CommandUtility::imageMagickCommand('combine', $parameters);
         $this->IM_commands[] = [$output, $cmd];
         $ret = CommandUtility::exec($cmd);
-        if (file_exists($temporaryOutput)) {
-            rename($temporaryOutput, $output);
-        }
+        $this->moveTemporaryOutput($temporaryOutput, $output);
         // Change the permissions of the file
         GeneralUtility::fixPermissions($output);
         if (is_file($theMask)) {
@@ -728,6 +724,21 @@ class GraphicalFunctions
             $temporaryName .= '.' . $pathInfo['extension'];
         }
         return ($pathInfo['dirname'] !== '.' ? $pathInfo['dirname'] . '/' : '') . $temporaryName;
+    }
+
+    /**
+     * A failed conversion can leave an empty file behind, which must not become the result.
+     */
+    protected function moveTemporaryOutput(string $temporaryOutput, string $output): void
+    {
+        if (!file_exists($temporaryOutput)) {
+            return;
+        }
+        if (filesize($temporaryOutput) > 0) {
+            rename($temporaryOutput, $output);
+        } else {
+            unlink($temporaryOutput);
+        }
     }
 
     /**

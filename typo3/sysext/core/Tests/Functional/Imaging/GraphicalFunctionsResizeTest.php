@@ -153,4 +153,36 @@ final class GraphicalFunctionsResizeTest extends FunctionalTestCase
         self::assertNotNull($result);
         self::assertSame(realpath($sourceFile), realpath($result->getRealPath()));
     }
+
+    #[Test]
+    public function failedResizeReturnsNoResultAndLeavesNoEmptyFile(): void
+    {
+        $sourceFile = $this->createImageExceedingWebpSizeLimit();
+        $filesBefore = glob(Environment::getPublicPath() . '/typo3temp/assets/images/*') ?: [];
+
+        self::assertNull($this->get(GraphicalFunctions::class)->resize($sourceFile, 'webp'));
+        self::assertSame($filesBefore, glob(Environment::getPublicPath() . '/typo3temp/assets/images/*') ?: []);
+    }
+
+    #[Test]
+    public function failedCombineLeavesNoEmptyFile(): void
+    {
+        $sourceFile = $this->createImageExceedingWebpSizeLimit();
+        $outputFile = Environment::getPublicPath() . '/typo3temp/combined.webp';
+
+        $this->get(GraphicalFunctions::class)->combineExec($sourceFile, $sourceFile, $sourceFile, $outputFile);
+
+        self::assertFileDoesNotExist($outputFile);
+    }
+
+    /**
+     * libwebp can not write images larger than 16383px, ImageMagick and
+     * GraphicsMagick leave an empty target file behind in this case.
+     */
+    private function createImageExceedingWebpSizeLimit(): string
+    {
+        $fileName = Environment::getPublicPath() . '/fileadmin/user_upload/wide.png';
+        imagepng(imagecreatetruecolor(17000, 2), $fileName);
+        return $fileName;
+    }
 }
