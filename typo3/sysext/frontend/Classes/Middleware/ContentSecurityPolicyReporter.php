@@ -49,6 +49,9 @@ class ContentSecurityPolicyReporter extends AbstractContentSecurityPolicyReporte
             if (!($isCspReport ?? false)) {
                 return new HtmlResponse('Submission to CSP reporting endpoint denied', 403);
             }
+            if (!$this->isPayloadSizeAccepted($request)) {
+                return new HtmlResponse('Submission to CSP reporting endpoint exceeds size limit', 413);
+            }
             // @todo check/store headers `origin` + `referer`
             // @todo create report, then call persist, then dispatch new event
             $this->persistCspReport($scope, $request);
