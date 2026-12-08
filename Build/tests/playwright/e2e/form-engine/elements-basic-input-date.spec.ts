@@ -3,7 +3,7 @@ import { ElementsBasicInputTestData } from '../../fixtures/form-engine';
 import { openElementsBasicEditor } from '../../helper/form-engine-elements';
 
 test.beforeEach(async ({ backend }) => {
-  await openElementsBasicEditor(backend, 'inputDateTime', { reuseRecord: true });
+  await openElementsBasicEditor(backend, 'inputDateTime');
 });
 
 const dbTypeDateEvalDate: ElementsBasicInputTestData[] = [

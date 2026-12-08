@@ -3,7 +3,7 @@ import { ElementsBasicInputTestData, ElementsBasicInputValidationData } from '..
 import { openElementsBasicEditor } from '../../helper/form-engine-elements';
 
 test.beforeEach(async ({ backend }) => {
-  await openElementsBasicEditor(backend, 'input', { reuseRecord: true });
+  await openElementsBasicEditor(backend, 'input');
 });
 
 const simpleCases: ElementsBasicInputTestData[] = [
