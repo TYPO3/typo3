@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Functional\Form\Container;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Form\Behavior\ReloadOnFieldChange;
 use TYPO3\CMS\Backend\Form\Behavior\UpdateValueOnFieldChange;
@@ -61,7 +62,62 @@ final class InlineControlContainerTest extends FunctionalTestCase
         self::assertStringNotContainsString('data-formengine-on-field-change', $result);
     }
 
+    public static function renderUsesElementBrowserTypeForPossibleRecordsSelectorDataProvider(): \Generator
+    {
+        yield 'database browser for records' => [
+            'allowed' => 'pages,tt_content',
+            'appearance' => [],
+            'expectedMode' => 'db',
+            'expectedAllowedTypes' => 'pages,tt_content',
+        ];
+        yield 'file browser for sys_file' => [
+            'allowed' => 'sys_file',
+            'appearance' => [],
+            'expectedMode' => 'file',
+            'expectedAllowedTypes' => '',
+        ];
+        yield 'configured element browser' => [
+            'allowed' => 'tx_custom_table',
+            'appearance' => ['elementBrowserType' => 'custom_browser'],
+            'expectedMode' => 'custom_browser',
+            'expectedAllowedTypes' => 'tx_custom_table',
+        ];
+        yield 'configured database browser for sys_file' => [
+            'allowed' => 'sys_file',
+            'appearance' => ['elementBrowserType' => 'db'],
+            'expectedMode' => 'db',
+            'expectedAllowedTypes' => 'sys_file',
+        ];
+    }
+
+    #[DataProvider('renderUsesElementBrowserTypeForPossibleRecordsSelectorDataProvider')]
+    #[Test]
+    public function renderUsesElementBrowserTypeForPossibleRecordsSelector(string $allowed, array $appearance, string $expectedMode, string $expectedAllowedTypes): void
+    {
+        $result = $this->render([], [
+            'foreign_selector' => 'uid_foreign',
+            'selectorOrUniqueConfiguration' => [
+                'config' => [
+                    'type' => 'group',
+                    'allowed' => $allowed,
+                    'appearance' => $appearance,
+                ],
+            ],
+            'appearance' => ['levelLinksPosition' => 'top'],
+        ]);
+
+        self::assertMatchesRegularExpression(
+            '/<button type="button" class="btn btn-default t3js-element-browser" data-mode="' . preg_quote($expectedMode, '/') . '"\\s+data-allowed-types="' . preg_quote($expectedAllowedTypes, '/') . '"/',
+            $result
+        );
+    }
+
     private function renderWithFieldChangeFunc(array $fieldChangeFunc): string
+    {
+        return $this->render($fieldChangeFunc, []);
+    }
+
+    private function render(array $fieldChangeFunc, array $config): string
     {
         $subject = $this->get(InlineControlContainer::class);
         $subject->setData([
@@ -87,6 +143,7 @@ final class InlineControlContainerTest extends FunctionalTestCase
                         'minitems' => 0,
                         'maxitems' => 10,
                         'appearance' => ['levelLinksPosition' => 'top'],
+                        ...$config,
                     ],
                     'children' => [],
                 ],

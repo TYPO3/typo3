@@ -78,12 +78,17 @@ class ElementBrowser extends AbstractNode
         }
 
         if ($type === 'group') {
-            if (($this->data['inlineParentConfig']['type'] ?? '') === 'file' || ($config['allowed'] ?? '') === 'sys_file') {
+            if (($this->data['inlineParentConfig']['type'] ?? '') === 'file') {
                 $elementBrowserType = 'file';
-                // Remove any white-spaces from the allowed extension lists
-                $allowed = implode(',', GeneralUtility::trimExplode(',', (string)($this->data['inlineParentConfig']['allowed'] ?? ''), true));
             } else {
-                $elementBrowserType = 'db';
+                $elementBrowserType = (string)($config['appearance']['elementBrowserType'] ?? '');
+                if ($elementBrowserType === '') {
+                    $elementBrowserType = ($config['allowed'] ?? '') === 'sys_file' ? 'file' : 'db';
+                }
+            }
+            if ($elementBrowserType === 'file') {
+                // The file browser filters by the file extensions of the parent field, not by table names
+                $allowed = implode(',', GeneralUtility::trimExplode(',', (string)($this->data['inlineParentConfig']['allowed'] ?? ''), true));
             }
         } else {
             $elementBrowserType = 'folder';

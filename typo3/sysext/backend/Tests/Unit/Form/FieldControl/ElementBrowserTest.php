@@ -230,6 +230,66 @@ final class ElementBrowserTest extends UnitTestCase
         self::assertEquals($expected, $result['linkAttributes']['data-entry-point'] ?? '');
     }
 
+    public static function renderUsesElementBrowserTypeDataProvider(): \Generator
+    {
+        yield 'database browser for records' => [
+            'config' => ['type' => 'group', 'allowed' => 'pages,tt_content'],
+            'inlineParentConfig' => [],
+            'expectedMode' => 'db',
+            'expectedAllowedTypes' => 'pages,tt_content',
+        ];
+        yield 'file browser for sys_file' => [
+            'config' => ['type' => 'group', 'allowed' => 'sys_file'],
+            'inlineParentConfig' => [],
+            'expectedMode' => 'file',
+            'expectedAllowedTypes' => '',
+        ];
+        yield 'configured element browser' => [
+            'config' => ['type' => 'group', 'allowed' => 'tx_custom_table', 'appearance' => ['elementBrowserType' => 'custom_browser']],
+            'inlineParentConfig' => [],
+            'expectedMode' => 'custom_browser',
+            'expectedAllowedTypes' => 'tx_custom_table',
+        ];
+        yield 'configured database browser for sys_file' => [
+            'config' => ['type' => 'group', 'allowed' => 'sys_file', 'appearance' => ['elementBrowserType' => 'db']],
+            'inlineParentConfig' => [],
+            'expectedMode' => 'db',
+            'expectedAllowedTypes' => 'sys_file',
+        ];
+        yield 'file browser with file extensions of a parent file field' => [
+            'config' => ['type' => 'group', 'allowed' => 'sys_file', 'appearance' => ['elementBrowserType' => 'custom_browser']],
+            'inlineParentConfig' => ['type' => 'file', 'allowed' => 'jpg, png'],
+            'expectedMode' => 'file',
+            'expectedAllowedTypes' => 'jpg,png',
+        ];
+    }
+
+    #[DataProvider('renderUsesElementBrowserTypeDataProvider')]
+    #[Test]
+    public function renderUsesElementBrowserType(array $config, array $inlineParentConfig, string $expectedMode, string $expectedAllowedTypes): void
+    {
+        $elementBrowser = new ElementBrowser(self::createStub(InlineStackProcessor::class));
+        $elementBrowser->setData([
+            'fieldName' => 'somefield',
+            'isInlineChild' => $inlineParentConfig !== [],
+            'inlineParentConfig' => $inlineParentConfig,
+            'tableName' => 'tt_content',
+            'inlineStructure' => [],
+            'renderData' => [
+                'fieldControlOptions' => [],
+            ],
+            'parameterArray' => [
+                'itemFormElName' => '',
+                'fieldConf' => [
+                    'config' => $config,
+                ],
+            ],
+        ]);
+        $result = $elementBrowser->render();
+        self::assertSame($expectedMode, $result['linkAttributes']['data-mode']);
+        self::assertSame($expectedAllowedTypes, $result['linkAttributes']['data-allowed-types']);
+    }
+
     #[Test]
     public function renderUsesCustomTitle(): void
     {

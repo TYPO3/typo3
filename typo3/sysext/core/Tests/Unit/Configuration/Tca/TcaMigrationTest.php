@@ -3269,7 +3269,7 @@ final class TcaMigrationTest extends UnitTestCase
     }
 
     #[Test]
-    public function falRelatedElementBrowserOptionsAreRemovedFromTypeGroup(): void
+    public function falRelatedElementBrowserOptionIsRemovedFromTypeGroup(): void
     {
         $input = [
             'aTable' => [
@@ -3279,7 +3279,6 @@ final class TcaMigrationTest extends UnitTestCase
                             'type' => 'group',
                             'appearance' => [
                                 'elementBrowserAllowed' => 'jpg,png',
-                                'elementBrowserType' => 'file',
                             ],
                         ],
                     ],
@@ -3292,6 +3291,42 @@ final class TcaMigrationTest extends UnitTestCase
                     'aColumns' => [
                         'config' => [
                             'type' => 'group',
+                        ],
+                    ],
+                ],
+            ],
+        ];
+        $subject = new TcaMigration();
+        self::assertSame($expected, $subject->migrate($input)->getTca());
+    }
+
+    #[Test]
+    public function elementBrowserTypeIsKeptForTypeGroup(): void
+    {
+        $input = [
+            'aTable' => [
+                'columns' => [
+                    'aColumns' => [
+                        'config' => [
+                            'type' => 'group',
+                            'appearance' => [
+                                'elementBrowserAllowed' => 'jpg,png',
+                                'elementBrowserType' => 'custom_browser',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+        $expected = [
+            'aTable' => [
+                'columns' => [
+                    'aColumns' => [
+                        'config' => [
+                            'type' => 'group',
+                            'appearance' => [
+                                'elementBrowserType' => 'custom_browser',
+                            ],
                         ],
                     ],
                 ],

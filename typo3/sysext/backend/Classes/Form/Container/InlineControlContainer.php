@@ -448,6 +448,12 @@ class InlineControlContainer extends AbstractContainer
         $elementBrowserEnabled = (bool)($inlineConfiguration['appearance']['elementBrowserEnabled'] ?? true);
         // Remove any white-spaces from the allowed extension lists
         $allowed = GeneralUtility::trimExplode(',', (string)($groupFieldConfiguration['allowed'] ?? ''), true);
+        $elementBrowserType = (string)($groupFieldConfiguration['appearance']['elementBrowserType'] ?? '');
+        if ($elementBrowserType === '') {
+            $elementBrowserType = $allowed === ['sys_file'] ? 'file' : 'db';
+        }
+        // The file browser filters by file extensions, not by table names
+        $allowedTypes = $elementBrowserType === 'file' ? [] : $allowed;
         $item = '';
         if ($elementBrowserEnabled) {
             if (!empty($inlineConfiguration['appearance']['createNewRelationLinkTitle'])) {
@@ -456,8 +462,8 @@ class InlineControlContainer extends AbstractContainer
                 $createNewRelationText = htmlspecialchars($languageService->sL('core.core:cm.createNewRelation'));
             }
             $item .= '
-                <button type="button" class="btn btn-default t3js-element-browser" data-mode="db"
-                    data-allowed-types="' . htmlspecialchars(implode(',', $allowed)) . '"
+                <button type="button" class="btn btn-default t3js-element-browser" data-mode="' . htmlspecialchars($elementBrowserType) . '"
+                    data-allowed-types="' . htmlspecialchars(implode(',', $allowedTypes)) . '"
                     data-irre-object-id="' . htmlspecialchars($objectPrefix) . '"
                     title="' . $createNewRelationText . '">
                     ' . $this->iconFactory->getIcon('actions-insert-record', IconSize::SMALL)->render() . '

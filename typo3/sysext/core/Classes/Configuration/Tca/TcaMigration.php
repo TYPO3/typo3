@@ -1329,8 +1329,7 @@ readonly class TcaMigration
     }
 
     /**
-     * Removes the [appearance][elementBrowserType] and [appearance][elementBrowserAllowed]
-     * options from TCA type "group" fields.
+     * Removes the [appearance][elementBrowserAllowed] option from TCA type "group" fields.
      */
     protected function removeFalRelatedElementBrowserOptions(TcaProcessingResult $tcaProcessingResult): TcaProcessingResult
     {
@@ -1342,19 +1341,13 @@ readonly class TcaMigration
 
             foreach ($tableDefinition['columns'] as $fieldName => &$fieldConfig) {
                 if (($fieldConfig['config']['type'] ?? '') !== 'group'
-                    || (
-                        !isset($fieldConfig['config']['appearance']['elementBrowserType'])
-                        && !isset($fieldConfig['config']['appearance']['elementBrowserAllowed'])
-                    )
+                    || !isset($fieldConfig['config']['appearance']['elementBrowserAllowed'])
                 ) {
-                    // Early return in case column is not of type=group or does not define the options in question
+                    // Early return in case column is not of type=group or does not define the option in question
                     continue;
                 }
 
-                unset(
-                    $fieldConfig['config']['appearance']['elementBrowserType'],
-                    $fieldConfig['config']['appearance']['elementBrowserAllowed']
-                );
+                unset($fieldConfig['config']['appearance']['elementBrowserAllowed']);
 
                 // Also unset "appearance" if empty
                 if (empty($fieldConfig['config']['appearance'])) {
@@ -1362,7 +1355,7 @@ readonly class TcaMigration
                 }
 
                 $tcaProcessingResult = $tcaProcessingResult->withAdditionalMessages('The TCA field \'' . $fieldName . '\' of table \'' . $table . '\' defines '
-                    . 'fal related element browser options, which are no longer needed and therefore removed. '
+                    . 'the fal related element browser option [appearance][elementBrowserAllowed], which is no longer needed and therefore removed. '
                     . 'Please adjust your TCA accordingly.');
             }
         }
