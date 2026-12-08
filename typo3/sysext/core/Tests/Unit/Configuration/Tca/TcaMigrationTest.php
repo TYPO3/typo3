@@ -3787,6 +3787,150 @@ final class TcaMigrationTest extends UnitTestCase
     }
 
     #[Test]
+    public function removeLocalizationOptionsFromOverrideChildTca(): void
+    {
+        $input = [
+            'aTable' => [
+                'columns' => [
+                    'regularColumn' => [
+                        'l10n_mode' => 'exclude',
+                        'config' => [
+                            'type' => 'text',
+                        ],
+                    ],
+                    'inlineColumn' => [
+                        'config' => [
+                            'type' => 'inline',
+                            'foreign_table' => 'childTable',
+                            'overrideChildTca' => [
+                                'columns' => [
+                                    'hidden' => [
+                                        'l10n_mode' => 'exclude',
+                                        'l10n_display' => 'defaultAsReadonly',
+                                    ],
+                                    'title' => [
+                                        'label' => 'Title',
+                                        'config' => [
+                                            'behaviour' => [
+                                                'allowLanguageSynchronization' => true,
+                                            ],
+                                        ],
+                                    ],
+                                    'nestedInlineColumn' => [
+                                        'config' => [
+                                            'overrideChildTca' => [
+                                                'columns' => [
+                                                    'starttime' => [
+                                                        'l10n_mode' => 'exclude',
+                                                    ],
+                                                ],
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                    'fileColumn' => [
+                        'config' => [
+                            'type' => 'file',
+                        ],
+                    ],
+                ],
+                'types' => [
+                    'aType' => [
+                        'showitem' => 'fileColumn',
+                        'columnsOverrides' => [
+                            'fileColumn' => [
+                                'config' => [
+                                    'overrideChildTca' => [
+                                        'columns' => [
+                                            'title' => [
+                                                'l10n_mode' => 'prefixLangTitle',
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+        $expected = [
+            'aTable' => [
+                'columns' => [
+                    'regularColumn' => [
+                        'l10n_mode' => 'exclude',
+                        'config' => [
+                            'type' => 'text',
+                        ],
+                    ],
+                    'inlineColumn' => [
+                        'config' => [
+                            'type' => 'inline',
+                            'foreign_table' => 'childTable',
+                            'overrideChildTca' => [
+                                'columns' => [
+                                    'hidden' => [
+                                        'l10n_display' => 'defaultAsReadonly',
+                                    ],
+                                    'title' => [
+                                        'label' => 'Title',
+                                        'config' => [
+                                            'behaviour' => [],
+                                        ],
+                                    ],
+                                    'nestedInlineColumn' => [
+                                        'config' => [
+                                            'overrideChildTca' => [
+                                                'columns' => [
+                                                    'starttime' => [],
+                                                ],
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                    'fileColumn' => [
+                        'config' => [
+                            'type' => 'file',
+                        ],
+                    ],
+                ],
+                'types' => [
+                    'aType' => [
+                        'showitem' => 'fileColumn',
+                        'columnsOverrides' => [
+                            'fileColumn' => [
+                                'config' => [
+                                    'overrideChildTca' => [
+                                        'columns' => [
+                                            'title' => [],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+        $tcaProcessingResult = new TcaMigration()->migrate($input);
+        self::assertSame($expected, $tcaProcessingResult->getTca());
+        $messages = $tcaProcessingResult->getMessages();
+        self::assertCount(4, $messages);
+        self::assertStringContainsString('[\'l10n_mode\'] of column \'hidden\' in [\'aTable\'][\'columns\'][\'inlineColumn\'][\'config\'][\'overrideChildTca\']', $messages[0]);
+        self::assertStringContainsString('in the TCA of table \'childTable\'', $messages[0]);
+        self::assertStringContainsString('[\'config\'][\'behaviour\'][\'allowLanguageSynchronization\'] of column \'title\' in [\'aTable\'][\'columns\'][\'inlineColumn\'][\'config\'][\'overrideChildTca\']', $messages[1]);
+        self::assertStringContainsString('[\'l10n_mode\'] of column \'starttime\' in [\'aTable\'][\'columns\'][\'inlineColumn\'][\'config\'][\'overrideChildTca\'][\'columns\'][\'nestedInlineColumn\'][\'config\'][\'overrideChildTca\']', $messages[2]);
+        self::assertStringContainsString('[\'l10n_mode\'] of column \'title\' in [\'aTable\'][\'types\'][\'aType\'][\'columnsOverrides\'][\'fileColumn\'][\'config\'][\'overrideChildTca\']', $messages[3]);
+        self::assertStringContainsString('in the TCA of table \'sys_file_reference\'', $messages[3]);
+    }
+
+    #[Test]
     public function inlineChildrenAreMadeWorkspaceAware(): void
     {
         $input = [

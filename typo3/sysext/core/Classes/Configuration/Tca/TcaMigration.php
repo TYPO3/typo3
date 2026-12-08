@@ -90,6 +90,7 @@ readonly class TcaMigration
         $tcaProcessingResult = $this->removeMmHasUidField($tcaProcessingResult);
         $tcaProcessingResult = $this->migrateT3EditorToCodeEditor($tcaProcessingResult);
         $tcaProcessingResult = $this->removeAllowLanguageSynchronizationFromColumnsOverrides($tcaProcessingResult);
+        $tcaProcessingResult = $this->removeLocalizationOptionsFromOverrideChildTca($tcaProcessingResult);
         $tcaProcessingResult = $this->removeSubTypesConfiguration($tcaProcessingResult);
         $tcaProcessingResult = $this->addWorkspaceAwarenessToInlineChildren($tcaProcessingResult);
         $tcaProcessingResult = $this->removeAlwaysAllowLiveEditFromWorkspaceAwareTables($tcaProcessingResult);
@@ -1664,6 +1665,82 @@ readonly class TcaMigration
             }
         }
         return $tcaProcessingResult->withTca($tca);
+    }
+
+    /**
+     * DataHandler does not evaluate "overrideChildTca": "l10n_mode" and
+     * "behaviour.allowLanguageSynchronization" set there are displayed by FormEngine,
+     * but values of localized child records are never synchronized. The options are
+     * removed and the integrator is informed.
+     */
+    protected function removeLocalizationOptionsFromOverrideChildTca(TcaProcessingResult $tcaProcessingResult): TcaProcessingResult
+    {
+        $tca = $tcaProcessingResult->getTca();
+        $messages = [];
+        foreach ($tca as $table => $tableDefinition) {
+            foreach ($tableDefinition['columns'] ?? [] as $fieldName => $fieldConfig) {
+                if (is_array($fieldConfig['config']['overrideChildTca'] ?? null)) {
+                    $tca[$table]['columns'][$fieldName]['config']['overrideChildTca'] = $this->removeLocalizationOptionsFromOverrideChildTcaColumns(
+                        $fieldConfig['config']['overrideChildTca'],
+                        $fieldConfig['config'],
+                        '[\'' . $table . '\'][\'columns\'][\'' . $fieldName . '\'][\'config\'][\'overrideChildTca\']',
+                        $messages
+                    );
+                }
+            }
+            foreach ($tableDefinition['types'] ?? [] as $typeName => $typeConfig) {
+                foreach ($typeConfig['columnsOverrides'] ?? [] as $fieldName => $columnOverrideConfig) {
+                    if (is_array($columnOverrideConfig['config']['overrideChildTca'] ?? null)) {
+                        $tca[$table]['types'][$typeName]['columnsOverrides'][$fieldName]['config']['overrideChildTca'] = $this->removeLocalizationOptionsFromOverrideChildTcaColumns(
+                            $columnOverrideConfig['config']['overrideChildTca'],
+                            array_replace_recursive($tableDefinition['columns'][$fieldName]['config'] ?? [], $columnOverrideConfig['config']),
+                            '[\'' . $table . '\'][\'types\'][\'' . $typeName . '\'][\'columnsOverrides\'][\'' . $fieldName . '\'][\'config\'][\'overrideChildTca\']',
+                            $messages
+                        );
+                    }
+                }
+            }
+        }
+        return $tcaProcessingResult->withTca($tca)->withAdditionalMessages(...$messages);
+    }
+
+    /**
+     * @param string[] $messages
+     */
+    private function removeLocalizationOptionsFromOverrideChildTcaColumns(array $overrideChildTca, array $parentFieldConfig, string $path, array &$messages): array
+    {
+        $childTable = $parentFieldConfig['foreign_table'] ?? (($parentFieldConfig['type'] ?? '') === 'file' ? 'sys_file_reference' : '');
+        $childTableLabel = $childTable !== '' ? 'table \'' . $childTable . '\'' : 'the child table';
+        foreach ($overrideChildTca['columns'] ?? [] as $childFieldName => $childFieldConfig) {
+            if (!is_array($childFieldConfig)) {
+                continue;
+            }
+            $removedOptions = [];
+            if (array_key_exists('l10n_mode', $childFieldConfig)) {
+                unset($overrideChildTca['columns'][$childFieldName]['l10n_mode']);
+                $removedOptions[] = '[\'l10n_mode\']';
+            }
+            if (is_array($childFieldConfig['config']['behaviour'] ?? null)
+                && array_key_exists('allowLanguageSynchronization', $childFieldConfig['config']['behaviour'])
+            ) {
+                unset($overrideChildTca['columns'][$childFieldName]['config']['behaviour']['allowLanguageSynchronization']);
+                $removedOptions[] = '[\'config\'][\'behaviour\'][\'allowLanguageSynchronization\']';
+            }
+            foreach ($removedOptions as $removedOption) {
+                $messages[] = 'The TCA option ' . $removedOption . ' of column \'' . $childFieldName . '\' in ' . $path . ' has been removed. '
+                    . 'Values of localized child records are not synchronized based on \'overrideChildTca\'. Set the option '
+                    . 'in the TCA of ' . $childTableLabel . ' directly instead.';
+            }
+            if (is_array($childFieldConfig['config']['overrideChildTca'] ?? null)) {
+                $overrideChildTca['columns'][$childFieldName]['config']['overrideChildTca'] = $this->removeLocalizationOptionsFromOverrideChildTcaColumns(
+                    $childFieldConfig['config']['overrideChildTca'],
+                    $childFieldConfig['config'],
+                    $path . '[\'columns\'][\'' . $childFieldName . '\'][\'config\'][\'overrideChildTca\']',
+                    $messages
+                );
+            }
+        }
+        return $overrideChildTca;
     }
 
     /**
