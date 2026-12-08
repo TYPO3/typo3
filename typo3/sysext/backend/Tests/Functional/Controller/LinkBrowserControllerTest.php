@@ -31,6 +31,10 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class LinkBrowserControllerTest extends FunctionalTestCase
 {
+    protected array $testExtensionsToLoad = [
+        'typo3/sysext/backend/Tests/Functional/Fixtures/Extensions/test_templates_link_browser',
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -46,6 +50,7 @@ final class LinkBrowserControllerTest extends FunctionalTestCase
                     'TCEMAIN.linkHandler.properties.cssClass.default = global-class',
                     'TCEMAIN.linkHandler.url.target.default = url-target',
                     'TCEMAIN.linkHandler.url.cssClass.default = url-class',
+                    'templates.typo3/cms-backend.1765203300 >',
                 ]),
             ],
             ['uid' => 1]
@@ -119,6 +124,29 @@ final class LinkBrowserControllerTest extends FunctionalTestCase
 
         self::assertMatchesRegularExpression('/setOnFieldChangeItems.{0,60}typo3-backend-form-reload/s', $content);
         self::assertStringContainsString('"name":"typo3-backend-form-reload","data":{' . $expectedData . '}', $content);
+    }
+
+    public static function templateOverridesOfPageTsConfigOfCurrentPageAreUsedDataProvider(): \Generator
+    {
+        yield 'page tab on root level' => [0, [], 'Page link browser template from extension test_templates_link_browser'];
+        yield 'url tab on root level' => [0, ['act' => 'url'], 'Url link browser template from extension test_templates_link_browser'];
+        yield 'page tab on page removing the override' => [1, [], ''];
+        yield 'url tab on page removing the override' => [1, ['act' => 'url'], ''];
+        yield 'page tab on subpage of page removing the override' => [2, [], ''];
+        yield 'url tab on subpage of page removing the override' => [2, ['act' => 'url'], ''];
+    }
+
+    #[DataProvider('templateOverridesOfPageTsConfigOfCurrentPageAreUsedDataProvider')]
+    #[Test]
+    public function templateOverridesOfPageTsConfigOfCurrentPageAreUsed(int $pageId, array $queryParams, string $expectedOverride): void
+    {
+        $content = $this->renderLinkBrowser($queryParams, [], '', ['pid' => $pageId]);
+
+        if ($expectedOverride !== '') {
+            self::assertStringContainsString($expectedOverride, $content);
+        } else {
+            self::assertStringNotContainsString('from extension test_templates_link_browser', $content);
+        }
     }
 
     private function renderLinkBrowser(array $queryParams, array $fieldParams, string $currentValue, array $additionalParams = []): string
