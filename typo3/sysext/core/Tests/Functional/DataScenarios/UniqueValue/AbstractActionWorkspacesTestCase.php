@@ -68,4 +68,18 @@ abstract class AbstractActionWorkspacesTestCase extends AbstractActionTestCase
         // Switch back to draft workspace
         $this->setWorkspaceId(static::VALUE_WorkspaceId);
     }
+
+    /**
+     * Create an element on page 90 and move it to page 89, where element 2 already uses
+     * the "uniqueInPid" value "epsilon" of the new element.
+     */
+    public function createElementAndMoveElementToPageWithUsedValues(): void
+    {
+        $newTableIds = $this->actionService->createNewRecord(self::TABLE_Element, self::VALUE_TargetPageId, [
+            'title' => 'Created',
+            self::FIELD_UniqueInPidInput => 'epsilon',
+        ]);
+        $this->recordIds['newElementId'] = $newTableIds[self::TABLE_Element][0];
+        $this->actionService->moveRecord(self::TABLE_Element, $this->recordIds['newElementId'], self::VALUE_PageId);
+    }
 }

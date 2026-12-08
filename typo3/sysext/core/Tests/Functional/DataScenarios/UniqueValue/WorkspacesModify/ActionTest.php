@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Tests\Functional\DataScenarios\UniqueValue\WorkspacesModify;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Database\ReferenceIndex;
 use TYPO3\CMS\Core\Tests\Functional\DataScenarios\UniqueValue\AbstractActionWorkspacesTestCase;
 
@@ -148,15 +149,36 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
 
         self::assertSame([
             'input unique' => 'alpha',
-            // Element 3 on the target page uses "delta" as well, so this should have been
-            // de-duplicated. moveRecord() evaluates "uniqueInPid" against the source page
-            // instead of the target page, which is an unrelated defect of its own.
-            'input uniqueInPid' => 'delta',
+            // Element 3 on the target page already uses "delta"
+            'input uniqueInPid' => 'delta0',
             'input unique (l10n excluded)' => 'omega',
             'slug unique' => 'alpha',
             'slug uniqueInSite' => 'sigma',
+            // WRONG: should be "delta-1", slugs are not re-evaluated on move
             'slug uniqueInPid' => 'delta',
         ], $this->getUniqueValues(self::VALUE_ElementIdFirst, true));
+    }
+
+    #[Test]
+    public function createElementAndMoveElementToPageWithUsedValues(): void
+    {
+        parent::createElementAndMoveElementToPageWithUsedValues();
+
+        $record = BackendUtility::getRecord(self::TABLE_Element, $this->recordIds['newElementId']);
+        self::assertSame(self::VALUE_PageId, (int)$record['pid']);
+        self::assertSame('epsilon0', $record[self::FIELD_UniqueInPidInput]);
+    }
+
+    #[Test]
+    public function moveElementToOtherSiteWithUsedSlug(): void
+    {
+        parent::moveElementToOtherSiteWithUsedSlug();
+
+        // "sigma" and "sigma-1" are taken in the second site
+        self::assertSame(
+            'sigma-2',
+            $this->getUniqueValues(self::VALUE_ElementIdFirst, true)['slug uniqueInSite']
+        );
     }
 
     #[Test]

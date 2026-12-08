@@ -608,6 +608,11 @@ class DataHandlerHook
         $swapVersion['t3ver_wsid'] = 0;
         $swapVersion['t3ver_stage'] = 0;
         $swapVersion['t3ver_state'] = VersionState::DEFAULT_STATE->value;
+        if ($versionState !== VersionState::DELETE_PLACEHOLDER) {
+            // Unique values of the version may collide with the live records by now,
+            // e.g. with "uniqueInPid" after the version has been moved to another page.
+            $swapVersion = array_replace($swapVersion, $dataHandler->getUniqueValueReplacements($table, $id, $swapVersion));
+        }
         // Take care of relations in each field (e.g. IRRE)
         foreach ($this->recordFieldResolver->getFields($schema, $swapVersion) as $field) {
             $this->version_swap_processFields($table, $field->getConfiguration(), $curVersion, $swapVersion, $dataHandler);
@@ -863,16 +868,17 @@ class DataHandlerHook
                 't3ver_wsid' => 0,
                 't3ver_stage' => 0,
                 't3ver_state' => VersionState::DEFAULT_STATE->value,
+                ...$dataHandler->getUniqueValueReplacements($table, $id, $newRecordInWorkspace),
             ],
             [
                 'uid' => $id,
             ],
             [
-                Connection::PARAM_INT,
-                Connection::PARAM_INT,
-                Connection::PARAM_INT,
-                Connection::PARAM_INT,
-                Connection::PARAM_INT,
+                't3ver_oid' => Connection::PARAM_INT,
+                't3ver_wsid' => Connection::PARAM_INT,
+                't3ver_stage' => Connection::PARAM_INT,
+                't3ver_state' => Connection::PARAM_INT,
+                'uid' => Connection::PARAM_INT,
             ]
         );
         $this->eventDispatcher->dispatch(new AfterRecordPublishedEvent($table, $id, $workspaceId));
@@ -1006,8 +1012,8 @@ class DataHandlerHook
     }
 
     /**
-     * Returns all fieldnames from a table which have the unique evaluation type set,
-     * that should not exchange the content between LIVE and the versioned record.
+     * Returns all fieldnames from a table that should not exchange the content
+     * between LIVE and the versioned record.
      *
      * @return string[] Array of fieldnames
      */
@@ -1015,12 +1021,7 @@ class DataHandlerHook
     {
         $listArr = [];
         foreach ($schema->getFields() as $field) {
-            if ($field->isType(TableColumnType::INPUT, TableColumnType::EMAIL)) {
-                $evalCodesArray = GeneralUtility::trimExplode(',', $field->getConfiguration()['eval'] ?? '', true);
-                if (in_array('uniqueInPid', $evalCodesArray) || in_array('unique', $evalCodesArray)) {
-                    $listArr[] = $field->getName();
-                }
-            } elseif ($field->isType(TableColumnType::UUID)) {
+            if ($field->isType(TableColumnType::UUID)) {
                 $listArr[] = $field->getName();
             }
         }
