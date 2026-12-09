@@ -67,6 +67,12 @@
       <trans-unit id="editAction.infobox.message.noTypoScriptTemplateOnCurrentPage">
         <source>You cannot edit properties and values if there is no current TypoScript record in which the configuration can be stored. Please create an extension TypoScript record in "Edit TypoScript Record" first.</source>
       </trans-unit>
+      <trans-unit id="editAction.infobox.title.siteTypoScript">
+        <source>The TypoScript of the site cannot be edited here</source>
+      </trans-unit>
+      <trans-unit id="editAction.infobox.message.siteTypoScript">
+        <source>The selected record provides the TypoScript of the site configuration and its sets. Properties can only be changed in a TypoScript record. Select a TypoScript record of this page in the overview or create an extension TypoScript record in "{module}".</source>
+      </trans-unit>
       <trans-unit id="editAction.addProperty.headline">
         <source>Add or override child property</source>
       </trans-unit>
