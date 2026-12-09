@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5910a2db832c16e62403fca9bd01064c",
+    "content-hash": "ae4518e0e00f83c63d4f02eed43b0bc1",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -9547,16 +9547,16 @@
         },
         {
             "name": "sokil/php-isocodes-db-i18n",
-            "version": "4.0.30",
+            "version": "4.0.31",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sokil/php-isocodes-db-i18n.git",
-                "reference": "4c6c786d516c308909cfde8292c765d488d173e1"
+                "reference": "ea0d9e87284cda7496404f7a3c663fafd85bd903"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sokil/php-isocodes-db-i18n/zipball/4c6c786d516c308909cfde8292c765d488d173e1",
-                "reference": "4c6c786d516c308909cfde8292c765d488d173e1",
+                "url": "https://api.github.com/repos/sokil/php-isocodes-db-i18n/zipball/ea0d9e87284cda7496404f7a3c663fafd85bd903",
+                "reference": "ea0d9e87284cda7496404f7a3c663fafd85bd903",
                 "shasum": ""
             },
             "require": {
@@ -9581,9 +9581,10 @@
             "description": "Database and internationalisation filed for ISO country, subdivision, language, currency and script definitions and their translations. Based on pythons pycountry and Debian's iso-codes.",
             "support": {
                 "issues": "https://github.com/sokil/php-isocodes-db-i18n/issues",
-                "source": "https://github.com/sokil/php-isocodes-db-i18n/tree/4.0.30"
+                "source": "https://github.com/sokil/php-isocodes-db-i18n/tree/4.0.31"
             },
-            "time": "2026-11-03T07:23:45+00:00"
+            "time": "2026-12-08T21:18:42+00:00",
+            "published-time": "2026-12-08T21:19:12+00:00"
         },
         {
             "name": "staabm/side-effects-detector",
