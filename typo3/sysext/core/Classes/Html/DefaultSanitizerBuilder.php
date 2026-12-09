@@ -49,11 +49,11 @@ class DefaultSanitizerBuilder extends CommonBuilder implements SingletonInterfac
             static function (string $value): bool {
                 /** @var ServerRequestInterface|null $request */
                 $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
-                if ($request === null) {
-                    throw new \RuntimeException('DefaultSanitizerBuilder requires an active PSR-7 request with normalizedParams attribute.', 1775675289);
-                }
-                return GeneralUtility::isValidUrl($value) && GeneralUtility::isOnCurrentHost($value, $request)
-                    || PathUtility::isAbsolutePath($value) && GeneralUtility::isAllowedAbsPath($value);
+                // Without a request, for example in a console command, there is no current host
+                $isOnCurrentHost = $request?->getAttribute('normalizedParams') !== null
+                    && GeneralUtility::isValidUrl($value)
+                    && GeneralUtility::isOnCurrentHost($value, $request);
+                return $isOnCurrentHost || PathUtility::isAbsolutePath($value) && GeneralUtility::isAllowedAbsPath($value);
             }
         );
         // + starting with `t3://`
