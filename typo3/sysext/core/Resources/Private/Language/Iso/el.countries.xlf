@@ -52,7 +52,7 @@
       </trans-unit>
       <trans-unit id="AO.official_name" approved="yes">
         <source>Republic of Angola</source>
-        <target>Δημοκρατία της Ανγκόλα</target>
+        <target>Δημοκρατία της Ανγκόλας</target>
       </trans-unit>
       <trans-unit id="AQ.name" approved="yes">
         <source>Antarctica</source>
@@ -76,7 +76,7 @@
       </trans-unit>
       <trans-unit id="AT.official_name" approved="yes">
         <source>Republic of Austria</source>
-        <target>Αυστριακή Δημοκρατία</target>
+        <target>Δημοκρατία της Αυστρίας</target>
       </trans-unit>
       <trans-unit id="AU.name" approved="yes">
         <source>Australia</source>
@@ -104,7 +104,7 @@
       </trans-unit>
       <trans-unit id="BA.official_name" approved="yes">
         <source>Republic of Bosnia and Herzegovina</source>
-        <target>Δημοκρατία της Βοσνίας-Ερζεγοβίνης</target>
+        <target>Δημοκρατία της Βοσνίας και Ερζεγοβίνης</target>
       </trans-unit>
       <trans-unit id="BB.name" approved="yes">
         <source>Barbados</source>
@@ -176,7 +176,7 @@
       </trans-unit>
       <trans-unit id="BO.name" approved="yes">
         <source>Bolivia, Plurinational State of</source>
-        <target>Βολιβία, Πολυεθνική Πολιτεία της</target>
+        <target>Βολιβία (Πολυεθνική Πολιτεία)</target>
       </trans-unit>
       <trans-unit id="BO.official_name" approved="yes">
         <source>Plurinational State of Bolivia</source>
@@ -196,7 +196,7 @@
       </trans-unit>
       <trans-unit id="BR.official_name" approved="yes">
         <source>Federative Republic of Brazil</source>
-        <target>Ομόσπονδη Δημοκρατία της Βραζιλίας</target>
+        <target>Ομοσπονδιακή Δημοκρατία της Βραζιλίας</target>
       </trans-unit>
       <trans-unit id="BS.name" approved="yes">
         <source>Bahamas</source>
@@ -248,11 +248,11 @@
       </trans-unit>
       <trans-unit id="CD.name" approved="yes">
         <source>Congo, The Democratic Republic of the</source>
-        <target>Κονγκό, Λαϊκή Δημοκρατία του</target>
+        <target>Κονγκό (Λαϊκή Δημοκρατία)</target>
       </trans-unit>
       <trans-unit id="CF.name" approved="yes">
         <source>Central African Republic</source>
-        <target>Δημοκρατία Κεντρικής Αφρικής</target>
+        <target>Κεντροαφρικανική Δημοκρατία</target>
       </trans-unit>
       <trans-unit id="CG.name" approved="yes">
         <source>Congo</source>
@@ -276,7 +276,7 @@
       </trans-unit>
       <trans-unit id="CI.official_name" approved="yes">
         <source>Republic of Côte d'Ivoire</source>
-        <target>Δημοκρατία της Ακτής του Ελεφαντοστού</target>
+        <target>Δημοκρατία της Ακτής Ελεφαντοστού</target>
       </trans-unit>
       <trans-unit id="CK.name" approved="yes">
         <source>Cook Islands</source>
@@ -484,7 +484,7 @@
       </trans-unit>
       <trans-unit id="FM.name" approved="yes">
         <source>Micronesia, Federated States of</source>
-        <target>Μικρονησία, Ομόσπονδες Πολιτείες της</target>
+        <target>Μικρονησία (Ομόσπονδες Πολιτείες)</target>
       </trans-unit>
       <trans-unit id="FM.official_name" approved="yes">
         <source>Federated States of Micronesia</source>
@@ -492,7 +492,7 @@
       </trans-unit>
       <trans-unit id="FO.name" approved="yes">
         <source>Faroe Islands</source>
-        <target>Νησιά Φερόε</target>
+        <target>Νήσοι Φερόες</target>
       </trans-unit>
       <trans-unit id="FR.name" approved="yes">
         <source>France</source>
@@ -708,7 +708,7 @@
       </trans-unit>
       <trans-unit id="IR.name" approved="yes">
         <source>Iran, Islamic Republic of</source>
-        <target>Ιράν, Ισλαμική Δημοκρατία του</target>
+        <target>Ιράν (Ισλαμική Δημοκρατία)</target>
       </trans-unit>
       <trans-unit id="IR.official_name" approved="yes">
         <source>Islamic Republic of Iran</source>
@@ -796,7 +796,7 @@
       </trans-unit>
       <trans-unit id="KP.name" approved="yes">
         <source>Korea, Democratic People's Republic of</source>
-        <target>Κορέα, Λαοκρατική Δημοκρατία της</target>
+        <target>Κορέα (Λαοκρατική Δημοκρατία)</target>
       </trans-unit>
       <trans-unit id="KP.official_name" approved="yes">
         <source>Democratic People's Republic of Korea</source>
@@ -804,7 +804,7 @@
       </trans-unit>
       <trans-unit id="KR.name" approved="yes">
         <source>Korea, Republic of</source>
-        <target>Κορέα, Δημοκρατία της</target>
+        <target>Κορέα (Δημοκρατία)</target>
       </trans-unit>
       <trans-unit id="KW.name" approved="yes">
         <source>Kuwait</source>
@@ -816,7 +816,7 @@
       </trans-unit>
       <trans-unit id="KY.name" approved="yes">
         <source>Cayman Islands</source>
-        <target>Νησιά Κέιμαν</target>
+        <target>Νήσοι Κέιμαν</target>
       </trans-unit>
       <trans-unit id="KZ.name" approved="yes">
         <source>Kazakhstan</source>
@@ -848,7 +848,7 @@
       </trans-unit>
       <trans-unit id="LI.official_name" approved="yes">
         <source>Principality of Liechtenstein</source>
-        <target>Πριγκιπάτο του Λιχτενστάιν</target>
+        <target>Πριγκιπάτο του Λίχτενσταϊν</target>
       </trans-unit>
       <trans-unit id="LK.name" approved="yes">
         <source>Sri Lanka</source>
@@ -872,7 +872,7 @@
       </trans-unit>
       <trans-unit id="LS.official_name" approved="yes">
         <source>Kingdom of Lesotho</source>
-        <target>Βασίλειο του Λεσόθο</target>
+        <target>Βασίλειο του Λεσότο</target>
       </trans-unit>
       <trans-unit id="LT.name" approved="yes">
         <source>Lithuania</source>
@@ -924,7 +924,7 @@
       </trans-unit>
       <trans-unit id="MD.name" approved="yes">
         <source>Moldova, Republic of</source>
-        <target>Μολδαβίας, Δημοκρατία της</target>
+        <target>Μολδαβία (Δημοκρατία)</target>
       </trans-unit>
       <trans-unit id="MD.official_name" approved="yes">
         <source>Republic of Moldova</source>
@@ -992,7 +992,7 @@
       </trans-unit>
       <trans-unit id="MO.official_name" approved="yes">
         <source>Macao Special Administrative Region of China</source>
-        <target>Μακάο Ειδική Διοικητική Περιοχή της Κίνας</target>
+        <target>Μακάο (Ειδική Διοικητική Περιοχή της Κίνας)</target>
       </trans-unit>
       <trans-unit id="MP.name" approved="yes">
         <source>Northern Mariana Islands</source>
@@ -1000,7 +1000,7 @@
       </trans-unit>
       <trans-unit id="MP.official_name" approved="yes">
         <source>Commonwealth of the Northern Mariana Islands</source>
-        <target>Κοινοπολιτεία των Νήσων Βορείων Μαριάννων</target>
+        <target>Κοινοπολιτεία των Βορείων Μαριάνων Νήσων</target>
       </trans-unit>
       <trans-unit id="MQ.name" approved="yes">
         <source>Martinique</source>
@@ -1144,11 +1144,11 @@
       </trans-unit>
       <trans-unit id="NU.name" approved="yes">
         <source>Niue</source>
-        <target>Νιούεϊ</target>
+        <target>Νιούε</target>
       </trans-unit>
       <trans-unit id="NU.official_name" approved="yes">
         <source>Niue</source>
-        <target>Νιούεϊ</target>
+        <target>Νιούε</target>
       </trans-unit>
       <trans-unit id="NZ.name" approved="yes">
         <source>New Zealand</source>
@@ -1188,7 +1188,7 @@
       </trans-unit>
       <trans-unit id="PG.official_name" approved="yes">
         <source>Independent State of Papua New Guinea</source>
-        <target>Ανεξάρτητο Κράτος της Παπούα Νέα Γουινέα</target>
+        <target>Ανεξάρτητο Κράτος της Παπούα Νέας Γουινέας</target>
       </trans-unit>
       <trans-unit id="PH.name" approved="yes">
         <source>Philippines</source>
@@ -1216,11 +1216,11 @@
       </trans-unit>
       <trans-unit id="PM.name" approved="yes">
         <source>Saint Pierre and Miquelon</source>
-        <target>Σαιν Πιερ και Μικελόν</target>
+        <target>Άγιος Πέτρος και Μικελόν</target>
       </trans-unit>
       <trans-unit id="PN.name" approved="yes">
         <source>Pitcairn</source>
-        <target>Πίτκαϊρν</target>
+        <target>Πίτκαιρν</target>
       </trans-unit>
       <trans-unit id="PR.name" approved="yes">
         <source>Puerto Rico</source>
@@ -1228,7 +1228,7 @@
       </trans-unit>
       <trans-unit id="PS.name" approved="yes">
         <source>Palestine, State of</source>
-        <target>Παλαιστίνη</target>
+        <target>Παλαιστίνη (Κράτος)</target>
       </trans-unit>
       <trans-unit id="PS.official_name" approved="yes">
         <source>the State of Palestine</source>
@@ -1340,7 +1340,7 @@
       </trans-unit>
       <trans-unit id="SH.name" approved="yes">
         <source>Saint Helena, Ascension and Tristan da Cunha</source>
-        <target>Σεντ Ελένα, Ασενσιόν και Τριστάν ντα Κούνχα</target>
+        <target>Αγία Ελένη, Ασενσιόν και Τριστάν ντα Κούνια</target>
       </trans-unit>
       <trans-unit id="SI.name" approved="yes">
         <source>Slovenia</source>
@@ -1448,7 +1448,7 @@
       </trans-unit>
       <trans-unit id="TC.name" approved="yes">
         <source>Turks and Caicos Islands</source>
-        <target>Τερκς και Κάικος Νήσοι</target>
+        <target>Νήσοι Τερκς και Κέικος</target>
       </trans-unit>
       <trans-unit id="TD.name" approved="yes">
         <source>Chad</source>
@@ -1492,7 +1492,7 @@
       </trans-unit>
       <trans-unit id="TL.name" approved="yes">
         <source>Timor-Leste</source>
-        <target>Τιμόρ-Λέστε</target>
+        <target>Ανατολικό Τιμόρ</target>
       </trans-unit>
       <trans-unit id="TL.official_name" approved="yes">
         <source>Democratic Republic of Timor-Leste</source>
@@ -1518,9 +1518,13 @@
         <source>Kingdom of Tonga</source>
         <target>Βασίλειο της Τόνγκα</target>
       </trans-unit>
+      <trans-unit id="TR.name" approved="yes">
+        <source>Türkiye</source>
+        <target>Τουρκία</target>
+      </trans-unit>
       <trans-unit id="TR.official_name" approved="yes">
         <source>Republic of Türkiye</source>
-        <target>Republic of Türkiye</target>
+        <target>Δημοκρατία της Τουρκίας</target>
       </trans-unit>
       <trans-unit id="TT.name" approved="yes">
         <source>Trinidad and Tobago</source>
@@ -1528,7 +1532,7 @@
       </trans-unit>
       <trans-unit id="TT.official_name" approved="yes">
         <source>Republic of Trinidad and Tobago</source>
-        <target>Δημοκρατία Τρινιδάδ και Τομπάγκο</target>
+        <target>Δημοκρατία Τρινιντάντ και Τομπάγκο</target>
       </trans-unit>
       <trans-unit id="TV.name" approved="yes">
         <source>Tuvalu</source>
@@ -1536,19 +1540,19 @@
       </trans-unit>
       <trans-unit id="TW.name" approved="yes">
         <source>Taiwan, Province of China</source>
-        <target>Ταϊβάν, Επαρχία της Κίνας</target>
+        <target>Ταϊβάν (Επαρχία της Κίνας)</target>
       </trans-unit>
       <trans-unit id="TW.official_name" approved="yes">
         <source>Taiwan, Province of China</source>
-        <target>Ταϊβάν, Επαρχία της Κίνας</target>
+        <target>Ταϊβάν (Επαρχία της Κίνας)</target>
       </trans-unit>
       <trans-unit id="TZ.name" approved="yes">
         <source>Tanzania, United Republic of</source>
-        <target>Τανζανία, Ενωμένη Δημοκρατία της</target>
+        <target>Τανζανία (Ηνωμένη Δημοκρατία)</target>
       </trans-unit>
       <trans-unit id="TZ.official_name" approved="yes">
         <source>United Republic of Tanzania</source>
-        <target>Ενωμένη Δημοκρατία της Τανζανίας</target>
+        <target>Ηνωμένη Δημοκρατία της Τανζανίας</target>
       </trans-unit>
       <trans-unit id="UA.name" approved="yes">
         <source>Ukraine</source>
@@ -1572,7 +1576,7 @@
       </trans-unit>
       <trans-unit id="US.official_name" approved="yes">
         <source>United States of America</source>
-        <target>Ηνωμένες Πολιτείες Αμερικής</target>
+        <target>Ηνωμένες Πολιτείες της Αμερικής</target>
       </trans-unit>
       <trans-unit id="UY.name" approved="yes">
         <source>Uruguay</source>
@@ -1592,7 +1596,7 @@
       </trans-unit>
       <trans-unit id="VA.name" approved="yes">
         <source>Holy See (Vatican City State)</source>
-        <target>Αγία Έδρα (το Κράτος της Πόλεως του Βατικανού)</target>
+        <target>Αγία Έδρα (Κράτος της Πόλης του Βατικανού)</target>
       </trans-unit>
       <trans-unit id="VC.name" approved="yes">
         <source>Saint Vincent and the Grenadines</source>
@@ -1600,7 +1604,7 @@
       </trans-unit>
       <trans-unit id="VE.name" approved="yes">
         <source>Venezuela, Bolivarian Republic of</source>
-        <target>Βενεζουέλα, Βολιβαριανή Δημοκρατία της</target>
+        <target>Βενεζουέλα (Βολιβαριανή Δημοκρατία)</target>
       </trans-unit>
       <trans-unit id="VE.official_name" approved="yes">
         <source>Bolivarian Republic of Venezuela</source>
@@ -1608,7 +1612,7 @@
       </trans-unit>
       <trans-unit id="VG.name" approved="yes">
         <source>Virgin Islands, British</source>
-        <target>Παρθένοι Νήσοι, Βρετανικές</target>
+        <target>Παρθένοι Νήσοι (Βρετανικές)</target>
       </trans-unit>
       <trans-unit id="VG.official_name" approved="yes">
         <source>British Virgin Islands</source>
@@ -1616,11 +1620,11 @@
       </trans-unit>
       <trans-unit id="VI.name" approved="yes">
         <source>Virgin Islands, U.S.</source>
-        <target>Παρθένοι Νήσοι, Η.Π.Α.</target>
+        <target>Παρθένοι Νήσοι (Αμερικανικές)</target>
       </trans-unit>
       <trans-unit id="VI.official_name" approved="yes">
         <source>Virgin Islands of the United States</source>
-        <target>Παρθένοι Νήσοι των Ηνωμένων Πολιτειών</target>
+        <target>Αμερικανικές Παρθένοι Νήσοι</target>
       </trans-unit>
       <trans-unit id="VN.name" approved="yes">
         <source>Viet Nam</source>

@@ -12,7 +12,7 @@
       </trans-unit>
       <trans-unit id="afa" approved="yes">
         <source>Afro-Asiatic languages</source>
-        <target>Αφρο-ασιατικές γλώσσες</target>
+        <target>Αφροασιατικές γλώσσες</target>
       </trans-unit>
       <trans-unit id="ang" approved="yes">
         <source>English, Old (ca. 450-1100)</source>
@@ -548,7 +548,7 @@
       </trans-unit>
       <trans-unit id="pl" approved="yes">
         <source>Polish</source>
-        <target>Πολωνέζικα</target>
+        <target>Πολωνικά</target>
       </trans-unit>
       <trans-unit id="pro" approved="yes">
         <source>Provençal, Old (to 1500); Occitan, Old (to 1500)</source>
@@ -572,7 +572,7 @@
       </trans-unit>
       <trans-unit id="ru" approved="yes">
         <source>Russian</source>
-        <target>Ρώσικα</target>
+        <target>Russian</target>
       </trans-unit>
       <trans-unit id="sa" approved="yes">
         <source>Sanskrit</source>
@@ -588,7 +588,7 @@
       </trans-unit>
       <trans-unit id="sco" approved="yes">
         <source>Scots</source>
-        <target>Σκοτικά (Σκοτσέζικα)</target>
+        <target>Scots</target>
       </trans-unit>
       <trans-unit id="sem" approved="yes">
         <source>Semitic languages</source>
@@ -596,7 +596,7 @@
       </trans-unit>
       <trans-unit id="sga" approved="yes">
         <source>Irish, Old (to 900)</source>
-        <target>Ιρλανδικά, Παλαιά (ως το 900)</target>
+        <target>Irish, Old (to 900)</target>
       </trans-unit>
       <trans-unit id="sgn" approved="yes">
         <source>Sign Languages</source>

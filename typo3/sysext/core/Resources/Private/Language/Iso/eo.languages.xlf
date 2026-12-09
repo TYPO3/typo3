@@ -44,7 +44,7 @@
       </trans-unit>
       <trans-unit id="ain" approved="yes">
         <source>Ainu</source>
-        <target>Aina</target>
+        <target>Ajnua</target>
       </trans-unit>
       <trans-unit id="ak" approved="yes">
         <source>Akan</source>
@@ -76,7 +76,7 @@
       </trans-unit>
       <trans-unit id="ang" approved="yes">
         <source>English, Old (ca. 450-1100)</source>
-        <target>Angla, malnova (ĉ. 450-1100)</target>
+        <target>Anglosaksa (ĉ. 450–1100)</target>
       </trans-unit>
       <trans-unit id="anp" approved="yes">
         <source>Angika</source>
@@ -284,7 +284,7 @@
       </trans-unit>
       <trans-unit id="ceb" approved="yes">
         <source>Cebuano</source>
-        <target>Cebuana</target>
+        <target>Cebua</target>
       </trans-unit>
       <trans-unit id="cel" approved="yes">
         <source>Celtic languages</source>
@@ -400,7 +400,7 @@
       </trans-unit>
       <trans-unit id="dak" approved="yes">
         <source>Dakota</source>
-        <target>Dakotaa</target>
+        <target>Dakota</target>
       </trans-unit>
       <trans-unit id="dar" approved="yes">
         <source>Dargwa</source>
@@ -480,7 +480,7 @@
       </trans-unit>
       <trans-unit id="el" approved="yes">
         <source>Greek, Modern (1453-)</source>
-        <target>Greka (post 1453)</target>
+        <target>Greka, moderna (post 1453)</target>
       </trans-unit>
       <trans-unit id="elx" approved="yes">
         <source>Elamite</source>
@@ -736,7 +736,7 @@
       </trans-unit>
       <trans-unit id="ia" approved="yes">
         <source>Interlingua (International Auxiliary Language Association)</source>
-        <target>Interlingvao (IALA)</target>
+        <target>Interlingvao (Internacia Helplingvo-Asocio)</target>
       </trans-unit>
       <trans-unit id="iba" approved="yes">
         <source>Iban</source>
@@ -1200,7 +1200,7 @@
       </trans-unit>
       <trans-unit id="nah" approved="yes">
         <source>Nahuatl languages</source>
-        <target>Nahuatlaj lingvoj</target>
+        <target>Naŭatlaj lingvoj</target>
       </trans-unit>
       <trans-unit id="nai" approved="yes">
         <source>North American Indian languages</source>
