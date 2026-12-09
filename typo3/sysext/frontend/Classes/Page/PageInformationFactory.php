@@ -250,12 +250,11 @@ final readonly class PageInformationFactory
                     try {
                         $pageRecord = $this->pageRepository->resolveLinkPage($pageRecord);
                     } catch (ShortcutTargetPageNotFoundException|LinkedPageNotResolvableException|CircularPageReferenceChainException|PageReferenceResolvingReachedIterationLimitException) {
-                        $response = $this->errorController->pageNotFoundAction(
+                        throw $this->createReferencedPageNotAccessibleException(
                             $request,
-                            'ID was not an accessible page',
-                            ['code' => PageAccessFailureReasons::PAGE_NOT_FOUND]
+                            fn(): array => $this->pageRepository->resolveLinkPage($pageRecord, true),
+                            1705335066
                         );
-                        throw new PageInformationCreationFailedException($response, 1705335066);
                     }
                     $pageInformation->setPageRecord($pageRecord);
                     $id = (int)$pageRecord['uid'];
@@ -268,12 +267,11 @@ final readonly class PageInformationFactory
                 try {
                     $pageRecord = $this->pageRepository->resolveShortcutPage($pageRecord);
                 } catch (ShortcutTargetPageNotFoundException|LinkedPageNotResolvableException|CircularPageReferenceChainException|PageReferenceResolvingReachedIterationLimitException) {
-                    $response = $this->errorController->pageNotFoundAction(
+                    throw $this->createReferencedPageNotAccessibleException(
                         $request,
-                        'ID was not an accessible page',
-                        ['code' => PageAccessFailureReasons::PAGE_NOT_FOUND]
+                        fn(): array => $this->pageRepository->resolveShortcutPage($pageRecord, true),
+                        1705335065
                     );
-                    throw new PageInformationCreationFailedException($response, 1705335065);
                 }
                 $pageInformation->setPageRecord($pageRecord);
                 $id = (int)$pageRecord['uid'];
@@ -316,6 +314,36 @@ final readonly class PageInformationFactory
         // Check 'extendToSubpages' in rootLine and backend user section.
         $this->checkRootlineForIncludeSection($request, $pageInformation);
         return $pageInformation;
+    }
+
+    /**
+     * A shortcut or link page with a target that cannot be resolved leads to a 404.
+     * Where only the group access denies the target, it leads to a 403, so that an
+     * error handler can ask the visitor to log in.
+     *
+     * @param \Closure(): array $resolveWithoutGroupAccessCheck
+     */
+    private function createReferencedPageNotAccessibleException(
+        ServerRequestInterface $request,
+        \Closure $resolveWithoutGroupAccessCheck,
+        int $exceptionCode
+    ): PageInformationCreationFailedException {
+        try {
+            $resolveWithoutGroupAccessCheck();
+        } catch (ShortcutTargetPageNotFoundException|LinkedPageNotResolvableException|CircularPageReferenceChainException|PageReferenceResolvingReachedIterationLimitException) {
+            $response = $this->errorController->pageNotFoundAction(
+                $request,
+                'ID was not an accessible page',
+                ['code' => PageAccessFailureReasons::PAGE_NOT_FOUND]
+            );
+            return new PageInformationCreationFailedException($response, $exceptionCode);
+        }
+        $response = $this->errorController->accessDeniedAction(
+            $request,
+            'ID was not an accessible page',
+            ['code' => PageAccessFailureReasons::ACCESS_DENIED_PAGE_NOT_RESOLVED]
+        );
+        return new PageInformationCreationFailedException($response, $exceptionCode);
     }
 
     /**

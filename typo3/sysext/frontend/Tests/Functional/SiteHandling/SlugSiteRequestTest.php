@@ -24,6 +24,7 @@ use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Utility\HttpUtility;
 use TYPO3\CMS\Core\Utility\PermutationUtility;
+use TYPO3\CMS\Frontend\Page\PageAccessFailureReasons;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\Scenario\DataHandlerFactory;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\Scenario\DataHandlerWriter;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
@@ -843,6 +844,58 @@ final class SlugSiteRequestTest extends AbstractTestCase
                 self::identicalTo('Subsection was found and not accessible')
             )
         );
+    }
+
+    public static function pageReferencingInaccessiblePageSendsErrorResponseDataProvider(): \Generator
+    {
+        yield 'shortcut to first subpage restricted to logged-in visitors' => [
+            [],
+            403,
+            PageAccessFailureReasons::ACCESS_DENIED_PAGE_NOT_RESOLVED,
+        ];
+        yield 'shortcut to page restricted to a visitor group' => [
+            ['shortcut' => 1520, 'shortcut_mode' => 0],
+            403,
+            PageAccessFailureReasons::ACCESS_DENIED_PAGE_NOT_RESOLVED,
+        ];
+        yield 'link to page restricted to a visitor group' => [
+            ['doktype' => 3, 'link' => 't3://page?uid=1520', 'shortcut' => 0, 'shortcut_mode' => 0],
+            403,
+            PageAccessFailureReasons::ACCESS_DENIED_PAGE_NOT_RESOLVED,
+        ];
+        yield 'shortcut to hidden page' => [
+            ['shortcut' => 1800, 'shortcut_mode' => 0],
+            404,
+            PageAccessFailureReasons::PAGE_NOT_FOUND,
+        ];
+        yield 'link to hidden page' => [
+            ['doktype' => 3, 'link' => 't3://page?uid=1800', 'shortcut' => 0, 'shortcut_mode' => 0],
+            404,
+            PageAccessFailureReasons::PAGE_NOT_FOUND,
+        ];
+    }
+
+    #[DataProvider('pageReferencingInaccessiblePageSendsErrorResponseDataProvider')]
+    #[Test]
+    public function pageReferencingInaccessiblePageSendsErrorResponse(array $pageUpdate, int $expectedStatusCode, string $expectedReasonCode): void
+    {
+        if ($pageUpdate !== []) {
+            $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', $pageUpdate, ['uid' => 1530]);
+        }
+        $this->writeSiteConfiguration(
+            'website-local',
+            $this->buildSiteConfiguration(1000, 'https://website.local/'),
+            [],
+            $this->buildErrorHandlingConfiguration('PHP', [403, 404])
+        );
+
+        $response = $this->executeFrontendSubRequest(
+            new InternalRequest('https://website.local/my-acme/employees')
+        );
+        $json = json_decode((string)$response->getBody(), true);
+
+        self::assertSame($expectedStatusCode, $response->getStatusCode());
+        self::assertSame($expectedReasonCode, $json['reasons']['code'] ?? null);
     }
 
     public static function restrictedPageWithParentSysFolderSendsForbiddenResponseWithUnauthorizedVisitorDataProvider(): array
