@@ -1,0 +1,6 @@
+"pages"
+,"uid","pid","sorting","deleted","title","is_siteroot"
+,1,0,128,0,"Root",1
+"sys_template"
+,"uid","pid","sorting","deleted","hidden","starttime","endtime","root","clear","title","constants","config"
+,1,1,256,0,0,0,0,1,3,"Extension record","","page = PAGE"

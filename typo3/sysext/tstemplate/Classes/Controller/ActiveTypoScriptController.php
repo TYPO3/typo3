@@ -233,10 +233,12 @@ final class ActiveTypoScriptController extends AbstractTemplateModuleController
         }
 
         $hasTemplate = false;
+        $isSiteTypoScript = false;
         $templateTitle = '';
         foreach ($allTemplatesOnPage as $templateRow) {
             if ((int)$templateRow['uid'] === $selectedTemplateUid) {
                 $hasTemplate = true;
+                $isSiteTypoScript = $templateRow['type'] === 'site';
                 $templateTitle = $templateRow['title'];
             }
         }
@@ -298,6 +300,7 @@ final class ActiveTypoScriptController extends AbstractTemplateModuleController
         $view->assignMultiple([
             'pageUid' => $pageUid,
             'hasTemplate' => $hasTemplate,
+            'isSiteTypoScript' => $isSiteTypoScript,
             'templateTitle' => $templateTitle,
             'type' => $type,
             'currentObjectPath' => $foundNodeCurrentObjectPath->getPathAsString(),

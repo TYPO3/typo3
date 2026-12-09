@@ -28,14 +28,22 @@
     </h1>
 
     <f:comment><!--  Show "no template on this page" infobox, or render edit options --></f:comment>
-    <f:if condition="!{hasTemplate}">
+    <f:if condition="{isSiteTypoScript}">
         <f:then>
+            <f:variable name="infomodifyModuleTitle"><f:translate key="tstemplate.modules.infomodify:title" /></f:variable>
+            <f:be.infobox
+                title="{f:translate(key: 'tstemplate.active:editAction.infobox.title.siteTypoScript')}"
+                message="{f:translate(key: 'tstemplate.active:editAction.infobox.message.siteTypoScript', arguments: {module: infomodifyModuleTitle})}"
+                state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::INFO')}"
+            />
+        </f:then>
+        <f:else if="!{hasTemplate}">
             <f:be.infobox
                 title="{f:translate(key: 'LLL:EXT:tstemplate/Resources/Private/Language/locallang_active.xlf:editAction.infobox.title.noTypoScriptTemplateOnCurrentPage')}"
                 message="{f:translate(key: 'LLL:EXT:tstemplate/Resources/Private/Language/locallang_active.xlf:editAction.infobox.message.noTypoScriptTemplateOnCurrentPage')}"
                 state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::INFO')}"
             />
-        </f:then>
+        </f:else>
         <f:else>
             <f:comment><!-- Edit property --></f:comment>
             <form action="{f:be.uri(route: 'typoscript_active.update', parameters: '{id: pageUid}')}" method="post">
