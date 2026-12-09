@@ -11,6 +11,7 @@ import type { SourceEditing } from '@ckeditor/ckeditor5-source-editing';
 import type { GeneralHtmlSupportConfig } from '@ckeditor/ckeditor5-html-support';
 import type { TypingConfig } from '@ckeditor/ckeditor5-typing';
 import type { EventInfo } from '@ckeditor/ckeditor5-utils';
+import type { DataController, DataControllerGetEvent } from '@ckeditor/ckeditor5-engine';
 import type { FullscreenConfig } from '@ckeditor/ckeditor5-fullscreen';
 
 type PluginModuleDescriptor = {
@@ -169,6 +170,7 @@ export class CKEditor5Element extends LitElement {
         this.applyEditableElementStyles(editor, width, height);
         this.handleWordCountPlugin(editor, wordCount);
         this.applyReadOnly(editor, readOnly ?? false);
+        this.omitListItemIds(editor);
         editor.model.document.on('change:data', (): void => {
           editor.updateSourceElement();
           this.target[0].dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
@@ -358,6 +360,16 @@ export class CKEditor5Element extends LitElement {
     if (readOnly) {
       editor.enableReadOnlyMode('typo3-lock');
     }
+  }
+
+  /**
+   * CKEditor adds `data-list-item-id` to each `<li>` for its collaboration features,
+   * which are not used in TYPO3. Missing ids are regenerated when content is loaded.
+   */
+  private omitListItemIds(editor: Editor): void {
+    editor.data.on<DataControllerGetEvent>('get', (eventInfo: EventInfo, args: Parameters<DataController['get']>): void => {
+      args[0] = { ...args[0], skipListItemIds: true };
+    }, { priority: 'highest' });
   }
 }
 
