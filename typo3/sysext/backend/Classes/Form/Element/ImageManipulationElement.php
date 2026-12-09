@@ -22,10 +22,9 @@ use TYPO3\CMS\Backend\Form\Event\ModifyImageManipulationPreviewUrlEvent;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Core\Crypto\HashService;
-use TYPO3\CMS\Core\Imaging\ImageManipulation\Area;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\CropVariantCollection;
+use TYPO3\CMS\Core\Imaging\ImageManipulation\CropVariantsNormalizer;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\InvalidConfigurationException;
-use TYPO3\CMS\Core\Imaging\ImageManipulation\Ratio;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\CMS\Core\Resource\Exception\FileDoesNotExistException;
 use TYPO3\CMS\Core\Resource\File;
@@ -51,41 +50,6 @@ class ImageManipulationElement extends AbstractFormElement
     protected static $defaultConfig = [
         'file_field' => 'uid_local',
         'allowedExtensions' => null, // default: $GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext']
-        'cropVariants' => [
-            'default' => [
-                'title' => 'LLL:EXT:core/Resources/Private/Language/locallang_wizards.xlf:imwizard.crop_variant.default',
-                'allowedAspectRatios' => [
-                    '16:9' => [
-                        'title' => 'LLL:EXT:core/Resources/Private/Language/locallang_wizards.xlf:imwizard.ratio.16_9',
-                        'value' => 16 / 9,
-                    ],
-                    '3:2' => [
-                        'title' => 'LLL:EXT:core/Resources/Private/Language/locallang_wizards.xlf:imwizard.ratio.3_2',
-                        'value' => 3 / 2,
-                    ],
-                    '4:3' => [
-                        'title' => 'LLL:EXT:core/Resources/Private/Language/locallang_wizards.xlf:imwizard.ratio.4_3',
-                        'value' => 4 / 3,
-                    ],
-                    '1:1' => [
-                        'title' => 'LLL:EXT:core/Resources/Private/Language/locallang_wizards.xlf:imwizard.ratio.1_1',
-                        'value' => 1.0,
-                    ],
-                    'NaN' => [
-                        'title' => 'LLL:EXT:core/Resources/Private/Language/locallang_wizards.xlf:imwizard.ratio.free',
-                        'value' => 0.0,
-                    ],
-                ],
-                'excludeFromSync' => false,
-                'selectedRatio' => 'NaN',
-                'cropArea' => [
-                    'x' => 0.0,
-                    'y' => 0.0,
-                    'width' => 1.0,
-                    'height' => 1.0,
-                ],
-            ],
-        ],
     ];
 
     /**
@@ -117,6 +81,7 @@ class ImageManipulationElement extends AbstractFormElement
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly ResourceFactory $resourceFactory,
         private readonly HashService $hashService,
+        private readonly CropVariantsNormalizer $cropVariantsNormalizer,
     ) {}
 
     /**
@@ -216,58 +181,8 @@ class ImageManipulationElement extends AbstractFormElement
      */
     protected function populateConfiguration(array $baseConfiguration)
     {
-        $defaultConfig = self::$defaultConfig;
-        $defaultCropVariants = $defaultConfig['cropVariants'];
-
-        // If ratios are set do not add default options
-        if (isset($baseConfiguration['cropVariants'])) {
-            unset($defaultConfig['cropVariants']);
-        }
-
-        $config = array_replace_recursive($defaultConfig, $baseConfiguration);
-
-        if (!is_array($config['cropVariants'])) {
-            throw new InvalidConfigurationException('Crop variants configuration must be an array', 1485377267);
-        }
-
-        $cropVariants = [];
-        foreach ($config['cropVariants'] as $id => $cropVariant) {
-            // A partially configured built-in crop variant falls back to its default options
-            if (is_array($cropVariant) && isset($defaultCropVariants[$id])) {
-                $cropVariant += $defaultCropVariants[$id];
-            }
-
-            // Filter allowed aspect ratios
-            $cropVariant['allowedAspectRatios'] = array_filter($cropVariant['allowedAspectRatios'] ?? [], static function (array $aspectRatio): bool {
-                return !(bool)($aspectRatio['disabled'] ?? false);
-            });
-
-            // Aspect ratios may not contain a "." character, see Ratio::__construct()
-            // To match them again properly, same replacement is required here.
-            $preparedAllowedAspectRatios = [];
-            foreach ($cropVariant['allowedAspectRatios'] as $aspectRatio => $aspectRatioDefinition) {
-                $preparedAllowedAspectRatios[Ratio::prepareAspectRatioId($aspectRatio)] = $aspectRatioDefinition;
-            }
-            $cropVariant['allowedAspectRatios'] = $preparedAllowedAspectRatios;
-
-            // Ignore disabled crop variants
-            if (!empty($cropVariant['disabled'])) {
-                continue;
-            }
-
-            if (empty($cropVariant['allowedAspectRatios'])) {
-                throw new InvalidConfigurationException('Crop variants configuration ' . $id . ' contains no allowed aspect ratios', 1620147893);
-            }
-
-            // Enforce a crop area (default is full image)
-            if (empty($cropVariant['cropArea'])) {
-                $cropVariant['cropArea'] = Area::createEmpty()->asArray();
-            }
-
-            $cropVariants[$id] = $cropVariant;
-        }
-
-        $config['cropVariants'] = $cropVariants;
+        $config = array_replace_recursive(self::$defaultConfig, $baseConfiguration);
+        $config['cropVariants'] = $this->cropVariantsNormalizer->normalize($baseConfiguration['cropVariants'] ?? null);
 
         // By default we allow all image extensions that can be handled by the GFX functionality
         $config['allowedExtensions'] ??= $GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext'];
