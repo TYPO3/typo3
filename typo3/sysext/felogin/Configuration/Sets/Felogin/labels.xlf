@@ -108,7 +108,7 @@
       <trans-unit id="settings.felogin.redirectMode">
         <source>Redirect Mode</source>
       </trans-unit>
-      <trans-unit id="settings.description.felogin.redirectMode">
+      <trans-unit id="settings.description.felogin.redirectMode" xml:space="preserve">
         <source>Comma separated list of redirect modes.\
 Possible values: groupLogin, userLogin, login, getpost, referer, refererDomains, loginError, logout.\
 Warning: redirects only work if neither the plugin nor the page it is displayed on are set to `hide at login`.</source>
