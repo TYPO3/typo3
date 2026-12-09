@@ -24,7 +24,7 @@
       </trans-unit>
       <trans-unit id="AG.name" approved="yes">
         <source>Antigua and Barbuda</source>
-        <target>Antigvo-Barbudo</target>
+        <target>Antigvo kaj Barbudo</target>
       </trans-unit>
       <trans-unit id="AI.name" approved="yes">
         <source>Anguilla</source>
@@ -164,7 +164,7 @@
       </trans-unit>
       <trans-unit id="BL.name" approved="yes">
         <source>Saint Barthélemy</source>
-        <target>Sankta-Bartolomeo</target>
+        <target>Sankta Bartolomeo</target>
       </trans-unit>
       <trans-unit id="BM.name" approved="yes">
         <source>Bermuda</source>
@@ -184,11 +184,11 @@
       </trans-unit>
       <trans-unit id="BQ.name" approved="yes">
         <source>Bonaire, Sint Eustatius and Saba</source>
-        <target>Bonero, Sankta-Eŭstakio kaj Sabo</target>
+        <target>Bonero, Sankta Eŭstakio kaj Sabo</target>
       </trans-unit>
       <trans-unit id="BQ.official_name" approved="yes">
         <source>Bonaire, Sint Eustatius and Saba</source>
-        <target>Bonero, Sankta-Eŭstakio kaj Sabo</target>
+        <target>Bonero, Sankta Eŭstakio kaj Sabo</target>
       </trans-unit>
       <trans-unit id="BR.name" approved="yes">
         <source>Brazil</source>
@@ -252,7 +252,7 @@
       </trans-unit>
       <trans-unit id="CF.name" approved="yes">
         <source>Central African Republic</source>
-        <target>Centr-Afrika Respubliko</target>
+        <target>Centr-Afriko</target>
       </trans-unit>
       <trans-unit id="CG.name" approved="yes">
         <source>Congo</source>
@@ -280,7 +280,7 @@
       </trans-unit>
       <trans-unit id="CK.name" approved="yes">
         <source>Cook Islands</source>
-        <target>Kukinsuloj</target>
+        <target>Kuk-Insularo</target>
       </trans-unit>
       <trans-unit id="CL.name" approved="yes">
         <source>Chile</source>
@@ -332,11 +332,11 @@
       </trans-unit>
       <trans-unit id="CV.name" approved="yes">
         <source>Cabo Verde</source>
-        <target>Kabo-Verdo</target>
+        <target>Kaboverdo</target>
       </trans-unit>
       <trans-unit id="CV.official_name" approved="yes">
         <source>Republic of Cabo Verde</source>
-        <target>Respubliko Kabo-Verdo</target>
+        <target>Respubliko Kaboverdo</target>
       </trans-unit>
       <trans-unit id="CW.name" approved="yes">
         <source>Curaçao</source>
@@ -584,7 +584,7 @@
       </trans-unit>
       <trans-unit id="GR.official_name" approved="yes">
         <source>Hellenic Republic</source>
-        <target>Helena Respubliko</target>
+        <target>Greka Respubliko</target>
       </trans-unit>
       <trans-unit id="GS.name" approved="yes">
         <source>South Georgia and the South Sandwich Islands</source>
@@ -604,11 +604,11 @@
       </trans-unit>
       <trans-unit id="GW.name" approved="yes">
         <source>Guinea-Bissau</source>
-        <target>Gvineo Bisaŭa</target>
+        <target>Gvineo-Bisaŭo</target>
       </trans-unit>
       <trans-unit id="GW.official_name" approved="yes">
         <source>Republic of Guinea-Bissau</source>
-        <target>Respubliko Gvineo Bisaŭa</target>
+        <target>Respubliko Gvineo-Bisaŭo</target>
       </trans-unit>
       <trans-unit id="GY.name" approved="yes">
         <source>Guyana</source>
@@ -628,7 +628,7 @@
       </trans-unit>
       <trans-unit id="HM.name" approved="yes">
         <source>Heard Island and McDonald Islands</source>
-        <target>Herda kaj Makdonaldaj Insuloj</target>
+        <target>Herd-Insulo kaj Makdonald-Insuloj</target>
       </trans-unit>
       <trans-unit id="HN.name" approved="yes">
         <source>Honduras</source>
@@ -684,7 +684,7 @@
       </trans-unit>
       <trans-unit id="IM.name" approved="yes">
         <source>Isle of Man</source>
-        <target>Manksinsulo</target>
+        <target>Manks-Insulo</target>
       </trans-unit>
       <trans-unit id="IN.name" approved="yes">
         <source>India</source>
@@ -792,7 +792,7 @@
       </trans-unit>
       <trans-unit id="KN.name" approved="yes">
         <source>Saint Kitts and Nevis</source>
-        <target>Sankta-Kito kaj Neviso</target>
+        <target>Sankta Kristoforo kaj Neviso</target>
       </trans-unit>
       <trans-unit id="KP.name" approved="yes">
         <source>Korea, Democratic People's Republic of</source>
@@ -816,7 +816,7 @@
       </trans-unit>
       <trans-unit id="KY.name" approved="yes">
         <source>Cayman Islands</source>
-        <target>Kejmanoj</target>
+        <target>Kajmana Insularo</target>
       </trans-unit>
       <trans-unit id="KZ.name" approved="yes">
         <source>Kazakhstan</source>
@@ -840,7 +840,7 @@
       </trans-unit>
       <trans-unit id="LC.name" approved="yes">
         <source>Saint Lucia</source>
-        <target>Sankta-Lucio</target>
+        <target>Sankta Lucio</target>
       </trans-unit>
       <trans-unit id="LI.name" approved="yes">
         <source>Liechtenstein</source>
@@ -852,11 +852,11 @@
       </trans-unit>
       <trans-unit id="LK.name" approved="yes">
         <source>Sri Lanka</source>
-        <target>Sri-Lanko</target>
+        <target>Srilanko</target>
       </trans-unit>
       <trans-unit id="LK.official_name" approved="yes">
         <source>Democratic Socialist Republic of Sri Lanka</source>
-        <target>Demokratia Socialisma Respubliko Sri-Lanko</target>
+        <target>Demokratia Socialisma Respubliko Srilanko</target>
       </trans-unit>
       <trans-unit id="LR.name" approved="yes">
         <source>Liberia</source>
@@ -884,11 +884,11 @@
       </trans-unit>
       <trans-unit id="LU.name" approved="yes">
         <source>Luxembourg</source>
-        <target>Luksemburgio</target>
+        <target>Luksemburgo</target>
       </trans-unit>
       <trans-unit id="LU.official_name" approved="yes">
         <source>Grand Duchy of Luxembourg</source>
-        <target>Granda Duklando Luksemburgio</target>
+        <target>Grandduklando Luksemburgo</target>
       </trans-unit>
       <trans-unit id="LV.name" approved="yes">
         <source>Latvia</source>
@@ -956,7 +956,7 @@
       </trans-unit>
       <trans-unit id="MH.official_name" approved="yes">
         <source>Republic of the Marshall Islands</source>
-        <target>Respubliko Marŝalaj Insuloj</target>
+        <target>Respubliko de la Marŝaloj</target>
       </trans-unit>
       <trans-unit id="MK.name" approved="yes">
         <source>North Macedonia</source>
@@ -1092,7 +1092,7 @@
       </trans-unit>
       <trans-unit id="NF.name" approved="yes">
         <source>Norfolk Island</source>
-        <target>Norfolkinsulo</target>
+        <target>Norfolk-Insulo</target>
       </trans-unit>
       <trans-unit id="NG.name" approved="yes">
         <source>Nigeria</source>
@@ -1224,7 +1224,7 @@
       </trans-unit>
       <trans-unit id="PR.name" approved="yes">
         <source>Puerto Rico</source>
-        <target>Puerto-Riko</target>
+        <target>Puertoriko</target>
       </trans-unit>
       <trans-unit id="PS.name" approved="yes">
         <source>Palestine, State of</source>
@@ -1364,19 +1364,19 @@
       </trans-unit>
       <trans-unit id="SL.name" approved="yes">
         <source>Sierra Leone</source>
-        <target>Siera-Leono</target>
+        <target>Sieraleono</target>
       </trans-unit>
       <trans-unit id="SL.official_name" approved="yes">
         <source>Republic of Sierra Leone</source>
-        <target>Respubliko Siera-Leono</target>
+        <target>Respubliko Sieraleono</target>
       </trans-unit>
       <trans-unit id="SM.name" approved="yes">
         <source>San Marino</source>
-        <target>San-Marino</target>
+        <target>Sanmarino</target>
       </trans-unit>
       <trans-unit id="SM.official_name" approved="yes">
         <source>Republic of San Marino</source>
-        <target>Respubliko San-Marino</target>
+        <target>Respubliko Sanmarino</target>
       </trans-unit>
       <trans-unit id="SN.name" approved="yes">
         <source>Senegal</source>
@@ -1412,11 +1412,11 @@
       </trans-unit>
       <trans-unit id="ST.name" approved="yes">
         <source>Sao Tome and Principe</source>
-        <target>Sao-Tomeo kaj Principeo</target>
+        <target>Santomeo kaj Principeo</target>
       </trans-unit>
       <trans-unit id="ST.official_name" approved="yes">
         <source>Democratic Republic of Sao Tome and Principe</source>
-        <target>Demokratia Respubliko Sao-Tomeo kaj Principeo</target>
+        <target>Demokratia Respubliko Santomeo kaj Principeo</target>
       </trans-unit>
       <trans-unit id="SV.name" approved="yes">
         <source>El Salvador</source>
@@ -1576,7 +1576,7 @@
       </trans-unit>
       <trans-unit id="US.official_name" approved="yes">
         <source>United States of America</source>
-        <target>Usono</target>
+        <target>Unuiĝintaj Ŝtatoj de Ameriko</target>
       </trans-unit>
       <trans-unit id="UY.name" approved="yes">
         <source>Uruguay</source>
@@ -1600,7 +1600,7 @@
       </trans-unit>
       <trans-unit id="VC.name" approved="yes">
         <source>Saint Vincent and the Grenadines</source>
-        <target>Sankta-Vincento kaj la Grenadinoj</target>
+        <target>Sankta Vincento kaj Grenadinoj</target>
       </trans-unit>
       <trans-unit id="VE.name" approved="yes">
         <source>Venezuela, Bolivarian Republic of</source>
