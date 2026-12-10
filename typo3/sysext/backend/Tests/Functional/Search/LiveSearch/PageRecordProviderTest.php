@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Functional\Search\LiveSearch;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Search\LiveSearch\PageRecordProvider;
 use TYPO3\CMS\Backend\Search\LiveSearch\SearchDemand\DemandProperty;
@@ -84,6 +85,21 @@ final class PageRecordProviderTest extends FunctionalTestCase
     public function liveSearchFindsPageBelowNewWorkspacePageForNonAdminInWorkspace(): void
     {
         self::assertSame(1, $this->countForBackendUser(2, 'BelowWorkspacePage', 1));
+    }
+
+    public static function liveSearchMatchesLikeWildcardsLiterallyDataProvider(): array
+    {
+        return [
+            'underscore' => ['under_scored'],
+            'percent sign' => ['100%'],
+        ];
+    }
+
+    #[DataProvider('liveSearchMatchesLikeWildcardsLiterallyDataProvider')]
+    #[Test]
+    public function liveSearchMatchesLikeWildcardsLiterally(string $query): void
+    {
+        self::assertSame(1, $this->countForBackendUser(1, $query));
     }
 
     /**

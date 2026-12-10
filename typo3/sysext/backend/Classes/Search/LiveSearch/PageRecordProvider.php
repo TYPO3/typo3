@@ -346,7 +346,7 @@ final class PageRecordProvider implements SearchProviderInterface
                     'LOWER(' . $preparedFieldName . ')',
                     'LIKE',
                     $queryBuilder->createNamedParameter(mb_strtolower($like))
-                );
+                ) . ' ESCAPE ' . $queryBuilder->quote('\\');
 
                 // If this table has subtypes (e.g. tt_content.CType), we want to ensure that only CType that contain
                 // e.g. "bodytext" in their list of fields, to search through them. This is important when a field

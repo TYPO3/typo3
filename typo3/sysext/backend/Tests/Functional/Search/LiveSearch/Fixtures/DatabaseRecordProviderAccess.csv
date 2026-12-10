@@ -19,3 +19,7 @@ tt_content
 ,2,20,"UnmountedHeader",0,0,0
 ,3,11,"ChildHeader",0,0,0
 ,4,12,"WorkspaceHeader",1,0,1
+,5,10,"Under_scored header",0,0,0
+,6,10,"Underxscored header",0,0,0
+,7,10,"Discount 100% header",0,0,0
+,8,10,"Discount 1000 header",0,0,0
