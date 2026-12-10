@@ -24,6 +24,7 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Domain\Repository\PageDescendantsRepository;
 use TYPO3\CMS\Core\Schema\Capability\LabelCapability;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
@@ -53,6 +54,7 @@ class DeletedRecords
         private readonly TcaSchemaFactory $tcaSchemaFactory,
         private readonly ConnectionPool $connectionPool,
         private readonly PageDescendantsRepository $pageDescendantsRepository,
+        private readonly PageAncestryResolver $pageAncestryResolver,
     ) {}
 
     /**
@@ -292,28 +294,17 @@ class DeletedRecords
      */
     protected function getDeletedParentPages(int $uid, array &$pages = []): array
     {
-        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
-        $queryBuilder->getRestrictions()->removeAll()
-            ->add(GeneralUtility::makeInstance(WorkspaceRestriction::class, $this->getBackendUser()->workspace));
-
         $deletedField = $this->tcaSchemaFactory->get('pages')->getCapability(TcaSchemaCapability::SoftDelete)->getFieldName();
-
-        $record = $queryBuilder
-            ->select('uid', 'pid')
-            ->from('pages')
-            ->where(
-                $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)),
-                $queryBuilder->expr()->eq($deletedField, 1)
-            )
-            ->executeQuery()
-            ->fetchAssociative();
-        if ($record) {
-            $pages[] = $record['uid'];
-            if ((int)$record['pid'] > 0) {
-                $this->getDeletedParentPages($record['pid'], $pages);
+        // The page and its parent pages, deleted pages included, resolved with one query
+        $rootLine = $this->pageAncestryResolver
+            ->resolve($uid, (int)$this->getBackendUser()->workspace, true)
+            ->toLegacyRootLine(false);
+        foreach ($rootLine as $page) {
+            if (!(int)($page[$deletedField] ?? 0)) {
+                break;
             }
+            $pages[] = (int)$page['uid'];
         }
-
         return $pages;
     }
 

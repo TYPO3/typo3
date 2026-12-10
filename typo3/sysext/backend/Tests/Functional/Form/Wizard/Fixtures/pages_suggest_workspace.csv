@@ -1,0 +1,6 @@
+"pages"
+,"uid","pid","sorting","title","deleted","perms_everybody","t3ver_oid","t3ver_wsid","t3ver_state"
+,9001,0,256,"Suggest root",0,15,0,0,0
+,9002,9001,256,"Suggest live page",0,15,0,0,0
+,9003,9002,256,"Suggest new page",0,15,0,1,1
+,9004,9003,256,"Suggest below new page",0,15,0,1,1

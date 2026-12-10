@@ -22,6 +22,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\HiddenRestriction;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Domain\Repository\PageDescendantsRepository;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -39,7 +40,7 @@ class PagesRepository
      * Check if rootline contains a hidden page (including current page)
      *
      * @param array $pageInfo Array with uid, title, hidden, extendToSubpages from pages table
-     * @param int $recursionLevel starts with 0 on current page and gets incremented with each recursion (when moving up the rootline)
+     * @param int $recursionLevel 0 if the hidden page itself counts, otherwise only a hidden page extending to its subpages
      * @return bool TRUE if rootline contains a hidden page, FALSE if not
      */
     public function doesRootLineContainHiddenPages(array $pageInfo, int $recursionLevel = 0): bool
@@ -58,24 +59,12 @@ class PagesRepository
             return false;
         }
 
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)
-            ->getQueryBuilderForTable(self::TABLE);
-        $queryBuilder->getRestrictions()->removeAll();
-
-        $row = $queryBuilder
-            ->select('uid', 'pid', 'title', 'hidden', 'extendToSubpages')
-            ->from(self::TABLE)
-            ->where(
-                $queryBuilder->expr()->eq(
-                    'uid',
-                    $queryBuilder->createNamedParameter($pid, Connection::PARAM_INT)
-                )
-            )
-            ->executeQuery()
-            ->fetchAssociative();
-
-        if ($row !== false) {
-            return $this->doesRootLineContainHiddenPages($row, ++$recursionLevel);
+        // The pages above, deleted pages included, resolved with one query
+        $rootLine = GeneralUtility::makeInstance(PageAncestryResolver::class)->resolve($pid, 0, true)->toLegacyRootLine(false);
+        foreach ($rootLine as $page) {
+            if ((bool)($page['hidden'] ?? false) && (bool)($page['extendToSubpages'] ?? false)) {
+                return true;
+            }
         }
         return false;
     }

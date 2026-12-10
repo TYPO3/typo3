@@ -15,7 +15,6 @@
 
 namespace TYPO3\CMS\Backend\Form\Wizard;
 
-use TYPO3\CMS\Backend\Tree\Repository\PageTreeRepository;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Backend\View\PagePathRenderer;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
@@ -26,6 +25,7 @@ use TYPO3\CMS\Core\Database\Query\QueryHelper;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\Domain\PageAncestryResolver;
+use TYPO3\CMS\Core\Domain\Repository\PageDescendantsRepository;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
@@ -63,11 +63,16 @@ class SuggestWizardDefaultReceiver
     protected array $config;
 
     /**
-     * The list of pages that are allowed to perform the search for records on
+     * The pages to search records on, together with their subpages down to $allowedPagesDepth levels
      *
-     * @var array Array of PIDs
+     * @var int[]
      */
     protected array $allowedPages = [];
+
+    /**
+     * The number of levels below $allowedPages to search records on
+     */
+    protected int $allowedPagesDepth = 0;
 
     /**
      * The maximum number of items to select.
@@ -106,9 +111,8 @@ class SuggestWizardDefaultReceiver
         // get a list of all the pages that should be looked on
         if (isset($config['pidList'])) {
             $pageIds = GeneralUtility::intExplode(',', (string)$config['pidList'], true);
-            $depth = (int)($config['pidDepth'] ?? 0);
-            $availablePageIds = $this->getAvailablePageIds($pageIds, $depth);
-            $this->allowedPages = array_unique(array_merge($this->allowedPages, $availablePageIds));
+            $this->allowedPages = array_values(array_unique(array_merge($this->allowedPages, $pageIds)));
+            $this->allowedPagesDepth = max((int)($config['pidDepth'] ?? 0), 0);
         }
         if (isset($config['maxItemsInResultList'])) {
             $this->maxItems = (int)$config['maxItemsInResultList'];
@@ -219,8 +223,15 @@ class SuggestWizardDefaultReceiver
             }
         }
         if ($this->allowedPages !== []) {
+            // The subpages are resolved by the database within the query
             $this->queryBuilder->andWhere(
-                $expressionBuilder->in('pid', array_map(intval(...), $this->allowedPages))
+                GeneralUtility::makeInstance(PageDescendantsRepository::class)->createPageTreeConstraint(
+                    $this->queryBuilder,
+                    'pid',
+                    array_map(intval(...), $this->allowedPages),
+                    $this->allowedPagesDepth,
+                    (int)$this->getBackendUser()->workspace,
+                )
             );
         }
         // append an additional search condition comment
@@ -264,27 +275,6 @@ class SuggestWizardDefaultReceiver
     protected function splitSearchString(string $searchString): array
     {
         return str_getcsv($searchString, ' ', '"', '\\');
-    }
-
-    /**
-     * Get array of page ids from given page id and depth
-     *
-     * @param array $entryPointPageIds List of possible page IDs.
-     * @param int $depth Depth to go down.
-     * @return array of all page ids
-     */
-    protected function getAvailablePageIds(array $entryPointPageIds, int $depth = 0): array
-    {
-        if ($depth === 0) {
-            return $entryPointPageIds;
-        }
-        $pageIds = [];
-        $repository = GeneralUtility::makeInstance(PageTreeRepository::class);
-        $pages = $repository->getFlattenedPages($entryPointPageIds, $depth);
-        foreach ($pages as $page) {
-            $pageIds[] = (int)$page['uid'];
-        }
-        return $pageIds;
     }
 
     /**

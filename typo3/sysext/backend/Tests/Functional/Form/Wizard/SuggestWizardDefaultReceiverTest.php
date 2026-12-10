@@ -46,6 +46,21 @@ final class SuggestWizardDefaultReceiverTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function pidListWorksRecursivelyInTheWorkspaceOfTheUser(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/pages_suggest_workspace.csv');
+        $GLOBALS['BE_USER']->workspace = 1;
+        $subject = new SuggestWizardDefaultReceiver('pages', [
+            'pidList' => '9001',
+            'pidDepth' => 3,
+        ]);
+        $parameters = ['value' => 'Suggest'];
+        $titles = array_column($subject->queryTable($parameters), 'label');
+        sort($titles);
+        self::assertSame(['Suggest below new page', 'Suggest live page', 'Suggest new page'], $titles);
+    }
+
+    #[Test]
     public function labelIsNotHtmlEncoded(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/pages_special_titles.csv');

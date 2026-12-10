@@ -18,7 +18,10 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Recycler\Tests\Functional\Recycle\Pages;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Recycler\Domain\Model\DeletedRecords;
 use TYPO3\CMS\Recycler\Tests\Functional\Recycle\AbstractRecycleTestCase;
 
 final class AdminRecycleTest extends AbstractRecycleTestCase
@@ -43,6 +46,19 @@ final class AdminRecycleTest extends AbstractRecycleTestCase
         self::assertCount(3, $deletedPages['pages']);
         self::assertGreaterThan(0, (int)($deletedPages['pages'][0]['uid'] ?? 0));
         self::assertSame(3, (int)$deletedPages['pages'][0]['uid']);
+    }
+
+    #[Test]
+    public function undeletingAPageUndeletesItsDeletedParentPages(): void
+    {
+        $affectedRecords = GeneralUtility::makeInstance(DeletedRecords::class)->undeleteData(['pages:5']);
+
+        self::assertSame(2, $affectedRecords);
+        $queryBuilder = $this->get(ConnectionPool::class)->getQueryBuilderForTable('pages');
+        $queryBuilder->getRestrictions()->removeAll();
+        $deletedPageIds = $queryBuilder->select('uid')->from('pages')
+            ->where($queryBuilder->expr()->eq('deleted', 1))->executeQuery()->fetchFirstColumn();
+        self::assertEqualsCanonicalizing([3, 6, 7], array_map(intval(...), $deletedPageIds));
     }
 
     #[Test]

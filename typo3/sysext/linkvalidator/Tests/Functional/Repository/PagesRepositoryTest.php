@@ -53,6 +53,23 @@ final class PagesRepositoryTest extends FunctionalTestCase
         self::assertSame([2, 3, 5, 10, 12], $pageIds);
     }
 
+    public static function rootLineContainsHiddenPagesDataProvider(): iterable
+    {
+        yield 'page below hidden page without subpages' => [3, 2, false, false];
+        yield 'page below deleted hidden page with subpages' => [5, 4, false, true];
+        yield 'hidden page itself' => [6, 1, true, true];
+        yield 'page in a cycling page tree' => [20, 21, false, false];
+    }
+
+    #[DataProvider('rootLineContainsHiddenPagesDataProvider')]
+    #[Test]
+    public function rootLineContainsHiddenPages(int $uid, int $pid, bool $hidden, bool $expected): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/PagesRepositoryTest/rootline_mixed.csv');
+        $pageInfo = ['uid' => $uid, 'pid' => $pid, 'hidden' => $hidden, 'extendToSubpages' => false];
+        self::assertSame($expected, new PagesRepository()->doesRootLineContainHiddenPages($pageInfo));
+    }
+
     #[Test]
     public function doesRootLineContainHiddenPagesReturnsCorrectResultWith(): void
     {
