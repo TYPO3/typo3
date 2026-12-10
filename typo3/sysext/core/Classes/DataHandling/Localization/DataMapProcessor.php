@@ -36,6 +36,7 @@ use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
+use TYPO3\CMS\Core\Schema\RecordFieldResolver;
 use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
@@ -129,6 +130,7 @@ class DataMapProcessor
 
     public function __construct(
         private readonly TcaSchemaFactory $tcaSchemaFactory,
+        private readonly RecordFieldResolver $recordFieldResolver,
         private readonly ConnectionPool $connectionPool,
         private readonly SiteFinder $siteFinder,
         #[Autowire(service: 'cache.runtime')]
@@ -414,6 +416,9 @@ class DataMapProcessor
         $schema = $this->getSchema($item->getTableName());
         if ($schema?->isLanguageAware()) {
             $selectFields[] = $schema->getCapability(TcaSchemaCapability::Language)->getLanguageField()->getName();
+        }
+        if ($schema?->supportsSubSchema()) {
+            $selectFields[] = $schema->getSubSchemaTypeInformation()->getFieldName();
         }
         $fromRecord = ['uid' => $fromId];
         if (MathUtility::canBeInterpretedAsInteger($fromId)) {
@@ -837,7 +842,7 @@ class DataMapProcessor
     {
         $suggestedAncestorIds = [];
         $fromId = $fromRecord['uid'];
-        $configuration = $this->getSchema($item->getTableName())?->getField($fieldName)->getConfiguration();
+        $configuration = $this->recordFieldResolver->getField($item->getTableName(), $fieldName, $fromRecord)->getConfiguration();
         $foreignTableName = $configuration['foreign_table'] ?? '';
         $manyToManyTable = $configuration['MM'] ?? '';
 
@@ -914,7 +919,7 @@ class DataMapProcessor
     private function resolvePersistedInlineRelations(DataMapItem $item, string $fieldName, array $forRecord, BackendUserAuthentication $backendUser): array
     {
         $persistedIds = [];
-        $configuration = $this->getSchema($item->getTableName())?->getField($fieldName)->getConfiguration();
+        $configuration = $this->recordFieldResolver->getField($item->getTableName(), $fieldName, $forRecord)->getConfiguration();
         $foreignTableName = $configuration['foreign_table'] ?? '';
         $manyToManyTable = $configuration['MM'] ?? '';
 

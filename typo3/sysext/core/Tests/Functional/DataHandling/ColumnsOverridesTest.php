@@ -24,6 +24,7 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Schema\RecordFieldResolver;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -351,6 +352,118 @@ final class ColumnsOverridesTest extends FunctionalTestCase
 
         self::assertSame(1, (int)BackendUtility::getRecord('tt_content', $contentUid)['sys_language_uid']);
         self::assertSame(1, (int)BackendUtility::getRecord('tx_testirreforeignfield_hotel', $hotelUid)['sys_language_uid']);
+    }
+
+    #[Test]
+    public function referenceIndexContainsInlineChildrenMatchedByColumnsOverrides(): void
+    {
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $this->overrideForeignMatchFieldsOfHotels();
+        [$contentUid, $hotelUid] = $this->createContentWithHotel($backendUser);
+
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable('sys_refindex');
+        $referencedHotelUids = $queryBuilder->select('ref_uid')
+            ->from('sys_refindex')
+            ->where(
+                $queryBuilder->expr()->eq('tablename', $queryBuilder->createNamedParameter('tt_content')),
+                $queryBuilder->expr()->eq('recuid', $contentUid),
+                $queryBuilder->expr()->eq('field', $queryBuilder->createNamedParameter('tx_testirreforeignfield_hotels')),
+                $queryBuilder->expr()->eq('ref_table', $queryBuilder->createNamedParameter('tx_testirreforeignfield_hotel')),
+            )
+            ->executeQuery()
+            ->fetchFirstColumn();
+        self::assertSame([$hotelUid], array_map(intval(...), $referencedHotelUids));
+    }
+
+    #[Test]
+    public function hasColumnsOverridesReportsTablesWithTypeSpecificFieldConfiguration(): void
+    {
+        $subject = $this->get(RecordFieldResolver::class);
+        self::assertTrue($subject->hasColumnsOverrides('tt_content'));
+        self::assertFalse($subject->hasColumnsOverrides('tx_testirreforeignfield_hotel'));
+    }
+
+    #[Test]
+    public function removingInlineChildMatchedByColumnsOverridesRemovesItsSynchronizedTranslation(): void
+    {
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $GLOBALS['TCA']['tt_content']['columns']['tx_testirreforeignfield_hotels']['config']['behaviour']['allowLanguageSynchronization'] = true;
+        $this->overrideForeignMatchFieldsOfHotels();
+        [$contentUid, $hotelUid] = $this->createContentWithHotel($backendUser);
+        $this->processCommandMap(['tt_content' => [$contentUid => ['localize' => 1]]], $backendUser);
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable('tx_testirreforeignfield_hotel');
+        $localizedHotelUid = (int)$queryBuilder->select('uid')
+            ->from('tx_testirreforeignfield_hotel')
+            ->where(
+                $queryBuilder->expr()->eq('l18n_parent', $hotelUid),
+                $queryBuilder->expr()->eq('sys_language_uid', 1),
+            )
+            ->executeQuery()
+            ->fetchOne();
+        self::assertGreaterThan(0, $localizedHotelUid);
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['tt_content' => [$contentUid => ['tx_testirreforeignfield_hotels' => '']]], [], $backendUser);
+        $dataHandler->process_datamap();
+
+        self::assertSame([], $dataHandler->errorLog);
+        self::assertSame(1, (int)BackendUtility::getRecord('tx_testirreforeignfield_hotel', $localizedHotelUid, 'deleted', '', false)['deleted']);
+    }
+
+    #[Test]
+    public function publishAppliesSortingOfInlineChildrenMatchedByColumnsOverrides(): void
+    {
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $this->overrideForeignMatchFieldsOfHotels();
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([
+            'tt_content' => [
+                'NEW1' => [
+                    'pid' => 1,
+                    'CType' => 'text',
+                    'header' => 'Content with hotels',
+                    'tx_testirreforeignfield_hotels' => 'NEW2,NEW3',
+                ],
+            ],
+            'tx_testirreforeignfield_hotel' => [
+                'NEW2' => ['pid' => 1, 'title' => 'Hotel 1'],
+                'NEW3' => ['pid' => 1, 'title' => 'Hotel 2'],
+            ],
+        ], [], $backendUser);
+        $dataHandler->process_datamap();
+        $contentUid = (int)$dataHandler->substNEWwithIDs['NEW1'];
+        $firstHotelUid = (int)$dataHandler->substNEWwithIDs['NEW2'];
+        $secondHotelUid = (int)$dataHandler->substNEWwithIDs['NEW3'];
+
+        $backendUser->workspace = 1;
+        $this->get(Context::class)->setAspect('workspace', new WorkspaceAspect(1));
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['tt_content' => [$contentUid => ['tx_testirreforeignfield_hotels' => $secondHotelUid . ',' . $firstHotelUid]]], [], $backendUser);
+        $dataHandler->process_datamap();
+        $versionUid = (int)BackendUtility::getWorkspaceVersionOfRecord(1, 'tt_content', $contentUid, 'uid')['uid'];
+
+        $this->processCommandMap([
+            'tt_content' => [
+                $contentUid => ['version' => ['action' => 'publish', 'swapWith' => $versionUid]],
+            ],
+        ], $backendUser);
+
+        $queryBuilder = $this->getConnectionPool()->getQueryBuilderForTable('tx_testirreforeignfield_hotel');
+        $queryBuilder->getRestrictions()->removeAll();
+        $liveHotelUids = $queryBuilder->select('uid')
+            ->from('tx_testirreforeignfield_hotel')
+            ->where(
+                $queryBuilder->expr()->eq('parentid', $contentUid),
+                $queryBuilder->expr()->eq('t3ver_wsid', 0),
+                $queryBuilder->expr()->eq('deleted', 0),
+            )
+            ->orderBy('sorting')
+            ->executeQuery()
+            ->fetchFirstColumn();
+        self::assertSame([$secondHotelUid, $firstHotelUid], array_map(intval(...), $liveHotelUids));
     }
 
     private function overrideForeignMatchFieldsOfHotels(): void

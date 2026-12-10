@@ -27,6 +27,7 @@ use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\DataHandling\History\RecordHistoryStore;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
+use TYPO3\CMS\Core\Schema\RecordFieldResolver;
 use TYPO3\CMS\Core\Schema\RelationshipType;
 use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
@@ -80,6 +81,7 @@ class DataHandlerHook
         private readonly ConnectionPool $connectionPool,
         private readonly CommandMap $commandMap,
         private readonly DeletedPageMoveResolver $deletedPageMoveResolver,
+        private readonly RecordFieldResolver $recordFieldResolver,
     ) {}
 
     /**
@@ -607,7 +609,7 @@ class DataHandlerHook
         $swapVersion['t3ver_stage'] = 0;
         $swapVersion['t3ver_state'] = VersionState::DEFAULT_STATE->value;
         // Take care of relations in each field (e.g. IRRE)
-        foreach ($schema->getFields() as $field) {
+        foreach ($this->recordFieldResolver->getFields($schema, $swapVersion) as $field) {
             $this->version_swap_processFields($table, $field->getConfiguration(), $curVersion, $swapVersion, $dataHandler);
         }
         $dataHandler->versionPublishManyToManyRelations($table, $curVersion, $swapVersion, $workspaceId);

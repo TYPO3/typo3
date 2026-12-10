@@ -69,6 +69,24 @@ final readonly class RecordFieldResolver
         return new FieldCollection($fields);
     }
 
+    /**
+     * Whether a record type of the table overrides the configuration of a field. If not, every
+     * row uses the field configuration of the base schema and its record type does not matter.
+     */
+    public function hasColumnsOverrides(TcaSchema|string $schema): bool
+    {
+        $schema = $this->resolveSchema($schema);
+        if (!$schema->supportsSubSchema()) {
+            return false;
+        }
+        foreach ($schema->getSubSchemata() as $subSchema) {
+            if (($subSchema->getRawConfiguration()['columnsOverrides'] ?? []) !== []) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private function resolveSchema(TcaSchema|string $schema): TcaSchema
     {
         return $schema instanceof TcaSchema ? $schema : $this->tcaSchemaFactory->get($schema);

@@ -35,6 +35,7 @@ use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\Field\FieldTypeInterface;
 use TYPO3\CMS\Core\Schema\Field\RelationalFieldTypeInterface;
+use TYPO3\CMS\Core\Schema\RecordFieldResolver;
 use TYPO3\CMS\Core\Schema\RelationshipType;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
@@ -89,6 +90,7 @@ class ReferenceIndex
         private readonly Registry $registry,
         private readonly FlexFormTools $flexFormTools,
         private readonly TcaSchemaFactory $tcaSchemaFactory,
+        private readonly RecordFieldResolver $recordFieldResolver,
     ) {}
 
     /**
@@ -504,12 +506,16 @@ class ReferenceIndex
         $result = [];
         $relationFields = $this->getTableRelationFields($tableName);
         $tableTcaSchema = $this->tcaSchemaFactory->get($tableName);
+        // Resolving the record type may need a query, for instance for a type defined by a related record
+        $fields = $this->recordFieldResolver->hasColumnsOverrides($tableTcaSchema)
+            ? $this->recordFieldResolver->getFields($tableTcaSchema, $record)
+            : $tableTcaSchema->getFields();
         foreach ($relationFields as $fieldName) {
             $value = $record[$fieldName] ?? null;
-            if (!$tableTcaSchema->hasField($fieldName)) {
+            $field = $fields[$fieldName] ?? null;
+            if ($field === null) {
                 continue;
             }
-            $field = $tableTcaSchema->getField($fieldName);
             $fieldConfig = $field->getConfiguration();
             $resultsFromDatabase = $this->getRelationsFromRelationField($tableName, $value, $fieldConfig, (int)$record['uid'], $workspaceUid, $record);
             if (!empty($resultsFromDatabase)) {
