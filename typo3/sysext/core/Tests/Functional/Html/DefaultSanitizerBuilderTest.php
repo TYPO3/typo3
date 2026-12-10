@@ -151,7 +151,7 @@ final class DefaultSanitizerBuilderTest extends FunctionalTestCase
             ],
             '#912' => [
                 '<!---><p>',
-                '<!---&gt;&lt;p&gt;-->',
+                '<!----><p></p>',
             ],
             '#913' => [
                 '<!---!><p>',
