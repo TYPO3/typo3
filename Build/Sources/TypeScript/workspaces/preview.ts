@@ -16,6 +16,7 @@ import { SeverityEnum } from '@typo3/backend/enum/severity';
 import DocumentService from '@typo3/core/document-service';
 import Modal from '@typo3/backend/modal';
 import Utility from '@typo3/backend/utility';
+import { topLevelModuleImport } from '@typo3/backend/utility/top-level-module-import';
 import Workspaces from './workspaces';
 import ThrottleEvent from '@typo3/core/event/throttle-event';
 import '@typo3/workspaces/renderable/send-to-stage-form';
@@ -54,6 +55,11 @@ class Preview extends Workspaces {
 
   constructor() {
     super();
+
+    if (topDocument !== document) {
+      // The modal is rendered in the top level document, where the element must be registered as well
+      topLevelModuleImport('@typo3/workspaces/renderable/send-to-stage-form.js');
+    }
 
     DocumentService.ready().then((): void => {
       this.getElements();
