@@ -201,7 +201,7 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
     }
 
     /**
-     * Create an element on the page of element 1, using its input values, with submitted
+     * Create an element on the page of element 1, using its values, with submitted
      * data claiming the new element is a version of element 1. DataHandler sets the version
      * fields itself, so the claim must not exempt the new element from the unique check.
      */
@@ -210,11 +210,30 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
         $newTableIds = $this->actionService->createNewRecord(self::TABLE_Element, self::VALUE_PageId, [
             'title' => 'Created',
             't3ver_oid' => self::VALUE_ElementIdFirst,
+            't3ver_wsid' => 1,
             self::FIELD_UniqueInput => 'alpha',
             self::FIELD_UniqueInPidInput => 'delta',
             self::FIELD_UniqueExcludedInput => 'omega',
+            self::FIELD_UniqueSlug => 'alpha',
+            self::FIELD_UniqueInSiteSlug => 'sigma',
+            self::FIELD_UniqueInPidSlug => 'delta',
         ]);
         $this->recordIds['newElementId'] = $newTableIds[self::TABLE_Element][0];
+    }
+
+    /**
+     * Assign the slugs of element 1 to element 2, with submitted data claiming element 2
+     * is a version of element 1. The claim must not exempt element 1 from the unique check.
+     */
+    public function modifyElementWithValuesOfAnotherElementAndSubmittedVersionPointer(): void
+    {
+        $this->actionService->modifyRecord(self::TABLE_Element, self::VALUE_ElementIdSecond, [
+            't3ver_oid' => self::VALUE_ElementIdFirst,
+            't3ver_wsid' => 1,
+            self::FIELD_UniqueSlug => 'alpha',
+            self::FIELD_UniqueInSiteSlug => 'sigma',
+            self::FIELD_UniqueInPidSlug => 'delta',
+        ]);
     }
 
     /**

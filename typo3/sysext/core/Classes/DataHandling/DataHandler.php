@@ -1795,7 +1795,12 @@ class DataHandler
     {
         $workspaceId = $this->BE_USER->workspace;
         $helper = GeneralUtility::makeInstance(SlugHelper::class, $table, $field, $tcaFieldConf, $workspaceId);
-        $fullRecord = array_replace_recursive($currentRecordValues, $incomingFieldArray);
+        // The version fields tell SlugHelper which live record to ignore. They must come from the
+        // current record values, which DataHandler sets itself, and never from submitted data.
+        $fullRecord = array_replace_recursive(
+            $currentRecordValues,
+            array_diff_key($incomingFieldArray, array_flip(self::VERSION_FIELDS))
+        );
         // Generate a value if there is none, otherwise ensure that all characters are cleaned up
         if ($value === '') {
             $value = $helper->generate($fullRecord, $realPid);
