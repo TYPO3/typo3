@@ -8,15 +8,15 @@ const liveViewSelector = '.t3js-workspace-view-live';
 const workspaceViewSelector = '.t3js-workspace-view-workspace';
 
 /**
- * Creates a page in LIVE, renames it in the workspace and opens its preview.
+ * Creates a page in LIVE and renames it in the workspace.
  */
-async function openPreviewOfPageModifiedInWorkspace(
+async function modifyPageInWorkspace(
   page: Page,
   backend: BackendPage,
   workspace: Workspace,
   liveTitle: string,
   workspaceTitle: string
-): Promise<Page> {
+): Promise<void> {
   await page.goto('module/web/layout');
   await workspace.ensureLiveWorkspace();
   await backend.pageTree.isReady();
@@ -33,6 +33,19 @@ async function openPreviewOfPageModifiedInWorkspace(
   await editablePageTitle.locator('input[name="newPageTitle"]').fill(workspaceTitle);
   await editablePageTitle.locator('button[data-action="save"]').click();
   await expect(editablePageTitle.getByRole('heading')).toHaveText(workspaceTitle);
+}
+
+/**
+ * Creates a page in LIVE, renames it in the workspace and opens its preview.
+ */
+async function openPreviewOfPageModifiedInWorkspace(
+  page: Page,
+  backend: BackendPage,
+  workspace: Workspace,
+  liveTitle: string,
+  workspaceTitle: string
+): Promise<Page> {
+  await modifyPageInWorkspace(page, backend, workspace, liveTitle, workspaceTitle);
 
   const previewPromise = page.waitForEvent('popup');
   await backend.contentFrame.getByRole('button', { name: 'View webpage' }).click();
@@ -107,5 +120,21 @@ test.describe('Workspace preview', () => {
     await test.step('Both views show the published version', async () => {
       await expectViewsToShow(preview, workspaceTitle, workspaceTitle);
     });
+  });
+
+  test('Send to stage form is rendered when the preview is shown in the preview module', async ({ page, backend, workspace }) => {
+    test.slow();
+    const liveTitle = `Workspace Preview Module ${backend.getUnixTimestamp()}`;
+    const workspaceTitle = `${liveTitle} modified`;
+    await modifyPageInWorkspace(page, backend, workspace, liveTitle, workspaceTitle);
+
+    // Opening the module anew loads no other workspace module into the top level window,
+    // which renders the modal.
+    await backend.gotoModule('page_preview');
+    await backend.pageTree.open('styleguide frontend demo', workspaceTitle);
+
+    const preview = backend.contentFrame.locator('iframe[title="View selected page in different screen resolutions"]').contentFrame();
+    await preview.locator('.t3js-stage-buttons [data-action="send-to-stage"][data-direction="next"]').click();
+    await expect(page.locator('typo3-backend-modal > dialog typo3-workspaces-send-to-stage-form form')).toBeVisible();
   });
 });
