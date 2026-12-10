@@ -13,5 +13,9 @@ pages
 ,10,1,"InMountPage",1,1,31,31,0,0,0,0
 ,12,1,"InMountWorkspacePage",1,1,31,31,0,1,0,1
 ,13,12,"BelowWorkspacePage",1,1,31,31,0,1,0,1
+,14,1,"Under_scored page",1,1,31,31,0,0,0,0
+,15,1,"Underxscored page",1,1,31,31,0,0,0,0
+,16,1,"Discount 100% page",1,1,31,31,0,0,0,0
+,17,1,"Discount 1000 page",1,1,31,31,0,0,0,0
 ,20,0,"OutOfMountPage",1,0,31,0,1,0,0,0
 ,21,20,"OutOfMountChildPage",1,0,31,0,1,0,0,0

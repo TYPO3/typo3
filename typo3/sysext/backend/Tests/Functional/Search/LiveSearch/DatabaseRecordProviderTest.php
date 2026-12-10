@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Functional\Search\LiveSearch;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DependencyInjection\Container;
 use TYPO3\CMS\Backend\Search\Event\BeforeSearchInDatabaseRecordProviderEvent;
@@ -87,6 +88,21 @@ final class DatabaseRecordProviderTest extends FunctionalTestCase
     public function liveSearchFindsRecordOnNewWorkspacePageForNonAdminInWorkspace(): void
     {
         self::assertSame(1, $this->countForBackendUser(2, 'WorkspaceHeader', 1));
+    }
+
+    public static function liveSearchMatchesLikeWildcardsLiterallyDataProvider(): array
+    {
+        return [
+            'underscore' => ['under_scored'],
+            'percent sign' => ['100%'],
+        ];
+    }
+
+    #[DataProvider('liveSearchMatchesLikeWildcardsLiterallyDataProvider')]
+    #[Test]
+    public function liveSearchMatchesLikeWildcardsLiterally(string $query): void
+    {
+        self::assertSame(1, $this->countForBackendUser(1, $query));
     }
 
     #[Test]
