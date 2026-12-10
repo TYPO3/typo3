@@ -76,4 +76,45 @@ final class GroupResolverTest extends FunctionalTestCase
         $users = $subject->findAllUsersInGroups($groupIds, 'be_groups', 'be_users');
         self::assertEquals($expectedUsers, array_map(intval(...), array_column($users, 'uid')));
     }
+
+    public static function resolveGroupsForUserListsSubgroupsBeforeTheirGroupDataProvider(): \Generator
+    {
+        yield 'no group' => ['', []];
+        yield 'unknown group' => ['238', []];
+        yield 'hidden group' => ['11', []];
+        yield 'group without subgroups' => ['1', [1]];
+        yield 'subgroups including their own group are left out' => ['3', [2, 5, 3]];
+        yield 'subgroups are listed again for each group including them' => ['1,2,4,6', [1, 5, 3, 2, 4, 5, 3, 2, 6]];
+        yield 'hidden and deleted subgroups are left out with their subgroups' => ['10', [15, 13, 10]];
+        yield 'subgroups over several levels' => ['17', [15, 13, 10, 16, 17]];
+        yield 'group given as subgroup and directly' => ['13,15', [15, 13, 15]];
+    }
+
+    #[DataProvider('resolveGroupsForUserListsSubgroupsBeforeTheirGroupDataProvider')]
+    #[Test]
+    public function resolveGroupsForUserListsSubgroupsBeforeTheirGroup(string $userGroups, array $expectedGroups): void
+    {
+        $groups = $this->get(GroupResolver::class)->resolveGroupsForUser(['uid' => 42, 'usergroup' => $userGroups], 'be_groups');
+        self::assertSame($expectedGroups, array_map(intval(...), array_column($groups, 'uid')));
+    }
+
+    public static function findAllParentGroupIdsFindsGroupsIncludingTheGivenGroupsDataProvider(): \Generator
+    {
+        yield 'no parent group' => [[1], []];
+        yield 'parent groups over several levels, without the given group' => [[5], [2, 3, 6]];
+        yield 'given groups are left out' => [[2, 3], [6]];
+        yield 'hidden parent groups are left out with their parent groups' => [[13], [10, 16, 17]];
+        yield 'parent groups of a hidden group' => [[11], [10, 16, 17]];
+    }
+
+    /**
+     * @param list<int> $groupIds
+     * @param list<int> $expectedGroupIds
+     */
+    #[DataProvider('findAllParentGroupIdsFindsGroupsIncludingTheGivenGroupsDataProvider')]
+    #[Test]
+    public function findAllParentGroupIdsFindsGroupsIncludingTheGivenGroups(array $groupIds, array $expectedGroupIds): void
+    {
+        self::assertSame($expectedGroupIds, $this->get(GroupResolver::class)->findAllParentGroupIds($groupIds, 'be_groups'));
+    }
 }

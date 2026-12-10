@@ -27,9 +27,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 /**
  * A provider for resolving fe_groups / be_groups, including nested sub groups.
  *
- * When fetching subgroups, the current group (parent group) is handed in recursive.
- * Duplicates are suppressed: If a subgroup is including in multiple parent groups,
- * it will be resolved only once.
+ * Subgroups are fetched recursively with one query. A subgroup included by several
+ * groups is listed for each of them, a group is not listed below itself.
  *
  * @internal this is not part of TYPO3 Core API.
  */
@@ -38,6 +37,7 @@ readonly class GroupResolver
 {
     private const string SOURCE_FIELD = 'usergroup';
     private const string RECURSIVE_SOURCE_FIELD = 'subgroup';
+    private const string CTE_NAME = 'group_tree';
 
     public function __construct(
         private EventDispatcherInterface $eventDispatcher,
@@ -58,7 +58,7 @@ readonly class GroupResolver
     public function resolveGroupsForUser(array $userRecord, string $sourceTable): array
     {
         $originalGroupIds = GeneralUtility::intExplode(',', (string)($userRecord[self::SOURCE_FIELD] ?? ''), true);
-        $resolvedGroups = $this->fetchGroupsRecursive($sourceTable, $originalGroupIds);
+        $resolvedGroups = $this->orderGroupsRecursive($this->fetchGroupsWithSubgroups($sourceTable, $originalGroupIds), $originalGroupIds);
         $event = $this->eventDispatcher->dispatch(new AfterGroupsResolvedEvent($sourceTable, $resolvedGroups, $originalGroupIds, $userRecord));
         return $event->getGroups();
     }
@@ -81,7 +81,7 @@ readonly class GroupResolver
         if (empty($groupIds)) {
             return [];
         }
-        $parentGroupIds = $this->fetchParentGroupsRecursive($sourceTable, $groupIds, $groupIds);
+        $parentGroupIds = $this->fetchParentGroupIds($sourceTable, $groupIds);
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($userSourceTable);
         $queryBuilder
             ->select('*')
@@ -110,29 +110,29 @@ readonly class GroupResolver
      *
      * @param int[] $groupIds
      * @param string $sourceTable e.g. be_groups or fe_groups
-     * @return int[] uids of the including groups, without the given groups
+     * @return int[] uids of the including groups, without the given groups, ordered by uid
      */
     public function findAllParentGroupIds(array $groupIds, string $sourceTable): array
     {
         $groupIds = array_map(intval(...), $groupIds);
-        return $this->fetchParentGroupsRecursive($sourceTable, $groupIds, $groupIds);
+        return $this->fetchParentGroupIds($sourceTable, $groupIds);
     }
 
     /**
-     * Load a list of group uids, and take into account if groups have been loaded before.
+     * Lists the given groups in the given order, each preceded by its subgroups, recursively.
+     * A group is not listed below itself, a subgroup included by several groups is listed
+     * for each of them.
      *
+     * @param array<int, array<string, mixed>> $groups Group records by uid, as fetchGroupsWithSubgroups() returns them
      * @param int[] $groupIds
+     * @param int[] $processedGroupIds
      */
-    protected function fetchGroupsRecursive(string $sourceTable, array $groupIds, array $processedGroupIds = []): array
+    protected function orderGroupsRecursive(array $groups, array $groupIds, array $processedGroupIds = []): array
     {
-        if (empty($groupIds)) {
-            return [];
-        }
-        $foundGroups = $this->fetchRowsFromDatabase($sourceTable, $groupIds);
         $validGroups = [];
         foreach ($groupIds as $groupId) {
             // Database did not find the record
-            if (!is_array($foundGroups[$groupId] ?? null)) {
+            if (!is_array($groups[$groupId] ?? null)) {
                 continue;
             }
             // Record was already processed, continue to avoid adding this group again
@@ -140,15 +140,54 @@ readonly class GroupResolver
                 continue;
             }
             // Add sub groups first
-            $subgroupIds = GeneralUtility::intExplode(',', (string)($foundGroups[$groupId][self::RECURSIVE_SOURCE_FIELD] ?? ''), true);
+            $subgroupIds = GeneralUtility::intExplode(',', (string)($groups[$groupId][self::RECURSIVE_SOURCE_FIELD] ?? ''), true);
             if (!empty($subgroupIds)) {
-                $subgroups = $this->fetchGroupsRecursive($sourceTable, $subgroupIds, array_merge($processedGroupIds, [$groupId]));
+                $subgroups = $this->orderGroupsRecursive($groups, $subgroupIds, array_merge($processedGroupIds, [$groupId]));
                 $validGroups = array_merge($validGroups, $subgroups);
             }
             // Add main group after sub groups have been added
-            $validGroups[] = $foundGroups[$groupId];
+            $validGroups[] = $groups[$groupId];
         }
         return $validGroups;
+    }
+
+    /**
+     * Fetches the given groups and their subgroups, recursively, with one query. A group not
+     * matching the restrictions of the table, such as a hidden group, is left out together
+     * with the subgroups only it includes.
+     *
+     * @param int[] $groupIds
+     * @return array<int, array<string, mixed>> Group records by uid
+     */
+    protected function fetchGroupsWithSubgroups(string $sourceTable, array $groupIds): array
+    {
+        if ($groupIds === []) {
+            return [];
+        }
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable($sourceTable);
+        $expr = $queryBuilder->expr();
+        $initial = $this->connectionPool->getQueryBuilderForTable($sourceTable);
+        $initial
+            ->select('uid')
+            ->from($sourceTable)
+            ->where($expr->in('uid', $queryBuilder->createNamedParameter($groupIds, Connection::PARAM_INT_ARRAY)));
+        $recursive = $this->connectionPool->getQueryBuilderForTable($sourceTable);
+        $recursive
+            ->select('child.uid')
+            ->from(self::CTE_NAME, 'found')
+            ->innerJoin('found', $sourceTable, 'parent', $expr->eq('parent.uid', $queryBuilder->quoteIdentifier('found.uid')))
+            ->innerJoin('parent', $sourceTable, 'child', $expr->inSet('parent.' . self::RECURSIVE_SOURCE_FIELD, $queryBuilder->quoteIdentifier('child.uid'), true));
+        $queryBuilder->typo3_withRecursive(self::CTE_NAME, true, $initial, $recursive, [$queryBuilder->quoteIdentifier('uid')]);
+        $result = $queryBuilder
+            ->select('*')
+            ->from($sourceTable)
+            ->where($expr->in($sourceTable . '.uid', 'SELECT ' . $queryBuilder->quoteIdentifier('uid') . ' FROM ' . $queryBuilder->quoteIdentifier(self::CTE_NAME)))
+            ->executeQuery();
+        $groups = [];
+        while ($row = $result->fetchAssociative()) {
+            $groups[(int)$row['uid']] = $row;
+        }
+        return $groups;
     }
 
     /**
@@ -180,59 +219,41 @@ readonly class GroupResolver
     }
 
     /**
-     * Load a list of group uids, and take into account if groups have been loaded before as part of recursive detection.
+     * Finds the groups including one of the given groups as subgroup, recursively, with one
+     * query. A group not matching the restrictions of the table, such as a hidden group, is
+     * left out together with the groups only including it.
      *
-     * @param int[] $groupIds a list of groups to find THEIR ancestors
-     * @param array $processedGroupIds helper function to avoid recursive detection
-     * @return array a list of parent groups and thus, grand grand parent groups as well
+     * @param int[] $groupIds
+     * @return int[] uids of the including groups, without the given groups, ordered by uid
      */
-    protected function fetchParentGroupsRecursive(string $sourceTable, array $groupIds, array $processedGroupIds = []): array
+    protected function fetchParentGroupIds(string $sourceTable, array $groupIds): array
     {
-        if (empty($groupIds)) {
+        if ($groupIds === []) {
             return [];
         }
-        $parentGroups = $this->fetchParentGroupsFromDatabase($sourceTable, $groupIds);
-        $validParentGroupIds = [];
-        foreach ($parentGroups as $parentGroup) {
-            $parentGroupId = (int)$parentGroup['uid'];
-            // Record was already processed, continue to avoid adding this group again
-            if (in_array($parentGroupId, $processedGroupIds, true)) {
-                continue;
-            }
-            $processedGroupIds[] = $parentGroupId;
-            $validParentGroupIds[] = $parentGroupId;
-        }
-
-        $grandParentGroups = $this->fetchParentGroupsRecursive($sourceTable, $validParentGroupIds, $processedGroupIds);
-        return array_merge($validParentGroupIds, $grandParentGroups);
-    }
-
-    /**
-     * Find all groups that have a FIND_IN_SET(subgroups, [$subgroupIds]) => the parent groups
-     * via one SQL query.
-     */
-    protected function fetchParentGroupsFromDatabase(string $sourceTable, array $subgroupIds): array
-    {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($sourceTable);
-        $queryBuilder
-            ->select('*')
-            ->from($sourceTable);
-
-        $constraints = [];
-        foreach ($subgroupIds as $subgroupId) {
-            $constraints[] = $queryBuilder->expr()->inSet(self::RECURSIVE_SOURCE_FIELD, (string)$subgroupId);
-        }
-
-        $result = $queryBuilder
-            ->where(
-                $queryBuilder->expr()->or(...$constraints)
-            )
-            ->executeQuery();
-
-        $groups = [];
-        while ($row = $result->fetchAssociative()) {
-            $groups[(int)$row['uid']] = $row;
-        }
-        return $groups;
+        $expr = $queryBuilder->expr();
+        $initial = $this->connectionPool->getQueryBuilderForTable($sourceTable);
+        $initial
+            ->select('parent.uid')
+            ->from($sourceTable, 'parent')
+            ->where($expr->or(...array_map(
+                static fn(int $groupId): string => $expr->inSet('parent.' . self::RECURSIVE_SOURCE_FIELD, (string)$groupId),
+                $groupIds
+            )));
+        $recursive = $this->connectionPool->getQueryBuilderForTable($sourceTable);
+        $recursive
+            ->select('parent.uid')
+            ->from(self::CTE_NAME, 'found')
+            ->innerJoin('found', $sourceTable, 'parent', $expr->inSet('parent.' . self::RECURSIVE_SOURCE_FIELD, $queryBuilder->quoteIdentifier('found.uid'), true));
+        $queryBuilder->typo3_withRecursive(self::CTE_NAME, true, $initial, $recursive, [$queryBuilder->quoteIdentifier('uid')]);
+        $parentGroupIds = $queryBuilder
+            ->select('uid')
+            ->from(self::CTE_NAME)
+            ->where($expr->notIn('uid', $queryBuilder->createNamedParameter($groupIds, Connection::PARAM_INT_ARRAY)))
+            ->orderBy('uid')
+            ->executeQuery()
+            ->fetchFirstColumn();
+        return array_map(intval(...), $parentGroupIds);
     }
 }
