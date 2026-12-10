@@ -102,7 +102,22 @@ final class ActionTest extends AbstractActionTestCase
             'input unique' => 'alpha0',
             'input uniqueInPid' => 'delta0',
             'input unique (l10n excluded)' => 'omega0',
-        ], array_slice($this->getUniqueValues($this->recordIds['newElementId']), 0, 3));
+            'slug unique' => 'alpha-1',
+            'slug uniqueInSite' => 'sigma-1',
+            'slug uniqueInPid' => 'delta-1',
+        ], $this->getUniqueValues($this->recordIds['newElementId']));
+    }
+
+    #[Test]
+    public function modifyElementWithValuesOfAnotherElementAndSubmittedVersionPointer(): void
+    {
+        parent::modifyElementWithValuesOfAnotherElementAndSubmittedVersionPointer();
+
+        self::assertSame([
+            'slug unique' => 'alpha-1',
+            'slug uniqueInSite' => 'sigma-1',
+            'slug uniqueInPid' => 'delta-1',
+        ], array_slice($this->getUniqueValues(self::VALUE_ElementIdSecond), 3));
     }
 
     #[Test]
