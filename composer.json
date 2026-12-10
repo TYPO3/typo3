@@ -81,6 +81,7 @@
 		"league/flysystem-local": "^3.35",
 		"league/mime-type-detection": "^1.16.0",
 		"lolli42/finediff": "^1.1.2",
+		"masterminds/html5": "^2.13.0",
 		"nikic/php-parser": "^5.4.0",
 		"phpdocumentor/type-resolver": "^2.0.0",
 		"phpstan/phpdoc-parser": "^2.1",
