@@ -143,7 +143,7 @@ class LinkValidatorController
 
         $view->setTitle($this->getModuleTitle());
 
-        if ($backendUser->workspace !== 0 || !(($this->id && $this->pageRecord !== []) || (!$this->id && $backendUser->isAdmin()))) {
+        if ($backendUser->workspace !== 0 || ($this->id && $this->pageRecord === [])) {
             $view->addFlashMessage($languageService->sL('LLL:EXT:linkvalidator/Resources/Private/Language/Module/locallang.xlf:no.access'), $languageService->sL('LLL:EXT:linkvalidator/Resources/Private/Language/Module/locallang.xlf:no.access.title'), ContextualFeedbackSeverity::ERROR);
             return $view->renderResponse('Backend/Empty');
         }
