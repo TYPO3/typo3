@@ -695,6 +695,7 @@ final class RedirectServiceTest extends UnitTestCase
                 self::createStub(SetRegistry::class),
             ),
             self::createStub(PhpFrontend::class),
+            self::createStub(PackageManager::class),
         );
     }
 }
