@@ -71,29 +71,17 @@ class TranslationService
             $key = $locallangPathAndFilename . ':' . $key;
         }
 
-        // Parse the key to extract file reference and label key separately, which is
-        // required for TypoScript label overrides that are keyed by the file reference.
-        $keyParts = explode(':', $key);
-        if (str_starts_with($key, 'LLL:')) {
-            $locallangPathAndFilename = $keyParts[1] . ':' . $keyParts[2];
-            $key = $keyParts[3];
-        } elseif (PathUtility::isExtensionPath($key)) {
-            $locallangPathAndFilename = $keyParts[0] . ':' . $keyParts[1];
-            $key = $keyParts[2];
-        } elseif (count($keyParts) === 2) {
-            $locallangPathAndFilename = $keyParts[0];
-            $key = $keyParts[1];
-        }
-
         $request = $this->getRequest();
         $languageService = $this->createLanguageService($locale, $request);
 
-        if (!empty($locallangPathAndFilename) && $request) {
-            $this->applyTypoScriptOverrides($languageService, $locallangPathAndFilename, $request);
+        if ($request) {
+            $fileRef = $this->extractFileReferenceFromKey($key);
+            if ($fileRef !== '') {
+                $this->applyTypoScriptOverrides($languageService, $fileRef, $request);
+            }
         }
 
-        $fullReference = !empty($locallangPathAndFilename) ? $locallangPathAndFilename . ':' . $key : $key;
-        $value = $languageService->label($fullReference, $arguments ?? []);
+        $value = $languageService->label($key, $arguments ?? []);
         return $value ?? $defaultValue;
     }
 
@@ -680,14 +668,14 @@ class TranslationService
      */
     private function extractFileReferenceFromKey(string $key): string
     {
-        $strippedKey = str_starts_with($key, 'LLL:') ? substr($key, 4) : $key;
-        $keyParts = explode(':', $strippedKey);
-        if (PathUtility::isExtensionPath($strippedKey)) {
-            // e.g. EXT:my_ext/path/file.xlf -> keyParts[0]='EXT', keyParts[1]='my_ext/path/file.xlf'
-            return $keyParts[0] . ':' . ($keyParts[1] ?? '');
+        $reference = str_starts_with($key, 'LLL:') ? substr($key, 4) : $key;
+        $extensionPrefix = '';
+        if (PathUtility::isExtensionPath($reference)) {
+            $extensionPrefix = 'EXT:';
+            $reference = substr($reference, 4);
         }
-        // Semantic domain, e.g. 'my.domain:my.key' -> 'my.domain'
-        return $keyParts[0];
+        $parts = explode(':', $reference, 2);
+        return isset($parts[1]) ? $extensionPrefix . $parts[0] : '';
     }
 
     private function getRequest(): ?ServerRequestInterface
