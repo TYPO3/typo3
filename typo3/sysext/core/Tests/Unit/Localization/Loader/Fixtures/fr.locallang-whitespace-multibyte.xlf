@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en" target-language="fr" datatype="plaintext" original="EXT:core/Tests/Unit/Localization/Loader/Fixtures/locallang-whitespace-multibyte.xlf" date="2026-12-11T00:00:00Z" product-name="tests">
+    <header/>
+    <body>
+      <trans-unit id="agrave">
+        <source>from</source>
+        <!-- 0xC3 0xA0 = U+00E0 = "à" (NFC) -->
+        <target>à partir de</target>
+      </trans-unit>
+      <trans-unit id="nbsp">
+        <source>Hello!</source>
+        <!-- 0xC2 0xA0 = U+00A0 = NBSP -->
+        <target>Bonjour !</target>
+      </trans-unit>
+      <trans-unit id="multiline">
+        <source>Multibyte characters across lines</source>
+        <!-- 0xC5 0xA0 = U+0160 = "Š" -->
+        <target>
+          Šťastný   Привет
+          Ångström
+        </target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

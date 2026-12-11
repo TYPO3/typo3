@@ -339,8 +339,9 @@ final readonly class XliffLoader implements LoaderInterface
         $xmlSpace = $this->getXmlSpaceAttribute($element, $parentElement);
 
         if ($xmlSpace !== 'preserve') {
-            // Normalize whitespace: collapse multiple whitespace characters to single space
-            $text = preg_replace('/\s+/', ' ', $text);
+            // Collapse XML whitespace only: \s is locale-dependent and would also match
+            // bytes of multibyte UTF-8 characters, or non-breaking spaces with /u
+            $text = preg_replace('/[ \t\r\n]+/', ' ', $text);
             $text = trim($text);
         }
 
