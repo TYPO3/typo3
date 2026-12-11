@@ -24,19 +24,32 @@ use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
  *
  * @internal Internal for now until API stabilized. Use BackendUtility::getPagesTSconfig().
  */
-final readonly class PageTsConfig
+final class PageTsConfig
 {
-    private array $pageTsConfigArray;
+    /**
+     * @var RootNode|(\Closure(): RootNode)
+     */
+    private RootNode|\Closure $pageTsConfigTree;
+    private readonly array $pageTsConfigArray;
 
+    /**
+     * @param RootNode|(\Closure(): RootNode) $pageTsConfigTree The AST, or a closure that builds the
+     *        AST when it is accessed the first time. A closure is used along with $pageTsConfigArray.
+     */
     public function __construct(
-        private RootNode $pageTsConfigTree,
-        private array $conditionListWithVerdicts,
+        RootNode|\Closure $pageTsConfigTree,
+        private readonly array $conditionListWithVerdicts,
+        ?array $pageTsConfigArray = null,
     ) {
-        $this->pageTsConfigArray = $pageTsConfigTree->toArray();
+        $this->pageTsConfigTree = $pageTsConfigTree;
+        $this->pageTsConfigArray = $pageTsConfigArray ?? $this->getPageTsConfigTree()->toArray();
     }
 
     public function getPageTsConfigTree(): RootNode
     {
+        if ($this->pageTsConfigTree instanceof \Closure) {
+            $this->pageTsConfigTree = ($this->pageTsConfigTree)();
+        }
         return $this->pageTsConfigTree;
     }
 
@@ -48,5 +61,24 @@ final readonly class PageTsConfig
     public function getConditionListWithVerdicts(): array
     {
         return $this->conditionListWithVerdicts;
+    }
+
+    /**
+     * A closure can not be serialized, the AST is built instead.
+     */
+    public function __serialize(): array
+    {
+        return [
+            'pageTsConfigTree' => $this->getPageTsConfigTree(),
+            'conditionListWithVerdicts' => $this->conditionListWithVerdicts,
+            'pageTsConfigArray' => $this->pageTsConfigArray,
+        ];
+    }
+
+    public function __unserialize(array $data): void
+    {
+        $this->pageTsConfigTree = $data['pageTsConfigTree'];
+        $this->conditionListWithVerdicts = $data['conditionListWithVerdicts'];
+        $this->pageTsConfigArray = $data['pageTsConfigArray'];
     }
 }

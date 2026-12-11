@@ -133,6 +133,18 @@ final readonly class TsConfigTreeBuilder
         TokenizerInterface $tokenizer,
         ?PhpFrontend $cache = null
     ): RootInclude {
+        return $this->getPagesTsConfigTreeFromSources($this->getPagesTsConfigSources($rootLine, $cache), $tokenizer, $cache);
+    }
+
+    /**
+     * Collect all page TSconfig snippets that apply to the given rootline.
+     *
+     * @return array<string, array{content: string, filename?: string|null}>
+     */
+    public function getPagesTsConfigSources(
+        array $rootLine,
+        ?PhpFrontend $cache = null
+    ): array {
         $collectedPagesTsConfigArray = [];
 
         $collectedPagesTsConfigArray += $this->getPackagePageTsConfigTree($cache);
@@ -150,9 +162,19 @@ final readonly class TsConfigTreeBuilder
         foreach ($collectedPagesTsConfigContentArray as $key => $content) {
             $collectedPagesTsConfigArray[$key]['content'] = $content;
         }
+        return $collectedPagesTsConfigArray;
+    }
 
+    /**
+     * @param array<string, array{content: string, filename?: string|null}> $sources As returned by getPagesTsConfigSources()
+     */
+    public function getPagesTsConfigTreeFromSources(
+        array $sources,
+        TokenizerInterface $tokenizer,
+        ?PhpFrontend $cache = null
+    ): RootInclude {
         $includeTree = new RootInclude();
-        foreach ($collectedPagesTsConfigArray as $key => $descriptor) {
+        foreach ($sources as $key => $descriptor) {
             $typoScriptString = $descriptor['content'];
             $filename = $descriptor['filename'] ?? null;
             $includeTree->addChild($this->getTreeFromString((string)$key, $typoScriptString, $tokenizer, $cache, $filename));

@@ -1,0 +1,5 @@
+[4 in tree.rootLineIds]
+nestedValue = matchedInner
+[ELSE]
+nestedValue = elseInner
+[END]
