@@ -378,7 +378,7 @@ final class ConstraintDecoratingValidatorTest extends FunctionalTestCase
     }
 
     /**
-     * A locale known to TYPO3 but without a Symfony validator catalog (Korean) falls back to English.
+     * A locale without a Symfony validator catalog falls back to English.
      */
     #[Test]
     public function validateFallsBackToEnglishIfLocaleHasNoSymfonyCatalog(): void
@@ -386,7 +386,7 @@ final class ConstraintDecoratingValidatorTest extends FunctionalTestCase
         // Given
         $GLOBALS['TYPO3_REQUEST'] = new ServerRequest()
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
-            ->withAttribute('language', new SiteLanguage(1, 'ko-KR', new Uri('/x'), ['typo3Language' => 'ko']));
+            ->withAttribute('language', new SiteLanguage(1, 'qaa', new Uri('/x'), ['typo3Language' => 'qaa']));
         $subject = new ConstraintDecoratingValidator(new Length(max: 80));
 
         // When
