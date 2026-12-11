@@ -325,4 +325,37 @@ final class XliffLoaderTest extends UnitTestCase
         self::assertEquals('Multiple   spaces   here', $messages['spaces.preserve']);
         self::assertEquals("\n          Indented text\n          with multiple lines\n          and   extra   spaces\n        ", $messages['mixed.preserve']);
     }
+
+    public static function normalizingWhitespaceKeepsMultibyteCharactersIntactDataProvider(): \Generator
+    {
+        yield 'C' => [['C']];
+        yield 'fr_FR.UTF-8' => [['fr_FR.UTF-8', 'fr_FR.utf8', 'fr_FR']];
+        yield 'de_DE.UTF-8' => [['de_DE.UTF-8', 'de_DE.utf8', 'de_DE']];
+        yield 'en_US.ISO8859-1' => [['en_US.ISO8859-1', 'en_US.ISO-8859-1', 'en_US']];
+    }
+
+    /**
+     * Bytes 0xA0 and 0x85 are continuation bytes of many UTF-8 characters, which
+     * some C libraries (e.g. on macOS) classify as whitespace in non-C locales.
+     */
+    #[DataProvider('normalizingWhitespaceKeepsMultibyteCharactersIntactDataProvider')]
+    #[Test]
+    public function normalizingWhitespaceKeepsMultibyteCharactersIntact(array $locales): void
+    {
+        $subject = new XliffLoader();
+        $previousLocale = setlocale(LC_CTYPE, '0');
+        setlocale(LC_CTYPE, $locales);
+        try {
+            $messages = $subject->load(__DIR__ . '/Fixtures/fr.locallang-whitespace-multibyte.xlf', 'fr')->all('messages');
+        } finally {
+            setlocale(LC_CTYPE, $previousLocale);
+        }
+
+        // 0xC3 0xA0 = U+00E0 = "à" (NFC)
+        self::assertSame("\xC3\xA0" . ' partir de', $messages['agrave']);
+        // 0xC2 0xA0 = U+00A0 = NBSP
+        self::assertSame("Bonjour\xC2\xA0!", $messages['nbsp']);
+        // 0xC5 0xA0 = U+0160 = "Š"
+        self::assertSame("\xC5\xA0" . 'ťastný Привет Ångström', $messages['multiline']);
+    }
 }
