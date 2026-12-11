@@ -422,7 +422,7 @@ class PageTreeRepository
         foreach ($dbMounts as $mount) {
             $entryPointRootLine = GeneralUtility::makeInstance(PageAncestryResolver::class)
                 ->resolve((int)$mount, $this->currentWorkspace)
-                ->toLegacyRootLine();
+                ->getRawPages();
             foreach ($entryPointRootLine as $page) {
                 $pageId = (int)$page['uid'];
                 if (in_array($pageId, $ids) || $pageId === 0) {
@@ -722,7 +722,7 @@ class PageTreeRepository
         foreach ($pages as $key => $pageRecord) {
             $rootline = GeneralUtility::makeInstance(PageAncestryResolver::class)
                 ->resolve((int)$pageRecord['uid'], $this->currentWorkspace)
-                ->toLegacyRootLine();
+                ->getRawPages();
             $rootline = array_reverse($rootline);
             if (!in_array(0, $mountPoints, true)) {
                 $isInsideMountPoints = false;

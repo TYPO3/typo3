@@ -131,7 +131,7 @@ final readonly class PageTsConfigRecordsOverviewController
         $pageArray = [];
 
         while ($row = $res->fetchAssociative()) {
-            $pageArray = $this->setInPageArray($pageArray, $this->pageAncestryResolver->resolve((int)$row['uid'], 0)->toLegacyRootLine(), $row);
+            $pageArray = $this->setInPageArray($pageArray, $this->pageAncestryResolver->resolve((int)$row['uid'], 0)->getRawPages(), $row);
         }
         return $this->getList($currentModule, $pageArray);
     }

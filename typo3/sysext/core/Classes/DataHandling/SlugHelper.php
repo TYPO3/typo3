@@ -585,7 +585,7 @@ class SlugHelper
     {
         $rootLine = GeneralUtility::makeInstance(PageAncestryResolver::class)
             ->resolve($pid, $this->workspaceId)
-            ->toLegacyRootLine();
+            ->getRawPages();
         $excludeDokTypes = [
             PageRepository::DOKTYPE_SPACER,
             PageRepository::DOKTYPE_SYSFOLDER,

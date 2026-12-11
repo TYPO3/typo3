@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Linkvalidator\Tests\Functional\Repository;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Linkvalidator\Repository\PagesRepository;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -38,7 +39,7 @@ final class PagesRepositoryTest extends FunctionalTestCase
     public function getAllSubpagesForPageReturnsSubpages(int $depth, bool $considerHidden, array $expectedPageIds): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/PagesRepositoryTest/subpages.csv');
-        $pageIds = new PagesRepository()->getAllSubpagesForPage(1, $depth, '', $considerHidden);
+        $pageIds = new PagesRepository($this->get(PageAncestryResolver::class))->getAllSubpagesForPage(1, $depth, '', $considerHidden);
         sort($pageIds);
         self::assertSame($expectedPageIds, $pageIds);
     }
@@ -48,7 +49,7 @@ final class PagesRepositoryTest extends FunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/PagesRepositoryTest/subpages.csv');
         $permsClause = $this->setUpBackendUser(2)->getPagePermsClause(Permission::PAGE_SHOW);
-        $pageIds = new PagesRepository()->getAllSubpagesForPage(1, 99, $permsClause);
+        $pageIds = new PagesRepository($this->get(PageAncestryResolver::class))->getAllSubpagesForPage(1, 99, $permsClause);
         sort($pageIds);
         self::assertSame([2, 3, 5, 10, 12], $pageIds);
     }
@@ -67,7 +68,7 @@ final class PagesRepositoryTest extends FunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/PagesRepositoryTest/rootline_mixed.csv');
         $pageInfo = ['uid' => $uid, 'pid' => $pid, 'hidden' => $hidden, 'extendToSubpages' => false];
-        self::assertSame($expected, new PagesRepository()->doesRootLineContainHiddenPages($pageInfo));
+        self::assertSame($expected, new PagesRepository($this->get(PageAncestryResolver::class))->doesRootLineContainHiddenPages($pageInfo));
     }
 
     #[Test]
@@ -81,7 +82,7 @@ final class PagesRepositoryTest extends FunctionalTestCase
         ];
 
         $this->importCSVDataSet(__DIR__ . '/Fixtures/PagesRepositoryTest/rootline_with_hidden_and_extendToSubpages.csv');
-        $pagesRepository = new PagesRepository();
+        $pagesRepository = new PagesRepository($this->get(PageAncestryResolver::class));
         $result = $pagesRepository->doesRootLineContainHiddenPages($pageInfo);
         self::assertTrue($result);
     }
@@ -97,7 +98,7 @@ final class PagesRepositoryTest extends FunctionalTestCase
         ];
 
         $this->importCSVDataSet(__DIR__ . '/Fixtures/PagesRepositoryTest/rootline_without_hidden_and_extendToSubpages.csv');
-        $pagesRepository = new PagesRepository();
+        $pagesRepository = new PagesRepository($this->get(PageAncestryResolver::class));
         $result = $pagesRepository->doesRootLineContainHiddenPages($pageInfo);
         self::assertFalse($result);
     }

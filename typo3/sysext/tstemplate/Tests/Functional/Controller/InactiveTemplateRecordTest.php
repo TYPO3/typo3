@@ -92,11 +92,29 @@ final class InactiveTemplateRecordTest extends FunctionalTestCase
         self::assertStringNotContainsString($message, $content);
     }
 
-    private function renderModule(string $moduleIdentifier, string $controller, string $action, int $templateUid): string
+    public static function modulesLinkingToTheClosestTemplateRecordDataProvider(): array
+    {
+        return [
+            'Edit TypoScript Record' => ['web_typoscript_infomodify', InfoModifyController::class],
+            'Constant Editor' => ['web_typoscript_constanteditor', ConstantEditorController::class],
+        ];
+    }
+
+    #[DataProvider('modulesLinkingToTheClosestTemplateRecordDataProvider')]
+    #[Test]
+    public function pageWithoutTemplateRecordLinksToTheClosestPageWithTemplateRecord(string $moduleIdentifier, string $controller): void
+    {
+        $content = $this->renderModule($moduleIdentifier, $controller, 'handleRequest', 0, 3);
+
+        self::assertMatchesRegularExpression('/located on page (\'|&#039;)Root(\'|&#039;) \(uid 1\)/', $content);
+        self::assertStringContainsString('id=1', $content);
+    }
+
+    private function renderModule(string $moduleIdentifier, string $controller, string $action, int $templateUid, int $pageId = 1): string
     {
         $module = $this->get(ModuleProvider::class)->getModule($moduleIdentifier, $GLOBALS['BE_USER']);
         $request = new ServerRequest('https://example.com/typo3' . $module->getPath(), 'POST')
-            ->withQueryParams(['id' => 1])
+            ->withQueryParams(['id' => $pageId])
             ->withParsedBody(['selectedTemplate' => $templateUid])
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
             ->withAttribute('route', new Route($module->getPath(), [

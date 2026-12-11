@@ -78,7 +78,7 @@ readonly class CodeCompletionController
     {
         $rootLine = $this->pageAncestryResolver
             ->resolve($pageId, (int)$GLOBALS['BE_USER']->workspace)
-            ->toLegacyRootLine(false);
+            ->getRawPages(false);
         $sysTemplateRows = $this->sysTemplateRepository->getSysTemplateRowsByRootline($rootLine, $request);
         /** @var SiteInterface|null $site */
         $site = $request->getAttribute('site');

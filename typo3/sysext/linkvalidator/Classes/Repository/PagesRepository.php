@@ -36,6 +36,10 @@ class PagesRepository
 {
     protected const TABLE = 'pages';
 
+    public function __construct(
+        private readonly PageAncestryResolver $pageAncestryResolver,
+    ) {}
+
     /**
      * Check if rootline contains a hidden page (including current page)
      *
@@ -60,9 +64,9 @@ class PagesRepository
         }
 
         // The pages above, deleted pages included, resolved with one query
-        $rootLine = GeneralUtility::makeInstance(PageAncestryResolver::class)->resolve($pid, 0, true)->toLegacyRootLine(false);
-        foreach ($rootLine as $page) {
-            if ((bool)($page['hidden'] ?? false) && (bool)($page['extendToSubpages'] ?? false)) {
+        foreach ($this->pageAncestryResolver->resolve($pid, 0, true) as $page) {
+            $rawRecord = $page->getRawRecord();
+            if ($page->getSystemProperties()?->isDisabled() && $rawRecord->has('extendToSubpages') && (bool)$rawRecord->get('extendToSubpages')) {
                 return true;
             }
         }

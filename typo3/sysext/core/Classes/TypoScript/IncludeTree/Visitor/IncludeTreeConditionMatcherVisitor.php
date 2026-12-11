@@ -116,7 +116,7 @@ final class IncludeTreeConditionMatcherVisitor implements IncludeTreeVisitorInte
         if ($fullRootLine === null && $pageId > 0) {
             $fullRootLine = $this->pageAncestryResolver
                 ->resolve((int)$pageId, (int)$this->context->getPropertyFromAspect('workspace', 'id', 0))
-                ->toLegacyRootLine();
+                ->getRawPages();
             ksort($fullRootLine);
         }
         // 'tree' is always exposed to the expression language, even when no rootline could be

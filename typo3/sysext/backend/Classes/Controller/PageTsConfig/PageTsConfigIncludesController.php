@@ -93,7 +93,7 @@ final readonly class PageTsConfigIncludesController
         }
 
         // Base page TSconfig tree
-        $rootLine = $this->pageAncestryResolver->resolve($pageUid, (int)$this->getBackendUser()->workspace)->toLegacyRootLine();
+        $rootLine = $this->pageAncestryResolver->resolve($pageUid, (int)$this->getBackendUser()->workspace)->getRawPages();
         ksort($rootLine);
         $pageTsConfigTree = $this->tsConfigTreeBuilder->getPagesTsConfigTree($rootLine, new LosslessTokenizer());
 
@@ -180,7 +180,7 @@ final readonly class PageTsConfigIncludesController
             }
         } else {
             // Base page TSconfig tree
-            $rootLine = $this->pageAncestryResolver->resolve($pageUid, (int)$this->getBackendUser()->workspace)->toLegacyRootLine();
+            $rootLine = $this->pageAncestryResolver->resolve($pageUid, (int)$this->getBackendUser()->workspace)->getRawPages();
             ksort($rootLine);
             $includeTree = $this->tsConfigTreeBuilder->getPagesTsConfigTree($rootLine, new LosslessTokenizer());
 
@@ -251,7 +251,7 @@ final readonly class PageTsConfigIncludesController
             }
         } else {
             // Base page TSconfig tree
-            $rootLine = $this->pageAncestryResolver->resolve($pageUid, (int)$this->getBackendUser()->workspace)->toLegacyRootLine();
+            $rootLine = $this->pageAncestryResolver->resolve($pageUid, (int)$this->getBackendUser()->workspace)->getRawPages();
             ksort($rootLine);
             $includeTree = $this->tsConfigTreeBuilder->getPagesTsConfigTree($rootLine, new LosslessTokenizer());
 

@@ -57,7 +57,7 @@ final class PageAncestryResolverTest extends FunctionalTestCase
         $subject = $this->get(PageAncestryResolver::class)->resolve(4711, 0);
         self::assertNull($subject->getPage());
         self::assertFalse($subject->isComplete());
-        self::assertSame([], $subject->toLegacyRootLine());
+        self::assertSame([], $subject->getRawPages());
     }
 
     #[Test]
@@ -157,7 +157,7 @@ final class PageAncestryResolverTest extends FunctionalTestCase
         );
         self::assertSame(
             $reduce(GeneralUtility::makeInstance(RootlineUtility::class, $pageId)->get()),
-            $reduce($this->get(PageAncestryResolver::class)->resolve($pageId, 0)->toLegacyRootLine(false))
+            $reduce($this->get(PageAncestryResolver::class)->resolve($pageId, 0)->getRawPages(false))
         );
     }
 
@@ -193,7 +193,7 @@ final class PageAncestryResolverTest extends FunctionalTestCase
             $expected = $resolver->resolve($pageId, $workspaceId);
             self::assertSame($expected->getPageIds(), $preloaded[$index]->getPageIds(), 'Page ' . $pageId);
             self::assertSame($expected->isComplete(), $preloaded[$index]->isComplete(), 'Page ' . $pageId);
-            self::assertSame($expected->toLegacyRootLine(), $preloaded[$index]->toLegacyRootLine(), 'Page ' . $pageId);
+            self::assertSame($expected->getRawPages(), $preloaded[$index]->getRawPages(), 'Page ' . $pageId);
         }
     }
 
@@ -233,7 +233,7 @@ final class PageAncestryResolverTest extends FunctionalTestCase
         );
         self::assertSame(
             $reduce(BackendUtility::BEgetRootLine($pageId, '', true)),
-            $reduce($this->get(PageAncestryResolver::class)->resolve($pageId, $workspaceId)->toLegacyRootLine())
+            $reduce($this->get(PageAncestryResolver::class)->resolve($pageId, $workspaceId)->getRawPages())
         );
     }
 }

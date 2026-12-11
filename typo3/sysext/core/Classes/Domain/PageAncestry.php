@@ -23,7 +23,17 @@ use TYPO3\CMS\Core\Domain\Record\PagePermissions;
  * The ancestry of a page: the page itself and its parent pages up to the root level,
  * ordered from the page to the root level.
  *
- * Page objects are only created when they are accessed.
+ * Pick the representation by what is needed of the pages:
+ *
+ * - getPageIds() for the uids only, no page objects are created
+ * - iterating, getPage() or getPagesFromRootLevel() for Page objects, to evaluate the
+ *   system properties - hidden, deleted, sorting, start and end time, user groups - and
+ *   the page type independent of the field names, or to hand pages on to templates
+ * - getRawPages() for the database rows, to hand them on to APIs expecting a rootline
+ *   array - TypoScript, TSconfig, the site lookup, FormEngine, page previews - or to
+ *   read fields that are not available for every page type
+ *
+ * Page objects are only created when they are accessed, once per page.
  *
  * @implements \IteratorAggregate<int, Page>
  */
@@ -109,17 +119,18 @@ final class PageAncestry implements \IteratorAggregate, \Countable
     }
 
     /**
-     * Returns the records in the structure of BackendUtility::BEgetRootLine(): keys count
-     * from the root level, ordered from the page to the root level, and a complete ancestry
-     * ends with a record for the virtual tree root with uid 0.
+     * Returns the database rows of the pages as rootline array: keys count from the root
+     * level, ordered from the page to the root level, and a complete ancestry ends with a
+     * row for the virtual tree root with uid 0, as BackendUtility::BEgetRootLine() did.
      *
      * Without the virtual tree root, this is the structure of RootlineUtility::get() as
      * expected by TypoScript: the page on the root level has the key 0.
      *
-     * @internal Only to be used to migrate consumers of BackendUtility::BEgetRootLine()
-     *           and RootlineUtility::get().
+     * Use getPageIds() or the Page objects instead, if the rows are not handed on.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    public function toLegacyRootLine(bool $includeVirtualRoot = true): array
+    public function getRawPages(bool $includeVirtualRoot = true): array
     {
         $includeVirtualRoot = $includeVirtualRoot && $this->isComplete();
         $key = count($this->records) + ($includeVirtualRoot ? 1 : 0);

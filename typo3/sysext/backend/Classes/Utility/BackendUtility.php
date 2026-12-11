@@ -592,7 +592,7 @@ class BackendUtility
         $pageUid = (int)$pageUid;
         $fullRootLine = GeneralUtility::makeInstance(PageAncestryResolver::class)
             ->resolve($pageUid, (int)(static::getBackendUserAuthentication()->workspace ?? 0))
-            ->toLegacyRootLine();
+            ->getRawPages();
         // Order correctly
         ksort($fullRootLine);
 

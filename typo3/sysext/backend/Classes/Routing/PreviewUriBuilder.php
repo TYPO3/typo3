@@ -440,7 +440,7 @@ class PreviewUriBuilder
      */
     private static function resolveRootLine(int $pageId): array
     {
-        return self::resolvePageAncestry($pageId)->toLegacyRootLine();
+        return self::resolvePageAncestry($pageId)->getRawPages();
     }
 
     protected function buildAttributes(?array $options = null): ?array

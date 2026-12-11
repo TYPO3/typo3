@@ -211,7 +211,7 @@ readonly class PreviewUriBuilder
         if (!is_array($page)) {
             return [];
         }
-        $rootLine = $this->pageAncestryResolver->resolve($pageId, (int)$this->getBackendUser()->workspace)->toLegacyRootLine();
+        $rootLine = $this->pageAncestryResolver->resolve($pageId, (int)$this->getBackendUser()->workspace)->getRawPages();
         $parameters = BackendPreviewUriBuilder::getAdditionalQueryParametersForAccessRestrictedPages($page, clone $this->context, $rootLine);
         return array_intersect_key($parameters, ['ADMCMD_simTime' => true]);
     }

@@ -62,7 +62,7 @@ readonly class SiteResolver implements MiddlewareInterface
         if ($pageId > 0) {
             $rootLine = $this->pageAncestryResolver
                 ->resolve($pageId, (int)$this->context->getPropertyFromAspect('workspace', 'id', 0))
-                ->toLegacyRootLine();
+                ->getRawPages();
         }
         $site = $this->siteMatcher->matchByPageId($pageId, $rootLine);
         $request = $request->withAttribute('site', $site);

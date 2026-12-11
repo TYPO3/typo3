@@ -130,7 +130,7 @@ final readonly class PreviewController
 
             // Build URL for live version of page
             $page = BackendUtility::getRecord('pages', $pageUid);
-            $rootline = $this->pageAncestryResolver->resolve($pageUid, 0)->toLegacyRootLine();
+            $rootline = $this->pageAncestryResolver->resolve($pageUid, 0)->getRawPages();
             $queryParametersLive = PreviewUriBuilder::getAdditionalQueryParametersForAccessRestrictedPages(
                 $page,
                 clone $this->context,
@@ -150,7 +150,7 @@ final readonly class PreviewController
 
             // Build URL for draft version of page
             $page = BackendUtility::getRecordWSOL('pages', $pageUid);
-            $rootline = $this->pageAncestryResolver->resolve($pageUid, (int)$this->getBackendUser()->workspace)->toLegacyRootLine();
+            $rootline = $this->pageAncestryResolver->resolve($pageUid, (int)$this->getBackendUser()->workspace)->getRawPages();
             $queryParametersDraft = PreviewUriBuilder::getAdditionalQueryParametersForAccessRestrictedPages(
                 $page,
                 clone $this->context,

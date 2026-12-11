@@ -197,7 +197,7 @@ final readonly class RecordIndexer
      */
     private function getLocalRootLineUids(int $pageId): array
     {
-        $rootLine = $this->pageAncestryResolver->resolve($pageId, 0)->toLegacyRootLine(false);
+        $rootLine = $this->pageAncestryResolver->resolve($pageId, 0)->getRawPages(false);
         $uids = [];
         foreach (array_reverse($rootLine) as $page) {
             if (!empty($page['is_siteroot'])) {

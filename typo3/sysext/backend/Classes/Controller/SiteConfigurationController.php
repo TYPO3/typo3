@@ -1076,7 +1076,7 @@ readonly class SiteConfigurationController
 
         $pages = [];
         while ($row = $statement->fetchAssociative()) {
-            $row['rootline'] = $this->pageAncestryResolver->resolve((int)$row['uid'], (int)$this->getBackendUser()->workspace)->toLegacyRootLine();
+            $row['rootline'] = $this->pageAncestryResolver->resolve((int)$row['uid'], (int)$this->getBackendUser()->workspace)->getRawPages();
             array_pop($row['rootline']);
             $row['rootline'] = array_reverse($row['rootline']);
             $pages[(int)$row['uid']] = $row;

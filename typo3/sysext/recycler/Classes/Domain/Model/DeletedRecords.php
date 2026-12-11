@@ -294,16 +294,13 @@ class DeletedRecords
      */
     protected function getDeletedParentPages(int $uid, array &$pages = []): array
     {
-        $deletedField = $this->tcaSchemaFactory->get('pages')->getCapability(TcaSchemaCapability::SoftDelete)->getFieldName();
         // The page and its parent pages, deleted pages included, resolved with one query
-        $rootLine = $this->pageAncestryResolver
-            ->resolve($uid, (int)$this->getBackendUser()->workspace, true)
-            ->toLegacyRootLine(false);
-        foreach ($rootLine as $page) {
-            if (!(int)($page[$deletedField] ?? 0)) {
+        $ancestry = $this->pageAncestryResolver->resolve($uid, (int)$this->getBackendUser()->workspace, true);
+        foreach ($ancestry as $page) {
+            if (!$page->getSystemProperties()?->isDeleted()) {
                 break;
             }
-            $pages[] = (int)$page['uid'];
+            $pages[] = $page->getUid();
         }
         return $pages;
     }

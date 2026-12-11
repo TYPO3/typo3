@@ -36,7 +36,7 @@ class DatabasePageRootline implements FormDataProviderInterface
     {
         $result['rootline'] = $this->pageAncestryResolver
             ->resolve((int)$result['effectivePid'], (int)($GLOBALS['BE_USER']->workspace ?? 0))
-            ->toLegacyRootLine();
+            ->getRawPages();
         return $result;
     }
 }

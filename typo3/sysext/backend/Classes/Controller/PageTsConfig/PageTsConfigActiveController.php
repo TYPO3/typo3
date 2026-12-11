@@ -127,7 +127,7 @@ final readonly class PageTsConfigActiveController
         }
 
         // Base page TSconfig tree
-        $rootLine = $this->pageAncestryResolver->resolve($pageUid, (int)$this->getBackendUser()->workspace)->toLegacyRootLine();
+        $rootLine = $this->pageAncestryResolver->resolve($pageUid, (int)$this->getBackendUser()->workspace)->getRawPages();
         ksort($rootLine);
         $pagesTsConfigTree = $this->tsConfigTreeBuilder->getPagesTsConfigTree($rootLine, new LosslessTokenizer());
 

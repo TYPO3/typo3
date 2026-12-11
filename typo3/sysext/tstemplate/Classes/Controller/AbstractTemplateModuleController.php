@@ -33,6 +33,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Domain\Page;
 use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\RedirectResponse;
@@ -60,6 +61,7 @@ abstract class AbstractTemplateModuleController
     private DataHandler $dataHandler;
     private TcaSchemaFactory $tcaSchemaFactory;
     private Context $context;
+    protected PageAncestryResolver $pageAncestryResolver;
 
     public function injectIconFactory(IconFactory $iconFactory): void
     {
@@ -94,6 +96,11 @@ abstract class AbstractTemplateModuleController
     public function injectComponentFactory(ComponentFactory $componentFactory): void
     {
         $this->componentFactory = $componentFactory;
+    }
+
+    public function injectPageAncestryResolver(PageAncestryResolver $pageAncestryResolver): void
+    {
+        $this->pageAncestryResolver = $pageAncestryResolver;
     }
 
     public function injectContext(Context $context): void
@@ -152,7 +159,6 @@ abstract class AbstractTemplateModuleController
         if ($previewUriBuilder->isPreviewable()) {
             $view->addButtonToButtonBar($this->componentFactory->createViewButton(
                 $previewUriBuilder
-                    ->withRootLine(GeneralUtility::makeInstance(PageAncestryResolver::class)->resolve((int)$pageRecord['uid'], (int)$this->getBackendUser()->workspace)->toLegacyRootLine())
                     ->buildDispatcherDataAttributes() ?? []
             ), ButtonBar::BUTTON_POSITION_LEFT, 99);
         }
@@ -178,25 +184,24 @@ abstract class AbstractTemplateModuleController
      */
     protected function getRootLine(int $pageId): array
     {
-        return GeneralUtility::makeInstance(PageAncestryResolver::class)
+        return $this->pageAncestryResolver
             ->resolve($pageId, (int)$this->getBackendUser()->workspace)
-            ->toLegacyRootLine(false);
+            ->getRawPages(false);
     }
 
     /**
-     * Get the closest page row that has a template up in rootline
+     * Get the closest page in the rootline that has a template record
      */
-    protected function getClosestAncestorPageWithTemplateRecord(int $pageId): array
+    protected function getClosestAncestorPageWithTemplateRecord(int $pageId): ?Page
     {
-        $rootLine = GeneralUtility::makeInstance(PageAncestryResolver::class)
-            ->resolve($pageId, (int)$this->getBackendUser()->workspace)
-            ->toLegacyRootLine();
-        foreach ($rootLine as $rootlineNode) {
-            if ($this->getFirstTemplateRecordOnPage((int)$rootlineNode['uid'])) {
-                return $rootlineNode;
+        $ancestry = $this->pageAncestryResolver
+            ->resolve($pageId, (int)$this->getBackendUser()->workspace);
+        foreach ($ancestry as $page) {
+            if ($this->getFirstTemplateRecordOnPage($page->getUid())) {
+                return $page;
             }
         }
-        return [];
+        return null;
     }
 
     protected function getScopedRootline(SiteInterface $site, array $fullRootLine): array

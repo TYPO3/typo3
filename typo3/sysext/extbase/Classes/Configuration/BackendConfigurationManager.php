@@ -168,7 +168,7 @@ final readonly class BackendConfigurationManager
         if ($currentPageId > 0) {
             $rootLine = $this->pageAncestryResolver
                 ->resolve($currentPageId, (int)$this->context->getPropertyFromAspect('workspace', 'id', 0))
-                ->toLegacyRootLine(false);
+                ->getRawPages(false);
             // When the site acts as a TypoScript root, limit sys_template lookup to
             // pages within this site by truncating the rootline at the site root page.
             // This mirrors the frontend behavior and prevents sys_template records from

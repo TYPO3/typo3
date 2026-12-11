@@ -335,7 +335,7 @@ readonly class BackendLayoutView
         // starts with current page and has page "0" at the end.
         $rootLine = $this->pageAncestryResolver
             ->resolve($pageId, (int)$this->context->getPropertyFromAspect('workspace', 'id', 0))
-            ->toLegacyRootLine();
+            ->getRawPages();
         if ($rootLine === []) {
             // Return for invalid rootline
             return false;
