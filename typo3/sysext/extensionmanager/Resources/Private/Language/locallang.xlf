@@ -424,7 +424,7 @@
         <source>Folders not recognized as extensions</source>
       </trans-unit>
       <trans-unit id="unrecognizedExtensionFolder.message">
-        <source>The following folders in "%s" are not loaded as extensions. Every extension needs a composer.json with the type "typo3-cms-extension", the extension key, the version and "providesPackages" in the section "extra/typo3/cms".</source>
+        <source>The following folders in "%s" are not loaded as extensions. Every extension needs a composer.json with the type "typo3-cms-extension", the extension key, the version and "Package.providesPackages" in the section "extra.typo3/cms".</source>
       </trans-unit>
       <trans-unit id="unrecognizedExtensionFolder.documentation">
         <source>Read more about the required composer.json</source>
@@ -439,10 +439,10 @@
         <source>composer.json declares no TYPO3 package type such as "typo3-cms-extension"</source>
       </trans-unit>
       <trans-unit id="unrecognizedExtensionFolder.reason.missingExtensionKey">
-        <source>composer.json declares no "extension-key" in the section "extra/typo3/cms"</source>
+        <source>composer.json declares no "extension-key" in the section "extra.typo3/cms"</source>
       </trans-unit>
       <trans-unit id="unrecognizedExtensionFolder.reason.missingPackageMetadata">
-        <source>composer.json declares no version or no "providesPackages" in the section "extra/typo3/cms"</source>
+        <source>composer.json declares no version or no "Package.providesPackages" in the section "extra.typo3/cms"</source>
       </trans-unit>
       <trans-unit id="report.status.unrecognizedExtensionFolders.title">
         <source>Folders in the extension directory</source>

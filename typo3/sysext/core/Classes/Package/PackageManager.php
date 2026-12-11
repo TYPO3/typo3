@@ -969,7 +969,7 @@ class PackageManager implements SingletonInterface, LoggerAwareInterface
         }
         throw new InvalidPackageManifestException(
             sprintf(
-                'The composer.json of extension "%s" must declare the extension version and the "providesPackages" definition in the "extra/typo3/cms" section. See %s for details.',
+                'The composer.json of extension "%s" must declare the extension version and the "Package.providesPackages" definition in the "extra.typo3/cms" section. See %s for details.',
                 $this->getPackageKeyFromManifest($composerManifest, $manifestPath),
                 Typo3Information::getDocsLink('changelog:deprecation-108345-1774126701'),
             ),
