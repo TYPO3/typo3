@@ -71,36 +71,24 @@ class TranslationService implements SingletonInterface
             $key = $locallangPathAndFilename . ':' . $key;
         }
 
-        $keyParts = explode(':', $key);
-        if (str_starts_with($key, 'LLL:')) {
-            $locallangPathAndFilename = $keyParts[1] . ':' . $keyParts[2];
-            $key = $keyParts[3];
-        } elseif (PathUtility::isExtensionPath($key)) {
-            $locallangPathAndFilename = $keyParts[0] . ':' . $keyParts[1];
-            $key = $keyParts[2];
-        } elseif (count($keyParts) === 2) {
-            $locallangPathAndFilename = $keyParts[0];
-            $key = $keyParts[1];
-        }
-
         $request = $this->getRequest();
         $languageService = $this->createLanguageService($locale, $request);
 
-        if (!empty($locallangPathAndFilename) && $request) {
-            $typoScript = $request->getAttribute('frontend.typoscript');
-            if ($typoScript instanceof FrontendTypoScript && $typoScript->hasSetup()) {
-                $overrideLabels = $languageService->loadTypoScriptLabelsFromExtension('form', $typoScript);
-                if ($overrideLabels !== []) {
-                    $languageService->overrideLabels($locallangPathAndFilename, $overrideLabels);
+        if ($request) {
+            $fileRef = $this->extractFileReferenceFromKey($key);
+            if ($fileRef !== '') {
+                $typoScript = $request->getAttribute('frontend.typoscript');
+                if ($typoScript instanceof FrontendTypoScript && $typoScript->hasSetup()) {
+                    $overrideLabels = $languageService->loadTypoScriptLabelsFromExtension('form', $typoScript);
+                    if ($overrideLabels !== []) {
+                        $languageService->overrideLabels($fileRef, $overrideLabels);
+                    }
                 }
             }
         }
 
-        $value = $languageService->translate($key, $locallangPathAndFilename, $arguments ?? []);
-        if ($value === null) {
-            $value = $defaultValue;
-        }
-        return $value;
+        $value = $languageService->label($key, $arguments ?? []);
+        return $value ?? $defaultValue;
     }
 
     /**
@@ -620,6 +608,23 @@ class TranslationService implements SingletonInterface
             return $this->languageServiceFactory->create($locale);
         }
         return $this->languageServiceFactory->create(GeneralUtility::makeInstance(Locales::class)->createLocaleFromRequest($request));
+    }
+
+    /**
+     * Extracts the file reference (domain) part from a full translation key reference such as
+     * 'EXT:my_ext/path/file.xlf:my.key' or 'LLL:EXT:my_ext/path/file.xlf:my.key'.
+     * Returns an empty string when no file reference can be determined.
+     */
+    private function extractFileReferenceFromKey(string $key): string
+    {
+        $reference = str_starts_with($key, 'LLL:') ? substr($key, 4) : $key;
+        $extensionPrefix = '';
+        if (PathUtility::isExtensionPath($reference)) {
+            $extensionPrefix = 'EXT:';
+            $reference = substr($reference, 4);
+        }
+        $parts = explode(':', $reference, 2);
+        return isset($parts[1]) ? $extensionPrefix . $parts[0] : '';
     }
 
     private function getRequest(): ?ServerRequestInterface

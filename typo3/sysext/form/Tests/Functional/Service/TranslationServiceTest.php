@@ -38,6 +38,9 @@ final class TranslationServiceTest extends FunctionalTestCase
 
     private TranslationService $subject;
     protected array $testExtensionsToLoad = ['typo3/sysext/form/Tests/Functional/Fixtures/Extensions/form_labels'];
+    protected array $pathsToProvideInTestInstance = [
+        'typo3/sysext/form/Tests/Functional/Service/Fixtures/FormTranslations/' => 'fileadmin/form_translations/',
+    ];
 
     public function setUp(): void
     {
@@ -158,6 +161,67 @@ final class TranslationServiceTest extends FunctionalTestCase
             null,
             'LLL:' . $xlfPath
         ));
+    }
+
+    public static function translateResolvesLabelKeyContainingColonDataProvider(): array
+    {
+        $labelKey = 'colontest.element.position.properties.options.Skilehrer:in';
+        $fileadminPath = 'fileadmin/form_translations/colontest.xlf';
+        $extPath = 'EXT:form_labels/Resources/Private/Language/locallang_colon.xlf';
+        return [
+            'fileadmin path in key' => [$fileadminPath . ':' . $labelKey, null],
+            'fileadmin path as separate argument' => [$labelKey, $fileadminPath],
+            'EXT path in key' => [$extPath . ':' . $labelKey, null],
+            'LLL:EXT path in key' => ['LLL:' . $extPath . ':' . $labelKey, null],
+            'EXT path as separate argument' => [$labelKey, $extPath],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('translateResolvesLabelKeyContainingColonDataProvider')]
+    public function translateResolvesLabelKeyContainingColon(string $key, ?string $locallangPathAndFilename): void
+    {
+        self::assertSame('Ski instructor', $this->subject->translate($key, null, $locallangPathAndFilename));
+    }
+
+    public static function translateFormElementValueResolvesOptionValueContainingColonDataProvider(): array
+    {
+        return [
+            'fileadmin translation file' => ['fileadmin/form_translations/colontest.xlf'],
+            'EXT translation file' => ['EXT:form_labels/Resources/Private/Language/locallang_colon.xlf'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('translateFormElementValueResolvesOptionValueContainingColonDataProvider')]
+    public function translateFormElementValueResolvesOptionValueContainingColon(string $translationFile): void
+    {
+        $renderingOptions = [
+            'translation' => [
+                'translationFiles' => [20 => $translationFile],
+                'translatePropertyValueIfEmpty' => true,
+            ],
+        ];
+
+        $formElement = new GenericFormElement('position', 'SingleSelect');
+        $formElement->setOptions([
+            'properties' => [
+                'options' => [
+                    'Skilehrer:in' => 'Skilehrer:in',
+                    'Snowboardlehrer' => 'Snowboardlehrer',
+                ],
+            ],
+        ]);
+
+        $formRuntimeStub = self::createStub(FormRuntime::class);
+        $formRuntimeStub->method('getIdentifier')->willReturn('colontest');
+        $formRuntimeStub->method('getRenderingOptions')->willReturn($renderingOptions);
+
+        $expected = [
+            'Skilehrer:in' => 'Ski instructor',
+            'Snowboardlehrer' => 'Snowboardlehrer',
+        ];
+        self::assertSame($expected, $this->subject->translateFormElementValue($formElement, ['options'], $formRuntimeStub));
     }
 
     #[Test]
