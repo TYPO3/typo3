@@ -37,10 +37,15 @@ use TYPO3\CMS\Core\Versioning\VersionState;
  * Resolves the ancestry of a page in a workspace with one database query, as the
  * backend sees it: pages deleted in the workspace are part of the ancestry, neither
  * language overlays nor mount points are applied, and a broken page tree results
- * in an incomplete ancestry instead of an exception.
+ * in an incomplete ancestry instead of an exception. Ancestries are cached for the
+ * current request.
  *
- * The paths of pages, as resolvePath() and resolveShownPath() return them, are part of
- * the public TYPO3 Core API. The ancestry itself, as resolve() returns it, is not yet.
+ * Two APIs are offered:
+ *
+ * - resolvePath() and resolveShownPath() return a PagePath, the small API to show
+ *   the path of a page to editors, for example with the ViewHelper <be:pagePath>.
+ * - resolve() returns a PageAncestry, the broader API to work with the parent pages
+ *   of a page: their uids, Page objects or database rows.
  */
 #[Autoconfigure(public: true)]
 readonly class PageAncestryResolver
@@ -58,7 +63,16 @@ readonly class PageAncestryResolver
     ) {}
 
     /**
-     * @internal not part of the public TYPO3 Core API yet, use resolvePath() or resolveShownPath()
+     * Resolves the ancestry of a page in a workspace: the page itself and its parent pages
+     * up to the root level. A page new in another workspace is resolved in that workspace,
+     * a page that does not exist results in an empty ancestry.
+     *
+     * The ancestry is resolved as the backend sees it, see the class description. Resolving
+     * a page as the frontend sees it - for a Context, with language overlays and mount
+     * points - is not covered.
+     *
+     * @param int|Page $page The page or its uid
+     * @param bool $includeDeleted Whether deleted pages are part of the ancestry, e.g. to restore them
      */
     public function resolve(int|Page $page, int $workspaceId, bool $includeDeleted = false): PageAncestry
     {
@@ -94,6 +108,8 @@ readonly class PageAncestryResolver
      * Resolves the ancestries of several pages with one database query, resolve() then
      * returns them from the cache. A page without ancestry, such as a page new in another
      * workspace, is left to resolve().
+     *
+     * @internal Only to be used by the TYPO3 Core, to resolve the ancestries of many pages at once
      *
      * @param list<int> $pageIds
      */

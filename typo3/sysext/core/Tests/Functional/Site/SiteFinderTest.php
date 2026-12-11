@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Core\Tests\Functional\Site;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Domain\Page;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
@@ -177,5 +178,46 @@ final class SiteFinderTest extends FunctionalTestCase
         $site = $this->get(SiteFinder::class)->getSiteByPage(new Page(['uid' => 3, 'pid' => 2]), '3-9');
 
         self::assertSame('main', $site->getIdentifier());
+    }
+
+    public static function getSiteByPageIdResolvesSiteOfPageAncestryDataProvider(): iterable
+    {
+        yield 'site root page' => [1, false, 'main'];
+        yield 'page below site root' => [2, false, 'main'];
+        yield 'page below nested site root' => [4, false, 'nested'];
+        yield 'deleted page, resolved with deleted pages' => [11, true, 'nested'];
+        yield 'page new in a workspace' => [12, false, 'nested'];
+    }
+
+    #[DataProvider('getSiteByPageIdResolvesSiteOfPageAncestryDataProvider')]
+    #[Test]
+    public function getSiteByPageIdResolvesSiteOfPageAncestry(int $pageId, bool $includeDeleted, string $expectedSiteIdentifier): void
+    {
+        $ancestry = $this->get(PageAncestryResolver::class)->resolve($pageId, 0, $includeDeleted);
+        $site = $this->get(SiteFinder::class)->getSiteByPageId($pageId, $ancestry);
+        self::assertSame($expectedSiteIdentifier, $site->getIdentifier());
+    }
+
+    public static function getSiteByPageIdThrowsExceptionForPageAncestryDataProvider(): iterable
+    {
+        yield 'page below invalid nested site root' => [6, false];
+        yield 'root level page without site' => [7, false];
+        yield 'deleted page' => [11, false];
+    }
+
+    #[DataProvider('getSiteByPageIdThrowsExceptionForPageAncestryDataProvider')]
+    #[Test]
+    public function getSiteByPageIdThrowsExceptionIfPageAncestryHasNoValidSite(int $pageId, bool $includeDeleted): void
+    {
+        $ancestry = $this->get(PageAncestryResolver::class)->resolve($pageId, 0, $includeDeleted);
+        $this->expectException(SiteNotFoundException::class);
+        $this->get(SiteFinder::class)->getSiteByPageId($pageId, $ancestry);
+    }
+
+    #[Test]
+    public function getSiteByPageIdDoesNotFindSiteOfDeletedPageWithoutPageAncestry(): void
+    {
+        $this->expectException(SiteNotFoundException::class);
+        $this->get(SiteFinder::class)->getSiteByPageId(11);
     }
 }

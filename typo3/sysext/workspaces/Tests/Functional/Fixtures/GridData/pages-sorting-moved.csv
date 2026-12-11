@@ -1,0 +1,8 @@
+"pages",,,,,,,,,,
+,"uid","pid","title","sorting","t3ver_oid","t3ver_stage","t3ver_wsid","t3ver_state","deleted","perms_everybody"
+,4,1,"Moved behind Aaa",64,0,0,0,0,0,15
+,104,1,"Moved behind Aaa",512,4,0,91,4,0,15
+"tt_content",,,,,,,,,
+,"uid","pid","header","sorting","t3ver_oid","t3ver_stage","t3ver_wsid","deleted"
+,5,4,"Content on moved page",256,0,0,0,0
+,501,4,"Content on moved page WS 91",256,5,0,91,0

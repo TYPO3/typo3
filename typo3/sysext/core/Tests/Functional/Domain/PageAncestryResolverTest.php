@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Tests\Functional\Domain;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Form\FormDataProvider\DatabasePageRootline;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
@@ -140,7 +141,7 @@ final class PageAncestryResolverTest extends FunctionalTestCase
         self::assertSame([12, 3, 6, 1, 0], array_map(intval(...), array_column($result['rootline'], 'uid')));
     }
 
-    public static function legacyRootLineWithoutVirtualRootMatchesRootlineUtilityDataProvider(): iterable
+    public static function rawPagesWithoutVirtualRootMatchRootlineUtilityDataProvider(): iterable
     {
         yield 'page on the root level' => [1];
         yield 'page on level three' => [3];
@@ -148,8 +149,8 @@ final class PageAncestryResolverTest extends FunctionalTestCase
     }
 
     #[Test]
-    #[DataProvider('legacyRootLineWithoutVirtualRootMatchesRootlineUtilityDataProvider')]
-    public function legacyRootLineWithoutVirtualRootMatchesRootlineUtility(int $pageId): void
+    #[DataProvider('rawPagesWithoutVirtualRootMatchRootlineUtilityDataProvider')]
+    public function rawPagesWithoutVirtualRootMatchRootlineUtility(int $pageId): void
     {
         $reduce = static fn(array $rootLine): array => array_map(
             static fn(array $record): array => [(int)$record['uid'], (int)$record['pid'], (string)$record['title']],
@@ -207,7 +208,7 @@ final class PageAncestryResolverTest extends FunctionalTestCase
         self::assertSame([3, 2, 1], $resolver->resolve(3, 0)->getPageIds());
     }
 
-    public static function legacyRootLineMatchesBackendUtilityDataProvider(): iterable
+    public static function rawPagesMatchBackendUtilityDataProvider(): iterable
     {
         yield 'live page' => [3, 0];
         yield 'live page below deleted page' => [5, 0];
@@ -217,8 +218,9 @@ final class PageAncestryResolverTest extends FunctionalTestCase
     }
 
     #[Test]
-    #[DataProvider('legacyRootLineMatchesBackendUtilityDataProvider')]
-    public function legacyRootLineMatchesBackendUtility(int $pageId, int $workspaceId): void
+    #[DataProvider('rawPagesMatchBackendUtilityDataProvider')]
+    #[IgnoreDeprecations]
+    public function rawPagesMatchBackendUtility(int $pageId, int $workspaceId): void
     {
         $backendUser = $this->setUpBackendUser(1);
         $backendUser->workspace = $workspaceId;

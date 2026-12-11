@@ -135,6 +135,21 @@ final class GridDataServiceTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function generateGridListFromVersionsSortsRecordsByThePageTreeOfTheWorkspace(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/GridData/tt_content-sorting.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/GridData/pages-sorting.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/GridData/pages-sorting-moved.csv');
+
+        $result = $this->generateGridList();
+
+        self::assertSame(
+            ['tt_content:301', 'tt_content:101', 'pages:102', 'pages:104', 'tt_content:201', 'tt_content:401', 'tt_content:501'],
+            array_column($result['data'], 'id')
+        );
+    }
+
+    #[Test]
     public function generateGridListFromVersionsReturnsNoAdditionalColumnsWithoutListener(): void
     {
         $result = $this->generateGridList();

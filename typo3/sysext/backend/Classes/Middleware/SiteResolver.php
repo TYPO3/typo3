@@ -58,13 +58,11 @@ readonly class SiteResolver implements MiddlewareInterface
             $pageId = 0;
         }
         $pageId = (int)$pageId;
-        $rootLine = null;
+        $ancestry = null;
         if ($pageId > 0) {
-            $rootLine = $this->pageAncestryResolver
-                ->resolve($pageId, (int)$this->context->getPropertyFromAspect('workspace', 'id', 0))
-                ->getRawPages();
+            $ancestry = $this->pageAncestryResolver->resolve($pageId, (int)$this->context->getPropertyFromAspect('workspace', 'id', 0));
         }
-        $site = $this->siteMatcher->matchByPageId($pageId, $rootLine);
+        $site = $this->siteMatcher->matchByPageId($pageId, $ancestry);
         $request = $request->withAttribute('site', $site);
         return $handler->handle($request);
     }

@@ -21,7 +21,9 @@ use TYPO3\CMS\Core\Domain\Record\PagePermissions;
 
 /**
  * The ancestry of a page: the page itself and its parent pages up to the root level,
- * ordered from the page to the root level.
+ * ordered from the page to the root level, as PageAncestryResolver::resolve() returns it.
+ * It is the API to work with the parent pages of a page in the backend, PagePath the
+ * smaller API to show the path of a page.
  *
  * Pick the representation by what is needed of the pages:
  *
@@ -112,6 +114,8 @@ final class PageAncestry implements \IteratorAggregate, \Countable
     /**
      * Returns the permission settings of a page in the ancestry. For pages with a workspace
      * version, these are the settings of the live page.
+     *
+     * @internal Use PagePermissionEvaluator to evaluate the permissions of a user
      */
     public function getPermissions(int $pageId): ?PagePermissions
     {

@@ -18,7 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Tests\Functional\TypoScript;
 
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Core\TypoScript\PageTsConfigFactory;
@@ -50,7 +50,7 @@ final class PageTsConfigFactoryPageLayoutConditionTest extends FunctionalTestCas
     public function treePageLayoutConditionMetForBackendLayoutOnRootPage(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/PageTsConfigFactoryPageLayoutCondition/backendLayoutOnRootPage.csv');
-        $fullRootLine = BackendUtility::BEgetRootLine(1, '', true);
+        $fullRootLine = $this->get(PageAncestryResolver::class)->resolve(1, 0)->getRawPages();
         ksort($fullRootLine);
         $subject = $this->get(PageTsConfigFactory::class);
         $pageTsConfig = $subject->create($fullRootLine, new NullSite());
@@ -62,7 +62,7 @@ final class PageTsConfigFactoryPageLayoutConditionTest extends FunctionalTestCas
     public function treePageLayoutConditionNotMetForBackendLayoutNextLevelOnRootPage(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/PageTsConfigFactoryPageLayoutCondition/backendLayoutNextLevelOnRootPage.csv');
-        $fullRootLine = BackendUtility::BEgetRootLine(1, '', true);
+        $fullRootLine = $this->get(PageAncestryResolver::class)->resolve(1, 0)->getRawPages();
         ksort($fullRootLine);
         $subject = $this->get(PageTsConfigFactory::class);
         $pageTsConfig = $subject->create($fullRootLine, new NullSite());
@@ -74,7 +74,7 @@ final class PageTsConfigFactoryPageLayoutConditionTest extends FunctionalTestCas
     public function treePageLayoutConditionMetForBackendLayoutNextLevelInheritedOnSubpageLevel1(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/PageTsConfigFactoryPageLayoutCondition/backendLayoutAndNextLevelOnRootPage.csv');
-        $fullRootLine = BackendUtility::BEgetRootLine(2, '', true);
+        $fullRootLine = $this->get(PageAncestryResolver::class)->resolve(2, 0)->getRawPages();
         ksort($fullRootLine);
         $subject = $this->get(PageTsConfigFactory::class);
         $pageTsConfig = $subject->create($fullRootLine, new NullSite());
@@ -86,7 +86,7 @@ final class PageTsConfigFactoryPageLayoutConditionTest extends FunctionalTestCas
     public function treePageLayoutConditionMetForBackendLayoutNextLevelInheritedOnSubpageLevel2(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/PageTsConfigFactoryPageLayoutCondition/backendLayoutAndNextLevelOnRootPageSubOverride1.csv');
-        $fullRootLine = BackendUtility::BEgetRootLine(3, '', true);
+        $fullRootLine = $this->get(PageAncestryResolver::class)->resolve(3, 0)->getRawPages();
         ksort($fullRootLine);
         $subject = $this->get(PageTsConfigFactory::class);
         $pageTsConfig = $subject->create($fullRootLine, new NullSite());
@@ -98,7 +98,7 @@ final class PageTsConfigFactoryPageLayoutConditionTest extends FunctionalTestCas
     public function treePageLayoutConditionMetForBackendLayoutOnSubpageLevel3(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/PageTsConfigFactoryPageLayoutCondition/backendLayoutAndNextLevelOnRootPageSubOverride2.csv');
-        $fullRootLine = BackendUtility::BEgetRootLine(4, '', true);
+        $fullRootLine = $this->get(PageAncestryResolver::class)->resolve(4, 0)->getRawPages();
         ksort($fullRootLine);
         $subject = $this->get(PageTsConfigFactory::class);
         $pageTsConfig = $subject->create($fullRootLine, new NullSite());
@@ -110,7 +110,7 @@ final class PageTsConfigFactoryPageLayoutConditionTest extends FunctionalTestCas
     public function treePageLayoutConditionMetForBackendLayoutNextLevelOverrideOnSubpageLevel3(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/PageTsConfigFactoryPageLayoutCondition/backendLayoutAndNextLevelOnRootPageSubOverride3.csv');
-        $fullRootLine = BackendUtility::BEgetRootLine(4, '', true);
+        $fullRootLine = $this->get(PageAncestryResolver::class)->resolve(4, 0)->getRawPages();
         ksort($fullRootLine);
         $subject = $this->get(PageTsConfigFactory::class);
         $pageTsConfig = $subject->create($fullRootLine, new NullSite());

@@ -18,13 +18,16 @@ declare(strict_types=1);
 namespace TYPO3Tests\TestMessageHandler\Maintenance;
 
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
-use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Domain\PageAncestryResolver;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 #[AsMessageHandler]
 final class RootlineMessageHandler
 {
     public function __invoke(RootlineMessage $message): void
     {
-        DoctrineMaintenanceRecorder::$rootlines[$message->pageId] = BackendUtility::BEgetRootLine($message->pageId);
+        DoctrineMaintenanceRecorder::$rootlines[$message->pageId] = GeneralUtility::makeInstance(PageAncestryResolver::class)
+            ->resolve($message->pageId, 0)
+            ->getRawPages();
     }
 }

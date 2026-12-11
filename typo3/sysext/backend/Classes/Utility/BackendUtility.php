@@ -299,8 +299,21 @@ class BackendUtility
      * @param string[] $additionalFields Additional Fields to select for rootline records
      * @param bool $useDeleteClause Use the deleteClause to check if a record is deleted (default TRUE)
      * @return array Root line array, all the way to the page tree root uid=0 (or as far as $clause allows!), including the page given as $uid
+     * @deprecated since v15, will be removed in v16. Use PageAncestryResolver::resolve() instead.
      */
     public static function BEgetRootLine($uid, $clause = '', $workspaceOL = false, array $additionalFields = [], bool $useDeleteClause = true)
+    {
+        trigger_error(
+            'BackendUtility::BEgetRootLine() is deprecated and will be removed in TYPO3 v16.0. Use PageAncestryResolver::resolve() instead.',
+            E_USER_DEPRECATED
+        );
+        return self::buildRootLine($uid, $clause, $workspaceOL, $additionalFields, $useDeleteClause);
+    }
+
+    /**
+     * @internal Only to be used by the deprecated BEgetRootLine() and getRecordPath(), will be removed in v16
+     */
+    private static function buildRootLine($uid, $clause = '', $workspaceOL = false, array $additionalFields = [], bool $useDeleteClause = true): array
     {
         $runtimeCache = GeneralUtility::makeInstance(CacheManager::class)->getCache('runtime');
         $beGetRootLineCache = $runtimeCache->get('backendUtilityBeGetRootLine') ?: [];
@@ -375,6 +388,7 @@ class BackendUtility
      * @param bool $useDeleteClause Use the deleteClause to check if a record is deleted (default TRUE)
      * @return array|false Cached page record for the rootline or false if nothing was found
      * @see BEgetRootLine
+     * @deprecated since v15, will be removed in v16 together with BEgetRootLine().
      */
     protected static function getPageForRootline($uid, $clause, $workspaceOL, array $additionalFields = [], bool $useDeleteClause = true): array|false
     {
@@ -456,9 +470,14 @@ class BackendUtility
      * @param int $titleLimit Title limit
      * @param int $fullTitleLimit Title limit of Full title (typ. set to 1000 or so)
      * @return mixed Path of record (string) OR array with short/long title if $fullTitleLimit is set.
+     * @deprecated since v15, will be removed in v16. Use PageAncestryResolver::resolveShownPath() or resolvePath() and the <be:pagePath> ViewHelper instead.
      */
     public static function getRecordPath($uid, $clause, $titleLimit, $fullTitleLimit = 0)
     {
+        trigger_error(
+            'BackendUtility::getRecordPath() is deprecated and will be removed in TYPO3 v16.0. Use PageAncestryResolver::resolveShownPath() or resolvePath() and the <be:pagePath> ViewHelper instead.',
+            E_USER_DEPRECATED
+        );
         if (!$titleLimit) {
             $titleLimit = 1000;
         }
@@ -467,7 +486,7 @@ class BackendUtility
         if ($clause !== '' && !str_starts_with($clause, 'AND')) {
             $clause = 'AND ' . $clause;
         }
-        $data = self::BEgetRootLine($uid, $clause, true);
+        $data = self::buildRootLine($uid, $clause, true);
         foreach ($data as $record) {
             if ($record['uid'] === 0) {
                 continue;

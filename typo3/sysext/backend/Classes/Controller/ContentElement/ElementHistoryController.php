@@ -254,11 +254,9 @@ class ElementHistoryController
         }
 
         // The ancestry includes deleted pages, so a deleted page or a record on it resolves to its site
-        $rootLine = $this->pageAncestryResolver
-            ->resolve($translations['page'], (int)$backendUser->workspace, true)
-            ->getRawPages();
+        $ancestry = $this->pageAncestryResolver->resolve($translations['page'], (int)$backendUser->workspace, true);
         try {
-            $site = $this->siteFinder->getSiteByPageId($translations['page'], $rootLine);
+            $site = $this->siteFinder->getSiteByPageId($translations['page'], $ancestry);
         } catch (SiteNotFoundException) {
             $site = $request->getAttribute('site');
         }

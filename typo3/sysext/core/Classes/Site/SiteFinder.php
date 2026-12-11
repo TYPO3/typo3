@@ -23,6 +23,7 @@ use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Configuration\Event\SiteConfigurationChangedEvent;
 use TYPO3\CMS\Core\Configuration\SiteConfiguration;
 use TYPO3\CMS\Core\Domain\Page;
+use TYPO3\CMS\Core\Domain\PageAncestry;
 use TYPO3\CMS\Core\Exception\Page\PageNotFoundException;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\Entity\Site;
@@ -82,10 +83,16 @@ readonly class SiteFinder
     /**
      * Traverses the rootline of a page up until a Site was found.
      *
+     * The rootline is resolved with RootlineUtility, unless it is handed in: as the ancestry
+     * of the page from PageAncestryResolver::resolve(), for example to find the site of a
+     * deleted page or of a page in a workspace in the backend, or as rootline array with the
+     * rows ordered from the page up to the root level.
+     *
+     * @param PageAncestry|array<int, array<string, mixed>>|null $rootLine
      * @param string|null $mountPointParameter
      * @throws SiteNotFoundException
      */
-    public function getSiteByPageId(int $pageId, ?array $rootLine = null, ?string $mountPointParameter = null): Site
+    public function getSiteByPageId(int $pageId, PageAncestry|array|null $rootLine = null, ?string $mountPointParameter = null): Site
     {
         if ($pageId === 0) {
             // page uid 0 has no root line. We don't need to ask the root line resolver to know that.
@@ -98,7 +105,7 @@ readonly class SiteFinder
                 return $site;
             }
         }
-        if (!is_array($rootLine)) {
+        if ($rootLine === null) {
             try {
                 $rootLine = GeneralUtility::makeInstance(RootlineUtility::class, $pageId, (string)$mountPointParameter)->get();
             } catch (PageNotFoundException) {
@@ -116,14 +123,17 @@ readonly class SiteFinder
                 $invalidSites[$invalidSite['rootPageId']] = $identifier;
             }
         }
-        foreach ($rootLine as $pageInRootLine) {
-            if (isset($mapping[(int)$pageInRootLine['uid']], $sites[$mapping[(int)$pageInRootLine['uid']]])) {
-                return $sites[$mapping[(int)$pageInRootLine['uid']]];
+        $pageIdsInRootLine = $rootLine instanceof PageAncestry
+            ? $rootLine->getPageIds()
+            : array_map(static fn(array $pageInRootLine): int => (int)($pageInRootLine['uid'] ?? 0), $rootLine);
+        foreach ($pageIdsInRootLine as $pageIdInRootLine) {
+            if (isset($mapping[$pageIdInRootLine], $sites[$mapping[$pageIdInRootLine]])) {
+                return $sites[$mapping[$pageIdInRootLine]];
             }
             // Pages of an invalid site must not be resolved to a site further up in the root line
-            if (isset($invalidSites[(int)$pageInRootLine['uid']])) {
+            if (isset($invalidSites[$pageIdInRootLine])) {
                 throw new SiteNotFoundException(
-                    'Site "' . $invalidSites[(int)$pageInRootLine['uid']] . '" of page ' . $pageId . ' is invalid',
+                    'Site "' . $invalidSites[$pageIdInRootLine] . '" of page ' . $pageId . ' is invalid',
                     1792566786
                 );
             }

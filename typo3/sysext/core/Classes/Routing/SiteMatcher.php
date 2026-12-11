@@ -25,6 +25,7 @@ use Symfony\Component\Routing\Exception\NoConfigurationException;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Configuration\Features;
+use TYPO3\CMS\Core\Domain\PageAncestry;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
@@ -127,9 +128,9 @@ readonly class SiteMatcher
      * If a given page ID is handed in, a Site/NullSite is returned.
      *
      * @param int $pageId uid of a page in default language
-     * @param array|null $rootLine an alternative root line, if already at and.
+     * @param PageAncestry|array<int, array<string, mixed>>|null $rootLine The ancestry or root line of the page, if already resolved, see SiteFinder::getSiteByPageId()
      */
-    public function matchByPageId(int $pageId, ?array $rootLine = null): SiteInterface
+    public function matchByPageId(int $pageId, PageAncestry|array|null $rootLine = null): SiteInterface
     {
         try {
             return $this->finder->getSiteByPageId($pageId, $rootLine);

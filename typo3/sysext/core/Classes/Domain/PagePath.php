@@ -19,7 +19,9 @@ namespace TYPO3\CMS\Core\Domain;
 
 /**
  * The path of a page in the page tree, ordered from the root level down to the page
- * itself, as editors see it in the backend.
+ * itself, as editors see it in the backend. It is the small API to show the path of a
+ * page, for example with the ViewHelper <be:pagePath>. To work with the parent pages of
+ * a page, use the PageAncestry from PageAncestryResolver::resolve().
  *
  * A path is incomplete if it does not reach the root level: a page in between is
  * deleted or missing, or the path was resolved for a user and ends below the first

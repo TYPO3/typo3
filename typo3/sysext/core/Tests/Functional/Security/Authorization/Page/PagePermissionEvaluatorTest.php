@@ -107,6 +107,7 @@ final class PagePermissionEvaluatorTest extends FunctionalTestCase
 
     #[Test]
     #[DataProvider('usersAndWorkspacesDataProvider')]
+    #[IgnoreDeprecations]
     public function webmountIsFoundAsByWalkingThePageTreeWithTheClause(int $userId, int $workspaceId): void
     {
         $backendUser = $this->setUpBackendUser($userId);

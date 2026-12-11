@@ -30,6 +30,7 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Database\RelationHandler;
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Domain\DateTimeFactory;
+use TYPO3\CMS\Core\Domain\Page;
 use TYPO3\CMS\Core\Domain\PageAncestryResolver;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
@@ -485,10 +486,11 @@ readonly class GridDataService
                 $versionArray['value_nextStage'] = $nextStage->uid ?? 0;
                 $versionArray['value_prevStage'] = $previousStage->uid ?? 0;
                 $versionArray['path_Workspace'] = $this->renderPagePath((int)$record['wspid']);
-                // Page tree order: `sorting` is only comparable among siblings, so combine it along the rootline
+                // Page tree order: `sorting` is only comparable among siblings, so combine it along the rootline,
+                // taken from the cached ancestry of the page path above
                 $versionArray['pageTreeSorting_Workspace'] = implode('.', array_map(
-                    static fn(array $page): string => sprintf('%010d', $page['sorting'] ?? 0),
-                    array_reverse(BackendUtility::BEgetRootLine((int)$record['wspid'], '', false, ['sorting']))
+                    static fn(Page $page): string => sprintf('%010d', $page->getSystemProperties()?->getSorting() ?? 0),
+                    $this->pageAncestryResolver->resolve((int)$record['wspid'], (int)$this->getBackendUser()->workspace)->getPagesFromRootLevel()
                 ));
                 $versionArray['lastChanged'] = '';
                 if (array_key_exists('tstamp', $versionRecord)) {

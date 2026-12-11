@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Backend\Tests\Functional\Utility;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Backend\View\PagePathRenderer;
@@ -41,6 +42,7 @@ final class BackendUtilityRootLineTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function rootLineIsOrderedFromPageButKeyedFromRootIncludingVirtualTreeRoot(): void
     {
         $this->setUpBackendUser(1);
@@ -48,6 +50,7 @@ final class BackendUtilityRootLineTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function deletedAncestorEndsRootLineWithoutVirtualTreeRoot(): void
     {
         $this->setUpBackendUser(1);
@@ -55,6 +58,7 @@ final class BackendUtilityRootLineTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function deletedAncestorIsIncludedWithoutDeleteClause(): void
     {
         $this->setUpBackendUser(1);
@@ -62,6 +66,7 @@ final class BackendUtilityRootLineTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function clauseEndsRootLineAtFirstNonMatchingAncestor(): void
     {
         $backendUser = $this->setUpBackendUser(2);
@@ -84,6 +89,7 @@ final class BackendUtilityRootLineTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function workspaceOverlayFollowsMovedPage(): void
     {
         $backendUser = $this->setUpBackendUser(1);
@@ -96,6 +102,7 @@ final class BackendUtilityRootLineTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function withoutWorkspaceOverlayLivePositionIsUsed(): void
     {
         $backendUser = $this->setUpBackendUser(1);
@@ -104,6 +111,7 @@ final class BackendUtilityRootLineTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function workspaceDeletePlaceholderAncestorStaysInRootLine(): void
     {
         $backendUser = $this->setUpBackendUser(1);
@@ -114,6 +122,7 @@ final class BackendUtilityRootLineTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function pageCreatedInWorkspaceIsResolvedFromLive(): void
     {
         $this->setUpBackendUser(1);
@@ -121,6 +130,7 @@ final class BackendUtilityRootLineTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function permissionsAreEvaluatedOnLiveAncestorInWorkspace(): void
     {
         $backendUser = $this->setUpBackendUser(2);
@@ -151,6 +161,7 @@ final class BackendUtilityRootLineTest extends FunctionalTestCase
 
     #[DataProvider('pagePathIsRenderedAsRecordPathDataProvider')]
     #[Test]
+    #[IgnoreDeprecations]
     public function pagePathIsRenderedAsRecordPath(int $backendUserId, int $workspaceId, int $pageId, bool $shownToUser, string $expected): void
     {
         $backendUser = $this->setUpBackendUser($backendUserId);
@@ -165,6 +176,7 @@ final class BackendUtilityRootLineTest extends FunctionalTestCase
     }
 
     #[Test]
+    #[IgnoreDeprecations]
     public function pagePathTitlesAreLimited(): void
     {
         $this->setUpBackendUser(1);

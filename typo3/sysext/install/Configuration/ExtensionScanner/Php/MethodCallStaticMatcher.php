@@ -1905,4 +1905,18 @@ return [
             'Deprecation-111116-BackendUtilityGetModuleData.rst',
         ],
     ],
+    'TYPO3\CMS\Backend\Utility\BackendUtility::BEgetRootLine' => [
+        'numberOfMandatoryArguments' => 1,
+        'maximumNumberOfArguments' => 5,
+        'restFiles' => [
+            'Deprecation-111786-BackendUtilityBEgetRootLineAndGetRecordPath.rst',
+        ],
+    ],
+    'TYPO3\CMS\Backend\Utility\BackendUtility::getRecordPath' => [
+        'numberOfMandatoryArguments' => 3,
+        'maximumNumberOfArguments' => 4,
+        'restFiles' => [
+            'Deprecation-111786-BackendUtilityBEgetRootLineAndGetRecordPath.rst',
+        ],
+    ],
 ];
