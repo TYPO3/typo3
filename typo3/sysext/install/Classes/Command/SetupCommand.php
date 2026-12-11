@@ -309,6 +309,7 @@ EOT
         // The new container is kept in GeneralUtility because the following code, especially
         // the current state of the data import during extension setup still relies on GeneralUtility::makeInstance
         // to fetch objects from the container
+        $this->lateBootService->unsetInternalContainerInstance();
         $container = $this->lateBootService->loadExtLocalconfDatabase(false);
         $setupDatabaseService->markWizardsDone($container);
         Bootstrap::initializeBackendAuthentication();
