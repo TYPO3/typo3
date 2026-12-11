@@ -59,8 +59,9 @@ abstract class AbstractApplication implements ApplicationInterface, RequestHandl
 
             foreach ($response->getHeaders() as $name => $values) {
                 // Allow replacement for first occurrence of header but afterward do not replace
-                // to allow multiple headers to be sent, e.g. for Set-Cookie headers.
-                $replace = true;
+                // to allow multiple headers to be sent. Set-Cookie is never replaced, to keep
+                // cookies that have been set with setcookie() before.
+                $replace = strtolower($name) !== 'set-cookie';
                 foreach ($values as $value) {
                     header($name . ': ' . $value, $replace);
                     $replace = false;
