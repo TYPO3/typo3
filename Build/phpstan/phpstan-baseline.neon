@@ -3625,12 +3625,6 @@ parameters:
 			path: ../../typo3/sysext/frontend/Classes/ContentObject/Menu/AbstractMenuContentObject.php
 
 		-
-			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: ../../typo3/sysext/frontend/Classes/ContentObject/Menu/CategoryMenuUtility.php
-
-		-
 			message: '#^Instanceof between TYPO3\\CMS\\Frontend\\Category\\Collection\\CategoryCollection and TYPO3\\CMS\\Core\\Collection\\AbstractRecordCollection will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
 			count: 1

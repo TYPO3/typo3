@@ -22,8 +22,10 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Frontend\Tests\Functional\SiteHandling\Fixtures\LinkHandlingController;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\Scenario\DataHandlerFactory;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\Scenario\DataHandlerWriter;
+use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\Internal\ArrayValueInstruction;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\Internal\TypoScriptInstruction;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
@@ -1287,6 +1289,78 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
         $json = $this->filterMenu($json);
 
         self::assertSame($expectation, $json);
+    }
+
+    public static function categoryMenuIsGeneratedDataProvider(): array
+    {
+        return [
+            'Live, default language' => [
+                'https://acme.us/',
+                0,
+                0,
+                '[EN: Welcome:][EN: ACME in your Region:][EN: Features:]',
+            ],
+            'Live, translation' => [
+                'https://acme.fr/',
+                0,
+                0,
+                '[FR: Welcome:0][FR: ACME in your Region:0][EN: Features:]',
+            ],
+            'Workspaces, default language' => [
+                'https://acme.us/',
+                1,
+                1,
+                '[EN: Welcome to ACME Inc:][EN: ACME in your Region:][EN: Features (moved):]',
+            ],
+            'Workspaces, translation' => [
+                'https://acme.fr/',
+                1,
+                1,
+                '[FR: Welcome:0][FR: ACME in your Region:0][EN: Features (moved):]',
+            ],
+        ];
+    }
+
+    /**
+     * Each item shows its title and the language of its translation source,
+     * which has to be the default language page.
+     */
+    #[DataProvider('categoryMenuIsGeneratedDataProvider')]
+    #[Test]
+    public function categoryMenuIsGenerated(string $hostPrefix, int $backendUserId, int $workspaceId, string $expectation): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/CategoryMenu.csv');
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest($hostPrefix))
+                ->withPageId(1100)
+                ->withInstructions([
+                    (new ArrayValueInstruction(LinkHandlingController::class))
+                        ->withArray([
+                            '10' => 'HMENU',
+                            '10.' => [
+                                'special' => 'categories',
+                                'special.' => [
+                                    'value' => '1',
+                                    'relation' => 'categories',
+                                ],
+                                '1' => 'TMENU',
+                                '1.' => [
+                                    'NO.' => [
+                                        'doNotLinkIt' => '1',
+                                        'stdWrap.' => [
+                                            'dataWrap' => '[|:{field:_TRANSLATION_SOURCE|languageId}]',
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ]),
+                ]),
+            (new InternalRequestContext())
+                ->withWorkspaceId($backendUserId !== 0 ? $workspaceId : 0)
+                ->withBackendUserId($backendUserId)
+        );
+
+        self::assertSame($expectation, (string)$response->getBody());
     }
 
     public static function languageMenuIsGeneratedDataProvider(): array

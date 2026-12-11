@@ -1,0 +1,11 @@
+"pages"
+,"uid","pid","title","slug","sys_language_uid","t3ver_oid","t3ver_wsid","t3ver_state","sorting"
+,1290,1400,"EN: Features (moved)","/features",0,1200,1,4,512
+"sys_category"
+,"uid","pid","title"
+,1,1000,"Category 1"
+"sys_category_record_mm"
+,"uid_local","uid_foreign","tablenames","fieldname","sorting","sorting_foreign"
+,1,1100,"pages","categories",1,1
+,1,1400,"pages","categories",2,1
+,1,1200,"pages","categories",3,1

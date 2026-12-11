@@ -59,17 +59,11 @@ class CategoryMenuUtility
             if ($collection instanceof AbstractRecordCollection) {
                 $categoryUid = $collection->getUid();
             }
-            // Loop on the results, overlay each page record found
+            // Pages of the collection are already overlaid for workspaces and language
             foreach ($collection as $pageItem) {
-                $parentObject->getSysPage()->versionOL('pages', $pageItem, true);
-                if (is_array($pageItem)) {
-                    $selectedPages[$pageItem['uid']] = $parentObject->getSysPage()->getLanguageOverlay('pages', $pageItem);
-                    // Keep a list of the categories each page belongs to
-                    if (!isset($categoriesPerPage[$pageItem['uid']])) {
-                        $categoriesPerPage[$pageItem['uid']] = [];
-                    }
-                    $categoriesPerPage[$pageItem['uid']][] = $categoryUid;
-                }
+                $selectedPages[$pageItem['uid']] = $pageItem;
+                // Keep a list of the categories each page belongs to
+                $categoriesPerPage[$pageItem['uid']][] = $categoryUid;
             }
         }
         // Loop on the selected pages to add the categories they belong to, as comma-separated list of category uid's)
