@@ -34,6 +34,7 @@ use TYPO3\CMS\Extbase\Persistence\QueryInterface;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use TYPO3Tests\BlogExample\Domain\Model\Blog;
 use TYPO3Tests\BlogExample\Domain\Repository\BlogRepository;
+use TYPO3Tests\BlogExample\Domain\Repository\BookmarkRepository;
 use TYPO3Tests\BlogExample\Domain\Repository\PostRepository;
 
 final class WorkspaceTest extends FunctionalTestCase
@@ -233,6 +234,182 @@ final class WorkspaceTest extends FunctionalTestCase
         self::assertSame('WorkspaceOverlay Post1', $posts[0]->getTitle());
         self::assertSame('WorkspaceOverlay Post2', $posts[1]->getTitle());
         self::assertSame('WorkspaceOverlay Post3', $posts[2]->getTitle());
+    }
+
+    public static function sortingOfRelationsDataProvider(): array
+    {
+        return [
+            'frontend, live workspace' => ['FE', 0, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]],
+            'frontend, workspace' => ['FE', 1, [3, 1, 2, 4, 5, 6, 7, 8, 9, 10]],
+            'backend, live workspace' => ['BE', 0, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]],
+            'backend, workspace' => ['BE', 1, [3, 1, 2, 4, 5, 6, 7, 8, 9, 10]],
+        ];
+    }
+
+    #[DataProvider('sortingOfRelationsDataProvider')]
+    #[Test]
+    public function fetchingBlogReturnsRelationsInSortingOfWorkspace(
+        string $context,
+        int $workspaceId,
+        array $expectedUids,
+    ): void {
+        $connection = $this->getConnectionPool()->getConnectionForTable('tx_blogexample_domain_model_post');
+
+        foreach ([101 => 2, 102 => 3, 103 => 1] as $versionUid => $sorting) {
+            $connection->update(
+                'tx_blogexample_domain_model_post',
+                ['sorting' => $sorting],
+                ['uid' => $versionUid],
+            );
+        }
+
+        if ($context === 'FE') {
+            $this->setupSubjectInFrontend($workspaceId);
+        } else {
+            $this->setupSubjectInBackend($workspaceId);
+        }
+
+        $blog = $this->blogRepository->findByUid(1);
+        $uids = [];
+
+        foreach ($blog->getPosts() as $post) {
+            $uids[] = $post->getUid();
+        }
+
+        self::assertSame($expectedUids, $uids);
+    }
+
+    public static function sortingOfCommaSeparatedRelationsDataProvider(): array
+    {
+        return [
+            'frontend, live workspace' => ['FE', 0, [3, 1, 2]],
+            'frontend, workspace' => ['FE', 1, [2, 3, 1]],
+            'backend, live workspace' => ['BE', 0, [3, 1, 2]],
+            'backend, workspace' => ['BE', 1, [2, 3, 1]],
+        ];
+    }
+
+    #[DataProvider('sortingOfCommaSeparatedRelationsDataProvider')]
+    #[Test]
+    public function fetchingBlogReturnsCommaSeparatedRelationsInOrderOfFieldValue(
+        string $context,
+        int $workspaceId,
+        array $expectedUids,
+    ): void {
+        $connection = $this->getConnectionPool()->getConnectionForTable('tx_blogexample_domain_model_blog');
+        $connection->update('tx_blogexample_domain_model_blog', ['pinned_posts' => '3,1,2'], ['uid' => 1]);
+        $connection->update('tx_blogexample_domain_model_blog', ['pinned_posts' => '2,3,1'], ['uid' => 101]);
+
+        if ($context === 'FE') {
+            $this->setupSubjectInFrontend($workspaceId);
+        } else {
+            $this->setupSubjectInBackend($workspaceId);
+        }
+
+        $uids = [];
+        foreach ($this->blogRepository->findByUid(1)->getPinnedPosts() as $post) {
+            $uids[] = $post->getUid();
+        }
+
+        self::assertSame($expectedUids, $uids);
+    }
+
+    public static function sortingOfRelationsByTableSortingDataProvider(): array
+    {
+        return [
+            'frontend, live workspace' => ['FE', 0, [2, 3, 1]],
+            'frontend, workspace' => ['FE', 1, [3, 1, 2]],
+            'backend, live workspace' => ['BE', 0, [2, 3, 1]],
+            'backend, workspace' => ['BE', 1, [3, 1, 2]],
+        ];
+    }
+
+    #[DataProvider('sortingOfRelationsByTableSortingDataProvider')]
+    #[Test]
+    public function fetchingBookmarkReturnsRelationsWithoutForeignSortbyInSortingOfChildTable(
+        string $context,
+        int $workspaceId,
+        array $expectedUids,
+    ): void {
+        $this->getConnectionPool()->getConnectionForTable('tx_blogexample_domain_model_bookmark')
+            ->insert('tx_blogexample_domain_model_bookmark', ['uid' => 1, 'title' => 'Bookmark1', 'posts' => 3]);
+        $connection = $this->getConnectionPool()->getConnectionForTable('tx_blogexample_domain_model_post');
+        foreach ([1 => 3, 2 => 1, 3 => 2, 101 => 2, 102 => 3, 103 => 1] as $uid => $sorting) {
+            $connection->update(
+                'tx_blogexample_domain_model_post',
+                ['bookmark' => 1, 'sorting' => $sorting],
+                ['uid' => $uid],
+            );
+        }
+
+        if ($context === 'FE') {
+            $this->setupSubjectInFrontend($workspaceId);
+        } else {
+            $this->setupSubjectInBackend($workspaceId);
+        }
+
+        $uids = [];
+        foreach ($this->get(BookmarkRepository::class)->findByUid(1)->getPosts() as $post) {
+            $uids[] = $post->getUid();
+        }
+
+        self::assertSame($expectedUids, $uids);
+    }
+
+    #[Test]
+    public function fetchingPostKeepsRelationsSortedByLiveUidInWorkspace(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable('tx_blogexample_domain_model_comment');
+
+        $connection->insert(
+            'tx_blogexample_domain_model_comment',
+            [
+                'uid' => 1,
+                'post' => 1,
+                'content' => 'Comment1',
+                'date' => '2025-01-01 12:00:00',
+            ],
+        );
+        $connection->insert(
+            'tx_blogexample_domain_model_comment',
+            [
+                'uid' => 2,
+                'post' => 1,
+                'content' => 'Comment2',
+                'date' => '2025-01-01 12:00:00',
+            ],
+        );
+        $connection->insert(
+            'tx_blogexample_domain_model_comment',
+            [
+                'uid' => 101,
+                'post' => 1,
+                'content' => 'WorkspaceOverlay Comment1',
+                'date' => '2025-01-01 12:00:00',
+                't3ver_oid' => 1,
+                't3ver_wsid' => 1,
+            ],
+        );
+        $connection->update(
+            'tx_blogexample_domain_model_post',
+            ['comments' => 2],
+            ['uid' => 1],
+        );
+        $connection->update(
+            'tx_blogexample_domain_model_post',
+            ['comments' => 2],
+            ['uid' => 101],
+        );
+
+        $this->setupSubjectInFrontend();
+
+        $contents = [];
+        foreach ($this->postRepository->findByUid(1)->getComments() as $comment) {
+            $contents[] = $comment->getContent();
+        }
+
+        // "foreign_default_sortby" is "uid desc": The uid of the version must not affect the order
+        self::assertSame(['Comment2', 'WorkspaceOverlay Comment1'], $contents);
     }
 
     #[Test]

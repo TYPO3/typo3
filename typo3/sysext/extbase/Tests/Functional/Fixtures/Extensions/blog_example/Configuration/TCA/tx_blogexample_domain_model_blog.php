@@ -85,6 +85,15 @@ return [
                 'default' => 0,
             ],
         ],
+        'pinned_posts' => [
+            'exclude' => true,
+            'label' => 'Pinned posts, comma-separated list without relation table',
+            'config' => [
+                'type' => 'select',
+                'renderType' => 'selectMultipleSideBySide',
+                'foreign_table' => 'tx_blogexample_domain_model_post',
+            ],
+        ],
         'administrator' => [
             'exclude' => true,
             'label' => 'LLL:EXT:blog_example/Resources/Private/Language/locallang_db.xlf:tx_blogexample_domain_model_blog.administrator',
@@ -112,7 +121,7 @@ return [
         ],
     ],
     'types' => [
-        '1' => ['showitem' => 'sys_language_uid, hidden, fe_group, title, description, logo, posts, featured_post, administrator, categories'],
+        '1' => ['showitem' => 'sys_language_uid, hidden, fe_group, title, description, logo, posts, featured_post, pinned_posts, administrator, categories'],
     ],
     'palettes' => [
         '1' => ['showitem' => ''],

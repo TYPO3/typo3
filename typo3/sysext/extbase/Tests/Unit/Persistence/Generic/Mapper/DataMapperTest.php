@@ -45,7 +45,8 @@ final class DataMapperTest extends UnitTestCase
     {
         parent::setUp();
         $columnMapFactory = new ColumnMapFactory(
-            self::createStub(ReflectionService::class)
+            self::createStub(ReflectionService::class),
+            self::createStub(TcaSchemaFactory::class),
         );
         $dataMapFactory = new DataMapFactory(
             self::createStub(ClassesConfiguration::class),

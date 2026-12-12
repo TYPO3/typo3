@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Extbase\Persistence\Generic\Mapper;
 
 use TYPO3\CMS\Core\DataHandling\TableColumnType;
+use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\Field\CoordinateFieldType;
 use TYPO3\CMS\Core\Schema\Field\CountryFieldType;
 use TYPO3\CMS\Core\Schema\Field\DateTimeFieldType;
@@ -27,6 +28,8 @@ use TYPO3\CMS\Core\Schema\Field\GroupFieldType;
 use TYPO3\CMS\Core\Schema\Field\RelationalFieldTypeInterface;
 use TYPO3\CMS\Core\Schema\Field\StaticSelectFieldType;
 use TYPO3\CMS\Core\Schema\RelationshipType;
+use TYPO3\CMS\Core\Schema\TcaSchema;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\ColumnMap\Relation;
 use TYPO3\CMS\Extbase\Reflection\ClassSchema\Exception\NoSuchPropertyException;
@@ -39,6 +42,7 @@ readonly class ColumnMapFactory
 {
     public function __construct(
         private ReflectionService $reflectionService,
+        private TcaSchemaFactory $tcaSchemaFactory,
     ) {}
 
     public function create(FieldTypeInterface $field, string $propertyName, string $className, bool $isPersistable = true): ColumnMap
@@ -133,8 +137,8 @@ readonly class ColumnMapFactory
                 relationTableMatchFields: is_array($columnConfiguration['foreign_match_fields'] ?? false) ? $columnConfiguration['foreign_match_fields'] : [],
                 parentKeyFieldName: $columnConfiguration['foreign_field'] ?? null,
                 parentTableFieldName: $columnConfiguration['foreign_table_field'] ?? null,
-                childSortByFieldName: $columnConfiguration['foreign_sortby'] ?? null,
-                childTableDefaultSortings: $columnConfiguration['foreign_default_sortby'] ?? null,
+                childSortByFieldName: $this->getChildSortByFieldName($columnConfiguration, $childTableName),
+                childTableDefaultSortings: $this->getChildTableDefaultSortings($columnConfiguration, $childTableName),
                 isNullable: $field->isNullable(),
                 isPersistable: $isPersistable,
             );
@@ -229,5 +233,54 @@ readonly class ColumnMapFactory
             isNullable: $field->isNullable(),
             isPersistable: $isPersistable,
         );
+    }
+
+    /**
+     * Children of a "foreign_field" relation without "foreign_sortby" and "foreign_default_sortby" are sorted
+     * by the "sortby" field of their table, as in RelationHandler, which also writes their position into it.
+     */
+    private function getChildSortByFieldName(array $columnConfiguration, ?string $childTableName): ?string
+    {
+        if (!empty($columnConfiguration['foreign_sortby'])) {
+            return $columnConfiguration['foreign_sortby'];
+        }
+        if (!empty($columnConfiguration['foreign_default_sortby'])) {
+            return null;
+        }
+        $childSchema = $this->getChildSchemaOfForeignFieldRelation($columnConfiguration, $childTableName);
+        if ($childSchema?->hasCapability(TcaSchemaCapability::SortByField)) {
+            return $childSchema->getCapability(TcaSchemaCapability::SortByField)->getFieldName();
+        }
+        return null;
+    }
+
+    /**
+     * Children of a "foreign_field" relation without any sorting of the relation and without a "sortby" field
+     * of their table are sorted by the "default_sortby" of their table, as in RelationHandler.
+     */
+    private function getChildTableDefaultSortings(array $columnConfiguration, ?string $childTableName): ?string
+    {
+        if (!empty($columnConfiguration['foreign_default_sortby'])) {
+            return $columnConfiguration['foreign_default_sortby'];
+        }
+        if (!empty($columnConfiguration['foreign_sortby'])) {
+            return null;
+        }
+        $childSchema = $this->getChildSchemaOfForeignFieldRelation($columnConfiguration, $childTableName);
+        if ($childSchema === null
+            || $childSchema->hasCapability(TcaSchemaCapability::SortByField)
+            || !$childSchema->hasCapability(TcaSchemaCapability::DefaultSorting)
+        ) {
+            return null;
+        }
+        return (string)$childSchema->getCapability(TcaSchemaCapability::DefaultSorting)->getValue() ?: null;
+    }
+
+    private function getChildSchemaOfForeignFieldRelation(array $columnConfiguration, ?string $childTableName): ?TcaSchema
+    {
+        if (empty($columnConfiguration['foreign_field']) || $childTableName === null || !$this->tcaSchemaFactory->has($childTableName)) {
+            return null;
+        }
+        return $this->tcaSchemaFactory->get($childTableName);
     }
 }

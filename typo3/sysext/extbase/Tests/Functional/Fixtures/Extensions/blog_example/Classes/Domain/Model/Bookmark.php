@@ -69,6 +69,11 @@ class Bookmark extends AbstractEntity
         return $this->posts;
     }
 
+    public function addPost(Post $post): void
+    {
+        $this->posts->attach($post);
+    }
+
     public function removePost(Post $post): void
     {
         $this->posts->detach($post);

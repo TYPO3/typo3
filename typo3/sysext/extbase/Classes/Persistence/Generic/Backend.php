@@ -584,6 +584,12 @@ class Backend implements BackendInterface
         }
 
         $objectsKeepingTheirPosition = $this->getObjectsKeepingTheirPosition($objectStorage, $parentObject, $propertyName);
+        $cleanProperty = $this->cleanStateTracker->getOriginalEntityData($parentObject)[$propertyName] ?? null;
+        // Children sorted otherwise, e.g. by DataHandler in steps of 256, would keep their place before a new or
+        // moved child at its position, so all children are numbered from 1, as DataHandler does for the relation.
+        $renumberAllChildren = $columnMap->typeOfRelation === Relation::HAS_MANY
+            && !empty($columnMap->childSortByFieldName)
+            && $this->hasChildWithChangedPosition($objectStorage, $cleanProperty);
         $currentUids = [];
         $sortingPosition = 1;
         $updateSortingOfFollowing = false;
@@ -595,7 +601,6 @@ class Backend implements BackendInterface
             } else {
                 $sortingPosition++;
             }
-            $cleanProperty = $this->cleanStateTracker->getOriginalEntityData($parentObject)[$propertyName] ?? null;
             if ($this->isNew($object)) {
                 $this->insertObject($object, $parentObject);
                 $this->attachObjectToParentObject($object, $parentObject, $propertyName, $sortingPosition);
@@ -609,6 +614,8 @@ class Backend implements BackendInterface
             } elseif ($objectStorage->isRelationDirty($object) || $cleanProperty->getPosition($object) !== $objectStorage->getPosition($object)) {
                 $this->updateRelationOfObjectToParentObject($object, $parentObject, $propertyName, $sortingPosition, !isset($objectsKeepingTheirPosition[$object]));
                 $updateSortingOfFollowing = true;
+            } elseif ($renumberAllChildren) {
+                $this->updateRelationOfObjectToParentObject($object, $parentObject, $propertyName, $sortingPosition, false);
             } elseif ($updateSortingOfFollowing) {
                 if ($sortingPosition > $objectStorage->getPosition($object)) {
                     $this->updateRelationOfObjectToParentObject($object, $parentObject, $propertyName, $sortingPosition, !isset($objectsKeepingTheirPosition[$object]));
@@ -624,6 +631,23 @@ class Backend implements BackendInterface
         } else {
             $row[$columnMap->columnName] = $dataMapper->countRelated($parentObject, $propertyName);
         }
+    }
+
+    /**
+     * Checks whether a child of the object storage is new, was attached or was moved since it was fetched.
+     */
+    private function hasChildWithChangedPosition(ObjectStorage $objectStorage, ?ObjectStorage $cleanProperty): bool
+    {
+        foreach ($objectStorage as $object) {
+            if ($this->isNew($object)
+                || $cleanProperty?->getPosition($object) === null
+                || $objectStorage->isRelationDirty($object)
+                || $cleanProperty->getPosition($object) !== $objectStorage->getPosition($object)
+            ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

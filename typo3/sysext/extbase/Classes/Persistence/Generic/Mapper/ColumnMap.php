@@ -41,9 +41,11 @@ final readonly class ColumnMap
      * @param string|null $childKeyFieldName TCA "uid_local" or "uid_foreign" with TCA "MM" depending on "opposite"
      * @param string|null $childSortByFieldName Name of the field results from child's table are sorted by:
      *                                          TCA "sorting" or "sorting_foreign" with TCA "MM" depending on TCA "opposite" situation,
-     *                                          TCA "foreign_sortby" with TCA "foreign_table"
+     *                                          TCA "foreign_sortby" with TCA "foreign_table",
+     *                                          TCA "sortby" of the child table with TCA "foreign_field" without "foreign_default_sortby"
      * @param string|null $childTableDefaultSortings name of the fields with direction results from child's table are sorted by default:
-     *                                               TCA "foreign_default_sortby" with TCA "foreign_table"
+     *                                               TCA "foreign_default_sortby" with TCA "foreign_table",
+     *                                               TCA "default_sortby" of the child table with TCA "foreign_field" without any sortby
      * @param bool $isPersistable Whether Extbase may write this column. Columns that only exist via a TCA "ctrl" capability are managed by the Core and therefore not persistable.
      */
     public function __construct(
