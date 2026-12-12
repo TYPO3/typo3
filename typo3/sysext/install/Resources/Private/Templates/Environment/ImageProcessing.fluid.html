@@ -10,7 +10,7 @@
 <p>
     This verifies that your ImageMagick / GraphicsMagick installation is able to read the default
     formats <code>jpg</code>, <code>gif</code>, <code>png</code>, <code>tif</code>, <code>pdf</code> and
-    <code>ai</code>, <code>webp</code> and <code>avif</code>.
+    <code>ai</code>, <code>webp</code>, <code>avif</code> and <code>heic</code>.
     The tool <code>identify</code> is used to read the pixel dimensions of non-web formats and 'convert' is used to
     read the image and convert it to <code>jpg</code>.
 </p>
@@ -36,6 +36,9 @@
 <h3>Read avif</h3>
 <div class="t3js-imageProcessing-twinContainer" data-test="imageProcessingReadAvif"></div>
 
+<h3>Read heic</h3>
+<div class="t3js-imageProcessing-twinContainer" data-test="imageProcessingReadHeic"></div>
+
 <h3>Read tif</h3>
 <div class="t3js-imageProcessing-twinContainer" data-test="imageProcessingReadTif"></div>
 
@@ -45,9 +48,9 @@
 <h3>Read ai</h3>
 <div class="t3js-imageProcessing-twinContainer" data-test="imageProcessingReadAi"></div>
 
-<h2>Writing gif, png, webp, avif</h2>
+<h2>Writing gif, png, webp, avif, heic</h2>
 <p>
-    This verifies that ImageMagick / GraphicsMagick is able to write GIF, PNG, WEBP and AVIF files.
+    This verifies that ImageMagick / GraphicsMagick is able to write GIF, PNG, WEBP, AVIF and HEIC files.
 </p>
 
 <h3>Write gif</h3>
@@ -61,6 +64,15 @@
 
 <h3>Write avif</h3>
 <div class="t3js-imageProcessing-twinContainer" data-test="imageProcessingWriteAvif"></div>
+
+<h3>Write heic</h3>
+<f:be.infobox title="HEIC in the browser" state="{f:constant(name: 'TYPO3\CMS\Core\Type\ContextualFeedbackSeverity::INFO')}">
+    <p>
+        Few browsers can display HEIC files, so both images below may appear broken
+        even though the file was written. A warning is shown if a fallback format was used instead.
+    </p>
+</f:be.infobox>
+<div class="t3js-imageProcessing-twinContainer" data-test="imageProcessingWriteHeic"></div>
 
 <h2>Scaling images</h2>
 <p>

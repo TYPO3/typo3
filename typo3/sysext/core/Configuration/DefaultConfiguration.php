@@ -65,6 +65,7 @@ return [
         'jpg_quality' => 85,
         'webp_quality' => 85,
         'avif_quality' => 85,
+        'heic_quality' => 85,
     ],
     'LANG' => [
         // english is implicit

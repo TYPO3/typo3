@@ -37,6 +37,7 @@ final class GraphicalFunctionsResizeTest extends FunctionalTestCase
 
     protected array $pathsToProvideInTestInstance = [
         'typo3/sysext/core/Tests/Functional/Imaging/Fixtures/GraphicalFunctionsResize.png' => 'fileadmin/user_upload/GraphicalFunctionsResize.png',
+        'typo3/sysext/core/Tests/Functional/Imaging/Fixtures/GraphicalFunctionsResize.heic' => 'fileadmin/user_upload/GraphicalFunctionsResize.heic',
     ];
 
     protected function setUp(): void
@@ -231,6 +232,63 @@ final class GraphicalFunctionsResizeTest extends FunctionalTestCase
             self::assertStringNotContainsString(' -unsharp ', $command);
             self::assertStringNotContainsString(' -sharpen ', $command);
         }
+    }
+
+    #[Test]
+    public function resizeToWebFormatConvertsHeicSourceToDefaultFormat(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext'] .= ',heic,heif';
+        $graphicalFunctions = new GraphicalFunctions();
+        if (!$graphicalFunctions->isProcessingEnabled()) {
+            self::markTestSkipped('Image processor (ImageMagick/GraphicsMagick) is not enabled.');
+        }
+
+        $sourceFile = Environment::getPublicPath() . '/fileadmin/user_upload/GraphicalFunctionsResize.heic';
+        $result = $graphicalFunctions->resize($sourceFile, 'web', '320', '', '', [], true);
+
+        self::assertNotNull($result);
+        self::assertSame('png', $result->getExtension());
+        self::assertSame(320, $result->getWidth());
+    }
+
+    #[Test]
+    public function resizeToHeicFallsBackToDefaultFormatIfHeicCannotBeWritten(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext'] .= ',heic,heif';
+        $graphicalFunctions = new GraphicalFunctions();
+        if (!$graphicalFunctions->isProcessingEnabled()) {
+            self::markTestSkipped('Image processor (ImageMagick/GraphicsMagick) is not enabled.');
+        }
+        if ($graphicalFunctions->heicSupportAvailable()) {
+            self::markTestSkipped('Image processor can write HEIC files.');
+        }
+
+        $sourceFile = Environment::getPublicPath() . '/fileadmin/user_upload/GraphicalFunctionsResize.png';
+        $result = $graphicalFunctions->resize($sourceFile, 'heic', '320', '', '', [], true);
+
+        self::assertNotNull($result);
+        self::assertSame('png', $result->getExtension());
+    }
+
+    #[Test]
+    public function resizeToHeicAppliesConfiguredQuality(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['GFX']['imagefile_ext'] .= ',heic,heif';
+        $GLOBALS['TYPO3_CONF_VARS']['GFX']['heic_quality'] = 42;
+        $graphicalFunctions = new GraphicalFunctions();
+        if (!$graphicalFunctions->isProcessingEnabled()) {
+            self::markTestSkipped('Image processor (ImageMagick/GraphicsMagick) is not enabled.');
+        }
+        if (!$graphicalFunctions->heicSupportAvailable()) {
+            self::markTestSkipped('Image processor cannot write HEIC files.');
+        }
+
+        $sourceFile = Environment::getPublicPath() . '/fileadmin/user_upload/GraphicalFunctionsResize.png';
+        $result = $graphicalFunctions->resize($sourceFile, 'heic', '320', '', '', [], true);
+
+        self::assertNotNull($result);
+        self::assertSame('heic', $result->getExtension());
+        self::assertStringContainsString(' -quality 42 ', end($graphicalFunctions->IM_commands)[1]);
     }
 
     #[Test]

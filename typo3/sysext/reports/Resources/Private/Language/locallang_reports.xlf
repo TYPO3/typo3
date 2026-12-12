@@ -264,6 +264,21 @@
       <trans-unit id="status_imageprocessing_avif_available_and_configured">
         <source>AVIF image generation is enabled in $TYPO3_CONF_VARS[GFX][imagefile_ext] and supported by ImageMagick/GraphicsMagick — Everything is configured correctly.</source>
       </trans-unit>
+      <trans-unit id="status_imageprocessing_heic">
+        <source>HEIC/HEIF support and availability</source>
+      </trans-unit>
+      <trans-unit id="status_imageprocessing_heic_not_configured">
+        <source>HEIC/HEIF image generation is not enabled in $TYPO3_CONF_VARS[GFX][imagefile_ext]. No HEIC/HEIF image files will be generated.</source>
+      </trans-unit>
+      <trans-unit id="status_imageprocessing_heic_available">
+        <source>HEIC/HEIF image generation is not enabled in $TYPO3_CONF_VARS[GFX][imagefile_ext], but it is supported by ImageMagick/GraphicsMagick.</source>
+      </trans-unit>
+      <trans-unit id="status_imageprocessing_heic_not_available">
+        <source>HEIC/HEIF image generation is enabled in $TYPO3_CONF_VARS[GFX][imagefile_ext], but it is NOT supported by ImageMagick/GraphicsMagick. Please update your system environment or disable HEIC/HEIF support in TYPO3 Configuration.</source>
+      </trans-unit>
+      <trans-unit id="status_imageprocessing_heic_available_and_configured">
+        <source>HEIC/HEIF image generation is enabled in $TYPO3_CONF_VARS[GFX][imagefile_ext] and supported by ImageMagick/GraphicsMagick — Everything is configured correctly.</source>
+      </trans-unit>
       <trans-unit id="status_siteLanguageFallbackType">
         <source>Language mode of site languages</source>
       </trans-unit>

@@ -108,6 +108,7 @@ class GraphicalFunctions
     /**
      * Web image extensions (can be shown by a webbrowser)
      * Note that 'avif' support is checked on an individual condition, see method resize().
+     * 'heic' and 'heif' are never part of it, as only few browsers can display them.
      *
      * @var list<non-empty-string>
      */
@@ -132,7 +133,7 @@ class GraphicalFunctions
     protected bool $mayScaleUp = true;
 
     /**
-     * Whether a scaled-down JPEG, WebP or AVIF image is sharpened slightly (GFX/sharpen)
+     * Whether a scaled-down JPEG, WebP, AVIF, HEIC or HEIF image is sharpened slightly (GFX/sharpen)
      */
     protected bool $sharpen = false;
 
@@ -214,6 +215,11 @@ class GraphicalFunctions
     protected Random $random;
 
     /**
+     * @var int<1, 100>
+     */
+    protected int $heicQuality = 85;
+
+    /**
      * Reads configuration information from $GLOBALS['TYPO3_CONF_VARS']['GFX']
      * and sets some values in internal variables.
      */
@@ -235,6 +241,9 @@ class GraphicalFunctions
         }
         if (isset($gfxConf['avif_quality'])) {
             $this->avifQuality = MathUtility::forceIntegerInRange($gfxConf['avif_quality'], 1, 100, $this->avifQuality);
+        }
+        if (isset($gfxConf['heic_quality'])) {
+            $this->heicQuality = MathUtility::forceIntegerInRange($gfxConf['heic_quality'], 1, 100, $this->heicQuality);
         }
         $this->addFrameSelection = (bool)$gfxConf['processor_allowFrameSelection'];
         $this->imageFileExt = GeneralUtility::trimExplode(',', $gfxConf['imagefile_ext']);
@@ -397,10 +406,12 @@ class GraphicalFunctions
         } elseif (
             ($targetFileExtension === 'avif' && !$this->avifSupportAvailable())
             || ($targetFileExtension === 'webp' && !$this->webpSupportAvailable())
+            || ($targetFileExtension === 'heic' && !$this->heicSupportAvailable())
+            || ($targetFileExtension === 'heif' && !$this->heifSupportAvailable())
         ) {
             // Outside the "web-compatible" case above, we also need to check if a
             // specific output format can be written.
-            // For now, only AVIF+WEBP has special support check handling.
+            // For now, only AVIF, WEBP, HEIC and HEIF have special support check handling.
             $useFallback = true;
         }
         if ($useFallback) {
@@ -464,7 +475,7 @@ class GraphicalFunctions
         // Add params
         $additionalParameters = $this->modifyImageMagickStripProfileParameters($additionalParameters, $options);
         $command .= ($additionalParameters ? ' ' . $additionalParameters : $this->cmds[$targetFileExtension] ?? '');
-        if (!$additionalParameters && $this->sharpen && in_array($targetFileExtension, ['jpg', 'jpeg', 'webp', 'avif'], true)) {
+        if (!$additionalParameters && $this->sharpen && in_array($targetFileExtension, ['jpg', 'jpeg', 'webp', 'avif', 'heic', 'heif'], true)) {
             $sourceWidth = $processingInstructions->cropArea ? (int)round($processingInstructions->cropArea->getWidth()) : $info->getWidth();
             $sourceHeight = $processingInstructions->cropArea ? (int)round($processingInstructions->cropArea->getHeight()) : $info->getHeight();
             $scaledDown = $processingInstructions->width <= $sourceWidth && $processingInstructions->height <= $sourceHeight
@@ -490,6 +501,9 @@ class GraphicalFunctions
         }
         if ($targetFileExtension === 'avif' && !str_contains($command, '-quality')) {
             $command .= ' -quality ' . $this->avifQuality;
+        }
+        if (($targetFileExtension === 'heic' || $targetFileExtension === 'heif') && !str_contains($command, '-quality')) {
+            $command .= ' -quality ' . $this->heicQuality;
         }
         // re-apply colorspace-setting for the resulting image so colors don't appear to dark (sRGB instead of RGB)
         if (!str_contains($command, '-colorspace')) {
@@ -828,9 +842,31 @@ class GraphicalFunctions
     }
 
     /**
+     * Check if a specific format is writable with image/graphicsmagick
+     *
+     * @internal
+     */
+    public function heicSupportAvailable(): bool
+    {
+        return $this->isConvertSupportAvailableForFormat('HEIC');
+    }
+
+    /**
+     * Check if a specific format is writable with image/graphicsmagick
+     *
+     * @internal
+     */
+    public function heifSupportAvailable(): bool
+    {
+        return $this->isConvertSupportAvailableForFormat('HEIF');
+    }
+
+    /**
      * convert -list format returns all formats, ideally with a line like this:
      * "WEBP P rw- WebP Image Format (libwepb v1.3.2, ENCODER ABI 0x020F)"
      * "AVIF* HEIC      rw+   AV1 Image File Format (1.15.1)"
+     * "HEIC  HEIC      rw+   High Efficiency Image Format (1.19.7)"
+     * "HEIF  HEIC      rw+   High Efficiency Image Format (1.19.7)"
      * only if we have "rw" included, TYPO3 can fully support to read and write webp images.
      *
      * @internal

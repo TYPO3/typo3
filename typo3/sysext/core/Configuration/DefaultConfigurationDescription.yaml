@@ -26,7 +26,7 @@ GFX:
             description: 'Select which external software on the server should process images - see also the Preset functionality to see what is available.'
         sharpen:
             type: bool
-            description: 'If enabled, ImageMagick and GraphicsMagick sharpen JPEG, WebP and AVIF images slightly when they scale them down.'
+            description: 'If enabled, ImageMagick and GraphicsMagick sharpen JPEG, WebP, AVIF, HEIC and HEIF images slightly when they scale them down.'
         processor_allowUpscaling:
             type: bool
             description: 'If set, images can be scaled up if told so (in <code>\TYPO3\CMS\Core\Imaging\GraphicalFunctions</code>)'
@@ -54,6 +54,9 @@ GFX:
         avif_quality:
             type: int
             description: 'Integer: Default AVIF generation quality'
+        heic_quality:
+            type: int
+            description: 'Integer: Default HEIC/HEIF generation quality'
 SYS:
     type: container
     description: 'System'

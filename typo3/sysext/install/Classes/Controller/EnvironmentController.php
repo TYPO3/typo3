@@ -54,7 +54,7 @@ use TYPO3\CMS\Install\WebserverType;
  */
 class EnvironmentController extends AbstractController
 {
-    private const array IMAGE_FILE_EXT = ['gif', 'jpg', 'png', 'tif', 'ai', 'pdf', 'webp', 'avif'];
+    private const array IMAGE_FILE_EXT = ['gif', 'jpg', 'png', 'tif', 'ai', 'pdf', 'webp', 'avif', 'heic'];
     private const string TEST_REFERENCE_PATH = __DIR__ . '/../../Resources/Public/Images/TestReference';
     private const string TEST_TEXT = 'HELLO WORLD';
     // 72/96 compensates for FreeType's hard-coded 96 dpi assumption.
@@ -410,6 +410,14 @@ class EnvironmentController extends AbstractController
     }
 
     /**
+     * Convert to jpg from heic
+     */
+    public function imageProcessingReadHeicAction(): ResponseInterface
+    {
+        return $this->convertImageFormatsToJpg('heic');
+    }
+
+    /**
      * Convert to jpg from gif
      */
     public function imageProcessingReadGifAction(): ResponseInterface
@@ -573,6 +581,38 @@ class EnvironmentController extends AbstractController
         } else {
             $result = [
                 'status' => [$this->avifImageGenerationFailedMessage()],
+                'command' => $imageService->IM_commands,
+            ];
+        }
+        return $this->getImageTestResponse($result);
+    }
+
+    /**
+     * Writing heic test
+     */
+    public function imageProcessingWriteHeicAction(): ResponseInterface
+    {
+        if (!$this->isImageMagickEnabledAndConfigured()) {
+            return new JsonResponse([
+                'success' => true,
+                'status' => [$this->imageMagickDisabledMessage()],
+            ]);
+        }
+        $imageBasePath = ExtensionManagementUtility::extPath('install') . 'Resources/Public/Images/';
+        $inputFile = $imageBasePath . 'TestInput/Test.heic';
+        $imageService = $this->initializeGraphicalFunctions();
+        $imageService->imageMagickConvert_forceFileNameBody = StringUtility::getUniqueId('write-heic');
+        $imResult = $imageService->resize($inputFile, 'heic', '300', '', '', [], true);
+        if ($imResult !== null && $imResult->isFile()) {
+            $result = [
+                'fileExists' => true,
+                'outputFile' => $imResult->getRealPath(),
+                'referenceFile' => self::TEST_REFERENCE_PATH . '/Write-heic.heic',
+                'command' => $imageService->IM_commands,
+            ];
+        } else {
+            $result = [
+                'status' => [$this->heicImageGenerationFailedMessage()],
                 'command' => $imageService->IM_commands,
             ];
         }
@@ -1345,6 +1385,15 @@ class EnvironmentController extends AbstractController
     {
         return new FlashMessage(
             'Writing AVIF format failed. Please check whether ImageMagick / GraphicsMagick and your system provides and utilizes the necessary codec libraries for writing.',
+            'Skipped test',
+            ContextualFeedbackSeverity::INFO
+        );
+    }
+
+    protected function heicImageGenerationFailedMessage(): FlashMessage
+    {
+        return new FlashMessage(
+            'Writing HEIC format failed. Please check whether ImageMagick / GraphicsMagick and your system provides and utilizes libheif for writing.',
             'Skipped test',
             ContextualFeedbackSeverity::INFO
         );

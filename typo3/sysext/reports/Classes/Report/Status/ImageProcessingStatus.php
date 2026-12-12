@@ -37,6 +37,7 @@ class ImageProcessingStatus implements StatusProviderInterface
         return [
             'webp' => $this->getMissingFilesStatus('webp'),
             'avif' => $this->getMissingFilesStatus('avif'),
+            'heic' => $this->getMissingFilesStatus('heic'),
         ];
     }
 
@@ -46,10 +47,11 @@ class ImageProcessingStatus implements StatusProviderInterface
     }
 
     /**
-     * Checks if webp | avif support is activated, but webp | avif is not enabled in ImageMagick / GraphicsMagick
+     * Checks if webp | avif | heic support is activated, but the format is not enabled in ImageMagick / GraphicsMagick
      */
     protected function getMissingFilesStatus(string $fileFormat = 'webp'): Status
     {
+        $configuredExtensions = [$fileFormat];
         switch ($fileFormat) {
             case 'avif':
                 $messageNotConfigured = 'LLL:EXT:reports/Resources/Private/Language/locallang_reports.xlf:status_imageprocessing_avif_not_configured';
@@ -57,6 +59,15 @@ class ImageProcessingStatus implements StatusProviderInterface
                 $messageNotAvailable = 'LLL:EXT:reports/Resources/Private/Language/locallang_reports.xlf:status_imageprocessing_avif_not_available';
                 $messageAvailableAndConfigured = 'LLL:EXT:reports/Resources/Private/Language/locallang_reports.xlf:status_imageprocessing_avif_available_and_configured';
                 $messageTitle = 'LLL:EXT:reports/Resources/Private/Language/locallang_reports.xlf:status_imageprocessing_avif';
+                break;
+
+            case 'heic':
+                $messageNotConfigured = 'reports.reports:status_imageprocessing_heic_not_configured';
+                $messageAvailable = 'reports.reports:status_imageprocessing_heic_available';
+                $messageNotAvailable = 'reports.reports:status_imageprocessing_heic_not_available';
+                $messageAvailableAndConfigured = 'reports.reports:status_imageprocessing_heic_available_and_configured';
+                $messageTitle = 'reports.reports:status_imageprocessing_heic';
+                $configuredExtensions = ['heic', 'heif'];
                 break;
 
             case 'webp':
@@ -75,7 +86,7 @@ class ImageProcessingStatus implements StatusProviderInterface
             $value = $this->getLanguageService()->sL('LLL:EXT:reports/Resources/Private/Language/locallang_reports.xlf:status_disabled');
             $message = $this->getLanguageService()->sL('LLL:EXT:reports/Resources/Private/Language/locallang_reports.xlf:status_imageprocessing_disabled');
             // ImageMagick / GraphicsMagick is not enabled, all good
-        } elseif (!in_array($fileFormat, $imageProcessing->getImageFileExt(), true)) {
+        } elseif (array_intersect($configuredExtensions, $imageProcessing->getImageFileExt()) === []) {
             // webp | avif is not enabled in TYPO3's Configuration
             $severity = ContextualFeedbackSeverity::INFO;
             $message = $this->getLanguageService()->sL($messageNotConfigured);

@@ -86,7 +86,7 @@ class ImageMagickFile
      *
      * @var string[]
      */
-    protected $allowedExtensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'tif', 'tiff', 'bmp', 'pcx', 'tga', 'ico', 'avif', 'miff'];
+    protected $allowedExtensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'tif', 'tiff', 'bmp', 'pcx', 'tga', 'ico', 'avif', 'heic', 'heif', 'miff'];
 
     /**
      * File extensions that never shall be used.
