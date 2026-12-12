@@ -65,6 +65,11 @@ class Blog extends AbstractEntity
     protected ObjectStorage $posts;
 
     /**
+     * @var ObjectStorage<Post>
+     */
+    protected ObjectStorage $pinnedPosts;
+
+    /**
      * @var ObjectStorage<Category>
      */
     protected ObjectStorage $categories;
@@ -88,6 +93,7 @@ class Blog extends AbstractEntity
     public function __construct()
     {
         $this->posts = new ObjectStorage();
+        $this->pinnedPosts = new ObjectStorage();
         $this->categories = new ObjectStorage();
         $this->logo = new ObjectStorage();
     }
@@ -179,6 +185,14 @@ class Blog extends AbstractEntity
     public function getPosts(): ObjectStorage
     {
         return $this->posts;
+    }
+
+    /**
+     * @return ObjectStorage<Post>
+     */
+    public function getPinnedPosts(): ObjectStorage
+    {
+        return $this->pinnedPosts;
     }
 
     public function addCategory(Category $category): void

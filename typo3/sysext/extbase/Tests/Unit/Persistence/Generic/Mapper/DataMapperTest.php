@@ -45,7 +45,8 @@ final class DataMapperTest extends UnitTestCase
     {
         parent::setUp();
         $columnMapFactory = new ColumnMapFactory(
-            $this->createMock(ReflectionService::class)
+            $this->createMock(ReflectionService::class),
+            $this->createMock(TcaSchemaFactory::class),
         );
         $dataMapFactory = new DataMapFactory(
             $this->createMock(ClassesConfiguration::class),

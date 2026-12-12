@@ -471,8 +471,76 @@ class DataMapper
      */
     protected function getNonEmptyRelationValue(DomainObjectInterface $parentObject, $propertyName, $fieldValue)
     {
-        $query = $this->getPreparedQuery($parentObject, $propertyName, $fieldValue);
-        return $query->execute();
+        $resolvedRelationIds = $this->resolveRelationIdsInWorkspace($parentObject, $propertyName, $fieldValue);
+        $result = $this->getPreparedQuery($parentObject, $propertyName, $fieldValue, $resolvedRelationIds)->execute();
+        $columnMap = $this->getDataMap($parentObject::class)->getColumnMap($propertyName);
+        if ($this->isSortedByFieldValue($columnMap)) {
+            // In a workspace, the relation ids are those of the field value of the version
+            $this->sortByRelationIds($result, $resolvedRelationIds ?: GeneralUtility::intExplode(',', (string)$fieldValue, true));
+        } elseif ($resolvedRelationIds !== [] && $this->isSortedByVersionedFields($columnMap)) {
+            $this->sortByRelationIds($result, $resolvedRelationIds);
+        }
+        return $result;
+    }
+
+    /**
+     * Check whether the given relation is stored as a comma-separated list and sorted by its order.
+     *
+     * The database returns the related records of a comma-separated list in its own order, unless the
+     * relation defines "foreign_default_sortby". Without it, the order of the list applies, as in
+     * RelationHandler.
+     */
+    protected function isSortedByFieldValue(ColumnMap $columnMap): bool
+    {
+        return $columnMap->typeOfRelation === Relation::HAS_MANY
+            && $columnMap->parentKeyFieldName === null
+            && $this->getOrderingsForColumnMap($columnMap) === null;
+    }
+
+    /**
+     * Check whether the sorting of the given relation can differ in a workspace.
+     *
+     * The database sorts the live rows of a 1:n relation before the workspace overlay is applied, so changed
+     * values of the versions are not respected. Relations sorted by uid are not affected, because a record
+     * keeps its live uid when its version is published.
+     *
+     * Only inline relations ("foreign_field") are covered. Comma-separated lists sorted by
+     * "foreign_default_sortby" keep the order of the live values, as RelationHandler sorts them by the live
+     * rows as well. MM relations (has and belongs to many) are not covered either: in a workspace their order
+     * comes from the MM rows of the version, which point to version uids. This changes with the workspace
+     * model for MM relations, see #108986.
+     */
+    protected function isSortedByVersionedFields(ColumnMap $columnMap): bool
+    {
+        if ($columnMap->typeOfRelation !== Relation::HAS_MANY || $columnMap->parentKeyFieldName === null) {
+            return false;
+        }
+        $orderings = $this->getOrderingsForColumnMap($columnMap);
+        // Versions have their own uid, which must not affect the order
+        return $orderings !== null && array_key_first($orderings) !== 'uid';
+    }
+
+    /**
+     * Sort the objects of the given result in the order of the given relation ids.
+     *
+     * Objects are matched by their uid, localized uid or versioned uid. Objects without a matching
+     * relation id are moved to the end.
+     *
+     * @param list<int> $relationIds
+     */
+    protected function sortByRelationIds(QueryResultInterface $result, array $relationIds): void
+    {
+        $positions = array_flip($relationIds);
+        // The relation ids of translated parents are those of the translated children
+        $getPosition = fn(DomainObjectInterface $object) => $positions[$object->getUid()]
+            ?? $positions[$object->_getProperty(AbstractDomainObject::PROPERTY_LOCALIZED_UID)]
+            ?? $positions[$object->_getProperty(AbstractDomainObject::PROPERTY_VERSIONED_UID)]
+            ?? PHP_INT_MAX;
+        $objects = $result->toArray();
+        usort($objects, static fn(DomainObjectInterface $a, DomainObjectInterface $b) => $getPosition($a) <=> $getPosition($b));
+        foreach ($objects as $index => $object) {
+            $result[$index] = $object;
+        }
     }
 
     /**
@@ -480,10 +548,15 @@ class DataMapper
      *
      * @param string $propertyName
      * @param string $fieldValue
+     * @param list<int>|null $resolvedRelationIds Result of resolveRelationIdsInWorkspace(), if already available
      * @return Persistence\QueryInterface
      */
-    protected function getPreparedQuery(DomainObjectInterface $parentObject, $propertyName, $fieldValue = '')
-    {
+    protected function getPreparedQuery(
+        DomainObjectInterface $parentObject,
+        $propertyName,
+        $fieldValue = '',
+        ?array $resolvedRelationIds = null,
+    ) {
         $dataMap = $this->getDataMap(get_class($parentObject));
         $columnMap = $dataMap->getColumnMap($propertyName);
         $type = $this->getType(get_class($parentObject), $propertyName);
@@ -532,7 +605,16 @@ class DataMapper
                 $query->setOrderings([$columnMap->childSortByFieldName => QueryInterface::ORDER_ASCENDING]);
             }
         }
-        $query->matching($this->getConstraint($query, $parentObject, $propertyName, $fieldValue, $columnMap->relationTableMatchFields));
+        $query->matching(
+            $this->getConstraint(
+                $query,
+                $parentObject,
+                $propertyName,
+                $fieldValue,
+                $columnMap->relationTableMatchFields,
+                $resolvedRelationIds,
+            ),
+        );
         return $query;
     }
 
@@ -582,19 +664,22 @@ class DataMapper
      * @param string $propertyName
      * @param string $fieldValue
      * @param array $relationTableMatchFields
+     * @param list<int>|null $resolvedRelationIds Result of resolveRelationIdsInWorkspace(), if already available
      * @return \TYPO3\CMS\Extbase\Persistence\Generic\Qom\ConstraintInterface $constraint
      */
-    protected function getConstraint(QueryInterface $query, DomainObjectInterface $parentObject, $propertyName, $fieldValue = '', $relationTableMatchFields = [])
-    {
+    protected function getConstraint(
+        QueryInterface $query,
+        DomainObjectInterface $parentObject,
+        $propertyName,
+        $fieldValue = '',
+        $relationTableMatchFields = [],
+        ?array $resolvedRelationIds = null,
+    ) {
         $dataMap = $this->getDataMap(get_class($parentObject));
         $columnMap = $dataMap->getColumnMap($propertyName);
-        $workspaceId = GeneralUtility::makeInstance(Context::class)->getPropertyFromAspect('workspace', 'id');
+        $workspaceId = $this->getCurrentWorkspaceId();
         $parentId = $this->resolveParentId($parentObject, $workspaceId, $columnMap);
-        if ($columnMap && $workspaceId > 0) {
-            $resolvedRelationIds = $this->resolveRelationValuesOfField($dataMap, $columnMap, $parentId, $fieldValue, $workspaceId);
-        } else {
-            $resolvedRelationIds = [];
-        }
+        $resolvedRelationIds ??= $this->resolveRelationIdsInWorkspace($parentObject, $propertyName, $fieldValue);
         // Work with the UIDs directly in a workspace
         if (!empty($resolvedRelationIds)) {
             $source = $query->getSource();
@@ -650,6 +735,29 @@ class DataMapper
             }
         }
         return $constraint;
+    }
+
+    /**
+     * Resolve the uids of the related records in the current workspace.
+     *
+     * The uids are returned in the order of the workspace. In the live workspace, the result is always empty.
+     *
+     * @return list<int>
+     */
+    protected function resolveRelationIdsInWorkspace(
+        DomainObjectInterface $parentObject,
+        string $propertyName,
+        mixed $fieldValue,
+    ): array {
+        $dataMap = $this->getDataMap($parentObject::class);
+        $columnMap = $dataMap->getColumnMap($propertyName);
+        $workspaceId = $this->getCurrentWorkspaceId();
+        if ($columnMap === null || $workspaceId <= 0) {
+            return [];
+        }
+        $parentId = $this->resolveParentId($parentObject, $workspaceId, $columnMap);
+        $values = $this->resolveRelationValuesOfField($dataMap, $columnMap, $parentId, $fieldValue, $workspaceId) ?: [];
+        return array_values($values);
     }
 
     /**
@@ -1011,5 +1119,13 @@ class DataMapper
         }
 
         return (string)$input;
+    }
+
+    /**
+     * Return the id of the current workspace.
+     */
+    protected function getCurrentWorkspaceId(): int
+    {
+        return GeneralUtility::makeInstance(Context::class)->getPropertyFromAspect('workspace', 'id');
     }
 }

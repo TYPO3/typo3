@@ -35,6 +35,7 @@ use TYPO3Tests\BlogExample\Domain\Model\Category;
 use TYPO3Tests\BlogExample\Domain\Model\Post;
 use TYPO3Tests\BlogExample\Domain\Model\Tag;
 use TYPO3Tests\BlogExample\Domain\Repository\BlogRepository;
+use TYPO3Tests\BlogExample\Domain\Repository\BookmarkRepository;
 use TYPO3Tests\BlogExample\Domain\Repository\PersonRepository;
 use TYPO3Tests\BlogExample\Domain\Repository\PostRepository;
 
@@ -177,6 +178,55 @@ final class RelationTest extends FunctionalTestCase
         }
         $this->updateAndPersistBlog();
         $this->assertCSVDataSet(__DIR__ . '/Fixtures/RelationTestResultMoveFirstPostToTheEnd.csv');
+    }
+
+    /**
+     * Posts that DataHandler sorted in steps of 256, e.g. when they were created on their own, stay before a post
+     * attached at the end, as all posts of the relation are numbered from 1.
+     */
+    #[Test]
+    public function attachPostToBlogAtTheEndRenumbersPostsSortedInStepsOf256(): void
+    {
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tx_blogexample_domain_model_post');
+        for ($uid = 1; $uid <= 10; $uid++) {
+            $connection->update('tx_blogexample_domain_model_post', ['sorting' => $uid * 256], ['uid' => $uid]);
+        }
+        $newPost = new Post();
+        $newPost->setTitle('New post');
+        $this->blog->addPost($newPost);
+        $this->updateAndPersistBlog();
+
+        self::assertSame(
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+            array_column($this->getSortedChildRows('blog', 1), 'sorting'),
+        );
+        self::assertSame('New post', array_column($this->getSortedChildRows('blog', 1), 'title')[10]);
+    }
+
+    /**
+     * An inline relation without "foreign_sortby" is sorted by the "sortby" field of the child table, like in
+     * DataHandler, which Extbase writes the position of the children into.
+     */
+    #[Test]
+    public function attachPostToBookmarkAtTheEndWritesSortingOfChildTable(): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('tx_blogexample_domain_model_bookmark')
+            ->insert('tx_blogexample_domain_model_bookmark', ['uid' => 1, 'title' => 'Bookmark1', 'posts' => 2]);
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tx_blogexample_domain_model_post');
+        $connection->update('tx_blogexample_domain_model_post', ['bookmark' => 1, 'sorting' => 512], ['uid' => 1]);
+        $connection->update('tx_blogexample_domain_model_post', ['bookmark' => 1, 'sorting' => 256], ['uid' => 2]);
+        $bookmarkRepository = $this->get(BookmarkRepository::class);
+        $bookmark = $bookmarkRepository->findByUid(1);
+        $newPost = new Post();
+        $newPost->setTitle('New post');
+        $bookmark->addPost($newPost);
+        $bookmarkRepository->update($bookmark);
+        $this->persistenceManager->persistAll();
+
+        self::assertSame(
+            ['Post2', 'Post1', 'New post'],
+            array_column($this->getSortedChildRows('bookmark', 1), 'title'),
+        );
     }
 
     /**
@@ -726,6 +776,18 @@ final class RelationTest extends FunctionalTestCase
     /**
      * Helper method for persisting blog
      */
+    private function getSortedChildRows(string $parentField, int $parentUid): array
+    {
+        $queryBuilder = $this->get(ConnectionPool::class)->getQueryBuilderForTable('tx_blogexample_domain_model_post');
+        $queryBuilder->getRestrictions()->removeAll();
+        return $queryBuilder->select('title', 'sorting')
+            ->from('tx_blogexample_domain_model_post')
+            ->where($queryBuilder->expr()->eq($parentField, $queryBuilder->createNamedParameter($parentUid, Connection::PARAM_INT)))
+            ->orderBy('sorting')
+            ->executeQuery()
+            ->fetchAllAssociative();
+    }
+
     private function updateAndPersistBlog(): void
     {
         $blogRepository = $this->get(BlogRepository::class);
