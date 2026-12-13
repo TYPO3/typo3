@@ -70,6 +70,14 @@ final class BackendUserAuthenticatorTest extends FunctionalTestCase
     private array $originalServices = [];
     private ?TokenInterface $tokenDuringHandling = null;
 
+    protected array $configurationToUseInTestInstance = [
+        'BE' => [
+            'passwordHashing' => [
+                'options' => ['time_cost' => PASSWORD_ARGON2_DEFAULT_TIME_COST],
+            ],
+        ],
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();

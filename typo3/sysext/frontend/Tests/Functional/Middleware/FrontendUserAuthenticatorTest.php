@@ -61,6 +61,14 @@ final class FrontendUserAuthenticatorTest extends FunctionalTestCase
     private ?ServerRequestInterface $handledRequest = null;
     private ?TokenInterface $tokenDuringHandling = null;
 
+    protected array $configurationToUseInTestInstance = [
+        'FE' => [
+            'passwordHashing' => [
+                'options' => ['time_cost' => PASSWORD_ARGON2_DEFAULT_TIME_COST],
+            ],
+        ],
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();

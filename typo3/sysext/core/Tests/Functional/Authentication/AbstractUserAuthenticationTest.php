@@ -43,6 +43,14 @@ final class AbstractUserAuthenticationTest extends FunctionalTestCase
 {
     private const string PASSWORD = 'test-password-1234';
 
+    protected array $configurationToUseInTestInstance = [
+        'BE' => [
+            'passwordHashing' => [
+                'options' => ['time_cost' => PASSWORD_ARGON2_DEFAULT_TIME_COST],
+            ],
+        ],
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
