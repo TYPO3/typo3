@@ -363,25 +363,27 @@ readonly class Typo3DbBackend implements BackendInterface, SingletonInterface
             $queryBuilder = $queryParser
                 ->convertQueryToDoctrineQueryBuilder($query)
                 ->resetOrderBy();
-
-            if ($queryParser->isDistinctQuerySuggested()) {
-                $source = $queryBuilder->getFrom()[0];
-                // Tablename is already quoted for the DBMS, we need to treat table and field names separately
-                $tableName = $source->alias ?: $source->table;
-                $fieldName = $queryBuilder->quoteIdentifier('uid');
-                $queryBuilder
-                    ->resetGroupBy()
-                    ->selectLiteral(sprintf('COUNT(DISTINCT %s.%s)', $tableName, $fieldName));
-            } else {
-                $queryBuilder->count('*');
-            }
             // Ensure to count only records in the current workspace
             $context = GeneralUtility::makeInstance(Context::class);
             $workspaceUid = (int)$context->getPropertyFromAspect('workspace', 'id');
             $queryBuilder->getRestrictions()->add(GeneralUtility::makeInstance(WorkspaceRestriction::class, $workspaceUid));
 
             try {
-                $count = $queryBuilder->executeQuery()->fetchOne();
+                if ($queryParser->isDistinctQuerySuggested()) {
+                    $source = $queryBuilder->getFrom()[0];
+                    // Tablename is already quoted for the DBMS, we need to treat table and field names separately
+                    $tableName = $source->alias ?: $source->table;
+                    $fieldName = $queryBuilder->quoteIdentifier('uid');
+                    $count = $queryBuilder
+                        ->resetGroupBy()
+                        ->selectLiteral(sprintf('COUNT(DISTINCT %s.%s)', $tableName, $fieldName))
+                        ->executeQuery()
+                        ->fetchOne();
+                } elseif ($queryBuilder->getGroupBy() !== [] || $queryBuilder->getHaving() !== null) {
+                    $count = $this->countRowsOfGroupedQuery($queryBuilder);
+                } else {
+                    $count = $queryBuilder->count('*')->executeQuery()->fetchOne();
+                }
             } catch (DBALException $e) {
                 throw new SqlErrorException($e->getMessage(), 1472074379, $e);
             }
@@ -393,6 +395,37 @@ readonly class Typo3DbBackend implements BackendInterface, SingletonInterface
             }
         }
         return (int)max(0, $count);
+    }
+
+    /**
+     * A COUNT(*) in a query with GROUP BY returns one row per group. GROUP BY and
+     * HAVING may also refer to aliases of the SELECT part, so the SELECT part has to
+     * stay. The window function counts the resulting rows without a derived table,
+     * in which MySQL and MariaDB reject duplicate column names.
+     */
+    private function countRowsOfGroupedQuery(QueryBuilder $queryBuilder): int
+    {
+        if ($queryBuilder->isDistinct()) {
+            // The database applies DISTINCT after the window function, so only a derived
+            // table counts the merged rows
+            $connection = $queryBuilder->getConnection();
+            return (int)$connection->executeQuery(
+                sprintf('SELECT COUNT(*) FROM (%s) %s', $queryBuilder->getSQL(), $connection->quoteIdentifier('distinct_rows')),
+                $queryBuilder->getParameters(),
+                $queryBuilder->getParameterTypes()
+            )->fetchOne();
+        }
+        $firstResult = $queryBuilder->getFirstResult();
+        $maxResults = $queryBuilder->getMaxResults();
+        $row = $queryBuilder
+            ->addSelectLiteral('COUNT(*) OVER ()')
+            ->setFirstResult(0)
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchNumeric();
+        // The database applies LIMIT and OFFSET after the window function
+        $count = max(0, ($row === false ? 0 : (int)end($row)) - $firstResult);
+        return $maxResults === null ? $count : min($count, $maxResults);
     }
 
     /**

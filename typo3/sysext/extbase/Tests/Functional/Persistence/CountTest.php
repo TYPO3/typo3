@@ -17,11 +17,19 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Extbase\Tests\Functional\Persistence;
 
+use Doctrine\DBAL\Platforms\MariaDBPlatform as DoctrineMariaDBPlatform;
+use Doctrine\DBAL\Platforms\MySQLPlatform as DoctrineMySQLPlatform;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform as DoctrinePostgreSQLPlatform;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
+use TYPO3\CMS\Extbase\Persistence\Generic\Query;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+use TYPO3Tests\BlogExample\Domain\Repository\BlogRepository;
 use TYPO3Tests\BlogExample\Domain\Repository\PersonRepository;
 use TYPO3Tests\BlogExample\Domain\Repository\PostRepository;
 
@@ -168,5 +176,199 @@ final class CountTest extends FunctionalTestCase
             )
         );
         self::assertSame(4, $query->count());
+    }
+
+    /**
+     * A query with a custom QueryBuilder statement grouping the blogs by their
+     * posts returns one row per group, so the count must be the number of groups
+     * and not the number of rows within the first group.
+     */
+    #[Test]
+    public function countOfQueryBuilderStatementWithGroupByMatchesReturnedObjects(): void
+    {
+        $queryBuilder = $this->createBlogsWithPostsQueryBuilder();
+        $query = $this->get(BlogRepository::class)->createQuery();
+        self::assertInstanceOf(Query::class, $query);
+        $query->statement($queryBuilder);
+
+        self::assertSame(3, $query->count());
+        self::assertCount(3, $query->execute()->toArray());
+    }
+
+    #[Test]
+    public function countOfQueryBuilderStatementWithGroupByAndHavingMatchesReturnedObjects(): void
+    {
+        $queryBuilder = $this->createBlogsWithPostsQueryBuilder();
+        $queryBuilder->having(
+            'COUNT(post.uid) > ' . $queryBuilder->createNamedParameter(1, Connection::PARAM_INT)
+        );
+        $query = $this->get(BlogRepository::class)->createQuery();
+        self::assertInstanceOf(Query::class, $query);
+        $query->statement($queryBuilder);
+
+        self::assertSame(2, $query->count());
+        self::assertCount(2, $query->execute()->toArray());
+    }
+
+    /**
+     * A HAVING clause may refer to an alias of the SELECT part. PostgreSQL does
+     * not support output column aliases in HAVING at all.
+     */
+    #[Test]
+    public function countOfQueryBuilderStatementWithHavingOnSelectAliasMatchesReturnedObjects(): void
+    {
+        $queryBuilder = $this->createBlogsWithPostsQueryBuilder();
+        if ($queryBuilder->getConnection()->getDatabasePlatform() instanceof DoctrinePostgreSQLPlatform) {
+            self::markTestSkipped('PostgreSQL does not support select aliases in HAVING clauses.');
+        }
+        $queryBuilder
+            ->addSelectLiteral('COUNT(post.uid) AS ' . $queryBuilder->quoteIdentifier('number_of_posts'))
+            ->having(
+                $queryBuilder->expr()->gt('number_of_posts', $queryBuilder->createNamedParameter(1, Connection::PARAM_INT))
+            );
+        $query = $this->get(BlogRepository::class)->createQuery();
+        self::assertInstanceOf(Query::class, $query);
+        $query->statement($queryBuilder);
+
+        self::assertSame(2, $query->count());
+        self::assertCount(2, $query->execute()->toArray());
+    }
+
+    /**
+     * SQLite and PostgreSQL reject a HAVING clause on a select alias in a query
+     * without aggregation.
+     */
+    #[Test]
+    public function countOfQueryBuilderStatementWithHavingAndWithoutGroupByMatchesReturnedRows(): void
+    {
+        $queryBuilder = $this->createBlogsWithPostsQueryBuilder()->resetGroupBy();
+        $platform = $queryBuilder->getConnection()->getDatabasePlatform();
+        if (!$platform instanceof DoctrineMySQLPlatform && !$platform instanceof DoctrineMariaDBPlatform) {
+            self::markTestSkipped('Only MySQL and MariaDB support HAVING on a select alias without aggregation.');
+        }
+        $queryBuilder
+            ->addSelectLiteral($queryBuilder->quoteIdentifier('post.uid') . ' * 2 AS ' . $queryBuilder->quoteIdentifier('distance'))
+            ->having(
+                $queryBuilder->expr()->lte('distance', $queryBuilder->createNamedParameter(8, Connection::PARAM_INT))
+            );
+        $query = $this->get(BlogRepository::class)->createQuery();
+        self::assertInstanceOf(Query::class, $query);
+        $query->statement($queryBuilder);
+
+        self::assertSame(4, $query->count());
+        self::assertCount(4, $query->execute(true));
+    }
+
+    #[Test]
+    public function countOfQueryBuilderStatementWithGroupByOnSelectAliasMatchesReturnedObjects(): void
+    {
+        $queryBuilder = $this->createBlogsWithPostsQueryBuilder();
+        $queryBuilder
+            ->selectLiteral(
+                'MIN(' . $queryBuilder->quoteIdentifier('blog.uid') . ') AS ' . $queryBuilder->quoteIdentifier('uid'),
+                'MIN(' . $queryBuilder->quoteIdentifier('blog.pid') . ') AS ' . $queryBuilder->quoteIdentifier('pid'),
+                'UPPER(' . $queryBuilder->quoteIdentifier('blog.title') . ') AS ' . $queryBuilder->quoteIdentifier('grouped_title')
+            )
+            ->groupBy('grouped_title')
+            ->resetOrderBy();
+        $query = $this->get(BlogRepository::class)->createQuery();
+        self::assertInstanceOf(Query::class, $query);
+        $query->statement($queryBuilder);
+
+        self::assertSame(3, $query->count());
+        self::assertCount(3, $query->execute()->toArray());
+    }
+
+    #[Test]
+    public function countOfQueryBuilderStatementWithHavingAndDuplicateColumnNamesMatchesReturnedObjects(): void
+    {
+        $queryBuilder = $this->createBlogsWithPostsQueryBuilder();
+        $queryBuilder
+            ->addSelect('post.pid')
+            ->addGroupBy('post.pid')
+            ->having(
+                'COUNT(post.uid) > ' . $queryBuilder->createNamedParameter(1, Connection::PARAM_INT)
+            );
+        $query = $this->get(BlogRepository::class)->createQuery();
+        self::assertInstanceOf(Query::class, $query);
+        $query->statement($queryBuilder);
+
+        self::assertSame(2, $query->count());
+        self::assertCount(2, $query->execute()->toArray());
+    }
+
+    #[Test]
+    public function countOfQueryBuilderStatementWithGroupByRespectsLimitAndOffsetOfStatement(): void
+    {
+        $queryBuilder = $this->createBlogsWithPostsQueryBuilder();
+        $queryBuilder->setMaxResults(1)->setFirstResult(1);
+        $query = $this->get(BlogRepository::class)->createQuery();
+        self::assertInstanceOf(Query::class, $query);
+        $query->statement($queryBuilder);
+
+        self::assertSame(1, $query->count());
+        self::assertCount(1, $query->execute()->toArray());
+    }
+
+    #[Test]
+    public function countOfQueryBuilderStatementWithGroupByAndWithoutResultIsZero(): void
+    {
+        $queryBuilder = $this->createBlogsWithPostsQueryBuilder();
+        $queryBuilder->having(
+            'COUNT(post.uid) > ' . $queryBuilder->createNamedParameter(1000, Connection::PARAM_INT)
+        );
+        $query = $this->get(BlogRepository::class)->createQuery();
+        self::assertInstanceOf(Query::class, $query);
+        $query->statement($queryBuilder);
+
+        self::assertSame(0, $query->count());
+        self::assertCount(0, $query->execute()->toArray());
+    }
+
+    #[Test]
+    public function countOfDistinctQueryBuilderStatementWithGroupByMatchesReturnedObjects(): void
+    {
+        $queryBuilder = $this->createBlogsWithPostsQueryBuilder()->distinct();
+        $query = $this->get(BlogRepository::class)->createQuery();
+        self::assertInstanceOf(Query::class, $query);
+        $query->statement($queryBuilder);
+
+        self::assertSame(3, $query->count());
+        self::assertCount(3, $query->execute()->toArray());
+    }
+
+    /**
+     * All three groups have the same pid, so DISTINCT merges them into one row.
+     */
+    #[Test]
+    public function countOfDistinctQueryBuilderStatementWithGroupByMatchesMergedRows(): void
+    {
+        $queryBuilder = $this->createBlogsWithPostsQueryBuilder()
+            ->select('blog.pid')
+            ->distinct()
+            ->resetOrderBy();
+        $query = $this->get(BlogRepository::class)->createQuery();
+        self::assertInstanceOf(Query::class, $query);
+        $query->statement($queryBuilder);
+
+        self::assertCount(1, $queryBuilder->executeQuery()->fetchAllAssociative());
+        self::assertSame(1, $query->count());
+    }
+
+    private function createBlogsWithPostsQueryBuilder(): QueryBuilder
+    {
+        $queryBuilder = $this->get(ConnectionPool::class)->getQueryBuilderForTable('tx_blogexample_domain_model_blog');
+        $queryBuilder
+            ->select('blog.uid', 'blog.pid', 'blog.title')
+            ->from('tx_blogexample_domain_model_blog', 'blog')
+            ->join(
+                'blog',
+                'tx_blogexample_domain_model_post',
+                'post',
+                $queryBuilder->expr()->eq('post.blog', $queryBuilder->quoteIdentifier('blog.uid'))
+            )
+            ->groupBy('blog.uid', 'blog.pid', 'blog.title')
+            ->orderBy('blog.uid');
+        return $queryBuilder;
     }
 }
