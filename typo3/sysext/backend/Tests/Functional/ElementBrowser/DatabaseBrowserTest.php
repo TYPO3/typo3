@@ -43,6 +43,9 @@ final class DatabaseBrowserTest extends FunctionalTestCase
         'ES' => ['id' => 3, 'title' => 'Spanish', 'locale' => 'es_ES.UTF8'],
     ];
     protected array $coreExtensionsToLoad = ['workspaces'];
+    protected array $testExtensionsToLoad = [
+        'typo3/sysext/backend/Tests/Functional/Fixtures/Extensions/test_element_browser_filter',
+    ];
     private BackendUserAuthentication $backendUser;
 
     protected function setUp(): void
@@ -87,13 +90,55 @@ final class DatabaseBrowserTest extends FunctionalTestCase
         // module identifier.
         $this->backendUser->pushModuleData('records', ['languages' => [1]]);
 
+        $content = $this->renderDatabaseBrowser([
+            'mode' => 'db',
+            'expandPage' => 1100,
+            'allowedTypes' => 'tt_content',
+            'contentOnly' => 1,
+        ]);
+
+        // Content from the default language and BOTH non-default languages must be
+        // shown, even though the "records" module data above only allows language 1.
+        self::assertStringContainsString('EN: Content Element #1', $content);
+        self::assertStringContainsString('EN: Content Element #2', $content);
+        self::assertStringContainsString('FR: Content Element #1', $content);
+        self::assertStringContainsString('FR-CA: Content Element #1', $content);
+    }
+
+    #[Test]
+    public function recordBrowserAppliesFilterOfRecordTypeColumnsOverrides(): void
+    {
+        $content = $this->renderDatabaseBrowser([
+            'mode' => 'db',
+            'expandPage' => 1100,
+            'allowedTypes' => 'tt_content',
+            'fieldReference' => 'data[tt_content][NEW1234][records]',
+            'recordType' => 'test_filtered_shortcut',
+        ]);
+
+        self::assertStringContainsString('EN: Content Element #1', $content);
+        self::assertStringNotContainsString('EN: Content Element #2', $content);
+    }
+
+    #[Test]
+    public function recordBrowserIgnoresFilterOfColumnsOverridesOfOtherRecordTypes(): void
+    {
+        $content = $this->renderDatabaseBrowser([
+            'mode' => 'db',
+            'expandPage' => 1100,
+            'allowedTypes' => 'tt_content',
+            'fieldReference' => 'data[tt_content][NEW1234][records]',
+            'recordType' => 'shortcut',
+        ]);
+
+        self::assertStringContainsString('EN: Content Element #1', $content);
+        self::assertStringContainsString('EN: Content Element #2', $content);
+    }
+
+    private function renderDatabaseBrowser(array $queryParams): string
+    {
         $request = (new ServerRequest('http://localhost/wizard/record/browse'))
-            ->withQueryParams([
-                'mode' => 'db',
-                'expandPage' => 1100,
-                'allowedTypes' => 'tt_content',
-                'contentOnly' => 1,
-            ])
+            ->withQueryParams($queryParams)
             ->withAttribute('route', new Route('/wizard/record/browse', ['_identifier' => 'wizard_element_browser']))
             ->withAttribute('site', $this->get(SiteFinder::class)->getSiteByIdentifier('test'))
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
@@ -108,13 +153,6 @@ final class DatabaseBrowserTest extends FunctionalTestCase
         [$modData] = $browser->processSessionData([]);
         $this->backendUser->pushModuleData('browse_links.php', $modData);
 
-        $content = $browser->render();
-
-        // Content from the default language and BOTH non-default languages must be
-        // shown, even though the "records" module data above only allows language 1.
-        self::assertStringContainsString('EN: Content Element #1', $content);
-        self::assertStringContainsString('EN: Content Element #2', $content);
-        self::assertStringContainsString('FR: Content Element #1', $content);
-        self::assertStringContainsString('FR-CA: Content Element #1', $content);
+        return $browser->render();
     }
 }

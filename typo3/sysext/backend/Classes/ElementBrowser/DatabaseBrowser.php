@@ -227,7 +227,7 @@ class DatabaseBrowser extends AbstractElementBrowser implements ElementBrowserIn
         // Extract relating table and field from field reference (e.g., "data[pages][79][storage_pid]")
         $fieldReferenceParts = $this->browserParameters->getFieldReferenceParts();
         if ($fieldReferenceParts['tableName'] !== '' && $fieldReferenceParts['fieldName'] !== '') {
-            $dbList->setRelatingTableAndField($fieldReferenceParts['tableName'], $fieldReferenceParts['fieldName']);
+            $dbList->setRelatingTableAndField($fieldReferenceParts['tableName'], $fieldReferenceParts['fieldName'], $this->browserParameters->recordType);
         }
 
         $selectedTable = (string)($request->getParsedBody()['table'] ?? $request->getQueryParams()['table'] ?? '');
