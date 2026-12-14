@@ -99,6 +99,7 @@ readonly class RecyclerAjaxController
         return new JsonResponse([
             'success' => true,
             'message' => sprintf((string)LocalizationUtility::translate($messageKey, 'recycler'), $affectedRecords),
+            'warnings' => $model->getWarnings(),
         ]);
     }
 

@@ -982,6 +982,14 @@ final class ActionTest extends AbstractActionTestCase
     }
 
     #[Test]
+    public function deletePageThenCreatePageWithItsSlugThenUndeletePage(): void
+    {
+        // This test is only done in live since this is a "recycler" scenario and "recycler" is disabled in workspaces.
+        parent::deletePageThenCreatePageWithItsSlugThenUndeletePage();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/deletePageThenCreatePageWithItsSlugThenUndeletePage.csv');
+    }
+
+    #[Test]
     public function deleteThenHardDeletePage(): void
     {
         // This test is only done in live since this is a "recycler" scenario and "recycler" is disabled in workspaces.

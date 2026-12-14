@@ -189,6 +189,33 @@ final class ActionTest extends AbstractActionTestCase
     }
 
     #[Test]
+    public function deleteElementThenCreateElementWithItsValuesThenUndeleteElement(): void
+    {
+        parent::deleteElementThenCreateElementWithItsValuesThenUndeleteElement();
+
+        self::assertSame([
+            // Values of a deleted record are free to be taken
+            'input unique' => 'alpha',
+            'input uniqueInPid' => 'delta',
+            'input unique (l10n excluded)' => 'omega',
+            'slug unique' => 'alpha',
+            'slug uniqueInSite' => 'sigma',
+            'slug uniqueInPid' => 'delta',
+        ], $this->getUniqueValues($this->recordIds['newElementId']));
+
+        self::assertSame([
+            // WRONG: should be "alpha0", "delta0" and "omega0". Restoring a record does
+            // not re-evaluate unique input values yet.
+            'input unique' => 'alpha',
+            'input uniqueInPid' => 'delta',
+            'input unique (l10n excluded)' => 'omega',
+            'slug unique' => 'alpha-1',
+            'slug uniqueInSite' => 'sigma-1',
+            'slug uniqueInPid' => 'delta-1',
+        ], $this->getUniqueValues(self::VALUE_ElementIdFirst));
+    }
+
+    #[Test]
     public function localizeElement(): void
     {
         parent::localizeElement();

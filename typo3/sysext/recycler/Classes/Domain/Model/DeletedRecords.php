@@ -50,6 +50,11 @@ class DeletedRecords
      */
     protected array $deletedRows = [];
 
+    /**
+     * @var list<string>
+     */
+    private array $warnings = [];
+
     public function __construct(
         private readonly TcaSchemaFactory $tcaSchemaFactory,
         #[Autowire(service: 'cache.runtime')]
@@ -217,6 +222,14 @@ class DeletedRecords
      * UNDELETE FUNCTIONS
      ************************************************************/
     /**
+     * @return list<string> Messages of the last undeleteData() run, e.g. about changed slugs
+     */
+    public function getWarnings(): array
+    {
+        return $this->warnings;
+    }
+
+    /**
      * Undelete records
      * If $recursive is TRUE all records below the page uid would be undelete too
      *
@@ -267,6 +280,10 @@ class DeletedRecords
             $tce = GeneralUtility::makeInstance(DataHandler::class);
             $tce->start([], $cmd);
             $tce->process_cmdmap();
+            $this->warnings = array_map(
+                static fn(string $entry): string => preg_replace('/^\[[\d.]+\]: /', '', $entry),
+                $tce->errorLog
+            );
             $result = $affectedRecords;
         }
         return $result;
