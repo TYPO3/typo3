@@ -154,8 +154,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
             'input unique (l10n excluded)' => 'omega',
             'slug unique' => 'alpha',
             'slug uniqueInSite' => 'sigma',
-            // WRONG: should be "delta-1", slugs are not re-evaluated on move
-            'slug uniqueInPid' => 'delta',
+            'slug uniqueInPid' => 'delta-1',
         ], $this->getUniqueValues(self::VALUE_ElementIdFirst, true));
     }
 

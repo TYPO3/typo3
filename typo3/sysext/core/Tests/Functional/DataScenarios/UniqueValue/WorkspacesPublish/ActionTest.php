@@ -130,9 +130,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
             'input unique (l10n excluded)' => 'omega',
             'slug unique' => 'alpha',
             'slug uniqueInSite' => 'sigma',
-            // WRONG: should be "delta-1". Neither the move in the workspace nor the publishing
-            // re-evaluates the slug against the target page.
-            'slug uniqueInPid' => 'delta',
+            'slug uniqueInPid' => 'delta-1',
         ], $this->getUniqueValues(self::VALUE_ElementIdFirst));
     }
 }
