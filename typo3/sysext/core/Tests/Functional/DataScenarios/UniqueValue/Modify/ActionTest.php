@@ -170,9 +170,7 @@ final class ActionTest extends AbstractActionTestCase
             'slug unique' => 'alpha',
             // Target page is in the same site, "sigma" is still free there
             'slug uniqueInSite' => 'sigma',
-            // WRONG: should be "delta-1". fixUniqueInPid() only looks at type=input and
-            // type=email fields, so a slug with eval=uniqueInPid is not re-evaluated on move.
-            'slug uniqueInPid' => 'delta',
+            'slug uniqueInPid' => 'delta-1',
         ], $this->getUniqueValues(self::VALUE_ElementIdFirst));
     }
 

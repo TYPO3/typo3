@@ -4849,9 +4849,10 @@ class DataHandler
         } else {
             $this->log($table, $sourceUid, SystemLogDatabaseAction::MOVE, null, SystemLogErrorClassification::MESSAGE, 'Moved record {table}:{uid} on page {pid}', null, ['table' => $table, 'uid' => $sourceUid, 'pid' => $updateFields['pid']], $updateFields['pid']);
         }
-        // The record as it is after the move, "uniqueInPid" is checked on the target page
-        $this->fixUniqueInPid($table, array_replace($workspaceRecord ?? $liveRecord, $updateFields));
-        $this->fixUniqueInSite($table, array_replace($workspaceRecord ?? $liveRecord, $updateFields));
+        // The record as it is after the move, unique values are checked on the target page
+        $movedRecord = array_replace($workspaceRecord ?? $liveRecord, $updateFields);
+        $this->fixUniqueInPid($table, $movedRecord);
+        $this->fixUniqueSlugs($table, $movedRecord);
         if ($table === 'pages') {
             $this->fixUniqueInSiteForSubpages($sourceUid);
         }
