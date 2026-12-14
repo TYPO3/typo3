@@ -432,134 +432,70 @@ final class RequestHandlingTest extends FunctionalTestCase
         self::assertStringContainsString('FOObarBAZ', $formMarkup, 'data from "text-1" is shown');
     }
 
-    public static function theHoneypotElementChangesWithEveryCallOfTheFirstFormStepDataProvider(): \Generator
+    /**
+     * @return array<string, FormData>
+     */
+    private function renderFormsWithHoneypots(): array
     {
-        // disabled until https://review.typo3.org/c/Packages/TYPO3.CMS/+/67642/ is fixed
-        // yield 'Multistep form / ext:form content element' => [
-        //     'formIdentifier' => 'multistep-test-form-1001',
-        // ];
-
-        // disabled until https://review.typo3.org/c/Packages/TYPO3.CMS/+/67642/ is fixed
-        // yield 'Multistep form / custom extbase controller => RenderActionIsCached' => [
-        //     'formIdentifier' => 'RenderActionIsCached-1002',
-        // ];
-
-        yield 'Multistep form / custom extbase controller => AllActionsUncached' => [
-            'formIdentifier' => 'AllActionsUncached-1003',
-        ];
-
-        // disabled until https://review.typo3.org/c/Packages/TYPO3.CMS/+/67642/ is fixed
-        // yield 'Multistep form / custom extbase controller => AllActionsCached' => [
-        //     'formIdentifier' => 'AllActionsCached-1004',
-        // ];
-
-        // disabled until https://review.typo3.org/c/Packages/TYPO3.CMS/+/67642/ is fixed
-        // yield 'Multistep form / simple FLUIDTEMPLATE' => [
-        //     'formIdentifier' => 'FormFromSimpleFluidtemplate',
-        // ];
-
-        // disabled until https://review.typo3.org/c/Packages/TYPO3.CMS/+/67642/ is fixed
-        // yield 'Multistep form / COA FLUIDTEMPLATE through custom extbase controller => AllActionsCached' => [
-        //     'formIdentifier' => 'FormFromCoaFluidtemplateThroughCustomExtbaseControllerAllActionsCached',
-        // ];
-
-        yield 'Multistep form / COA_INT FLUIDTEMPLATE through custom extbase controller => AllActionsCached' => [
-            'formIdentifier' => 'FormFromCoaIntFluidtemplateThroughCustomExtbaseControllerAllActionsCached',
-        ];
-
-        // disabled until https://review.typo3.org/c/Packages/TYPO3.CMS/+/67642/ is fixed
-        // yield 'Multistep form / COA FLUIDTEMPLATE through custom extbase controller => RenderActionIsCached' => [
-        //     'formIdentifier' => 'FormFromCoaFluidtemplateThroughCustomExtbaseControllerRenderActionIsCached',
-        // ];
-
-        yield 'Multistep form / COA_INT FLUIDTEMPLATE through custom extbase controller => RenderActionIsCached' => [
-            'formIdentifier' => 'FormFromCoaIntFluidtemplateThroughCustomExtbaseControllerRenderActionIsCached',
-        ];
-
-        // disabled until https://review.typo3.org/c/Packages/TYPO3.CMS/+/67642/ is fixed
-        // yield 'Multistep form / COA FLUIDTEMPLATE through custom extbase controller => AllActionsUncached' => [
-        //     'formIdentifier' => 'FormFromCoaFluidtemplateThroughCustomExtbaseControllerAllActionsUncached',
-        // ];
-
-        yield 'Multistep form / COA_INT FLUIDTEMPLATE through custom extbase controller => AllActionsUncached' => [
-            'formIdentifier' => 'FormFromCoaIntFluidtemplateThroughCustomExtbaseControllerAllActionsUncached',
-        ];
-
-        // disabled until https://review.typo3.org/c/Packages/TYPO3.CMS/+/67642/ is fixed
-        // yield 'Multistep form / COA FLUIDTEMPLATE through ext:form controller' => [
-        //     'formIdentifier' => 'FormFromCoaFluidtemplateThroughExtFormController',
-        // ];
-
-        yield 'Multistep form / COA_INT FLUIDTEMPLATE through ext:form controller' => [
-            'formIdentifier' => 'FormFromCoaIntFluidtemplateThroughExtFormController',
-        ];
+        $request = new InternalRequest(static::ROOT_PAGE_BASE_URI . '/form')->withAttribute('currentContentObject', $this->get(ContentObjectRenderer::class));
+        $pageMarkup = (string)$this->executeFrontendSubRequest($request, null, true)->getBody();
+        $factory = new FormDataFactory();
+        $forms = [];
+        // Cached variants are disabled until https://review.typo3.org/c/Packages/TYPO3.CMS/+/67642/ is fixed.
+        foreach ([
+            'AllActionsUncached-1003',
+            'FormFromCoaIntFluidtemplateThroughCustomExtbaseControllerAllActionsCached',
+            'FormFromCoaIntFluidtemplateThroughCustomExtbaseControllerRenderActionIsCached',
+            'FormFromCoaIntFluidtemplateThroughCustomExtbaseControllerAllActionsUncached',
+            'FormFromCoaIntFluidtemplateThroughExtFormController',
+        ] as $formIdentifier) {
+            $forms[$formIdentifier] = $factory->fromHtmlMarkupAndXpath($pageMarkup, '//form[@id="' . $formIdentifier . '"]');
+        }
+        return $forms;
     }
 
-    #[DataProvider('theHoneypotElementChangesWithEveryCallOfTheFirstFormStepDataProvider')]
     #[Test]
-    public function theHoneypotElementChangesWithEveryCallOfTheFirstFormStep(string $formIdentifier): void
+    public function theHoneypotElementChangesWithEveryCallOfTheFirstFormStep(): void
     {
-        $uri = static::ROOT_PAGE_BASE_URI . '/form';
-
-        $subject = new FormDataFactory();
-
-        // goto form page
-        $internalRequest = new InternalRequest($uri)->withAttribute('currentContentObject', $this->get(ContentObjectRenderer::class));
-        $pageMarkup = (string)$this->executeFrontendSubRequest($internalRequest, null, true)->getBody();
-        $formData = $subject->fromHtmlMarkupAndXpath($pageMarkup, '//form[@id="' . $formIdentifier . '"]');
-        $honeypotId = $formData->getHoneypotId();
-
-        self::assertNotEmpty($honeypotId, 'honeypot element exists');
-
-        // revisit form page
-        $internalRequest = new InternalRequest($uri)->withAttribute('currentContentObject', $this->get(ContentObjectRenderer::class));
-        $pageMarkup = (string)$this->executeFrontendSubRequest($internalRequest, null, true)->getBody();
-        $formData = $subject->fromHtmlMarkupAndXpath($pageMarkup, '//form[@id="' . $formIdentifier . '"]');
-
-        $honeypotIdFromRevisit = $formData->getHoneypotId();
-
-        self::assertNotEquals($honeypotIdFromRevisit, $honeypotId, 'honeypot differs from historical honeypot');
-    }
-
-    #[DataProvider('theHoneypotElementChangesWithEveryCallOfTheFirstFormStepDataProvider')]
-    #[Test]
-    public function theHoneypotElementIsRenderedAfterAllElementsOfTheFormStep(string $formIdentifier): void
-    {
-        $uri = static::ROOT_PAGE_BASE_URI . '/form';
-        $subject = new FormDataFactory();
-
-        for ($rendering = 1; $rendering <= 10; $rendering++) {
-            $internalRequest = new InternalRequest($uri)->withAttribute('currentContentObject', $this->get(ContentObjectRenderer::class));
-            $pageMarkup = (string)$this->executeFrontendSubRequest($internalRequest, null, true)->getBody();
-            $elementData = $subject->fromHtmlMarkupAndXpath($pageMarkup, '//form[@id="' . $formIdentifier . '"]')->toArray()['elementData'];
-
-            $positions = array_flip(array_keys($elementData));
-            $honeypotName = array_key_first(array_filter($elementData, static fn(array $element): bool => $element['__isHoneypot']));
-            $textElementName = array_key_first(array_filter($elementData, static fn(string $name): bool => str_ends_with($name, '[text-1]'), ARRAY_FILTER_USE_KEY));
-
-            self::assertNotNull($honeypotName, 'honeypot element exists');
-            self::assertNotNull($textElementName, 'text element exists');
-            self::assertGreaterThan($positions[$textElementName], $positions[$honeypotName], 'honeypot is rendered after "text-1" in rendering ' . $rendering);
+        $forms = $this->renderFormsWithHoneypots();
+        foreach ($this->renderFormsWithHoneypots() as $identifier => $form) {
+            $honeypotId = $forms[$identifier]->getHoneypotId();
+            self::assertNotEmpty($honeypotId, $identifier . ': honeypot element exists');
+            self::assertNotEquals($honeypotId, $form->getHoneypotId(), $identifier . ': honeypot changes on revisit');
         }
     }
 
-    #[DataProvider('theHoneypotElementChangesWithEveryCallOfTheFirstFormStepDataProvider')]
     #[Test]
-    public function theHoneypotElementIsRenderedWithAutocompleteOffAndAriaHidden(string $formIdentifier): void
+    public function theHoneypotElementIsRenderedAfterAllElementsOfTheFormStep(): void
     {
-        $uri = static::ROOT_PAGE_BASE_URI . '/form';
-        $subject = new FormDataFactory();
+        for ($rendering = 1; $rendering <= 10; $rendering++) {
+            foreach ($this->renderFormsWithHoneypots() as $identifier => $form) {
+                $elementData = $form->toArray()['elementData'];
 
-        $internalRequest = new InternalRequest($uri)->withAttribute('currentContentObject', $this->get(ContentObjectRenderer::class));
-        $pageMarkup = (string)$this->executeFrontendSubRequest($internalRequest, null, true)->getBody();
-        $elementData = $subject->fromHtmlMarkupAndXpath($pageMarkup, '//form[@id="' . $formIdentifier . '"]')->toArray()['elementData'];
+                $positions = array_flip(array_keys($elementData));
+                $honeypotName = array_key_first(array_filter($elementData, static fn(array $element): bool => $element['__isHoneypot']));
+                $textElementName = array_key_first(array_filter($elementData, static fn(string $name): bool => str_ends_with($name, '[text-1]'), ARRAY_FILTER_USE_KEY));
 
-        $honeypots = array_filter($elementData, static fn(array $element): bool => $element['__isHoneypot']);
-        self::assertNotEmpty($honeypots, 'honeypot element exists');
-        $honeypot = reset($honeypots);
+                self::assertNotNull($honeypotName, $identifier . ': honeypot element exists');
+                self::assertNotNull($textElementName, $identifier . ': text element exists');
+                self::assertGreaterThan($positions[$textElementName], $positions[$honeypotName], $identifier . ': honeypot is rendered after "text-1" in rendering ' . $rendering);
+            }
+        }
+    }
 
-        self::assertSame('off', $honeypot['autocomplete'] ?? null, 'autocomplete of the honeypot is rendered');
-        self::assertSame('true', $honeypot['aria-hidden'] ?? null, 'aria-hidden of the honeypot is kept');
+    #[Test]
+    public function theHoneypotElementIsRenderedWithAutocompleteOffAndAriaHidden(): void
+    {
+        foreach ($this->renderFormsWithHoneypots() as $identifier => $form) {
+            $elementData = $form->toArray()['elementData'];
+
+            $honeypots = array_filter($elementData, static fn(array $element): bool => $element['__isHoneypot']);
+            self::assertNotEmpty($honeypots, $identifier . ': honeypot element exists');
+            $honeypot = reset($honeypots);
+
+            self::assertSame('off', $honeypot['autocomplete'] ?? null, $identifier . ': autocomplete of the honeypot is rendered');
+            self::assertSame('true', $honeypot['aria-hidden'] ?? null, $identifier . ': aria-hidden of the honeypot is kept');
+        }
     }
 
     #[DataProvider('theCachingBehavesTheSameForAllFormIntegrationVariantsDataProvider')]
