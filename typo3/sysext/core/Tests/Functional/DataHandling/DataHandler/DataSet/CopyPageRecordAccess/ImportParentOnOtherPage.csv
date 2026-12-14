@@ -1,0 +1,6 @@
+"tt_content",,,,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l18n_parent","CType","header","assets","tx_testirreforeignfield_hotels"
+,130,1,256,0,0,0,"text","Content on other page",0,1
+"tx_testirreforeignfield_hotel",,,,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l18n_parent","l10n_source","title","parentid","parenttable","parentidentifier","offers"
+,5,2,4,0,0,0,0,"Hotel of content on other page",130,"tt_content","1nff.hotels",0

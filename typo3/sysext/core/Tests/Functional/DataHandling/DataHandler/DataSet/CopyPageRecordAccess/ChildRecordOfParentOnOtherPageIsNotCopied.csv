@@ -1,0 +1,20 @@
+"tt_content",,,,,,,
+,"uid","pid","deleted","CType","assets","tx_testirreforeignfield_hotels",
+,100,2,0,"textmedia",1,0,
+,110,2,0,"text",0,1,
+,120,2,0,"textmedia",0,1,
+,130,1,0,"text",0,1,
+,131,3,0,"textmedia",0,1,
+,132,3,0,"text",0,1,
+,133,3,0,"textmedia",1,0,
+"tx_testirreforeignfield_hotel",,,,,,,
+,"uid","pid","deleted","title","parentid","parenttable","parentidentifier"
+,1,2,0,"Hotel of allowed content",110,"tt_content","1nff.hotels"
+,2,2,0,"Hotel of denied content",120,"tt_content","1nff.hotels"
+,3,2,0,"Hotel without parent",0,"",""
+,4,2,0,"Hotel of another relation",110,"tt_content","unrelated"
+,5,2,0,"Hotel of content on other page",130,"tt_content","1nff.hotels"
+,6,3,0,"Hotel of denied content",131,"tt_content","1nff.hotels"
+,7,3,0,"Hotel of allowed content",132,"tt_content","1nff.hotels"
+,8,3,0,"Hotel of another relation",110,"tt_content","unrelated"
+,9,3,0,"Hotel without parent",0,"",""

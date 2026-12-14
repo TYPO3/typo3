@@ -1,0 +1,13 @@
+"pages",,,,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l10n_parent","title","perms_userid","perms_groupid","perms_user","perms_group","perms_everybody"
+,4,1,256,0,1,2,"Source DA",1,9,31,31,0
+"sys_file_reference",,,,,,,,,,,,
+,"uid","pid","deleted","sys_language_uid","l10n_parent","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","title"
+,11,2,0,1,10,1,101,"tt_content","assets",1,"Image DA"
+"tt_content",,,,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l18n_parent","CType","header","assets","tx_testirreforeignfield_hotels"
+,101,2,256,0,1,100,"textmedia","Denied content with image DA",1,0
+,111,2,512,0,1,110,"text","Allowed content with hotel DA",0,1
+"tx_testirreforeignfield_hotel",,,,,,,,,,,,
+,"uid","pid","sorting","deleted","sys_language_uid","l18n_parent","l10n_source","title","parentid","parenttable","parentidentifier","offers"
+,5,2,1,0,1,1,1,"Hotel of allowed content DA",111,"tt_content","1nff.hotels",0

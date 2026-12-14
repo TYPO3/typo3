@@ -3749,6 +3749,11 @@ class DataHandler
                     $fields[] = 't3ver_state';
                     $fields[] = 't3ver_wsid';
                 }
+                $inlineChildRelations = $this->getInlineChildRelations($schema);
+                foreach ($inlineChildRelations as $inlineChildRelation) {
+                    $fields = array_merge($fields, $inlineChildRelation['fields']);
+                }
+                $fields = array_values(array_unique($fields));
                 $queryBuilder = $this->connectionPool->getQueryBuilderForTable($table);
                 $queryBuilder->getRestrictions()->removeAll()
                     ->add(GeneralUtility::makeInstance(DeletedRestriction::class))
@@ -3818,6 +3823,11 @@ class DataHandler
                             ) {
                                 continue;
                             }
+                            // Skip inline child records, they are copied along with their parent record. If the
+                            // parent is not copied, e.g. due to missing access, its children must not be copied either.
+                            if ($this->isInlineChildRecord($row, $inlineChildRelations)) {
+                                continue;
+                            }
                             // Copying each of the underlying records...
                             $newUid = $this->copyRecord($table, $row['uid'], $theNewRootID, false, $overrideValues);
                             if ($translationSourceField) {
@@ -3839,6 +3849,90 @@ class DataHandler
         }
         $this->processRemapStack();
         return $theNewRootID;
+    }
+
+    /**
+     * Returns the inline relations ("foreign_field") a record of the given table may be a child of,
+     * along with the fields needed to tell whether a record is a child of the relation.
+     * Relations defined within FlexForms and relations pointing to system fields are not considered.
+     *
+     * @return list<array{parentTable: string, pointerField: string, tableField: string, matchFields: array<string, string>, fields: list<string>}>
+     */
+    private function getInlineChildRelations(TcaSchema $schema): array
+    {
+        $table = $schema->getName();
+        $systemFields = ['uid', 'pid', 't3ver_oid', 't3ver_wsid', 't3ver_state', 't3ver_stage'];
+        if ($schema->isLanguageAware()) {
+            /** @var LanguageAwareSchemaCapability $languageCapability */
+            $languageCapability = $schema->getCapability(TcaSchemaCapability::Language);
+            $systemFields[] = $languageCapability->getLanguageField()->getName();
+            $systemFields[] = $languageCapability->getTranslationOriginPointerField()->getName();
+            if ($languageCapability->hasTranslationSourceField()) {
+                $systemFields[] = $languageCapability->getTranslationSourceField()->getName();
+            }
+        }
+        if ($schema->hasCapability(TcaSchemaCapability::AncestorReferenceField)) {
+            $systemFields[] = $schema->getCapability(TcaSchemaCapability::AncestorReferenceField)->getFieldName();
+        }
+        $relations = [];
+        foreach ($schema->getPassiveRelations() as $relation) {
+            $parentTable = $relation->fromTable();
+            $parentFieldName = $relation->fromField();
+            if ($relation->flexPointer() !== null
+                || $relation->isManyToMany()
+                || $parentFieldName === null
+                || !$this->tcaSchemaFactory->has($parentTable)
+            ) {
+                continue;
+            }
+            $parentSchema = $this->tcaSchemaFactory->get($parentTable);
+            if (!$parentSchema->hasField($parentFieldName)) {
+                continue;
+            }
+            $configuration = $parentSchema->getField($parentFieldName)->getConfiguration();
+            if ($this->getRelationFieldType($configuration) !== 'field'
+                || ($configuration['foreign_table'] ?? '') !== $table
+                || in_array($configuration['foreign_field'], $systemFields, true)
+            ) {
+                continue;
+            }
+            $pointerField = (string)$configuration['foreign_field'];
+            $tableField = (string)($configuration['foreign_table_field'] ?? '');
+            $matchFields = is_array($configuration['foreign_match_fields'] ?? null) ? $configuration['foreign_match_fields'] : [];
+            $relations[] = [
+                'parentTable' => $parentTable,
+                'pointerField' => $pointerField,
+                'tableField' => $tableField,
+                'matchFields' => $matchFields,
+                'fields' => array_values(array_unique(array_filter([$pointerField, $tableField, ...array_keys($matchFields)]))),
+            ];
+        }
+        return $relations;
+    }
+
+    /**
+     * Whether a record is a child of one of the given inline relations, using the same
+     * conditions as RelationHandler when it fetches the children of a parent record.
+     *
+     * @param list<array{parentTable: string, pointerField: string, tableField: string, matchFields: array<string, string>, fields: list<string>}> $inlineChildRelations
+     */
+    private function isInlineChildRecord(array $row, array $inlineChildRelations): bool
+    {
+        foreach ($inlineChildRelations as $relation) {
+            if ((int)($row[$relation['pointerField']] ?? 0) <= 0) {
+                continue;
+            }
+            if ($relation['tableField'] !== '' && (string)($row[$relation['tableField']] ?? '') !== $relation['parentTable']) {
+                continue;
+            }
+            foreach ($relation['matchFields'] as $field => $value) {
+                if ((string)($row[$field] ?? '') !== (string)$value) {
+                    continue 2;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     /**
