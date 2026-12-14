@@ -107,6 +107,13 @@ final class ActionTest extends AbstractActionTestCase
     }
 
     #[Test]
+    public function deleteChildrenThenDeleteParentContentThenUndeleteParentContent(): void
+    {
+        parent::deleteChildrenThenDeleteParentContentThenUndeleteParentContent();
+        $this->assertCSVDataSet(__DIR__ . '/DataSet/deleteChildrenThenDeleteParentContentThenUndeleteParentContent.csv');
+    }
+
+    #[Test]
     public function deleteParentContentWithMultipleChildrenThenHardDeleteParentContent(): void
     {
         parent::deleteParentContentWithMultipleChildrenThenHardDeleteParentContent();

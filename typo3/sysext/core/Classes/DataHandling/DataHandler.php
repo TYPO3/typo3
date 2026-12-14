@@ -6321,7 +6321,9 @@ class DataHandler
                 $relationHandler->undeleteRecord = true;
                 $relationHandler->initializeForField($table, $fieldInformation, $uid, $value);
                 foreach ($relationHandler->itemArray as $reference) {
-                    $this->undeleteRecord($reference['table'], (int)$reference['id']);
+                    if ($this->wasDeletedTogetherWith($reference['table'], (int)$reference['id'], $table, $record)) {
+                        $this->undeleteRecord($reference['table'], (int)$reference['id']);
+                    }
                 }
             } elseif ($this->isReferenceField($fieldConfig)) {
                 $allowedTables = $fieldType === 'group' ? ($fieldConfig['allowed'] ?? '') : $foreignTable;
@@ -6335,6 +6337,32 @@ class DataHandler
                 // @todo: Implement undelete of relations within a FlexForm
             }
         }
+    }
+
+    /**
+     * A delete writes the same timestamp to a record and to the children it
+     * deletes along with it. A child deleted earlier carries an older one and
+     * stays deleted. Without a timestamp on either side, the child is restored.
+     */
+    private function wasDeletedTogetherWith(string $childTable, int $childUid, string $parentTable, array $parentRecord): bool
+    {
+        $parentSchema = $this->tcaSchemaFactory->get($parentTable);
+        if (!$this->tcaSchemaFactory->has($childTable)
+            || !$parentSchema->hasCapability(TcaSchemaCapability::UpdatedAt)
+        ) {
+            return true;
+        }
+        $childSchema = $this->tcaSchemaFactory->get($childTable);
+        if (!$childSchema->hasCapability(TcaSchemaCapability::UpdatedAt)) {
+            return true;
+        }
+        $parentTimestamp = $parentRecord[$parentSchema->getCapability(TcaSchemaCapability::UpdatedAt)->getFieldName()] ?? null;
+        $childTimestampField = $childSchema->getCapability(TcaSchemaCapability::UpdatedAt)->getFieldName();
+        $childTimestamp = BackendUtility::getRecord($childTable, $childUid, $childTimestampField, '', false)[$childTimestampField] ?? null;
+        if ($parentTimestamp === null || $childTimestamp === null) {
+            return true;
+        }
+        return (int)$parentTimestamp === (int)$childTimestamp;
     }
 
     /**
