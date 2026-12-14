@@ -398,12 +398,7 @@ class LanguageService implements TranslatorInterface
 
     private function isExistingLabelResource(string $fileReferenceOrDomain): bool
     {
-        foreach ($this->readLLfile($fileReferenceOrDomain) as $labels) {
-            if ($labels !== []) {
-                return true;
-            }
-        }
-        return false;
+        return $this->getLabels($fileReferenceOrDomain, new Locale('default')) !== [];
     }
 
     /**
