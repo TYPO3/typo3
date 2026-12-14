@@ -1263,6 +1263,17 @@ class QueryBuilder extends ConcreteQueryBuilder
     }
 
     /**
+     * Returns whether this is a SELECT DISTINCT query from internal query state.
+     *
+     * @internal only, used for Extbase internal handling and core tests. Don't use it.
+     */
+    public function isDistinct(): bool
+    {
+        $concreteQueryBuilder = $this->concreteQueryBuilder;
+        return $concreteQueryBuilder->distinct;
+    }
+
+    /**
      * Returns from tables from internal query state.
      *
      * @see Typo3DbBackend::getObjectDataByQuery()
