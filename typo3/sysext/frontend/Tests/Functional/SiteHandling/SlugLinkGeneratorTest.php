@@ -103,51 +103,73 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
         );
     }
 
+    /**
+     * @param array<int, string> $expectations Expected output by target page ID
+     */
+    private function assertGeneratedLinks(
+        InternalRequest $request,
+        array $expectations,
+        array $options = [],
+        ?InternalRequestContext $context = null,
+        bool $renderTags = false,
+    ): void {
+        $links = [];
+        foreach (array_keys($expectations) as $targetPageId) {
+            $configuration = ['parameter' => $targetPageId] + $options;
+            $links[$targetPageId] = (
+                $renderTags
+                ? $this->createTypoLinkTagInstruction($configuration)
+                : $this->createTypoLinkUrlInstruction($configuration)
+            )->getArray();
+        }
+        $response = $this->executeFrontendSubRequest(
+            $request->withInstructions([
+                new ArrayValueInstruction(LinkHandlingController::class)->withArray(['links' => $links]),
+            ]),
+            $context
+        );
+        $actual = json_decode((string)$response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        foreach ($expectations as $targetPageId => $expectation) {
+            self::assertSame($expectation, $actual[$targetPageId], 'Link to page ' . $targetPageId);
+        }
+    }
+
     public static function linkIsGeneratedDataProvider(): array
     {
-        $instructions = [
-            // acme.com -> acme.com (same site)
-            ['https://acme.us/', 1100, 1000, '/welcome'], // shortcut page is resolved directly
-            ['https://acme.us/', 1100, 1100, '/welcome'],
-            ['https://acme.us/', 1100, 1200, '/features'],
-            ['https://acme.us/', 1100, 1210, '/features/frontend-editing/'],
-            ['https://acme.us/', 1100, 404, '/404'],
-            // acme.com -> products.acme.com (nested sub-site)
-            ['https://acme.us/', 1100, 1300, 'https://products.acme.com/products'],
-            ['https://acme.us/', 1100, 1310, 'https://products.acme.com/products/planets'],
-            // acme.com -> blog.acme.com (different site)
-            ['https://acme.us/', 1100, 2000, 'https://blog.acme.com/authors'], // recursive shortcut page is resolved directly
-            ['https://acme.us/', 1100, 2100, 'https://blog.acme.com/authors'],
-            ['https://acme.us/', 1100, 2110, 'https://blog.acme.com/john/john'],
-            ['https://acme.us/', 1100, 2111, 'https://blog.acme.com/john/about-john'],
-            // blog.acme.com -> acme.com (different site)
-            ['https://blog.acme.com/', 2100, 1000, 'https://acme.us/welcome'], // shortcut page is resolved directly
-            ['https://blog.acme.com/', 2100, 1100, 'https://acme.us/welcome'],
-            ['https://blog.acme.com/', 2100, 1200, 'https://acme.us/features'],
-            ['https://blog.acme.com/', 2100, 1210, 'https://acme.us/features/frontend-editing/'],
-            ['https://blog.acme.com/', 2100, 404, 'https://acme.us/404'],
-            // blog.acme.com -> products.acme.com (different sub-site)
-            ['https://blog.acme.com/', 2100, 1300, 'https://products.acme.com/products'],
-            ['https://blog.acme.com/', 2100, 1310, 'https://products.acme.com/products/planets'],
+        return [
+            'acme.us' => ['https://acme.us/', 1100, [
+                1000 => '/welcome',
+                1100 => '/welcome',
+                1200 => '/features',
+                1210 => '/features/frontend-editing/',
+                404 => '/404',
+                1300 => 'https://products.acme.com/products',
+                1310 => 'https://products.acme.com/products/planets',
+                2000 => 'https://blog.acme.com/authors',
+                2100 => 'https://blog.acme.com/authors',
+                2110 => 'https://blog.acme.com/john/john',
+                2111 => 'https://blog.acme.com/john/about-john',
+            ]],
+            'blog.acme.com' => ['https://blog.acme.com/', 2100, [
+                1000 => 'https://acme.us/welcome',
+                1100 => 'https://acme.us/welcome',
+                1200 => 'https://acme.us/features',
+                1210 => 'https://acme.us/features/frontend-editing/',
+                404 => 'https://acme.us/404',
+                1300 => 'https://products.acme.com/products',
+                1310 => 'https://products.acme.com/products/planets',
+            ]],
         ];
-        return self::keysFromTemplate($instructions, '%2$d->%3$d');
     }
 
     #[DataProvider('linkIsGeneratedDataProvider')]
     #[Test]
-    public function linkIsGenerated(string $hostPrefix, int $sourcePageId, int $targetPageId, string $expectation): void
+    public function linkIsGenerated(string $hostPrefix, int $sourcePageId, array $expectations): void
     {
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
-                ->withInstructions([
-                    $this->createTypoLinkUrlInstruction([
-                        'parameter' => $targetPageId,
-                    ]),
-                ])
+        $this->assertGeneratedLinks(
+            new InternalRequest($hostPrefix)->withPageId($sourcePageId),
+            $expectations,
         );
-
-        self::assertSame($expectation, (string)$response->getBody());
     }
 
     public static function linkTargetIsGeneratedDataProvider(): \Generator
@@ -187,160 +209,125 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     public static function linkIsGeneratedFromMountPointDataProvider(): array
     {
-        $instructions = [
-            // acme.com -> acme.com (same site)
-            ['https://acme.us/', [7100, 1700], 7110, 1000, '/welcome'], // shortcut page is resolved directly
-            ['https://acme.us/', [7100, 1700], 7110, 1100, '/welcome'],
-            ['https://acme.us/', [7100, 1700], 7110, 1200, '/features'],
-            ['https://acme.us/', [7100, 1700], 7110, 1210, '/features/frontend-editing/'],
-            ['https://acme.us/', [7100, 1700], 7110, 404, '/404'],
-            // acme.com -> products.acme.com (nested sub-site)
-            ['https://acme.us/', [7100, 1700], 7110, 1300, 'https://products.acme.com/products'],
-            ['https://acme.us/', [7100, 1700], 7110, 1310, 'https://products.acme.com/products/planets'],
-            // acme.com -> blog.acme.com (different site)
-            ['https://acme.us/', [7100, 1700], 7110, 2000, 'https://blog.acme.com/authors'], // shortcut page is resolved directly
-            ['https://acme.us/', [7100, 1700], 7110, 2100, 'https://blog.acme.com/authors'],
-            ['https://acme.us/', [7100, 1700], 7110, 2110, 'https://blog.acme.com/john/john'],
-            ['https://acme.us/', [7100, 1700], 7110, 2111, 'https://blog.acme.com/john/about-john'],
-            // blog.acme.com -> acme.com (different site)
-            ['https://blog.acme.com/', [7100, 2700], 7110, 1000, 'https://acme.us/welcome'], // shortcut page is resolved directly
-            ['https://blog.acme.com/', [7100, 2700], 7110, 1100, 'https://acme.us/welcome'],
-            ['https://blog.acme.com/', [7100, 2700], 7110, 1200, 'https://acme.us/features'],
-            ['https://blog.acme.com/', [7100, 2700], 7110, 1210, 'https://acme.us/features/frontend-editing/'],
-            ['https://blog.acme.com/', [7100, 2700], 7110, 404, 'https://acme.us/404'],
-            // blog.acme.com -> products.acme.com (different sub-site)
-            ['https://blog.acme.com/', [7100, 2700], 7110, 1300, 'https://products.acme.com/products'],
-            ['https://blog.acme.com/', [7100, 2700], 7110, 1310, 'https://products.acme.com/products/planets'],
+        return [
+            'acme.us mount [7100, 1700]' => ['https://acme.us/', [7100, 1700], 7110, [
+                1000 => '/welcome',
+                1100 => '/welcome',
+                1200 => '/features',
+                1210 => '/features/frontend-editing/',
+                404 => '/404',
+                1300 => 'https://products.acme.com/products',
+                1310 => 'https://products.acme.com/products/planets',
+                2000 => 'https://blog.acme.com/authors',
+                2100 => 'https://blog.acme.com/authors',
+                2110 => 'https://blog.acme.com/john/john',
+                2111 => 'https://blog.acme.com/john/about-john',
+            ]],
+            'blog.acme.com mount [7100, 2700]' => ['https://blog.acme.com/', [7100, 2700], 7110, [
+                1000 => 'https://acme.us/welcome',
+                1100 => 'https://acme.us/welcome',
+                1200 => 'https://acme.us/features',
+                1210 => 'https://acme.us/features/frontend-editing/',
+                404 => 'https://acme.us/404',
+                1300 => 'https://products.acme.com/products',
+                1310 => 'https://products.acme.com/products/planets',
+            ]],
         ];
-
-        return self::keysFromTemplate(
-            $instructions,
-            '%3$d->%4$d (mount:%2$s)',
-            static function (array $items) {
-                array_splice(
-                    $items,
-                    1,
-                    1,
-                    [implode('->', $items[1])]
-                );
-                return $items;
-            }
-        );
     }
 
     #[DataProvider('linkIsGeneratedFromMountPointDataProvider')]
     #[Test]
-    public function linkIsGeneratedFromMountPoint(string $hostPrefix, array $pageMount, int $sourcePageId, int $targetPageId, string $expectation): void
+    public function linkIsGeneratedFromMountPoint(string $hostPrefix, array $pageMount, int $sourcePageId, array $expectations): void
     {
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withMountPoint(...$pageMount)
-                ->withPageId($sourcePageId)
-                ->withInstructions([
-                    $this->createTypoLinkUrlInstruction([
-                        'parameter' => $targetPageId,
-                    ]),
-                ])
+        $this->assertGeneratedLinks(
+            new InternalRequest($hostPrefix)->withMountPoint(...$pageMount)->withPageId($sourcePageId),
+            $expectations,
         );
-
-        self::assertSame($expectation, (string)$response->getBody());
     }
 
     public static function linkIsGeneratedForLanguageDataProvider(): array
     {
-        $instructions = [
-            // acme.com -> acme.com (same site)
-            ['https://acme.us/', 1100, 1100, 0, '/welcome'],
-            ['https://acme.us/', 1100, 1100, 1, 'https://acme.fr/bienvenue'],
-            ['https://acme.us/', 1100, 1100, 2, 'https://acme.ca/bienvenue'],
-            ['https://acme.us/', 1100, 1101, 0, 'https://acme.fr/bienvenue'],
-            ['https://acme.us/', 1100, 1102, 0, 'https://acme.ca/bienvenue'],
-            // acme.com -> products.acme.com (nested sub-site)
-            ['https://acme.us/', 1100, 1300, 0, 'https://products.acme.com/products'],
-            ['https://acme.us/', 1100, 1310, 0, 'https://products.acme.com/products/planets'],
-            // acme.com -> products.acme.com (nested sub-site, l18n_cfg=1)
-            ['https://acme.us/', 1100, 1410, 0, ''],
-            ['https://acme.us/', 1100, 1410, 1, 'https://acme.fr/acme-dans-votre-region/groupes'],
-            ['https://acme.us/', 1100, 1410, 2, 'https://acme.ca/acme-dans-votre-quebec/groupes'],
-            ['https://acme.us/', 1100, 1411, 0, 'https://acme.fr/acme-dans-votre-region/groupes'],
-            ['https://acme.us/', 1100, 1412, 0, 'https://acme.ca/acme-dans-votre-quebec/groupes'],
-            // acme.com -> archive (outside site)
-            ['https://acme.us/', 1100, 3100, 0, 'https://archive.acme.com/statistics'],
-            ['https://acme.us/', 1100, 3100, 1, 'https://archive.acme.com/fr/statistics'],
-            ['https://acme.us/', 1100, 3100, 2, 'https://archive.acme.com/ca/statistics'],
-            ['https://acme.us/', 1100, 3101, 0, 'https://archive.acme.com/fr/statistics'],
-            ['https://acme.us/', 1100, 3102, 0, 'https://archive.acme.com/ca/statistics'],
-            // blog.acme.com -> acme.com (different site)
-            ['https://blog.acme.com/', 2100, 1100, 0, 'https://acme.us/welcome'],
-            ['https://blog.acme.com/', 2100, 1100, 1, 'https://acme.fr/bienvenue'],
-            ['https://blog.acme.com/', 2100, 1100, 2, 'https://acme.ca/bienvenue'],
-            ['https://blog.acme.com/', 2100, 1101, 0, 'https://acme.fr/bienvenue'],
-            ['https://blog.acme.com/', 2100, 1102, 0, 'https://acme.ca/bienvenue'],
-            // blog.acme.com -> archive (outside site)
-            ['https://blog.acme.com/', 2100, 3100, 0, 'https://archive.acme.com/statistics'],
-            ['https://blog.acme.com/', 2100, 3100, 1, 'https://archive.acme.com/fr/statistics'],
-            ['https://blog.acme.com/', 2100, 3100, 2, 'https://archive.acme.com/ca/statistics'],
-            ['https://blog.acme.com/', 2100, 3101, 0, 'https://archive.acme.com/fr/statistics'],
-            ['https://blog.acme.com/', 2100, 3102, 0, 'https://archive.acme.com/ca/statistics'],
-            // blog.acme.com -> products.acme.com (different sub-site)
-            ['https://blog.acme.com/', 2100, 1300, 0, 'https://products.acme.com/products'],
-            ['https://blog.acme.com/', 2100, 1310, 0, 'https://products.acme.com/products/planets'],
+        return [
+            'acme.us language 0' => ['https://acme.us/', 1100, 0, [
+                1100 => '/welcome',
+                1101 => 'https://acme.fr/bienvenue',
+                1102 => 'https://acme.ca/bienvenue',
+                1300 => 'https://products.acme.com/products',
+                1310 => 'https://products.acme.com/products/planets',
+                1410 => '',
+                1411 => 'https://acme.fr/acme-dans-votre-region/groupes',
+                1412 => 'https://acme.ca/acme-dans-votre-quebec/groupes',
+                3100 => 'https://archive.acme.com/statistics',
+                3101 => 'https://archive.acme.com/fr/statistics',
+                3102 => 'https://archive.acme.com/ca/statistics',
+            ]],
+            'acme.us language 1' => ['https://acme.us/', 1100, 1, [
+                1100 => 'https://acme.fr/bienvenue',
+                1410 => 'https://acme.fr/acme-dans-votre-region/groupes',
+                3100 => 'https://archive.acme.com/fr/statistics',
+            ]],
+            'acme.us language 2' => ['https://acme.us/', 1100, 2, [
+                1100 => 'https://acme.ca/bienvenue',
+                1410 => 'https://acme.ca/acme-dans-votre-quebec/groupes',
+                3100 => 'https://archive.acme.com/ca/statistics',
+            ]],
+            'blog.acme.com language 0' => ['https://blog.acme.com/', 2100, 0, [
+                1100 => 'https://acme.us/welcome',
+                1101 => 'https://acme.fr/bienvenue',
+                1102 => 'https://acme.ca/bienvenue',
+                3100 => 'https://archive.acme.com/statistics',
+                3101 => 'https://archive.acme.com/fr/statistics',
+                3102 => 'https://archive.acme.com/ca/statistics',
+                1300 => 'https://products.acme.com/products',
+                1310 => 'https://products.acme.com/products/planets',
+            ]],
+            'blog.acme.com language 1' => ['https://blog.acme.com/', 2100, 1, [
+                1100 => 'https://acme.fr/bienvenue',
+                3100 => 'https://archive.acme.com/fr/statistics',
+            ]],
+            'blog.acme.com language 2' => ['https://blog.acme.com/', 2100, 2, [
+                1100 => 'https://acme.ca/bienvenue',
+                3100 => 'https://archive.acme.com/ca/statistics',
+            ]],
         ];
-        return self::keysFromTemplate($instructions, '%2$d->%3$d (lang:%4$d)');
     }
 
     #[DataProvider('linkIsGeneratedForLanguageDataProvider')]
     #[Test]
-    public function linkIsGeneratedForLanguageWithLanguageProperty(string $hostPrefix, int $sourcePageId, int $targetPageId, int $targetLanguageId, string $expectation): void
+    public function linkIsGeneratedForLanguageWithLanguageProperty(string $hostPrefix, int $sourcePageId, int $targetLanguageId, array $expectations): void
     {
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
-                ->withInstructions([
-                    $this->createTypoLinkUrlInstruction([
-                        'parameter' => $targetPageId,
-                        'language' => $targetLanguageId,
-                    ]),
-                ])
+        $this->assertGeneratedLinks(
+            new InternalRequest($hostPrefix)->withPageId($sourcePageId),
+            $expectations,
+            ['language' => $targetLanguageId],
         );
-
-        self::assertSame($expectation, (string)$response->getBody());
     }
 
     public static function linkIsGeneratedForCurrentLanguageMissingInTargetSiteDataProvider(): array
     {
-        $instructions = [
-            // acme.com (FR) -> blog.acme.com (default language only)
-            ['https://acme.fr/', 1100, 2100, 'https://blog.acme.com/authors'],
-            ['https://acme.fr/', 1100, 2111, 'https://blog.acme.com/john/about-john'],
-            // acme.com (FR-CA) -> blog.acme.com (default language only)
-            ['https://acme.ca/', 1100, 2100, 'https://blog.acme.com/authors'],
-            // acme.com (FR-CA) -> products.acme.com (FR only, fallback language of FR-CA is used)
-            ['https://acme.ca/', 1100, 1300, 'https://products.acme.com/fr/products'],
-            ['https://acme.ca/', 1100, 1310, 'https://products.acme.com/fr/products/planets'],
-            // acme.com (FR-CA) -> archive.acme.com (language available)
-            ['https://acme.ca/', 1100, 3100, 'https://archive.acme.com/ca/statistics'],
-            // acme.com (FR) -> archive.acme.com (language available)
-            ['https://acme.fr/', 1100, 3100, 'https://archive.acme.com/fr/statistics'],
+        return [
+            'acme.fr' => ['https://acme.fr/', 1100, [
+                2100 => 'https://blog.acme.com/authors',
+                2111 => 'https://blog.acme.com/john/about-john',
+                3100 => 'https://archive.acme.com/fr/statistics',
+            ]],
+            'acme.ca' => ['https://acme.ca/', 1100, [
+                2100 => 'https://blog.acme.com/authors',
+                1300 => 'https://products.acme.com/fr/products',
+                1310 => 'https://products.acme.com/fr/products/planets',
+                3100 => 'https://archive.acme.com/ca/statistics',
+            ]],
         ];
-        return self::keysFromTemplate($instructions, '%1$s %2$d->%3$d');
     }
 
     #[DataProvider('linkIsGeneratedForCurrentLanguageMissingInTargetSiteDataProvider')]
     #[Test]
-    public function linkIsGeneratedForCurrentLanguageMissingInTargetSite(string $hostPrefix, int $sourcePageId, int $targetPageId, string $expectation): void
+    public function linkIsGeneratedForCurrentLanguageMissingInTargetSite(string $hostPrefix, int $sourcePageId, array $expectations): void
     {
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
-                ->withInstructions([
-                    $this->createTypoLinkUrlInstruction([
-                        'parameter' => $targetPageId,
-                    ]),
-                ])
+        $this->assertGeneratedLinks(
+            new InternalRequest($hostPrefix)->withPageId($sourcePageId),
+            $expectations,
         );
-
-        self::assertSame($expectation, (string)$response->getBody());
     }
 
     #[Test]
@@ -362,54 +349,41 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     public static function linkIsGeneratedWithQueryParametersDataProvider(): array
     {
-        $instructions = [
-            // acme.com -> acme.com (same site)
-            ['https://acme.us/', 1100, 1000, '/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31'], // shortcut page is resolved directly
-            ['https://acme.us/', 1100, 1100, '/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31'],
-            ['https://acme.us/', 1100, 1200, '/features?testing%5Bvalue%5D=1&cHash=bb3c16ac55784cd0b05d98c8583f093f0d67eb49a159b70abeda51b367f1e96e'],
-            ['https://acme.us/', 1100, 1210, '/features/frontend-editing/?testing%5Bvalue%5D=1&cHash=55cdc1694802655b30566d3fcad53263ab3842527aa6b8c7e2f3c582a5bd9d13'],
-            ['https://acme.us/', 1100, 404, '/404?testing%5Bvalue%5D=1&cHash=40c47cdf0c951392acaee9a53e8dbaa33fdd37500c88613020667e7c113d8446'],
-            // acme.com -> products.acme.com (nested sub-site)
-            ['https://acme.us/', 1100, 1300, 'https://products.acme.com/products?testing%5Bvalue%5D=1&cHash=27d1e44d50b52526c17fed8deac8ee6766f00f4c618bfcd2613f33be0c40f719'],
-            ['https://acme.us/', 1100, 1310, 'https://products.acme.com/products/planets?testing%5Bvalue%5D=1&cHash=f0df21242d7f211f1a4e9512bd2e3265538ec838fc613c9a819f49dbc00084fa'],
-            // acme.com -> blog.acme.com (different site)
-            ['https://acme.us/', 1100, 2000, 'https://blog.acme.com/authors?testing%5Bvalue%5D=1&cHash=85ecb6585a5c327ea455492202a28c0ef27f1ab26453468a3f929ca70ca95c7d'], // shortcut page is resolved directly
-            ['https://acme.us/', 1100, 2100, 'https://blog.acme.com/authors?testing%5Bvalue%5D=1&cHash=85ecb6585a5c327ea455492202a28c0ef27f1ab26453468a3f929ca70ca95c7d'],
-            ['https://acme.us/', 1100, 2110, 'https://blog.acme.com/john/john?testing%5Bvalue%5D=1&cHash=5d570e966004fb0e3f56fe5abeba1dd68ee29e2ffb9744b75f8ab8980d140a62'],
-            ['https://acme.us/', 1100, 2111, 'https://blog.acme.com/john/about-john?testing%5Bvalue%5D=1&cHash=1216b02bef1f398fb2b0c507e98267377adcd3cdd1392e3191924b2b45b95f23'],
-            // blog.acme.com -> acme.com (different site)
-            ['https://blog.acme.com/', 2100, 1000, 'https://acme.us/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31'], // shortcut page is resolved directly
-            ['https://blog.acme.com/', 2100, 1100, 'https://acme.us/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31'],
-            ['https://blog.acme.com/', 2100, 1200, 'https://acme.us/features?testing%5Bvalue%5D=1&cHash=bb3c16ac55784cd0b05d98c8583f093f0d67eb49a159b70abeda51b367f1e96e'],
-            ['https://blog.acme.com/', 2100, 1210, 'https://acme.us/features/frontend-editing/?testing%5Bvalue%5D=1&cHash=55cdc1694802655b30566d3fcad53263ab3842527aa6b8c7e2f3c582a5bd9d13'],
-            ['https://blog.acme.com/', 2100, 404, 'https://acme.us/404?testing%5Bvalue%5D=1&cHash=40c47cdf0c951392acaee9a53e8dbaa33fdd37500c88613020667e7c113d8446'],
-            // blog.acme.com -> products.acme.com (different sub-site)
-            ['https://blog.acme.com/', 2100, 1300, 'https://products.acme.com/products?testing%5Bvalue%5D=1&cHash=27d1e44d50b52526c17fed8deac8ee6766f00f4c618bfcd2613f33be0c40f719'],
-            ['https://blog.acme.com/', 2100, 1310, 'https://products.acme.com/products/planets?testing%5Bvalue%5D=1&cHash=f0df21242d7f211f1a4e9512bd2e3265538ec838fc613c9a819f49dbc00084fa'],
+        return [
+            'acme.us' => ['https://acme.us/', 1100, [
+                1000 => '/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31',
+                1100 => '/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31',
+                1200 => '/features?testing%5Bvalue%5D=1&cHash=bb3c16ac55784cd0b05d98c8583f093f0d67eb49a159b70abeda51b367f1e96e',
+                1210 => '/features/frontend-editing/?testing%5Bvalue%5D=1&cHash=55cdc1694802655b30566d3fcad53263ab3842527aa6b8c7e2f3c582a5bd9d13',
+                404 => '/404?testing%5Bvalue%5D=1&cHash=40c47cdf0c951392acaee9a53e8dbaa33fdd37500c88613020667e7c113d8446',
+                1300 => 'https://products.acme.com/products?testing%5Bvalue%5D=1&cHash=27d1e44d50b52526c17fed8deac8ee6766f00f4c618bfcd2613f33be0c40f719',
+                1310 => 'https://products.acme.com/products/planets?testing%5Bvalue%5D=1&cHash=f0df21242d7f211f1a4e9512bd2e3265538ec838fc613c9a819f49dbc00084fa',
+                2000 => 'https://blog.acme.com/authors?testing%5Bvalue%5D=1&cHash=85ecb6585a5c327ea455492202a28c0ef27f1ab26453468a3f929ca70ca95c7d',
+                2100 => 'https://blog.acme.com/authors?testing%5Bvalue%5D=1&cHash=85ecb6585a5c327ea455492202a28c0ef27f1ab26453468a3f929ca70ca95c7d',
+                2110 => 'https://blog.acme.com/john/john?testing%5Bvalue%5D=1&cHash=5d570e966004fb0e3f56fe5abeba1dd68ee29e2ffb9744b75f8ab8980d140a62',
+                2111 => 'https://blog.acme.com/john/about-john?testing%5Bvalue%5D=1&cHash=1216b02bef1f398fb2b0c507e98267377adcd3cdd1392e3191924b2b45b95f23',
+            ]],
+            'blog.acme.com' => ['https://blog.acme.com/', 2100, [
+                1000 => 'https://acme.us/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31',
+                1100 => 'https://acme.us/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31',
+                1200 => 'https://acme.us/features?testing%5Bvalue%5D=1&cHash=bb3c16ac55784cd0b05d98c8583f093f0d67eb49a159b70abeda51b367f1e96e',
+                1210 => 'https://acme.us/features/frontend-editing/?testing%5Bvalue%5D=1&cHash=55cdc1694802655b30566d3fcad53263ab3842527aa6b8c7e2f3c582a5bd9d13',
+                404 => 'https://acme.us/404?testing%5Bvalue%5D=1&cHash=40c47cdf0c951392acaee9a53e8dbaa33fdd37500c88613020667e7c113d8446',
+                1300 => 'https://products.acme.com/products?testing%5Bvalue%5D=1&cHash=27d1e44d50b52526c17fed8deac8ee6766f00f4c618bfcd2613f33be0c40f719',
+                1310 => 'https://products.acme.com/products/planets?testing%5Bvalue%5D=1&cHash=f0df21242d7f211f1a4e9512bd2e3265538ec838fc613c9a819f49dbc00084fa',
+            ]],
         ];
-
-        return self::keysFromTemplate(
-            $instructions,
-            '%2$d->%3$d'
-        );
     }
 
     #[DataProvider('linkIsGeneratedWithQueryParametersDataProvider')]
     #[Test]
-    public function linkIsGeneratedWithQueryParameters(string $hostPrefix, int $sourcePageId, int $targetPageId, string $expectation): void
+    public function linkIsGeneratedWithQueryParameters(string $hostPrefix, int $sourcePageId, array $expectations): void
     {
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
-                ->withInstructions([
-                    $this->createTypoLinkUrlInstruction([
-                        'parameter' => $targetPageId,
-                        'additionalParams' => '&testing[value]=1',
-                    ]),
-                ])
+        $this->assertGeneratedLinks(
+            new InternalRequest($hostPrefix)->withPageId($sourcePageId),
+            $expectations,
+            ['additionalParams' => '&testing[value]=1'],
         );
-
-        self::assertSame($expectation, (string)$response->getBody());
     }
 
     #[Test]
@@ -453,96 +427,96 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     public static function linkIsGeneratedForRestrictedPageDataProvider(): array
     {
-        $instructions = [
-            ['https://acme.us/', 1100, 1510, 0, ''],
-            // ['https://acme.us/', 1100, 1511, 0, ''], // @todo Fails, not expanded to sub-pages
-            ['https://acme.us/', 1100, 1512, 0, ''],
-            ['https://acme.us/', 1100, 1515, 0, ''],
-            ['https://acme.us/', 1100, 1520, 0, ''],
-            // ['https://acme.us/', 1100, 1521, 0, ''], // @todo Fails, not expanded to sub-pages
-            //
-            ['https://acme.us/', 1100, 1510, 1, '/my-acme/whitepapers'],
-            ['https://acme.us/', 1100, 1511, 1, '/my-acme/whitepapers/products'],
-            ['https://acme.us/', 1100, 1512, 1, '/my-acme/whitepapers/solutions'],
-            ['https://acme.us/', 1100, 1515, 1, ''],
-            ['https://acme.us/', 1100, 1520, 1, ''],
-            // ['https://acme.us/', 1100, 1521, 1, ''], // @todo Fails, not expanded to sub-pages
-            //
-            ['https://acme.us/', 1100, 1510, 2, '/my-acme/whitepapers'],
-            ['https://acme.us/', 1100, 1511, 2, '/my-acme/whitepapers/products'],
-            ['https://acme.us/', 1100, 1512, 2, ''],
-            ['https://acme.us/', 1100, 1515, 2, '/my-acme/whitepapers/research'],
-            ['https://acme.us/', 1100, 1520, 2, '/my-acme/forecasts'],
-            ['https://acme.us/', 1100, 1521, 2, '/my-acme/forecasts/current-year'],
-            //
-            ['https://acme.us/', 1100, 1510, 3, '/my-acme/whitepapers'],
-            ['https://acme.us/', 1100, 1511, 3, '/my-acme/whitepapers/products'],
-            ['https://acme.us/', 1100, 1512, 3, '/my-acme/whitepapers/solutions'],
-            ['https://acme.us/', 1100, 1515, 3, '/my-acme/whitepapers/research'],
-            ['https://acme.us/', 1100, 1520, 3, '/my-acme/forecasts'],
-            ['https://acme.us/', 1100, 1521, 3, '/my-acme/forecasts/current-year'],
+        return [
+            'acme.us user 0' => ['https://acme.us/', 1100, 0, [
+                // 1511 => '', // @todo Fails, not expanded to sub-pages
+                // 1521 => '', // @todo Fails, not expanded to sub-pages
+                1510 => '',
+                1512 => '',
+                1515 => '',
+                1520 => '',
+            ]],
+            'acme.us user 1' => ['https://acme.us/', 1100, 1, [
+                // 1521 => '', // @todo Fails, not expanded to sub-pages
+                1510 => '/my-acme/whitepapers',
+                1511 => '/my-acme/whitepapers/products',
+                1512 => '/my-acme/whitepapers/solutions',
+                1515 => '',
+                1520 => '',
+            ]],
+            'acme.us user 2' => ['https://acme.us/', 1100, 2, [
+                1510 => '/my-acme/whitepapers',
+                1511 => '/my-acme/whitepapers/products',
+                1512 => '',
+                1515 => '/my-acme/whitepapers/research',
+                1520 => '/my-acme/forecasts',
+                1521 => '/my-acme/forecasts/current-year',
+            ]],
+            'acme.us user 3' => ['https://acme.us/', 1100, 3, [
+                1510 => '/my-acme/whitepapers',
+                1511 => '/my-acme/whitepapers/products',
+                1512 => '/my-acme/whitepapers/solutions',
+                1515 => '/my-acme/whitepapers/research',
+                1520 => '/my-acme/forecasts',
+                1521 => '/my-acme/forecasts/current-year',
+            ]],
         ];
-        return self::keysFromTemplate($instructions, '%2$d->%3$d (user:%4$d)');
     }
 
     #[DataProvider('linkIsGeneratedForRestrictedPageDataProvider')]
     #[Test]
-    public function linkIsGeneratedForRestrictedPage(string $hostPrefix, int $sourcePageId, int $targetPageId, int $frontendUserId, string $expectation): void
+    public function linkIsGeneratedForRestrictedPage(string $hostPrefix, int $sourcePageId, int $frontendUserId, array $expectations): void
     {
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
-                ->withInstructions([
-                    $this->createTypoLinkUrlInstruction([
-                        'parameter' => $targetPageId,
-                    ]),
-                ]),
-            new InternalRequestContext()->withFrontendUserId($frontendUserId)
+        $this->assertGeneratedLinks(
+            new InternalRequest($hostPrefix)->withPageId($sourcePageId),
+            $expectations,
+            context: new InternalRequestContext()->withFrontendUserId($frontendUserId),
         );
-
-        self::assertSame($expectation, (string)$response->getBody());
     }
 
     public static function linkIsGeneratedForRestrictedPageUsingLoginPageDataProvider(): array
     {
-        $instructions = [
-            // no frontend user given
-            ['https://acme.us/', 1100, 1510, 1500, 0, '<a href="/my-acme?pageId=1510&amp;cHash=3b6b5d302af992573f9bf4ca5129de2c9868e15f159c5865e384e25938184da7" data-access-restricted="true">Whitepapers</a>'],
-            // ['https://acme.us/', 1100, 1511, 1500, 0, '<a href="/my-acme?pageId=1511"></a>'], // @todo Fails, not expanded to sub-pages
-            ['https://acme.us/', 1100, 1512, 1500, 0, '<a href="/my-acme?pageId=1512&amp;cHash=cf60d9d81e02f3299a226e0f91a15e37ff1a033eacc33918347a6c0ffad200a0" data-access-restricted="true">Solutions</a>'],
-            ['https://acme.us/', 1100, 1515, 1500, 0, '<a href="/my-acme?pageId=1515&amp;cHash=f8714bf92b1cfee12e2748442e4398d38b67fdcce996f9ab88895b48a0feb3ed" data-access-restricted="true">Research</a>'],
-            ['https://acme.us/', 1100, 1520, 1500, 0, '<a href="/my-acme?pageId=1520&amp;cHash=d2b7fcccaf90818d3bd9460f063270a25cc443eee33dfa5468d597c69f59781b" data-access-restricted="true">Forecasts</a>'],
-            // ['https://acme.us/', 1100, 1521, 1500, 0, '<a href="/my-acme?pageId=1521"></a>'], // @todo Fails, not expanded to sub-pages
-            // frontend user 1
-            ['https://acme.us/', 1100, 1510, 1500, 1, '<a href="/my-acme/whitepapers">Whitepapers</a>'],
-            ['https://acme.us/', 1100, 1511, 1500, 1, '<a href="/my-acme/whitepapers/products">Products</a>'],
-            ['https://acme.us/', 1100, 1512, 1500, 1, '<a href="/my-acme/whitepapers/solutions">Solutions</a>'],
-            ['https://acme.us/', 1100, 1515, 1500, 1, '<a href="/my-acme?pageId=1515&amp;cHash=f8714bf92b1cfee12e2748442e4398d38b67fdcce996f9ab88895b48a0feb3ed" data-access-restricted="true">Research</a>'],
-            ['https://acme.us/', 1100, 1520, 1500, 1, '<a href="/my-acme?pageId=1520&amp;cHash=d2b7fcccaf90818d3bd9460f063270a25cc443eee33dfa5468d597c69f59781b" data-access-restricted="true">Forecasts</a>'],
-            // ['https://acme.us/', 1100, 1521, 1500, 1, '<a href="/my-acme?pageId=1521"></a>'], // @todo Fails, not expanded to sub-pages
-            // frontend user 2
-            ['https://acme.us/', 1100, 1510, 1500, 2, '<a href="/my-acme/whitepapers">Whitepapers</a>'],
-            ['https://acme.us/', 1100, 1511, 1500, 2, '<a href="/my-acme/whitepapers/products">Products</a>'],
-            ['https://acme.us/', 1100, 1512, 1500, 2, '<a href="/my-acme?pageId=1512&amp;cHash=cf60d9d81e02f3299a226e0f91a15e37ff1a033eacc33918347a6c0ffad200a0" data-access-restricted="true">Solutions</a>'],
-            ['https://acme.us/', 1100, 1515, 1500, 2, '<a href="/my-acme/whitepapers/research">Research</a>'],
-            ['https://acme.us/', 1100, 1520, 1500, 2, '<a href="/my-acme/forecasts">Forecasts</a>'],
-            ['https://acme.us/', 1100, 1521, 1500, 2, '<a href="/my-acme/forecasts/current-year">Current Year</a>'],
-            // frontend user 3
-            ['https://acme.us/', 1100, 1510, 1500, 3, '<a href="/my-acme/whitepapers">Whitepapers</a>'],
-            ['https://acme.us/', 1100, 1511, 1500, 3, '<a href="/my-acme/whitepapers/products">Products</a>'],
-            ['https://acme.us/', 1100, 1512, 1500, 3, '<a href="/my-acme/whitepapers/solutions">Solutions</a>'],
-            ['https://acme.us/', 1100, 1515, 1500, 3, '<a href="/my-acme/whitepapers/research">Research</a>'],
-            ['https://acme.us/', 1100, 1520, 1500, 3, '<a href="/my-acme/forecasts">Forecasts</a>'],
-            ['https://acme.us/', 1100, 1521, 1500, 3, '<a href="/my-acme/forecasts/current-year">Current Year</a>'],
+        return [
+            'acme.us user 0' => ['https://acme.us/', 1100, 1500, 0, [
+                // 1511 => '<a href="/my-acme?pageId=1511"></a>', // @todo Fails, not expanded to sub-pages
+                // 1521 => '<a href="/my-acme?pageId=1521"></a>', // @todo Fails, not expanded to sub-pages
+                1510 => '<a href="/my-acme?pageId=1510&amp;cHash=3b6b5d302af992573f9bf4ca5129de2c9868e15f159c5865e384e25938184da7" data-access-restricted="true">Whitepapers</a>',
+                1512 => '<a href="/my-acme?pageId=1512&amp;cHash=cf60d9d81e02f3299a226e0f91a15e37ff1a033eacc33918347a6c0ffad200a0" data-access-restricted="true">Solutions</a>',
+                1515 => '<a href="/my-acme?pageId=1515&amp;cHash=f8714bf92b1cfee12e2748442e4398d38b67fdcce996f9ab88895b48a0feb3ed" data-access-restricted="true">Research</a>',
+                1520 => '<a href="/my-acme?pageId=1520&amp;cHash=d2b7fcccaf90818d3bd9460f063270a25cc443eee33dfa5468d597c69f59781b" data-access-restricted="true">Forecasts</a>',
+            ]],
+            'acme.us user 1' => ['https://acme.us/', 1100, 1500, 1, [
+                // 1521 => '<a href="/my-acme?pageId=1521"></a>', // @todo Fails, not expanded to sub-pages
+                1510 => '<a href="/my-acme/whitepapers">Whitepapers</a>',
+                1511 => '<a href="/my-acme/whitepapers/products">Products</a>',
+                1512 => '<a href="/my-acme/whitepapers/solutions">Solutions</a>',
+                1515 => '<a href="/my-acme?pageId=1515&amp;cHash=f8714bf92b1cfee12e2748442e4398d38b67fdcce996f9ab88895b48a0feb3ed" data-access-restricted="true">Research</a>',
+                1520 => '<a href="/my-acme?pageId=1520&amp;cHash=d2b7fcccaf90818d3bd9460f063270a25cc443eee33dfa5468d597c69f59781b" data-access-restricted="true">Forecasts</a>',
+            ]],
+            'acme.us user 2' => ['https://acme.us/', 1100, 1500, 2, [
+                1510 => '<a href="/my-acme/whitepapers">Whitepapers</a>',
+                1511 => '<a href="/my-acme/whitepapers/products">Products</a>',
+                1512 => '<a href="/my-acme?pageId=1512&amp;cHash=cf60d9d81e02f3299a226e0f91a15e37ff1a033eacc33918347a6c0ffad200a0" data-access-restricted="true">Solutions</a>',
+                1515 => '<a href="/my-acme/whitepapers/research">Research</a>',
+                1520 => '<a href="/my-acme/forecasts">Forecasts</a>',
+                1521 => '<a href="/my-acme/forecasts/current-year">Current Year</a>',
+            ]],
+            'acme.us user 3' => ['https://acme.us/', 1100, 1500, 3, [
+                1510 => '<a href="/my-acme/whitepapers">Whitepapers</a>',
+                1511 => '<a href="/my-acme/whitepapers/products">Products</a>',
+                1512 => '<a href="/my-acme/whitepapers/solutions">Solutions</a>',
+                1515 => '<a href="/my-acme/whitepapers/research">Research</a>',
+                1520 => '<a href="/my-acme/forecasts">Forecasts</a>',
+                1521 => '<a href="/my-acme/forecasts/current-year">Current Year</a>',
+            ]],
         ];
-        return self::keysFromTemplate($instructions, '%2$d->%3$d (via: %4$d, user:%5$d)');
     }
 
     #[DataProvider('linkIsGeneratedForRestrictedPageUsingLoginPageDataProvider')]
     #[Test]
-    public function linkIsGeneratedForRestrictedPageUsingLoginPage(string $hostPrefix, int $sourcePageId, int $targetPageId, int $loginPageId, int $frontendUserId, string $expectation): void
+    public function linkIsGeneratedForRestrictedPageUsingLoginPage(string $hostPrefix, int $sourcePageId, int $loginPageId, int $frontendUserId, array $expectations): void
     {
-        $response = $this->executeFrontendSubRequest(
+        $this->assertGeneratedLinks(
             new InternalRequest($hostPrefix)
                 ->withPageId($sourcePageId)
                 ->withInstructions([
@@ -556,40 +530,39 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                                 ],
                             ],
                         ]),
-                    $this->createTypoLinkTagInstruction([
-                        'parameter' => $targetPageId,
-                    ]),
                 ]),
-            new InternalRequestContext()->withFrontendUserId($frontendUserId)
+            $expectations,
+            context: new InternalRequestContext()->withFrontendUserId($frontendUserId),
+            renderTags: true,
         );
-
-        self::assertSame($expectation, (string)$response->getBody());
     }
 
     public static function linkIsGeneratedForRestrictedPageForGuestsUsingTypolinkLinkAccessRestrictedPagesDataProvider(): array
     {
-        $instructions = [
-            // default language (0)
-            ['https://acme.us/', 1100, 1510, 0, '/my-acme/whitepapers'],
-            ['https://acme.us/', 1100, 1512, 0, '/my-acme/whitepapers/solutions'],
-            ['https://acme.us/', 1100, 1515, 0, '/my-acme/whitepapers/research'],
-            // french language (1)
-            ['https://acme.fr/', 1100, 1510, 1, '/my-acme/papiersblanc'],
-            ['https://acme.fr/', 1100, 1512, 1, '/my-acme/papiersblanc/la-solutions'],
-            ['https://acme.fr/', 1100, 1515, 1, '/my-acme/papiersblanc/recherche'],
-            // canadian french language (2)
-            ['https://acme.ca/', 1100, 1510, 2, '/my-acme-ca/papiersblanc'],
-            ['https://acme.ca/', 1100, 1512, 2, '/my-acme-ca/papiersblanc/la-solutions'],
-            ['https://acme.ca/', 1100, 1515, 2, '/my-acme-ca/papiersblanc/recherche'],
+        return [
+            'acme.us language 0' => ['https://acme.us/', 1100, 0, [
+                1510 => '/my-acme/whitepapers',
+                1512 => '/my-acme/whitepapers/solutions',
+                1515 => '/my-acme/whitepapers/research',
+            ]],
+            'acme.fr language 1' => ['https://acme.fr/', 1100, 1, [
+                1510 => '/my-acme/papiersblanc',
+                1512 => '/my-acme/papiersblanc/la-solutions',
+                1515 => '/my-acme/papiersblanc/recherche',
+            ]],
+            'acme.ca language 2' => ['https://acme.ca/', 1100, 2, [
+                1510 => '/my-acme-ca/papiersblanc',
+                1512 => '/my-acme-ca/papiersblanc/la-solutions',
+                1515 => '/my-acme-ca/papiersblanc/recherche',
+            ]],
         ];
-        return self::keysFromTemplate($instructions, '%2$d->%3$d (language: %4$d)');
     }
 
     #[DataProvider('linkIsGeneratedForRestrictedPageForGuestsUsingTypolinkLinkAccessRestrictedPagesDataProvider')]
     #[Test]
-    public function linkIsGeneratedForRestrictedPageForGuestsUsingTypolinkLinkAccessRestrictedPages(string $hostPrefix, int $sourcePageId, int $targetPageId, int $languageId, string $expectation): void
+    public function linkIsGeneratedForRestrictedPageForGuestsUsingTypolinkLinkAccessRestrictedPages(string $hostPrefix, int $sourcePageId, int $languageId, array $expectations): void
     {
-        $response = $this->executeFrontendSubRequest(
+        $this->assertGeneratedLinks(
             new InternalRequest($hostPrefix)
                 ->withPageId($sourcePageId)
                 ->withInstructions([
@@ -599,13 +572,9 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                                 'typolinkLinkAccessRestrictedPages' => 'NONE',
                             ],
                         ]),
-                    $this->createTypoLinkUrlInstruction([
-                        'parameter' => $targetPageId,
-                    ]),
-                ])
+                ]),
+            $expectations,
         );
-
-        self::assertSame($expectation, (string)$response->getBody());
     }
 
     public static function linkIsGeneratedForPageVersionDataProvider(): array

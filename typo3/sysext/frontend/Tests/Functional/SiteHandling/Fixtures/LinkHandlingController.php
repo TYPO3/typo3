@@ -53,7 +53,15 @@ class LinkHandlingController
         if (!$instruction instanceof ArrayValueInstruction) {
             return '';
         }
-        return $this->cObj->cObjGet($instruction->getArray());
+        $configuration = $instruction->getArray();
+        if (isset($configuration['links'])) {
+            $links = [];
+            foreach ($configuration['links'] as $targetPageId => $link) {
+                $links[$targetPageId] = $this->cObj->cObjGet($link);
+            }
+            return json_encode($links, JSON_THROW_ON_ERROR);
+        }
+        return $this->cObj->cObjGet($configuration);
     }
 
     /**
