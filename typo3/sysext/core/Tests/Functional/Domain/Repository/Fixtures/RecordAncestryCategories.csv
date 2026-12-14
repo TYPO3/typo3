@@ -1,0 +1,15 @@
+"sys_category"
+,"uid","pid","title","parent","hidden","deleted","t3ver_oid","t3ver_wsid","t3ver_state"
+,1,0,"Root",0,0,0,0,0,0
+,2,0,"Child of root",1,0,0,0,0,0
+,3,0,"Hidden child of 2",2,1,0,0,0,0
+,4,0,"Child of hidden 3",3,0,0,0,0,0
+,5,0,"Deleted child of root",1,0,1,0,0,0
+,6,0,"Child of deleted 5",5,0,0,0,0,0
+,7,0,"Cycle with 8",8,0,0,0,0,0
+,8,0,"Cycle with 7",7,0,0,0,0,0
+,9,0,"Other root",0,0,0,0,0,0
+,10,0,"Child of root, moved to 9 in workspace",1,0,0,0,0,0
+,11,0,"Child of root, moved to 9 in workspace",9,0,0,10,1,4
+,12,0,"New in workspace below 9",9,0,0,0,1,1
+,13,0,"New in workspace below 12",12,0,0,0,1,1

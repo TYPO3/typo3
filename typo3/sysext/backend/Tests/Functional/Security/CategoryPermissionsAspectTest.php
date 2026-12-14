@@ -69,6 +69,12 @@ final class CategoryPermissionsAspectTest extends FunctionalTestCase
             '0',
             [2, 3],
         ];
+        yield 'starting point below hidden category below mount shows its children' => [
+            10,
+            '12',
+            '12',
+            [13],
+        ];
         yield 'no starting point shows only the mount' => [
             1,
             null,
@@ -95,7 +101,7 @@ final class CategoryPermissionsAspectTest extends FunctionalTestCase
             $tcaConfiguration['treeConfig']['startingPoints'] = $startingPoints;
         }
         $dataProvider = TreeDataProviderFactory::getDataProvider($tcaConfiguration, 'pages', 'categories', ['uid' => 1]);
-        $dataProvider->setItemWhiteList([1, 2, 3, 4, 5]);
+        $dataProvider->setItemWhiteList([1, 2, 3, 4, 5, 10, 11, 12, 13]);
         $dataProvider->initializeTreeData();
 
         $root = $dataProvider->getRoot();
@@ -143,6 +149,11 @@ final class CategoryPermissionsAspectTest extends FunctionalTestCase
             '1,2',
             [2 => [4]],
         ];
+        yield 'starting point below hidden category below mount is kept' => [
+            10,
+            '12,5',
+            [12 => [13]],
+        ];
         yield 'mounted starting point within subsequent starting point is shown once' => [
             2,
             '2,1',
@@ -169,7 +180,7 @@ final class CategoryPermissionsAspectTest extends FunctionalTestCase
             ],
         ];
         $dataProvider = TreeDataProviderFactory::getDataProvider($tcaConfiguration, 'pages', 'categories', ['uid' => 1]);
-        $dataProvider->setItemWhiteList([1, 2, 3, 4, 5]);
+        $dataProvider->setItemWhiteList([1, 2, 3, 4, 5, 10, 11, 12, 13]);
         $dataProvider->initializeTreeData();
 
         $root = $dataProvider->getRoot();

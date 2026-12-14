@@ -21,8 +21,8 @@ use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Tree\TreeNode;
 use TYPO3\CMS\Backend\Tree\TreeNodeCollection;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
-use TYPO3\CMS\Core\Database\Connection;
-use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Domain\Repository\RecordAncestryRepository;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\Tree\Event\ModifyTreeDataEvent;
 use TYPO3\CMS\Core\Tree\TableConfiguration\DatabaseTreeDataProvider;
@@ -42,6 +42,11 @@ final class CategoryPermissionsAspect
      * @var string
      */
     private $categoryTableName = 'sys_category';
+
+    public function __construct(
+        private readonly RecordAncestryRepository $recordAncestryRepository,
+        private readonly Context $context,
+    ) {}
 
     /**
      * The listener for the event in DatabaseTreeDataProvider, which only affects the TYPO3 Backend
@@ -99,7 +104,13 @@ final class CategoryPermissionsAspect
         if (in_array($uid, $categoryMountPoints)) {
             return true;
         }
-        return array_intersect($categoryMountPoints, $this->findUidsInRootline($uid)) !== [];
+        $ancestorUids = $this->recordAncestryRepository->findAncestorUids(
+            $this->categoryTableName,
+            'parent',
+            $uid,
+            (int)$this->context->getPropertyFromAspect('workspace', 'id', 0)
+        );
+        return array_intersect($categoryMountPoints, $ancestorUids) !== [];
     }
 
     /**
@@ -144,29 +155,5 @@ final class CategoryPermissionsAspect
             }
         }
         return $result;
-    }
-
-    /**
-     * Find parent uids in rootline
-     */
-    private function findUidsInRootline(int $uid): array
-    {
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)
-            ->getQueryBuilderForTable($this->categoryTableName);
-        $row = $queryBuilder
-            ->select('parent')
-            ->from($this->categoryTableName)
-            ->where(
-                $queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT))
-            )
-            ->executeQuery()
-            ->fetchAssociative();
-
-        $parentUids = [];
-        if (($row['parent'] ?? 0) > 0) {
-            $parentUids = $this->findUidsInRootline($row['parent']);
-            $parentUids[] = $row['parent'];
-        }
-        return $parentUids;
     }
 }
