@@ -35,6 +35,7 @@ final readonly class ElementBrowserParameters implements \JsonSerializable
      * @param string $allowedTypes Allowed types: tables (comma-separated) for db mode, or file extensions for file mode
      * @param string $disallowedFileExtensions Disallowed file extensions (comma-separated) for file mode
      * @param string $irreObjectId IRRE uniqueness target, e.g., "data-4-pages-4-nav_icon-sys_file_reference"
+     * @param string $recordType Record type of the record the field reference belongs to, e.g., "textmedia"
      */
     public function __construct(
         public string $fieldReference = '',
@@ -42,6 +43,7 @@ final readonly class ElementBrowserParameters implements \JsonSerializable
         public string $disallowedFileExtensions = '',
         public string $irreObjectId = '',
         public bool $useEvents = false,
+        public string $recordType = '',
     ) {}
 
     /**
@@ -58,6 +60,7 @@ final readonly class ElementBrowserParameters implements \JsonSerializable
             disallowedFileExtensions: (string)($parsedBody['disallowedFileExtensions'] ?? $queryParams['disallowedFileExtensions'] ?? ''),
             irreObjectId: (string)($parsedBody['irreObjectId'] ?? $queryParams['irreObjectId'] ?? ''),
             useEvents: (bool)(int)($parsedBody['useEvents'] ?? $queryParams['useEvents'] ?? 0),
+            recordType: (string)($parsedBody['recordType'] ?? $queryParams['recordType'] ?? ''),
         );
     }
 
@@ -173,7 +176,8 @@ final readonly class ElementBrowserParameters implements \JsonSerializable
      *   allowedTypes: string,
      *   disallowedFileExtensions: string,
      *   irreObjectId: string,
-     *   useEvents: bool
+     *   useEvents: bool,
+     *   recordType: string
      * }
      */
     public function toArray(): array
@@ -184,6 +188,7 @@ final readonly class ElementBrowserParameters implements \JsonSerializable
             'disallowedFileExtensions' => $this->disallowedFileExtensions,
             'irreObjectId' => $this->irreObjectId,
             'useEvents' => $this->useEvents,
+            'recordType' => $this->recordType,
         ];
     }
 
@@ -209,6 +214,9 @@ final readonly class ElementBrowserParameters implements \JsonSerializable
         }
         if ($this->useEvents) {
             $params['useEvents'] = '1';
+        }
+        if ($this->recordType !== '') {
+            $params['recordType'] = $this->recordType;
         }
         return $params;
     }

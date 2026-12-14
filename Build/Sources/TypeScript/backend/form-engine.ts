@@ -225,6 +225,7 @@ export default (function() {
    * @param {string} disallowedTypes disallowed file extensions (for file mode)
    * @param {string} irreObjectId IRRE object identifier
    * @param {string} entryPoint the entry point, which should be expanded by default
+   * @param {string} recordType record type of the record the field belongs to
    */
   FormEngine.openPopupWindow = function(
     mode: string,
@@ -234,6 +235,7 @@ export default (function() {
     irreObjectId: string,
     entryPoint: string,
     useEvents: false,
+    recordType: string = '',
   ): ModalElement {
     const queryParams: Record<string, string> = {
       mode: mode,
@@ -256,6 +258,9 @@ export default (function() {
       } else {
         queryParams.expandFolder = entryPoint;
       }
+    }
+    if (recordType) {
+      queryParams.recordType = recordType;
     }
     queryParams.useEvents = useEvents ? '1' : '0';
     return Modal.advanced({
@@ -586,8 +591,9 @@ export default (function() {
       const irreObjectId = target.dataset.irreObjectId ?? '';
       const entryPoint = target.dataset.entryPoint;
       const useEvents = target.dataset.useEvents === 'true';
+      const recordType = target.dataset.recordType ?? '';
 
-      const modal = FormEngine.openPopupWindow(mode, fieldReference, allowedTypes, disallowedTypes, irreObjectId, entryPoint, useEvents);
+      const modal = FormEngine.openPopupWindow(mode, fieldReference, allowedTypes, disallowedTypes, irreObjectId, entryPoint, useEvents, recordType);
 
       if (useEvents) {
         modal.addEventListener('typo3:element-browser:message', (e: CustomEvent<ElementBrowserMessage>) => {

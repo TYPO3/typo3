@@ -40,6 +40,11 @@ class ElementBrowserRecordList extends DatabaseRecordList
     protected string $relatingField = '';
 
     /**
+     * Record type of the record holding the field pointing to this element browser
+     */
+    protected string $relatingRecordType = '';
+
+    /**
      * Returns the title (based on $code) of a record (from table $table) with the proper link around (that is for "pages"-records a link to the level of that record...)
      */
     public function linkWrapItems(string $table, int $uid, string $code, RecordInterface $record): string
@@ -79,6 +84,9 @@ class ElementBrowserRecordList extends DatabaseRecordList
             return true;
         }
         $schema = $this->tcaSchemaFactory->get($this->relatingTable);
+        if ($this->relatingRecordType !== '' && $schema->hasSubSchema($this->relatingRecordType)) {
+            $schema = $schema->getSubSchema($this->relatingRecordType);
+        }
         $field = $schema->getField($this->relatingField);
         $tcaFieldConfig = $field->getConfiguration();
         foreach ($tcaFieldConfig['filter'] ?? [] as $filter) {
@@ -113,14 +121,16 @@ class ElementBrowserRecordList extends DatabaseRecordList
      *
      * @param string $tableName Table name
      * @param string $fieldName Field name
+     * @param string $recordType Record type, to respect "columnsOverrides" of the field
      */
-    public function setRelatingTableAndField(string $tableName, string $fieldName): void
+    public function setRelatingTableAndField(string $tableName, string $fieldName, string $recordType = ''): void
     {
         // Check validity of the input data
         if ($this->tcaSchemaFactory->has($tableName)) {
             $this->relatingTable = $tableName;
             if ($this->tcaSchemaFactory->get($tableName)->hasField($fieldName)) {
                 $this->relatingField = $fieldName;
+                $this->relatingRecordType = $recordType;
             }
         }
     }

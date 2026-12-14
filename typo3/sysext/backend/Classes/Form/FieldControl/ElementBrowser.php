@@ -102,6 +102,7 @@ class ElementBrowser extends AbstractNode
             'data-allowed-types' => $allowed,
             'data-irre-object-id' => $objectPrefix,
             'data-use-events' => 'true',
+            'data-record-type' => (string)($this->data['recordTypeValue'] ?? ''),
         ];
 
         // Add the default entry point - if found

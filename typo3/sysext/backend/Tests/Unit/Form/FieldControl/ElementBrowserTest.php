@@ -54,6 +54,34 @@ final class ElementBrowserTest extends UnitTestCase
     }
 
     #[Test]
+    public function renderAddsRecordTypeOfRecord(): void
+    {
+        $elementBrowser = new ElementBrowser(self::createStub(InlineStackProcessor::class));
+        $elementBrowser->setData([
+            'fieldName' => 'records',
+            'isInlineChild' => false,
+            'tableName' => 'tt_content',
+            'recordTypeValue' => 'shortcut',
+            'inlineStructure' => [],
+            'renderData' => [
+                'fieldControlOptions' => [],
+            ],
+            'parameterArray' => [
+                'itemFormElName' => 'data[tt_content][1][records]',
+                'fieldConf' => [
+                    'config' => [
+                        'type' => 'group',
+                        'allowed' => 'tt_content',
+                    ],
+                ],
+            ],
+        ]);
+
+        $result = $elementBrowser->render();
+        self::assertSame('shortcut', $result['linkAttributes']['data-record-type']);
+    }
+
+    #[Test]
     public function renderTrimsAllowedValues(): void
     {
         $elementBrowser = new ElementBrowser(self::createStub(InlineStackProcessor::class));

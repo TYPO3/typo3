@@ -61,10 +61,12 @@ final class ElementBrowserParametersTest extends UnitTestCase
             'allowedTypes' => 'gif,jpg',
             'disallowedFileExtensions' => 'exe,bat',
             'irreObjectId' => 'data-object-id',
+            'recordType' => 'textmedia',
         ]);
         $request->method('getParsedBody')->willReturn(null);
 
         $params = ElementBrowserParameters::fromRequest($request);
+        self::assertSame('textmedia', $params->recordType);
 
         self::assertSame('data[tt_content][123][image]', $params->fieldReference);
         self::assertSame('gif,jpg', $params->allowedTypes);
@@ -223,6 +225,7 @@ final class ElementBrowserParametersTest extends UnitTestCase
             disallowedFileExtensions: 'exe,bat',
             irreObjectId: 'data-4-pages',
             useEvents: true,
+            recordType: 'textmedia',
         );
 
         $expected = [
@@ -231,6 +234,7 @@ final class ElementBrowserParametersTest extends UnitTestCase
             'disallowedFileExtensions' => 'exe,bat',
             'irreObjectId' => 'data-4-pages',
             'useEvents' => true,
+            'recordType' => 'textmedia',
         ];
 
         self::assertSame($expected, $params->toArray());
@@ -242,13 +246,15 @@ final class ElementBrowserParametersTest extends UnitTestCase
         $params = new ElementBrowserParameters(
             fieldReference: 'data[tt_content][123][image]',
             allowedTypes: 'gif,jpg',
-            disallowedFileExtensions: 'exe'
+            disallowedFileExtensions: 'exe',
+            recordType: 'textmedia',
         );
 
         $expected = [
             'fieldReference' => 'data[tt_content][123][image]',
             'allowedTypes' => 'gif,jpg',
             'disallowedFileExtensions' => 'exe',
+            'recordType' => 'textmedia',
         ];
 
         self::assertSame($expected, $params->toQueryParameters());
@@ -268,6 +274,7 @@ final class ElementBrowserParametersTest extends UnitTestCase
             'disallowedFileExtensions' => '',
             'irreObjectId' => '',
             'useEvents' => false,
+            'recordType' => '',
         ];
 
         self::assertSame($expected, $params->jsonSerialize());
