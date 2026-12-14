@@ -95,14 +95,14 @@ final class PersistedPatternMapperTest extends AbstractEnhancerLinkGeneratorTest
 
     public static function persistedPatternMapperDataProvider(): array
     {
-        return static::persistedPatternMapperDataProviderBuilder();
+        return self::groupByRouteEnhancers(static::persistedPatternMapperDataProviderBuilder());
     }
 
     #[DataProvider('persistedPatternMapperDataProvider')]
     #[Test]
-    public function persistedPatternMapperIsApplied(TestSet $testSet): void
+    public function persistedPatternMapperIsApplied(array $configuration, array $testSets): void
     {
-        $this->assertGeneratedUriEquals($testSet);
+        $this->assertGeneratedUris($configuration, $testSets);
     }
 
     /**
@@ -121,13 +121,13 @@ final class PersistedPatternMapperTest extends AbstractEnhancerLinkGeneratorTest
                 self::persistedPatternMapperDataProviderBuilder($testSet),
             );
         }
-        return $testSets;
+        return self::groupByRouteEnhancers($testSets, withPageType: true);
     }
 
     #[DataProvider('pageTypeDecoratorIsAppliedDataProvider')]
     #[Test]
-    public function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    public function pageTypeDecoratorIsApplied(array $configuration, array $testSets): void
     {
-        parent::pageTypeDecoratorIsApplied($testSet);
+        $this->assertGeneratedUris($configuration, $testSets, false);
     }
 }

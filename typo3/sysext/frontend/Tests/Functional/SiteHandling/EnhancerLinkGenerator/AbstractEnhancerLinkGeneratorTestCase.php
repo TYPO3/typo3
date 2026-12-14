@@ -19,11 +19,13 @@ namespace TYPO3\CMS\Frontend\Tests\Functional\SiteHandling\EnhancerLinkGenerator
 
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Frontend\Tests\Functional\SiteHandling\AbstractTestCase;
+use TYPO3\CMS\Frontend\Tests\Functional\SiteHandling\Fixtures\LinkHandlingController;
 use TYPO3\CMS\Frontend\Tests\Functional\SiteHandling\Framework\Builder\Builder;
 use TYPO3\CMS\Frontend\Tests\Functional\SiteHandling\Framework\Builder\LanguageContext;
 use TYPO3\CMS\Frontend\Tests\Functional\SiteHandling\Framework\Builder\TestSet;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\Scenario\DataHandlerFactory;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\Scenario\DataHandlerWriter;
+use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\Internal\ArrayValueInstruction;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 
 abstract class AbstractEnhancerLinkGeneratorTestCase extends AbstractTestCase
@@ -66,90 +68,65 @@ abstract class AbstractEnhancerLinkGeneratorTestCase extends AbstractTestCase
     }
 
     /**
-     * This test is re-used in various child classes
+     * @param array<string, array{TestSet}> $cases
+     * @return array<string, array{array, array<string, TestSet>}>
      */
-    protected function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    protected static function groupByRouteEnhancers(array $cases, bool $withPageType = false): array
     {
         $builder = Builder::create();
-        $enhancerConfiguration = $builder->compileEnhancerConfiguration($testSet);
-        $pageTypeConfiguration = $builder->compilePageTypeConfiguration($testSet);
-        $additionalParameters = $builder->compileGenerateParameters($testSet);
-        /** @var LanguageContext $languageContext */
-        $languageContext = $testSet->getSingleApplicable(LanguageContext::class);
-        $targetLanguageId = $languageContext->getLanguageId();
-        $expectation = $builder->compileUrl($testSet);
-
-        $this->mergeSiteConfiguration('acme-com', [
-            'routeEnhancers' => [
-                'Enhancer' => $enhancerConfiguration,
-                'PageType' => $pageTypeConfiguration,
-            ],
-        ]);
-
-        $this->mergeSiteConfiguration('archive-acme-com', [
-            'routeEnhancers' => [
-                'Enhancer' => $enhancerConfiguration,
-                'PageType' => $pageTypeConfiguration,
-            ],
-        ]);
-
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.us/')
-                ->withPageId(1100)
-                ->withInstructions([
-                    $this->createTypoLinkUrlInstruction([
-                        'parameter' => $testSet->getTargetPageId(),
-                        'language' => $targetLanguageId,
-                        'additionalParams' => $additionalParameters,
-                        'forceAbsoluteUrl' => 1,
-                    ]),
-                ])
-        );
-
-        self::assertStringStartsWith($expectation, (string)$response->getBody());
+        $groups = [];
+        foreach ($cases as $name => [$testSet]) {
+            $configuration = ['Enhancer' => $builder->compileEnhancerConfiguration($testSet)];
+            if ($withPageType) {
+                $configuration['PageType'] = $builder->compilePageTypeConfiguration($testSet);
+            }
+            $key = serialize($configuration);
+            $groups[$key] ??= [$configuration, []];
+            $groups[$key][1][$name] = $testSet;
+        }
+        $result = [];
+        foreach ($groups as [$configuration, $testSets]) {
+            $result[array_key_first($testSets) . ' (' . count($testSets) . ' links)'] = [$configuration, $testSets];
+        }
+        return $result;
     }
 
     /**
-     * In case non-`$strict` assertions are performed (using `assertStringStartsWith`), the corresponding
-     * expectations need to be specific (e.g. ending with `?cHash=` to assert that part of the URI).
-     *
-     * @param bool $strict Whether to use `assertSame` instead of `assertStringStartsWith`
+     * @param array<string, TestSet> $testSets
      */
-    protected function assertGeneratedUriEquals(TestSet $testSet, bool $strict = true): void
+    protected function assertGeneratedUris(array $configuration, array $testSets, bool|callable $strict = true): void
     {
+        $this->mergeSiteConfiguration('acme-com', ['routeEnhancers' => $configuration]);
+        $this->mergeSiteConfiguration('archive-acme-com', ['routeEnhancers' => $configuration]);
+
         $builder = Builder::create();
-        $enhancerConfiguration = $builder->compileEnhancerConfiguration($testSet);
-        $additionalParameters = $builder->compileGenerateParameters($testSet);
-        /** @var LanguageContext $languageContext */
-        $languageContext = $testSet->getSingleApplicable(LanguageContext::class);
-        $targetLanguageId = $languageContext->getLanguageId();
-        $expectation = $builder->compileUrl($testSet);
-
-        $this->mergeSiteConfiguration('acme-com', [
-            'routeEnhancers' => ['Enhancer' => $enhancerConfiguration],
-        ]);
-        $this->mergeSiteConfiguration('archive-acme-com', [
-            'routeEnhancers' => ['Enhancer' => $enhancerConfiguration],
-        ]);
-
+        $links = [];
+        foreach ($testSets as $name => $testSet) {
+            /** @var LanguageContext $languageContext */
+            $languageContext = $testSet->getSingleApplicable(LanguageContext::class);
+            $links[$name] = $this->createTypoLinkUrlInstruction([
+                'parameter' => $testSet->getTargetPageId(),
+                'language' => $languageContext->getLanguageId(),
+                'additionalParams' => $builder->compileGenerateParameters($testSet),
+                'forceAbsoluteUrl' => 1,
+            ])->getArray();
+        }
         $response = $this->executeFrontendSubRequest(
             new InternalRequest('https://acme.us/')
                 ->withPageId(1100)
                 ->withInstructions([
-                    $this->createTypoLinkUrlInstruction([
-                        'parameter' => $testSet->getTargetPageId(),
-                        'language' => $targetLanguageId,
-                        'additionalParams' => $additionalParameters,
-                        'forceAbsoluteUrl' => 1,
-                    ]),
+                    new ArrayValueInstruction(LinkHandlingController::class)->withArray(['links' => $links]),
                 ])
         );
 
-        $actual = (string)$response->getBody();
-        if ($strict) {
-            self::assertSame($expectation, $actual);
-        } else {
-            self::assertStringStartsWith($expectation, $actual);
+        $actual = json_decode((string)$response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        foreach ($testSets as $name => $testSet) {
+            $expectation = $builder->compileUrl($testSet);
+            if (is_bool($strict) ? $strict : $strict($testSet)) {
+                self::assertSame($expectation, $actual[$name], $name);
+            } else {
+                self::assertStringStartsWith($expectation, $actual[$name], $name);
+            }
         }
     }
 }

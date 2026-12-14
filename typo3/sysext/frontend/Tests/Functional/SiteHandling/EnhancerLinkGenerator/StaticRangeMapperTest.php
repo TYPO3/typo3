@@ -87,14 +87,14 @@ final class StaticRangeMapperTest extends AbstractEnhancerLinkGeneratorTestCase
 
     public static function staticRangeMapperIsAppliedDataProvider(): array
     {
-        return self::staticRangeMapperDataProviderBuilder();
+        return self::groupByRouteEnhancers(self::staticRangeMapperDataProviderBuilder());
     }
 
     #[DataProvider('staticRangeMapperIsAppliedDataProvider')]
     #[Test]
-    public function staticRangeMapperIsApplied(TestSet $testSet): void
+    public function staticRangeMapperIsApplied(array $configuration, array $testSets): void
     {
-        $this->assertGeneratedUriEquals($testSet);
+        $this->assertGeneratedUris($configuration, $testSets);
     }
 
     /**
@@ -113,13 +113,13 @@ final class StaticRangeMapperTest extends AbstractEnhancerLinkGeneratorTestCase
                 static::staticRangeMapperDataProviderBuilder($testSet)
             );
         }
-        return $testSets;
+        return self::groupByRouteEnhancers($testSets, withPageType: true);
     }
 
     #[DataProvider('pageTypeDecoratorIsAppliedDataProvider')]
     #[Test]
-    public function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    public function pageTypeDecoratorIsApplied(array $configuration, array $testSets): void
     {
-        parent::pageTypeDecoratorIsApplied($testSet);
+        $this->assertGeneratedUris($configuration, $testSets, false);
     }
 }

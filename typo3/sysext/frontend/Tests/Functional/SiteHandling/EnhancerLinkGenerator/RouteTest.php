@@ -43,7 +43,7 @@ final class RouteTest extends AbstractEnhancerLinkGeneratorTestCase
             'routePrefix' => 'enhance',
             'aspectName' => 'value',
         ]);
-        return Permutation::create($variables)
+        $cases = Permutation::create($variables)
             ->withTargets(
                 TestSet::create()
                     ->withMergedApplicables(LanguageContext::create(0))
@@ -113,13 +113,14 @@ final class RouteTest extends AbstractEnhancerLinkGeneratorTestCase
             )
             ->permute()
             ->getTargetsForDataProvider();
+        return self::groupByRouteEnhancers($cases);
     }
 
     #[DataProvider('routeDefaultsForSingleParameterAreConsideredDataProvider')]
     #[Test]
-    public function routeDefaultsForSingleParameterAreConsidered(TestSet $testSet): void
+    public function routeDefaultsForSingleParameterAreConsidered(array $configuration, array $testSets): void
     {
-        $this->assertGeneratedUriEquals($testSet);
+        $this->assertGeneratedUris($configuration, $testSets);
     }
 
     public static function routeDefaultsForMultipleParametersAreConsideredDataProvider(): array
@@ -132,7 +133,7 @@ final class RouteTest extends AbstractEnhancerLinkGeneratorTestCase
             'routePrefix' => 'enhance',
             'aspectName' => 'value',
         ]);
-        return Permutation::create($variables)
+        $cases = Permutation::create($variables)
             ->withTargets(
                 TestSet::create()
                     ->withMergedApplicables(LanguageContext::create(0))
@@ -205,13 +206,14 @@ final class RouteTest extends AbstractEnhancerLinkGeneratorTestCase
             )
             ->permute()
             ->getTargetsForDataProvider();
+        return self::groupByRouteEnhancers($cases);
     }
 
     #[DataProvider('routeDefaultsForMultipleParametersAreConsideredDataProvider')]
     #[Test]
-    public function routeDefaultsForMultipleParametersAreConsidered(TestSet $testSet): void
+    public function routeDefaultsForMultipleParametersAreConsidered(array $configuration, array $testSets): void
     {
-        $this->assertGeneratedUriEquals($testSet, false);
+        $this->assertGeneratedUris($configuration, $testSets, false);
     }
 
     public static function routeRequirementsHavingAspectsAreConsideredDataProvider(): array
@@ -223,7 +225,7 @@ final class RouteTest extends AbstractEnhancerLinkGeneratorTestCase
             'aspectName' => 'value',
             'inArguments' => 'staticArguments', // either 'dynamicArguments' or 'staticArguments'
         ]);
-        return Permutation::create($variables)
+        $cases = Permutation::create($variables)
             ->withTargets(
                 TestSet::create()
                     ->withMergedApplicables(LanguageContext::create(0))
@@ -281,13 +283,14 @@ final class RouteTest extends AbstractEnhancerLinkGeneratorTestCase
             )
             ->permute()
             ->getTargetsForDataProvider();
+        return self::groupByRouteEnhancers($cases);
     }
 
     #[DataProvider('routeRequirementsHavingAspectsAreConsideredDataProvider')]
     #[Test]
-    public function routeRequirementsHavingAspectsAreConsidered(TestSet $testSet): void
+    public function routeRequirementsHavingAspectsAreConsidered(array $configuration, array $testSets): void
     {
-        $this->assertGeneratedUriEquals($testSet);
+        $this->assertGeneratedUris($configuration, $testSets);
     }
 
     public static function nestedRouteArgumentsAreConsideredDataProvider(): array
@@ -410,7 +413,7 @@ final class RouteTest extends AbstractEnhancerLinkGeneratorTestCase
                 ]),
         ];
 
-        return Permutation::create($variables)
+        $cases = Permutation::create($variables)
             ->withTargets(
                 TestSet::create()
                     ->withMergedApplicables(LanguageContext::create(0))
@@ -457,13 +460,14 @@ final class RouteTest extends AbstractEnhancerLinkGeneratorTestCase
             )
             ->permute()
             ->getTargetsForDataProvider();
+        return self::groupByRouteEnhancers($cases);
     }
 
     #[DataProvider('nestedRouteArgumentsAreConsideredDataProvider')]
     #[Test]
-    public function nestedRouteArgumentsAreConsidered(TestSet $testSet): void
+    public function nestedRouteArgumentsAreConsidered(array $configuration, array $testSets): void
     {
-        $this->assertGeneratedUriEquals($testSet);
+        $this->assertGeneratedUris($configuration, $testSets);
     }
 
     public static function outOfScopeValueIsNotMappedDataProvider(): array
@@ -492,7 +496,7 @@ final class RouteTest extends AbstractEnhancerLinkGeneratorTestCase
                 ])
             )->withRequiredApplicables($enhancer);
         }
-        return Permutation::create($variables)
+        $cases = Permutation::create($variables)
             ->withTargets(
                 TestSet::create()
                     ->withMergedApplicables(LanguageContext::create(0))
@@ -518,6 +522,7 @@ final class RouteTest extends AbstractEnhancerLinkGeneratorTestCase
             )
             ->permute()
             ->getTargetsForDataProvider();
+        return self::groupByRouteEnhancers($cases);
     }
 
     /**
@@ -526,8 +531,8 @@ final class RouteTest extends AbstractEnhancerLinkGeneratorTestCase
      */
     #[DataProvider('outOfScopeValueIsNotMappedDataProvider')]
     #[Test]
-    public function outOfScopeValueIsNotMapped(TestSet $testSet): void
+    public function outOfScopeValueIsNotMapped(array $configuration, array $testSets): void
     {
-        $this->assertGeneratedUriEquals($testSet, false);
+        $this->assertGeneratedUris($configuration, $testSets, false);
     }
 }

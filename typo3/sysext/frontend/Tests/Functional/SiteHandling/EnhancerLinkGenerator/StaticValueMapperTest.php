@@ -103,14 +103,14 @@ final class StaticValueMapperTest extends AbstractEnhancerLinkGeneratorTestCase
 
     public static function staticValueMapperIsAppliedDataProvider(): array
     {
-        return self::staticValueMapperDataProviderBuilder();
+        return self::groupByRouteEnhancers(self::staticValueMapperDataProviderBuilder());
     }
 
     #[DataProvider('staticValueMapperIsAppliedDataProvider')]
     #[Test]
-    public function staticValueMapperIsApplied(TestSet $testSet): void
+    public function staticValueMapperIsApplied(array $configuration, array $testSets): void
     {
-        $this->assertGeneratedUriEquals($testSet);
+        $this->assertGeneratedUris($configuration, $testSets);
     }
 
     /**
@@ -129,13 +129,13 @@ final class StaticValueMapperTest extends AbstractEnhancerLinkGeneratorTestCase
                 self::staticValueMapperDataProviderBuilder($testSet),
             );
         }
-        return $testSets;
+        return self::groupByRouteEnhancers($testSets, withPageType: true);
     }
 
     #[DataProvider('pageTypeDecoratorIsAppliedDataProvider')]
     #[Test]
-    public function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    public function pageTypeDecoratorIsApplied(array $configuration, array $testSets): void
     {
-        parent::pageTypeDecoratorIsApplied($testSet);
+        $this->assertGeneratedUris($configuration, $testSets, false);
     }
 }

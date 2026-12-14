@@ -99,14 +99,14 @@ final class LocaleModifierTest extends AbstractEnhancerLinkGeneratorTestCase
 
     public static function localeModifierDataProvider(): array
     {
-        return static::localeModifierDataProviderBuilder();
+        return self::groupByRouteEnhancers(static::localeModifierDataProviderBuilder());
     }
 
     #[DataProvider('localeModifierDataProvider')]
     #[Test]
-    public function localeModifierIsApplied(TestSet $testSet): void
+    public function localeModifierIsApplied(array $configuration, array $testSets): void
     {
-        $this->assertGeneratedUriEquals($testSet, false);
+        $this->assertGeneratedUris($configuration, $testSets, false);
     }
 
     /**
@@ -125,13 +125,13 @@ final class LocaleModifierTest extends AbstractEnhancerLinkGeneratorTestCase
                 static::localeModifierDataProviderBuilder($testSet),
             );
         }
-        return $testSets;
+        return self::groupByRouteEnhancers($testSets, withPageType: true);
     }
 
     #[DataProvider('pageTypeDecoratorIsAppliedDataProvider')]
     #[Test]
-    public function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    public function pageTypeDecoratorIsApplied(array $configuration, array $testSets): void
     {
-        parent::pageTypeDecoratorIsApplied($testSet);
+        $this->assertGeneratedUris($configuration, $testSets, false);
     }
 }

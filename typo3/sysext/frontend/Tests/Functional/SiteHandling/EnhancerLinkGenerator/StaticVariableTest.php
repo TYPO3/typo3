@@ -97,15 +97,18 @@ final class StaticVariableTest extends AbstractEnhancerLinkGeneratorTestCase
 
     public static function staticVariableIsAppliedDataProvider(): array
     {
-        return self::staticVariableDataProviderBuilder();
+        return self::groupByRouteEnhancers(self::staticVariableDataProviderBuilder());
     }
 
     #[DataProvider('staticVariableIsAppliedDataProvider')]
     #[Test]
-    public function staticVariableIsApplied(TestSet $testSet): void
+    public function staticVariableIsApplied(array $configuration, array $testSets): void
     {
-        $cHash = $testSet->getVariables()['cHash'] ?? null;
-        $this->assertGeneratedUriEquals($testSet, $cHash !== '?cHash=');
+        $this->assertGeneratedUris(
+            $configuration,
+            $testSets,
+            static fn(TestSet $testSet): bool => ($testSet->getVariables()['cHash'] ?? null) !== '?cHash='
+        );
     }
 
     /**
@@ -124,13 +127,13 @@ final class StaticVariableTest extends AbstractEnhancerLinkGeneratorTestCase
                 static::staticVariableDataProviderBuilder($testSet)
             );
         }
-        return $testSets;
+        return self::groupByRouteEnhancers($testSets, withPageType: true);
     }
 
     #[DataProvider('pageTypeDecoratorIsAppliedDataProvider')]
     #[Test]
-    public function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    public function pageTypeDecoratorIsApplied(array $configuration, array $testSets): void
     {
-        parent::pageTypeDecoratorIsApplied($testSet);
+        $this->assertGeneratedUris($configuration, $testSets, false);
     }
 }
