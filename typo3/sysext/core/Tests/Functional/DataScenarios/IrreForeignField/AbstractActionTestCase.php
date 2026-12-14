@@ -133,6 +133,23 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
         $dataHandler->process_cmdmap();
     }
 
+    public function deleteChildrenThenDeleteParentContentThenUndeleteParentContent(): void
+    {
+        $GLOBALS['EXEC_TIME'] = 1700000000;
+        $this->actionService->deleteRecord(self::TABLE_Hotel, self::VALUE_HotelIdSecond);
+        $this->actionService->deleteRecord(self::TABLE_Offer, 6);
+        $GLOBALS['EXEC_TIME'] = 1700000100;
+        $this->actionService->deleteRecord(self::TABLE_Content, self::VALUE_ContentIdFirst);
+        $GLOBALS['EXEC_TIME'] = 1700000200;
+        /** @var DataHandler $dataHandler */
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(
+            [],
+            [self::TABLE_Content => [self::VALUE_ContentIdFirst => ['undelete' => 1]]]
+        );
+        $dataHandler->process_cmdmap();
+    }
+
     public function deleteParentContentWithMultipleChildrenThenHardDeleteParentContent(): void
     {
         $this->actionService->deleteRecord(self::TABLE_Content, self::VALUE_ContentIdFirst);
