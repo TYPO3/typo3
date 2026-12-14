@@ -564,6 +564,27 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
         $this->actionService->deleteRecord(self::TABLE_Page, self::VALUE_PageId);
     }
 
+    /**
+     * Delete a page with its subpages, create a page with the same slug while it is
+     * deleted, then restore the page and its subpages as the recycler does.
+     */
+    public function deletePageThenCreatePageWithItsSlugThenUndeletePage(): void
+    {
+        $this->actionService->deleteRecord(self::TABLE_Page, self::VALUE_PageIdParent);
+        $newTableIds = $this->actionService->createNewRecord(self::TABLE_Page, self::VALUE_PageIdWebsite, [
+            'title' => 'Created',
+            'slug' => '/data-handler',
+        ]);
+        $this->recordIds['newPageId'] = $newTableIds[self::TABLE_Page][0];
+        $this->actionService->invoke([], [
+            self::TABLE_Page => [
+                self::VALUE_PageIdParent => ['undelete' => 1],
+                self::VALUE_PageId => ['undelete' => 1],
+                self::VALUE_PageIdTarget => ['undelete' => 1],
+            ],
+        ]);
+    }
+
     public function deleteThenHardDeletePage(): void
     {
         // Soft-delete a default language page

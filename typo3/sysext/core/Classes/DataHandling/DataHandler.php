@@ -6247,6 +6247,8 @@ class DataHandler
         $this->registerRecordIdForPageCacheClearing($table, $uid, $recordPid);
         // Add history entry
         $this->getRecordHistoryStore()->undeleteRecord($table, $uid, $this->correlationId);
+        // Slugs of a deleted record may have been taken by another record in the meantime
+        $this->fixUniqueSlugs($table, array_replace($record, $updateFields));
         // Update reference index with table/uid on left side (recuid)
         $this->updateRefIndex($table, $uid);
         // Update reference index with table/uid on right side (ref_uid). Important if children of a relation were restored.
@@ -8820,6 +8822,46 @@ class DataHandler
             return true;
         }
         return false;
+    }
+
+    /**
+     * Re-evaluates all slug fields of a record against their "unique", "uniqueInSite"
+     * and "uniqueInPid" configuration, and stores the values that had to be changed.
+     */
+    private function fixUniqueSlugs(string $table, array $row): void
+    {
+        $newData = [];
+        foreach ($this->getTypeSpecificFields($table, $row) as $field) {
+            if (!$field->isType(TableColumnType::SLUG) || (string)($row[$field->getName()] ?? '') === '') {
+                continue;
+            }
+            $conf = $field->getConfiguration();
+            $evalCodesArray = GeneralUtility::trimExplode(',', $conf['eval'] ?? '', true);
+            if ($evalCodesArray === []) {
+                continue;
+            }
+            $helper = GeneralUtility::makeInstance(SlugHelper::class, $table, $field->getName(), $conf, $this->BE_USER->workspace);
+            $state = RecordStateFactory::forName($table)->fromArray($row);
+            $value = (string)$row[$field->getName()];
+            if (in_array('unique', $evalCodesArray, true)) {
+                $value = $helper->buildSlugForUniqueInTable($value, $state);
+            }
+            if (in_array('uniqueInSite', $evalCodesArray, true)) {
+                $value = $helper->buildSlugForUniqueInSite($value, $state);
+            }
+            if (in_array('uniqueInPid', $evalCodesArray, true)) {
+                $value = $helper->buildSlugForUniqueInPid($value, $state);
+            }
+            if ($value !== (string)$row[$field->getName()]) {
+                $newData[$field->getName()] = $value;
+            }
+        }
+        if ($newData !== []) {
+            $this->updateFixedFields($table, $row, $newData);
+            foreach ($newData as $fieldName => $newValue) {
+                $this->log($table, (int)$row['uid'], SystemLogDatabaseAction::CHECK, null, SystemLogErrorClassification::WARNING, 'The value of the field "{field}" has been changed from "{originalValue}" to "{newValue}" as it is required to be unique', null, ['field' => $fieldName, 'originalValue' => $row[$fieldName], 'newValue' => $newValue], (int)$row['pid']);
+            }
+        }
     }
 
     /**

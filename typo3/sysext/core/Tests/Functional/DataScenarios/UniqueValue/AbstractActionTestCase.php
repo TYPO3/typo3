@@ -286,6 +286,29 @@ abstract class AbstractActionTestCase extends AbstractDataHandlerActionTestCase
         $this->actionService->moveRecord(self::TABLE_Element, self::VALUE_ElementIdFirst, self::VALUE_OtherSitePageId);
     }
 
+    /**
+     * Delete element 1, create an element with its values while it is deleted, then
+     * restore element 1. The restored element now collides with the created one.
+     */
+    public function deleteElementThenCreateElementWithItsValuesThenUndeleteElement(): void
+    {
+        $this->actionService->deleteRecord(self::TABLE_Element, self::VALUE_ElementIdFirst);
+        $newTableIds = $this->actionService->createNewRecord(self::TABLE_Element, self::VALUE_PageId, [
+            'title' => 'Created',
+            self::FIELD_UniqueInput => 'alpha',
+            self::FIELD_UniqueInPidInput => 'delta',
+            self::FIELD_UniqueExcludedInput => 'omega',
+            self::FIELD_UniqueSlug => 'alpha',
+            self::FIELD_UniqueInSiteSlug => 'sigma',
+            self::FIELD_UniqueInPidSlug => 'delta',
+        ]);
+        $this->recordIds['newElementId'] = $newTableIds[self::TABLE_Element][0];
+        $this->actionService->invoke(
+            [],
+            [self::TABLE_Element => [self::VALUE_ElementIdFirst => ['undelete' => 1]]]
+        );
+    }
+
     public function localizeElement(): void
     {
         $newTableIds = $this->actionService->localizeRecord(self::TABLE_Element, self::VALUE_ElementIdFirst, self::VALUE_LanguageId);

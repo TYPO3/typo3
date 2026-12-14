@@ -508,6 +508,9 @@ class Recycler {
 
       if (responseData.success) {
         Notification.success('', responseData.message);
+        (responseData.warnings ?? []).forEach((warning: string): void => {
+          Notification.warning('', warning);
+        });
       } else {
         Notification.error('', responseData.message);
       }
