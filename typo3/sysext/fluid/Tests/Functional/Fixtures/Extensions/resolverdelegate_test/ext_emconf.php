@@ -7,10 +7,10 @@ $EM_CONF[$_EXTKEY] = [
     'description' => '',
     'category' => 'Example Extensions',
     'state' => 'stable',
-    'version' => '13.4.42',
+    'version' => '13.4.43',
     'constraints' => [
         'depends' => [
-            'typo3' => '13.4.42',
+            'typo3' => '13.4.43',
         ],
         'conflicts' => [],
         'suggests' => [],

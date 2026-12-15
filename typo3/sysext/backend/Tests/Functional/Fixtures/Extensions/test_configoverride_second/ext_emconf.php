@@ -10,14 +10,14 @@ $EM_CONF[$_EXTKEY] = [
     'author_company' => '',
     'author_email' => '',
     'state' => 'stable',
-    'version' => '13.4.42',
+    'version' => '13.4.43',
     'constraints' => [
         'depends' => [
-            'typo3' => '13.4.42',
+            'typo3' => '13.4.43',
         ],
         'conflicts' => [],
         'suggests' => [
-            'test_configoverride_first' => '13.4.42',
+            'test_configoverride_first' => '13.4.43',
         ],
     ],
 ];

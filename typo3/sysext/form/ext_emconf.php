@@ -8,17 +8,17 @@ $EM_CONF[$_EXTKEY] = [
     'author' => 'TYPO3 Core Team',
     'author_email' => 'typo3cms@typo3.org',
     'author_company' => '',
-    'version' => '13.4.42',
+    'version' => '13.4.43',
     'constraints' => [
         'depends' => [
-            'typo3' => '13.4.42',
-            'frontend' => '13.4.42',
+            'typo3' => '13.4.43',
+            'frontend' => '13.4.43',
         ],
         'conflicts' => [],
         'suggests' => [
-            'filelist' => '13.4.42',
-            'impexp' => '13.4.42',
-            'lowlevel' => '13.4.42',
+            'filelist' => '13.4.43',
+            'impexp' => '13.4.43',
+            'lowlevel' => '13.4.43',
         ],
     ],
 ];
