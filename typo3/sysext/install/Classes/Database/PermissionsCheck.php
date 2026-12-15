@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Install\Database;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Schema\AbstractSchemaManager;
+use TYPO3\CMS\Core\Database\ConnectionParamsResolver;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Install\Configuration\Exception;
 
@@ -31,6 +32,10 @@ class PermissionsCheck
 {
     private $testTableName = 't3install_test_table';
     private $messages = [];
+
+    public function __construct(
+        private readonly ConnectionParamsResolver $connectionParamsResolver,
+    ) {}
 
     public function checkCreateAndDrop(): self
     {
@@ -211,7 +216,13 @@ class PermissionsCheck
     private function getConnection(): Connection
     {
         // Use plain Doctrine connection to avoid early TYPO3 context dependencies
-        return DriverManager::getConnection($GLOBALS['TYPO3_CONF_VARS']['DB']['Connections'][ConnectionPool::DEFAULT_CONNECTION_NAME]);
+        $connectionParams = $this->connectionParamsResolver->resolve(
+            ConnectionPool::DEFAULT_CONNECTION_NAME,
+            $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections'][ConnectionPool::DEFAULT_CONNECTION_NAME] ?? [],
+        );
+        // A native connection is created, not the TYPO3 wrapper connection
+        unset($connectionParams['wrapperClass']);
+        return DriverManager::getConnection($connectionParams);
     }
 
     private function createSchemaManager(): AbstractSchemaManager

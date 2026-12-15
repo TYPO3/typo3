@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Configuration\ConfigurationManager;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Crypto\Random;
 use TYPO3\CMS\Core\Database\Connection;
+use TYPO3\CMS\Core\Database\ConnectionParamsResolver;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Platform\PlatformInformation;
 use TYPO3\CMS\Core\Database\Schema\SchemaMigrator;
@@ -272,8 +273,11 @@ class SetupDatabaseService
      */
     public function getDatabaseList(): array
     {
-        $connectionParams = $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections'][ConnectionPool::DEFAULT_CONNECTION_NAME];
-        unset($connectionParams['dbname']);
+        $connectionParams = (new ConnectionParamsResolver())->resolve(
+            ConnectionPool::DEFAULT_CONNECTION_NAME,
+            $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections'][ConnectionPool::DEFAULT_CONNECTION_NAME] ?? [],
+        );
+        unset($connectionParams['wrapperClass'], $connectionParams['dbname']);
         if (in_array($connectionParams['driver'] ?? '', ['mysqli', 'pdo_mysql'], true)) {
             // Doctrine's MySQL introspection provider requires a database to be selected on the
             // connection - it runs `SELECT DATABASE()` and rejects NULL - even though listing all

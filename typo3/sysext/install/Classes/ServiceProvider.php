@@ -27,6 +27,7 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
 use TYPO3\CMS\Core\Crypto\Random;
+use TYPO3\CMS\Core\Database\ConnectionParamsResolver;
 use TYPO3\CMS\Core\DependencyInjection\ContainerBuilder;
 use TYPO3\CMS\Core\FormProtection\FormProtectionFactory;
 use TYPO3\CMS\Core\Http\MiddlewareDispatcher;
@@ -434,7 +435,7 @@ class ServiceProvider extends AbstractServiceProvider
 
     public static function getPermissionsCheck(ContainerInterface $container): Database\PermissionsCheck
     {
-        return new Database\PermissionsCheck();
+        return new Database\PermissionsCheck(new ConnectionParamsResolver());
     }
 
     public static function getNormalizedUrlViewHelper(ContainerInterface $container): NormalizedUrlViewHelper
