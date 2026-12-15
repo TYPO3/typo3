@@ -70,6 +70,19 @@ final class ElementInformationControllerTest extends FunctionalTestCase
         self::assertStringNotContainsString('<th class="col-fieldname">Number of Pages</th>', $body);
     }
 
+    #[Test]
+    public function folderOfFileMountRootIsShownWithoutParentFolder(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ElementInformation/FileMountEditor.csv');
+        $backendUser = $this->setUpBackendUser(2);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $body = $this->renderInformationOfFile('1:/user_upload/');
+
+        self::assertStringContainsString('<th class="col-fieldname">Storage</th>', $body);
+        self::assertStringNotContainsString('<th class="col-fieldname">Folder</th>', $body);
+    }
+
     private function renderInformationOfFile(string $combinedIdentifier): string
     {
         $request = new ServerRequest('https://example.com/typo3/record/info', 'GET')

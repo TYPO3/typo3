@@ -1,0 +1,9 @@
+"sys_filemounts"
+,"uid","pid","title","identifier","read_only","hidden","deleted"
+,1,0,"user upload","1:/user_upload/",0,0,0
+"be_groups"
+,"uid","pid","title","file_mountpoints","file_permissions","hidden","deleted"
+,1,0,"editor group","1","readFolder,readFile",0,0
+"be_users"
+,"uid","pid","username","password","admin","usergroup","disable","deleted"
+,2,0,"editor","$1$tCrlLajZ$C0sikFQQ3SWaFAZ1Me0Z/1",0,"1",0,0
