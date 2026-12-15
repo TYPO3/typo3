@@ -608,6 +608,19 @@ readonly class DefaultTcaSchema
                         break;
 
                     case $fieldType instanceof UuidFieldType:
+                        if (!$fieldType->isRequired()) {
+                            // An optional field stores an empty string, which native UUID columns reject.
+                            $tables[$tableName]->addColumn(
+                                $this->quote($fieldName),
+                                Types::STRING,
+                                [
+                                    'length' => 36,
+                                    'default' => '',
+                                    'notnull' => true,
+                                ]
+                            );
+                            break;
+                        }
                         $tables[$tableName]->addColumn(
                             $this->quote($fieldName),
                             Types::GUID,

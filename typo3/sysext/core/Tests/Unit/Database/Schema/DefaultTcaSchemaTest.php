@@ -2069,6 +2069,53 @@ final class DefaultTcaSchemaTest extends UnitTestCase
     }
 
     #[Test]
+    public function enrichAddsUuid(): void
+    {
+        $this->mockDefaultConnectionPlatformInConnectionPool();
+        $tca['aTable']['columns']['uuid'] = [
+            'label' => 'aLabel',
+            'config' => [
+                'type' => 'uuid',
+            ],
+        ];
+        $subject = new DefaultTcaSchema($this->connectionPool, $this->getPreparedTcaSchemaFactory($tca));
+        $result = $subject->enrich(['aTable' => $this->defaultTable]);
+        $expectedColumn = new Column(
+            '`uuid`',
+            Type::getType('guid'),
+            [
+                'notnull' => true,
+            ]
+        );
+        self::assertSame($expectedColumn->toArray(), $result['aTable']->getColumn('uuid')->toArray());
+    }
+
+    #[Test]
+    public function enrichAddsUuidNotRequired(): void
+    {
+        $this->mockDefaultConnectionPlatformInConnectionPool();
+        $tca['aTable']['columns']['uuid'] = [
+            'label' => 'aLabel',
+            'config' => [
+                'type' => 'uuid',
+                'required' => false,
+            ],
+        ];
+        $subject = new DefaultTcaSchema($this->connectionPool, $this->getPreparedTcaSchemaFactory($tca));
+        $result = $subject->enrich(['aTable' => $this->defaultTable]);
+        $expectedColumn = new Column(
+            '`uuid`',
+            Type::getType('string'),
+            [
+                'length' => 36,
+                'default' => '',
+                'notnull' => true,
+            ]
+        );
+        self::assertSame($expectedColumn->toArray(), $result['aTable']->getColumn('uuid')->toArray());
+    }
+
+    #[Test]
     public function enrichAddsColor(): void
     {
         $this->mockDefaultConnectionPlatformInConnectionPool();

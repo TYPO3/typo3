@@ -100,4 +100,28 @@ final class ActionTest extends AbstractActionTestCase
         parent::moveRecord();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/moveRecord.csv');
     }
+
+    #[Test]
+    public function createAndCopyRecordWithEmptyOptionalUuid(): void
+    {
+        $table = 'test_uuid_optional';
+        $newTableIds = $this->actionService->createNewRecord($table, self::VALUE_TargetPageId, ['title' => 'No uuid']);
+        self::assertSame([], $this->actionService->getDataHandler()->errorLog);
+        $this->actionService->copyRecord($table, $newTableIds[$table][0], self::VALUE_TargetPageId);
+        $records = $this->getAllRecords($table);
+        self::assertSame(['', ''], array_column($records, self::FIELD_Uuid));
+    }
+
+    #[Test]
+    public function createAndCopyRecordWithGivenOptionalUuid(): void
+    {
+        $table = 'test_uuid_optional';
+        $newTableIds = $this->actionService->createNewRecord($table, self::VALUE_TargetPageId, [self::FIELD_Uuid => self::VALUE_OriginalUuid]);
+        $copiedTableIds = $this->actionService->copyRecord($table, $newTableIds[$table][0], self::VALUE_TargetPageId);
+        $records = $this->getAllRecords($table, true);
+        self::assertSame(self::VALUE_OriginalUuid, $records[$newTableIds[$table][0]][self::FIELD_Uuid]);
+        $copiedUuid = $records[$copiedTableIds[$table][$newTableIds[$table][0]]][self::FIELD_Uuid];
+        self::assertNotSame(self::VALUE_OriginalUuid, $copiedUuid);
+        self::assertTrue(Uuid::isValid($copiedUuid));
+    }
 }
