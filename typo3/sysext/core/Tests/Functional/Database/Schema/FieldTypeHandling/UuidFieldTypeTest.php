@@ -124,4 +124,23 @@ final class UuidFieldTypeTest extends AbstractSchemaBasedTestCase
         self::assertArrayHasKey('test_field', $recordByValue);
         self::assertSame($value, $recordByValue['test_field']);
     }
+
+    #[Test]
+    public function valueIsKeptWhenNativeColumnIsChangedToStringColumn(): void
+    {
+        $value = Uuid::v4()->toString();
+        $schemaMigrator = $this->createSchemaMigrator();
+        $this->prepareTestTable($schemaMigrator, __DIR__ . '/Fixtures/UuidFieldType/new_not_nullable_and_no_default.sql');
+        $insertedId = $this->createRecord('a_test_table', ['pid' => 0, 'test_field' => $value]);
+
+        $sqlCode = (string)file_get_contents(__DIR__ . '/Fixtures/UuidFieldType/change_to_string.sql');
+        $this->verifyMigrationResult(
+            $schemaMigrator->install($this->createSqlReader()->getCreateTableStatementArray($sqlCode))
+        );
+        $this->verifyCleanDatabaseState($sqlCode);
+
+        self::assertSame($value, $this->getSingleRecordByUid('a_test_table', $insertedId)['test_field'] ?? null);
+        $insertedIdWithoutValue = $this->createRecord('a_test_table', ['pid' => 0]);
+        self::assertSame('', $this->getSingleRecordByUid('a_test_table', $insertedIdWithoutValue)['test_field'] ?? null);
+    }
 }
