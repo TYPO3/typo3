@@ -77,6 +77,13 @@ class Icon
      */
     protected $alternativeMarkups = [];
 
+    public function __clone(): void
+    {
+        if ($this->overlayIcon !== null) {
+            $this->overlayIcon = clone $this->overlayIcon;
+        }
+    }
+
     /**
      * @internal this method is used for internal processing, to get the prepared and final markup use render()
      */

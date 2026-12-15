@@ -52,7 +52,7 @@ readonly class IconFactory
         $cacheIdentifier = 'icon-factory-' . hash('xxh3', $identifier . $size->value . $overlayIdentifier . ($state->value ?? ''));
         $icon = $this->runtimeCache->get($cacheIdentifier);
         if ($icon instanceof Icon) {
-            return $icon;
+            return clone $icon;
         }
 
         if (!$this->iconRegistry->isDeprecated($identifier) && !$this->iconRegistry->isRegistered($identifier)) {
@@ -72,7 +72,7 @@ readonly class IconFactory
 
         $this->runtimeCache->set($cacheIdentifier, $icon);
 
-        return $icon;
+        return clone $icon;
     }
 
     /**
