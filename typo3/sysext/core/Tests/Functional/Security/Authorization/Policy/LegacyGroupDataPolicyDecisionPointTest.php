@@ -81,22 +81,24 @@ final class LegacyGroupDataPolicyDecisionPointTest extends FunctionalTestCase
             $cases['custom option ' . $option] = [Scope::ACCESS, ResourceIdentifier::customOption($option), 'check', ['custom_options', $option]];
         }
         foreach (self::USERS as $userId) {
-            foreach ($cases as $name => $case) {
-                yield 'user ' . $userId . ', ' . $name => [$userId, ...$case];
-            }
+            yield 'user ' . $userId => [$userId, $cases];
         }
     }
 
     #[Test]
     #[DataProvider('goldenCasesDataProvider')]
-    public function decisionMatchesFormerBackendUserCheck(int $userId, string $scope, ResourceIdentifier $resource, string $legacyMethod, array $legacyArguments): void
+    public function decisionMatchesFormerBackendUserCheck(int $userId, array $cases): void
     {
         $backendUser = $this->setUpBackendUser($userId);
-
-        self::assertSame(
-            $this->formerCheck($backendUser, $legacyMethod, $legacyArguments),
-            $this->get(PolicyDecisionPointInterface::class)->decide($this->createPrincipal($backendUser), $scope, $resource)
-        );
+        $policy = $this->get(PolicyDecisionPointInterface::class);
+        $principal = $this->createPrincipal($backendUser);
+        foreach ($cases as $name => [$scope, $resource, $legacyMethod, $legacyArguments]) {
+            self::assertSame(
+                $this->formerCheck($backendUser, $legacyMethod, $legacyArguments),
+                $policy->decide($principal, $scope, $resource),
+                $name
+            );
+        }
     }
 
     public static function decisionsDataProvider(): \Generator
