@@ -1,7 +1,8 @@
 "pages"
-,"uid","pid","sorting","title","deleted","perms_groupid","perms_group","perms_everybody","sys_language_uid","l10n_parent"
-,1,0,128,"Root",0,9,27,15,0,0
-,2,1,128,"Other page",0,9,27,15,0,0
+,"uid","pid","sorting","title","deleted","perms_groupid","perms_group","perms_everybody","sys_language_uid","l10n_parent","doktype"
+,1,0,128,"Root",0,9,27,15,0,0,1
+,2,1,128,"Other page",0,9,27,15,0,0,1
+,3,1,256,"Folder",0,9,27,15,0,0,254
 "tt_content"
 ,"uid","pid","colPos","sorting","header","CType","sys_language_uid","deleted"
 ,11,1,0,256,"Second in main column","text",0,0
@@ -11,3 +12,4 @@
 ,15,1,0,1024,"French element","text",1,0
 ,16,2,0,128,"Element on other page","text",0,0
 ,17,1,0,2048,"Element for all languages","text",-1,0
+,18,3,0,128,"Element in folder","text",0,0

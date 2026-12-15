@@ -61,6 +61,37 @@ final class PageLinkHandlerTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function contentElementsOfFolderAreNotListed(): void
+    {
+        $content = $this->renderLinkBrowser(['act' => 'page', 'expandPage' => 3]);
+
+        self::assertStringContainsString('active-page="3"', $content);
+        self::assertStringNotContainsString('identifier=content', $content);
+    }
+
+    #[Test]
+    public function recordsOfOtherTablesInFolderAreListed(): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['TSconfig' => '
+            TCEMAIN.linkHandler.category {
+                handler = TYPO3\CMS\Backend\LinkHandler\RecordLinkHandler
+                label = Categories
+                displayIn = page
+                configuration.table = sys_category
+            }
+        '], ['uid' => 1]);
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_category')->insert('sys_category', [
+            'uid' => 1,
+            'pid' => 3,
+            'title' => 'Category in folder',
+        ]);
+
+        $content = $this->renderLinkBrowser(['act' => 'page', 'expandPage' => 3]);
+
+        self::assertStringContainsString('href="t3://record?identifier=category&amp;uid=1"', $content);
+    }
+
+    #[Test]
     public function linkHandlerDisplayedInPageTabHasNoTabOfItsOwn(): void
     {
         $content = $this->renderLinkBrowser([]);

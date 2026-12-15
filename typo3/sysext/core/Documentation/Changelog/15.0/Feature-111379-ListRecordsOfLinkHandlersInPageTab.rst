@@ -87,6 +87,16 @@ The event provides the identifier of the link handler, the table, the record
 of the page and the request. A group consists of a label, which may be empty,
 and its records. Groups without records are not displayed.
 
+Content elements stored on a page that cannot be viewed, for example a folder,
+are not listed: by default they are linked on the page they are stored on, so
+the link would not be rendered. To link such a content element on the page it
+is displayed on, add the parameter `pageUid` to the link manually, for example
+`t3://record?identifier=content&uid=123&pageUid=20`. Installations that link
+these content elements elsewhere, with their own TypoScript setup
+`config.recordLinks.content`, can replace the listener
+`typo3/cms-frontend/exclude-content-elements-of-non-viewable-pages` by a
+listener with the same identifier. Records of other tables are not affected.
+
 Impact
 ======
 
