@@ -51,6 +51,7 @@ use TYPO3\CMS\Core\Schema\Capability\LanguageAwareSchemaCapability;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Core\Utility\PathUtility;
@@ -158,6 +159,11 @@ class FileList
     protected OnlineMediaHelperRegistry $onlineMediaHelperRegistry;
     protected TcaSchemaFactory $tcaSchemaFactory;
     protected ComponentFactory $componentFactory;
+
+    /**
+     * @var array<string, bool>
+     */
+    private array $recyclerFolderAvailability = [];
 
     public function __construct(ServerRequestInterface $request)
     {
@@ -1207,6 +1213,7 @@ class FileList
             'type' => 'button',
             'data-title' => $title,
             'data-content' => sprintf($this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:mess.delete'), trim($recordInfo)) . $referenceCountText,
+            'data-severity' => (string)$this->getDeleteSeverity($resourceView->resource)->value,
             'data-filelist-action' => 'delete',
             'data-filelist-delete' => 'true',
             'data-filelist-delete-identifier' => $resourceView->getIdentifier(),
@@ -1218,6 +1225,23 @@ class FileList
         $button->setSize(ButtonSize::MEDIUM);
 
         return $button;
+    }
+
+    /**
+     * Resources that are moved into a recycler folder on deletion can be
+     * restored, all others are removed permanently.
+     */
+    private function getDeleteSeverity(ResourceInterface $resource): ContextualFeedbackSeverity
+    {
+        $storage = $resource->getStorage();
+        if ($resource instanceof Folder && $resource->getRole() === FolderInterface::ROLE_RECYCLER) {
+            $hasRecyclerFolder = $storage->hasRecyclerFolderFor($resource);
+        } else {
+            // The nearest recycler folder only depends on the parent folder for all other resources
+            $parentFolderIdentifier = $storage->getUid() . ':' . $storage->getFolderIdentifierFromFileIdentifier($resource->getIdentifier());
+            $hasRecyclerFolder = $this->recyclerFolderAvailability[$parentFolderIdentifier] ??= $storage->hasRecyclerFolderFor($resource);
+        }
+        return $hasRecyclerFolder ? ContextualFeedbackSeverity::WARNING : ContextualFeedbackSeverity::ERROR;
     }
 
     /**

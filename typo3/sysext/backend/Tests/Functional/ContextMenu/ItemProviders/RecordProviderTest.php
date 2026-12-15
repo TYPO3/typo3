@@ -23,6 +23,7 @@ use TYPO3\CMS\Backend\ContextMenu\ContextMenu;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class RecordProviderTest extends FunctionalTestCase
@@ -109,5 +110,32 @@ final class RecordProviderTest extends FunctionalTestCase
         self::assertArrayHasKey('new', $items);
         self::assertArrayNotHasKey('edit', $items);
         self::assertArrayNotHasKey('disable', $items);
+    }
+
+    #[Test]
+    public function deleteItemUsesWarningSeverityForSoftDeletableRecord(): void
+    {
+        $items = $this->get(ContextMenu::class)->getItems('tt_content', '1');
+
+        self::assertSame(ContextualFeedbackSeverity::WARNING->value, $items['delete']['additionalAttributes']['data-severity']);
+    }
+
+    #[Test]
+    public function deleteItemUsesErrorSeverityForRecordWithoutSoftDelete(): void
+    {
+        unset($GLOBALS['TCA']['tt_content']['ctrl']['delete']);
+        $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+
+        $items = $this->get(ContextMenu::class)->getItems('tt_content', '1');
+
+        self::assertSame(ContextualFeedbackSeverity::ERROR->value, $items['delete']['additionalAttributes']['data-severity']);
+    }
+
+    #[Test]
+    public function deleteItemUsesWarningSeverityForPage(): void
+    {
+        $items = $this->get(ContextMenu::class)->getItems('pages', '1');
+
+        self::assertSame(ContextualFeedbackSeverity::WARNING->value, $items['delete']['additionalAttributes']['data-severity']);
     }
 }

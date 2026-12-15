@@ -238,10 +238,22 @@ export default class Filelist {
     e.preventDefault();
     const eventDetails: ActionEventDetails = e.detail as ActionEventDetails;
     const configuration: DeleteFileMetadataConfiguration = eventDetails.configuration;
+    // Use the most severe severity of the delete actions of all selected resources
+    const severity = Array.from(eventDetails.checkboxes).reduce(
+      (current: SeverityEnum, checkbox: HTMLInputElement): SeverityEnum => Math.max(
+        current,
+        Severity.fromValue(
+          checkbox.closest(MultiRecordSelectionSelectors.elementSelector)
+            ?.querySelector<HTMLElement>('[data-filelist-delete="true"]')
+            ?.dataset.severity
+        )
+      ),
+      SeverityEnum.warning
+    );
     Modal.advanced({
       title: configuration.title || 'Delete',
       content: configuration.content || 'Are you sure you want to delete those files and folders?',
-      severity: SeverityEnum.warning,
+      severity: severity,
       buttons: [
         {
           text: commonLabels.get('close'),
@@ -251,7 +263,7 @@ export default class Filelist {
         },
         {
           text: configuration.ok || commonLabels.get('ok'),
-          btnClass: 'btn-' + Severity.getCssClass(SeverityEnum.warning),
+          btnClass: 'btn-' + Severity.getCssClass(severity),
           trigger: (modalEvent: Event, modal: ModalElement) => {
             Filelist.submitClipboardFormWithCommand('delete', e.target as HTMLButtonElement);
             modal.hideModal();

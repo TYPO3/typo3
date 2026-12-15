@@ -12,6 +12,7 @@
  */
 
 import { SeverityEnum } from '@typo3/backend/enum/severity';
+import Severity from '@typo3/backend/severity';
 import AjaxRequest from '@typo3/core/ajax/ajax-request';
 import Notification from '@typo3/backend/notification';
 import Modal from '@typo3/backend/modal';
@@ -183,10 +184,11 @@ class ContextMenuActions {
       return;
     }
 
+    const severity = Severity.fromValue(dataset.severity);
     const modal = Modal.confirm(
       dataset.title ?? '',
       dataset.message ?? '',
-      SeverityEnum.warning,
+      severity,
       [
         {
           text: dataset.buttonCloseText || coreCommonLabels.get('cancel'),
@@ -196,7 +198,7 @@ class ContextMenuActions {
         },
         {
           text: dataset.buttonOkText || coreCommonLabels.get('delete') || 'Delete',
-          btnClass: 'btn-warning',
+          btnClass: 'btn-' + Severity.getCssClass(severity),
           name: 'delete',
         },
       ]

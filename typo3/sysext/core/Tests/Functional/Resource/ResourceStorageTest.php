@@ -689,6 +689,45 @@ final class ResourceStorageTest extends FunctionalTestCase
         self::assertFileExists($this->instancePath . '/resource-storage-test/images/_recycler_/document.pdf');
     }
 
+    public static function hasRecyclerFolderForDataProvider(): \Generator
+    {
+        yield 'file next to a recycler folder' => [['/_recycler_/'], '/document.pdf', true];
+        yield 'file below a recycler folder of an ancestor' => [['/_recycler_/', '/sub/deeper/'], '/sub/deeper/document.pdf', true];
+        yield 'file without any recycler folder' => [['/sub/'], '/sub/document.pdf', false];
+        yield 'file inside a recycler folder' => [['/_recycler_/'], '/_recycler_/document.pdf', false];
+        yield 'folder next to a recycler folder' => [['/_recycler_/', '/sub/'], '/sub/', true];
+        yield 'folder without any recycler folder' => [['/sub/'], '/sub/', false];
+        yield 'recycler folder itself' => [['/_recycler_/'], '/_recycler_/', false];
+    }
+
+    #[DataProvider('hasRecyclerFolderForDataProvider')]
+    #[Test]
+    public function hasRecyclerFolderForDetectsWhetherDeletionMovesToRecycler(array $folders, string $identifier, bool $expected): void
+    {
+        $subject = $this->createStorageWithAllowedFileExtensions('recycler', '');
+        foreach ($folders as $folder) {
+            GeneralUtility::mkdir_deep($this->instancePath . '/resource-storage-test/recycler' . $folder);
+        }
+        if (str_ends_with($identifier, '/')) {
+            $resource = $subject->getFolder($identifier);
+        } else {
+            $resource = $this->createFileInStorage($subject, ltrim($identifier, '/'));
+        }
+
+        self::assertSame($expected, $subject->hasRecyclerFolderFor($resource));
+    }
+
+    #[Test]
+    public function hasRecyclerFolderForFindsRecyclerFolderOutsideOfFileMounts(): void
+    {
+        $subject = $this->createStorageWithFileMounts(['/images/' => '']);
+        mkdir($this->instancePath . '/resource-storage-test/images/_recycler_');
+        $file = $this->createFileInStorage($subject, 'images/document.pdf');
+
+        self::assertTrue($subject->hasRecyclerFolderFor($file));
+        self::assertTrue($subject->getEvaluatePermissions());
+    }
+
     #[Test]
     public function fileAddedBesidesTypo3WithFileExtensionNotAllowedInStorageIsIndexed(): void
     {

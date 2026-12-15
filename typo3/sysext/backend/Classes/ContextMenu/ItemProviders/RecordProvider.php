@@ -27,6 +27,7 @@ use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\TcaSchema;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Versioning\VersionState;
 
 /**
@@ -406,6 +407,9 @@ class RecordProvider extends AbstractProvider
                 'data-button-ok-text' => $okText,
             ];
         }
+        $attributes['data-severity'] = $this->getSchema()?->hasCapability(TcaSchemaCapability::SoftDelete)
+            ? ContextualFeedbackSeverity::WARNING->value
+            : ContextualFeedbackSeverity::ERROR->value;
         return $attributes;
     }
 

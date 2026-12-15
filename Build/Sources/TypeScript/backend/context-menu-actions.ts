@@ -13,6 +13,7 @@
 
 import type { AjaxResponse } from '@typo3/core/ajax/ajax-response';
 import { SeverityEnum } from './enum/severity';
+import Severity from './severity';
 import AjaxDataHandler from './ajax-data-handler';
 import AjaxRequest from '@typo3/core/ajax/ajax-request';
 import ClientRequest from './event/client-request';
@@ -251,10 +252,11 @@ class ContextMenuActions {
   }
 
   public static deleteRecord(table: string, uid: number, dataset: DOMStringMap): void {
+    const severity = Severity.fromValue(dataset.severity);
     const modal = Modal.confirm(
       dataset.title!,
       dataset.message!,
-      SeverityEnum.warning, [
+      severity, [
         {
           text: dataset.buttonCloseText || coreCommonLabels.get('cancel'),
           active: true,
@@ -263,7 +265,7 @@ class ContextMenuActions {
         },
         {
           text: dataset.buttonOkText || listLabels.get('button.delete'),
-          btnClass: 'btn-warning',
+          btnClass: 'btn-' + Severity.getCssClass(severity),
           name: 'delete',
         },
       ]

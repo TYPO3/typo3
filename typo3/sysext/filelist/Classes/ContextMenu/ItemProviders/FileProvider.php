@@ -28,6 +28,7 @@ use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\OnlineMedia\Helpers\OnlineMediaHelperRegistry;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
 use TYPO3\CMS\Core\Schema\LanguageMarker;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Filelist\ElementBrowser\CreateFileBrowser;
 use TYPO3\CMS\Filelist\ElementBrowser\CreateFolderBrowser;
@@ -440,9 +441,13 @@ class FileProvider extends AbstractProvider
                     LF . $this->languageService->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.referencesToFile')
                 );
             }
+            $severity = $this->record->getStorage()->hasRecyclerFolderFor($this->record)
+                ? ContextualFeedbackSeverity::WARNING
+                : ContextualFeedbackSeverity::ERROR;
             $attributes += [
                 'data-title' => $title,
                 'data-message' => $confirmMessage,
+                'data-severity' => $severity->value,
             ];
         }
         if ($itemName === 'new' && $this->isFolder()) {

@@ -3039,6 +3039,23 @@ class ResourceStorage implements ResourceStorageInterface
     }
 
     /**
+     * Whether deleting the given file or folder moves it into a recycler
+     * folder instead of removing it permanently.
+     *
+     * @internal
+     */
+    public function hasRecyclerFolderFor(ResourceInterface $resource): bool
+    {
+        $currentPermissions = $this->evaluatePermissions;
+        $this->evaluatePermissions = false;
+        try {
+            return $this->getNearestRecyclerFolder($resource) !== null;
+        } finally {
+            $this->evaluatePermissions = $currentPermissions;
+        }
+    }
+
+    /**
      * Get the nearest Recycler folder for given file or folder
      *
      * Return null if:

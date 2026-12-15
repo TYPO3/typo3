@@ -30,6 +30,7 @@ use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Tests\Functional\Domain\Repository\Fixtures\QueryCountingMiddleware;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\View\ViewInterface;
 use TYPO3\CMS\Filelist\Event\AfterFileListRowPreparedEvent;
@@ -66,6 +67,13 @@ final class FileListTest extends FunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/Fixtures/be_users.csv');
         $backendUser = $this->setUpBackendUser(1);
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+    }
+
+    protected function tearDown(): void
+    {
+        GeneralUtility::rmdir($this->instancePath . '/fileadmin/_recycler_', true);
+        GeneralUtility::rmdir($this->instancePath . '/fileadmin/folder-one', true);
+        parent::tearDown();
     }
 
     #[Test]
@@ -162,6 +170,39 @@ final class FileListTest extends FunctionalTestCase
 
         self::assertStringContainsString('id="filelist-element-' . $file->getUid() . '"', $listHtml);
         self::assertStringNotContainsString('id="filelist-element-"', $listHtml);
+    }
+
+    #[Test]
+    public function deleteButtonUsesErrorSeverityWithoutRecyclerFolder(): void
+    {
+        $listHtml = $this->renderListView($this->createFileList());
+
+        self::assertSame((string)ContextualFeedbackSeverity::ERROR->value, $this->getDeleteButtonSeverity($listHtml, '1:/textfile.txt'));
+    }
+
+    #[Test]
+    public function deleteButtonUsesWarningSeverityIfResourceIsMovedToRecyclerFolder(): void
+    {
+        $storage = $this->get(StorageRepository::class)->findByUid(1);
+        $storage->createFolder('_recycler_');
+        $storage->createFolder('folder-one');
+
+        $listHtml = $this->renderListView($this->createFileList());
+
+        self::assertSame((string)ContextualFeedbackSeverity::WARNING->value, $this->getDeleteButtonSeverity($listHtml, '1:/textfile.txt'));
+        self::assertSame((string)ContextualFeedbackSeverity::WARNING->value, $this->getDeleteButtonSeverity($listHtml, '1:/folder-one/'));
+        self::assertSame((string)ContextualFeedbackSeverity::ERROR->value, $this->getDeleteButtonSeverity($listHtml, '1:/_recycler_/'));
+    }
+
+    private function getDeleteButtonSeverity(string $html, string $identifier): ?string
+    {
+        $document = new \DOMDocument();
+        @$document->loadHTML('<html><body>' . $html . '</body></html>');
+        $buttons = new \DOMXPath($document)->query('//*[@data-filelist-delete-identifier="' . $identifier . '"]');
+        self::assertCount(1, $buttons);
+        $button = $buttons->item(0);
+        self::assertInstanceOf(\DOMElement::class, $button);
+        return $button->hasAttribute('data-severity') ? $button->getAttribute('data-severity') : null;
     }
 
     private function createFileList(): FileList

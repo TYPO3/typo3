@@ -54,6 +54,14 @@ export default class Severity {
 
     return severityClass;
   }
+
+  /**
+   * Resolves a severity given as string, e.g. from a data attribute
+   */
+  public static fromValue(value: string | undefined, fallback: SeverityEnum = SeverityEnum.warning): SeverityEnum {
+    const severity = Number.parseInt(value ?? '', 10);
+    return Object.values(SeverityEnum).includes(severity) ? severity as SeverityEnum : fallback;
+  }
 }
 
 let severityObject: typeof Severity | undefined = topWindow.TYPO3?.Severity ?? openerTopWindow()?.TYPO3?.Severity;
