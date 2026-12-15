@@ -28,6 +28,7 @@ use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconProvider\SvgIconProvider;
 use TYPO3\CMS\Core\Imaging\IconRegistry;
 use TYPO3\CMS\Core\Imaging\IconSize;
+use TYPO3\CMS\Core\Imaging\IconState;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
@@ -629,6 +630,29 @@ final class IconFactoryTest extends FunctionalTestCase
 
         self::assertInstanceOf(ModifyRecordOverlayIconIdentifierEvent::class, $modifyRecordOverlayIconIdentifierEvent);
         self::assertEquals('overlay-identifier', $modifyRecordOverlayIconIdentifierEvent->getOverlayIconIdentifier());
+    }
+
+    #[Test]
+    public function modifyingReturnedIconDoesNotAffectLaterIcons(): void
+    {
+        $expected = $this->subject->getIcon($this->registeredIconIdentifier)->render();
+
+        $icon = $this->subject->getIcon($this->registeredIconIdentifier);
+        $icon->setTitle('modified title')->setSpinning(true)->setState(IconState::STATE_DISABLED)->setSize(IconSize::MEGA);
+        $icon->setMarkup('<b>modified markup</b>');
+
+        self::assertSame($expected, $this->subject->getIcon($this->registeredIconIdentifier)->render());
+    }
+
+    #[Test]
+    public function modifyingOverlayOfReturnedIconDoesNotAffectLaterIcons(): void
+    {
+        $expected = $this->subject->getIcon($this->registeredIconIdentifier, IconSize::SMALL, 'overlay-readonly')->render();
+
+        $icon = $this->subject->getIcon($this->registeredIconIdentifier, IconSize::SMALL, 'overlay-readonly');
+        $icon->getOverlayIcon()?->setMarkup('<b>modified overlay</b>');
+
+        self::assertSame($expected, $this->subject->getIcon($this->registeredIconIdentifier, IconSize::SMALL, 'overlay-readonly')->render());
     }
 
     /**
