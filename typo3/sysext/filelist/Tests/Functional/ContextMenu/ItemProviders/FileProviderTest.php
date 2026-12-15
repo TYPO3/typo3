@@ -35,6 +35,8 @@ final class FileProviderTest extends FunctionalTestCase
      */
     protected array $pathsToProvideInTestInstance = [
         'typo3/sysext/filelist/Tests/Functional/Fixtures/textfile.txt' => 'fileadmin/textfile.txt',
+        'typo3/sysext/filelist/Tests/Functional/Fixtures/ContextMenu/keep.txt' => 'fileadmin/user_upload/foo/keep.txt',
+        'typo3/sysext/filelist/Tests/Functional/Fixtures/ContextMenu/file-storages.yaml' => 'typo3conf/system/file-storages.yaml',
     ];
 
     protected function setUp(): void
@@ -85,5 +87,18 @@ final class FileProviderTest extends FunctionalTestCase
         $items = $this->get(ContextMenu::class)->getItems('sys_file', '1:/_recycler_/textfile.txt');
 
         self::assertSame(ContextualFeedbackSeverity::ERROR->value, $items['delete']['additionalAttributes']['data-severity']);
+    }
+
+    #[Test]
+    public function fileMountRootOffersContextMenu(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/ContextMenu/FileMountEditor.csv');
+        $backendUser = $this->setUpBackendUser(5);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $items = $this->get(ContextMenu::class)->getItems('sys_filemount', '1:/user_upload/foo/');
+
+        self::assertArrayHasKey('info', $items);
+        self::assertArrayHasKey('new', $items);
     }
 }
