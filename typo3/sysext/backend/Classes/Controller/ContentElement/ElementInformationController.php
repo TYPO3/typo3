@@ -32,6 +32,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
 use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileType;
 use TYPO3\CMS\Core\Resource\Folder;
@@ -314,11 +315,15 @@ class ElementInformationController
 
             // folder
             $resourceObject = $this->fileObject ?: $this->folderObject;
-            $parentFolder = $resourceObject->getParentFolder();
-            $propertiesForTable['fields']['folder'] = [
-                'fieldValue' => $parentFolder->getReadablePath(),
-                'fieldLabel' => $lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:folder'),
-            ];
+            try {
+                $parentFolder = $resourceObject->getParentFolder();
+                $propertiesForTable['fields']['folder'] = [
+                    'fieldValue' => $parentFolder->getReadablePath(),
+                    'fieldLabel' => $lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:folder'),
+                ];
+            } catch (InsufficientFolderAccessPermissionsException) {
+                // The parent of a file mount root is outside of the user's file mounts
+            }
 
             if ($this->fileObject instanceof File) {
                 // show file dimensions for images
