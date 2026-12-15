@@ -68,94 +68,67 @@ abstract class AbstractEnhancerSiteRequestTestCase extends AbstractTestCase
     }
 
     /**
-     * This test is re-used in various child classes
+     * @param array<string, array{TestSet}> $cases
+     * @return array<string, array{array, array<string, TestSet>}>
      */
-    protected function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    protected static function groupByRouteEnhancers(array $cases, bool $withPageType = false): array
     {
         $builder = Builder::create();
-        $enhancerConfiguration = $builder->compileEnhancerConfiguration($testSet);
-        $pageTypeConfiguration = $builder->compilePageTypeConfiguration($testSet);
-        $targetUri = $builder->compileUrl($testSet);
-        /** @var LanguageContext $languageContext */
-        $languageContext = $testSet->getSingleApplicable(LanguageContext::class);
-        $expectedLanguageId = $languageContext->getLanguageId();
-        $expectation = $builder->compileResolveArguments($testSet);
-
-        $overrides = [
-            'routeEnhancers' => [
-                'PageType' => $pageTypeConfiguration,
-            ],
-        ];
-        if ($enhancerConfiguration) {
-            $overrides['routeEnhancers']['Enhancer'] = $enhancerConfiguration;
+        $groups = [];
+        foreach ($cases as $name => [$testSet]) {
+            $configuration = [];
+            if ($withPageType) {
+                $configuration['PageType'] = $builder->compilePageTypeConfiguration($testSet);
+            }
+            $enhancer = $builder->compileEnhancerConfiguration($testSet);
+            if (!$withPageType || $enhancer) {
+                $configuration['Enhancer'] = $enhancer;
+            }
+            $key = serialize($configuration);
+            $groups[$key] ??= [$configuration, []];
+            $groups[$key][1][$name] = $testSet;
         }
-        $this->mergeSiteConfiguration('acme-com', $overrides);
-        $this->mergeSiteConfiguration('archive-acme-com', $overrides);
-
-        $allParameters = array_replace_recursive(
-            $expectation['dynamicArguments'],
-            $expectation['staticArguments']
-        );
-        $expectation['pageId'] = $testSet->getTargetPageId();
-        $expectation['languageId'] = $expectedLanguageId;
-        $expectation['requestQueryParams'] = $allParameters;
-
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($targetUri),
-            null,
-            true
-        );
-
-        $pageArguments = json_decode((string)$response->getBody(), true);
-        self::assertEquals($expectation, $pageArguments);
+        $result = [];
+        foreach ($groups as [$configuration, $testSets]) {
+            $result[array_key_first($testSets) . ' (' . count($testSets) . ' requests)'] = [$configuration, $testSets];
+        }
+        return $result;
     }
 
-    protected function assertPageArgumentsEquals(TestSet $testSet): void
+    /**
+     * @param array<string, TestSet> $testSets
+     */
+    protected function assertPageArgumentsEquals(array $configuration, array $testSets): void
     {
+        $this->mergeSiteConfiguration('acme-com', ['routeEnhancers' => $configuration]);
+        $this->mergeSiteConfiguration('archive-acme-com', ['routeEnhancers' => $configuration]);
+
         $builder = Builder::create();
-        $enhancerConfiguration = $builder->compileEnhancerConfiguration($testSet);
-        $targetUri = $builder->compileUrl($testSet);
-        /** @var LanguageContext $languageContext */
-        $languageContext = $testSet->getSingleApplicable(LanguageContext::class);
-        $expectedLanguageId = $languageContext->getLanguageId();
-        $expectation = $builder->compileResolveArguments($testSet);
+        foreach ($testSets as $name => $testSet) {
+            $targetUri = $builder->compileUrl($testSet);
+            $response = $this->executeFrontendSubRequest(new InternalRequest($targetUri), null, true);
+            /** @var ExceptionExpectation|null $exceptionDeclaration */
+            $exceptionDeclaration = $testSet->getSingleApplicable(ExceptionExpectation::class);
+            if ($exceptionDeclaration !== null) {
+                self::assertSame(404, $response->getStatusCode(), $name);
+                self::assertStringContainsString(htmlspecialchars($exceptionDeclaration->getMessage()), (string)$response->getBody(), $name);
+                continue;
+            }
 
-        $this->mergeSiteConfiguration('acme-com', [
-            'routeEnhancers' => ['Enhancer' => $enhancerConfiguration],
-        ]);
-        $this->mergeSiteConfiguration('archive-acme-com', [
-            'routeEnhancers' => ['Enhancer' => $enhancerConfiguration],
-        ]);
-
-        $allParameters = array_replace_recursive(
-            $expectation['dynamicArguments'],
-            $expectation['staticArguments']
-        );
-        $expectation['pageId'] = $testSet->getTargetPageId();
-        $expectation['pageType'] = '0';
-        $expectation['languageId'] = $expectedLanguageId;
-        $expectation['requestQueryParams'] = $allParameters;
-
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($targetUri),
-            null,
-            true
-        );
-
-        /** @var ExceptionExpectation|null $exceptionDeclaration */
-        $exceptionDeclaration = $testSet->getSingleApplicable(ExceptionExpectation::class);
-        if ($exceptionDeclaration !== null) {
-            // @todo This part is "ugly"...
-            self::assertSame(404, $response->getStatusCode());
-            self::assertStringContainsString(
-                // searching in HTML content...
-                htmlspecialchars($exceptionDeclaration->getMessage()),
-                (string)$response->getBody()
+            /** @var LanguageContext $languageContext */
+            $languageContext = $testSet->getSingleApplicable(LanguageContext::class);
+            $expectation = $builder->compileResolveArguments($testSet);
+            $expectation['pageId'] = $testSet->getTargetPageId();
+            if (!isset($configuration['PageType'])) {
+                self::assertSame(200, $response->getStatusCode(), $name);
+                $expectation['pageType'] = '0';
+            }
+            $expectation['languageId'] = $languageContext->getLanguageId();
+            $expectation['requestQueryParams'] = array_replace_recursive(
+                $expectation['dynamicArguments'],
+                $expectation['staticArguments']
             );
-        } else {
-            $pageArguments = json_decode((string)$response->getBody(), true);
-            self::assertSame(200, $response->getStatusCode());
-            self::assertEquals($expectation, $pageArguments);
+            self::assertEquals($expectation, json_decode((string)$response->getBody(), true), $name);
         }
     }
 }

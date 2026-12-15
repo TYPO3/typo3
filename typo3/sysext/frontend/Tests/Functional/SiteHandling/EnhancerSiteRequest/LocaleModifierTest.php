@@ -124,14 +124,14 @@ final class LocaleModifierTest extends AbstractEnhancerSiteRequestTestCase
 
     public static function localeModifierIsAppliedDataProvider(): array
     {
-        return self::localeModifierDataProviderBuilder();
+        return self::groupByRouteEnhancers(self::localeModifierDataProviderBuilder());
     }
 
     #[DataProvider('localeModifierIsAppliedDataProvider')]
     #[Test]
-    public function localeModifierIsApplied(TestSet $testSet): void
+    public function localeModifierIsApplied(array $configuration, array $testSets): void
     {
-        $this->assertPageArgumentsEquals($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 
     public static function pageTypeDecoratorIsAppliedDataProvider(): array
@@ -146,13 +146,13 @@ final class LocaleModifierTest extends AbstractEnhancerSiteRequestTestCase
                 self::localeModifierDataProviderBuilder($testSet),
             );
         }
-        return $testSets;
+        return self::groupByRouteEnhancers($testSets, withPageType: true);
     }
 
     #[DataProvider('pageTypeDecoratorIsAppliedDataProvider')]
     #[Test]
-    public function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    public function pageTypeDecoratorIsApplied(array $configuration, array $testSets): void
     {
-        parent::pageTypeDecoratorIsApplied($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 }

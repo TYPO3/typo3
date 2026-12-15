@@ -54,14 +54,14 @@ final class PageTypeDecoratorTest extends AbstractEnhancerSiteRequestTestCase
                 [$testSetWithoutEnhancers->describe() => [$testSetWithoutEnhancers]],
             );
         }
-        return $testSets;
+        return self::groupByRouteEnhancers($testSets, withPageType: true);
     }
 
     #[DataProvider('pageTypeDecoratorIsAppliedDataProvider')]
     #[Test]
-    public function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    public function pageTypeDecoratorIsApplied(array $configuration, array $testSets): void
     {
-        parent::pageTypeDecoratorIsApplied($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 
     public static function pageTypeDecoratorIndexCanBePartOfSlugDataProvider(): array

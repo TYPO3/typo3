@@ -81,14 +81,14 @@ final class PersistedAliasMapperTest extends AbstractEnhancerSiteRequestTestCase
 
     public static function persistedAliasMapperIsAppliedDataProvider(): array
     {
-        return self::persistedAliasMapperDataProviderBuilder();
+        return self::groupByRouteEnhancers(self::persistedAliasMapperDataProviderBuilder());
     }
 
     #[DataProvider('persistedAliasMapperIsAppliedDataProvider')]
     #[Test]
-    public function persistedAliasMapperIsApplied(TestSet $testSet): void
+    public function persistedAliasMapperIsApplied(array $configuration, array $testSets): void
     {
-        $this->assertPageArgumentsEquals($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 
     public static function fallbackValueIsResolvedDataProvider(): array
@@ -100,7 +100,7 @@ final class PersistedAliasMapperTest extends AbstractEnhancerSiteRequestTestCase
             'aspectName' => 'value',
             'inArguments' => 'staticArguments',
         ]);
-        return Permutation::create($variables)
+        $cases = Permutation::create($variables)
             ->withTargets(
                 TestSet::create()
                     ->withMergedApplicables(LanguageContext::create(0))
@@ -133,13 +133,14 @@ final class PersistedAliasMapperTest extends AbstractEnhancerSiteRequestTestCase
             )
             ->permute()
             ->getTargetsForDataProvider();
+        return self::groupByRouteEnhancers($cases);
     }
 
     #[DataProvider('fallbackValueIsResolvedDataProvider')]
     #[Test]
-    public function fallbackValueIsResolved(TestSet $testSet): void
+    public function fallbackValueIsResolved(array $configuration, array $testSets): void
     {
-        $this->assertPageArgumentsEquals($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 
     public static function pageTypeDecoratorIsAppliedDataProvider(): array
@@ -154,13 +155,13 @@ final class PersistedAliasMapperTest extends AbstractEnhancerSiteRequestTestCase
                 self::persistedAliasMapperDataProviderBuilder($testSet),
             );
         }
-        return $testSets;
+        return self::groupByRouteEnhancers($testSets, withPageType: true);
     }
 
     #[DataProvider('pageTypeDecoratorIsAppliedDataProvider')]
     #[Test]
-    public function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    public function pageTypeDecoratorIsApplied(array $configuration, array $testSets): void
     {
-        parent::pageTypeDecoratorIsApplied($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 }

@@ -79,14 +79,14 @@ final class PersistedPatternMapperTest extends AbstractEnhancerSiteRequestTestCa
 
     public static function persistedPatternMapperIsAppliedDataProvider(): array
     {
-        return self::persistedPatternMapperDataProviderBuilder();
+        return self::groupByRouteEnhancers(self::persistedPatternMapperDataProviderBuilder());
     }
 
     #[DataProvider('persistedPatternMapperIsAppliedDataProvider')]
     #[Test]
-    public function persistedPatternMapperIsApplied(TestSet $testSet): void
+    public function persistedPatternMapperIsApplied(array $configuration, array $testSets): void
     {
-        $this->assertPageArgumentsEquals($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 
     public static function pageTypeDecoratorIsAppliedDataProvider(): array
@@ -101,13 +101,13 @@ final class PersistedPatternMapperTest extends AbstractEnhancerSiteRequestTestCa
                 self::persistedPatternMapperDataProviderBuilder($testSet),
             );
         }
-        return $testSets;
+        return self::groupByRouteEnhancers($testSets, withPageType: true);
     }
 
     #[DataProvider('pageTypeDecoratorIsAppliedDataProvider')]
     #[Test]
-    public function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    public function pageTypeDecoratorIsApplied(array $configuration, array $testSets): void
     {
-        parent::pageTypeDecoratorIsApplied($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 }

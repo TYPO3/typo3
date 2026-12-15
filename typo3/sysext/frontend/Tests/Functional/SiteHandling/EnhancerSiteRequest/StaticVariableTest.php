@@ -86,14 +86,14 @@ final class StaticVariableTest extends AbstractEnhancerSiteRequestTestCase
 
     public static function staticVariableIsAppliedDataProvider(): array
     {
-        return self::staticVariableDataProviderBuilder();
+        return self::groupByRouteEnhancers(self::staticVariableDataProviderBuilder());
     }
 
     #[DataProvider('staticVariableIsAppliedDataProvider')]
     #[Test]
-    public function staticVariableIsApplied(TestSet $testSet): void
+    public function staticVariableIsApplied(array $configuration, array $testSets): void
     {
-        $this->assertPageArgumentsEquals($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 
     public static function pageTypeDecoratorIsAppliedDataProvider(): array
@@ -108,13 +108,13 @@ final class StaticVariableTest extends AbstractEnhancerSiteRequestTestCase
                 self::staticVariableDataProviderBuilder($testSet)
             );
         }
-        return $testSets;
+        return self::groupByRouteEnhancers($testSets, withPageType: true);
     }
 
     #[DataProvider('pageTypeDecoratorIsAppliedDataProvider')]
     #[Test]
-    public function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    public function pageTypeDecoratorIsApplied(array $configuration, array $testSets): void
     {
-        parent::pageTypeDecoratorIsApplied($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 }

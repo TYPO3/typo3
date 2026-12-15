@@ -54,7 +54,7 @@ final class RouteTest extends AbstractEnhancerSiteRequestTestCase
         $frenchLanguage = LanguageContext::create(1);
         $plainRouteParameter = VariablesContext::create(Variables::create(['routeParameter' => '{value}']));
         $enforcedRouteParameter = VariablesContext::create(Variables::create(['routeParameter' => '{!value}']));
-        return Permutation::create($variables)
+        $cases = Permutation::create($variables)
             ->withTargets(
                 TestSet::create()
                     ->withMergedApplicables($englishLanguage)
@@ -119,13 +119,14 @@ final class RouteTest extends AbstractEnhancerSiteRequestTestCase
             )
             ->permute()
             ->getTargetsForDataProvider();
+        return self::groupByRouteEnhancers($cases);
     }
 
     #[DataProvider('routeDefaultsAreConsideredDataProvider')]
     #[Test]
-    public function routeDefaultsAreConsidered(TestSet $testSet): void
+    public function routeDefaultsAreConsidered(array $configuration, array $testSets): void
     {
-        $this->assertPageArgumentsEquals($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 
     public static function routeRequirementsHavingAspectsAreConsideredDataProvider(): array
@@ -137,7 +138,7 @@ final class RouteTest extends AbstractEnhancerSiteRequestTestCase
             'aspectName' => 'value',
             'inArguments' => 'staticArguments', // either 'dynamicArguments' or 'staticArguments'
         ]);
-        return Permutation::create($variables)
+        $cases = Permutation::create($variables)
             ->withTargets(
                 TestSet::create()
                     ->withMergedApplicables(LanguageContext::create(0))
@@ -195,13 +196,14 @@ final class RouteTest extends AbstractEnhancerSiteRequestTestCase
             )
             ->permute()
             ->getTargetsForDataProvider();
+        return self::groupByRouteEnhancers($cases);
     }
 
     #[DataProvider('routeRequirementsHavingAspectsAreConsideredDataProvider')]
     #[Test]
-    public function routeRequirementsHavingAspectsAreConsidered(TestSet $testSet): void
+    public function routeRequirementsHavingAspectsAreConsidered(array $configuration, array $testSets): void
     {
-        $this->assertPageArgumentsEquals($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 
     public static function routeRequirementsAreConsideredDataProvider(): array
@@ -232,7 +234,7 @@ final class RouteTest extends AbstractEnhancerSiteRequestTestCase
                 ])
             )->withRequiredApplicables($enhancers['Extbase']),
         ];
-        return Permutation::create($variables)
+        $cases = Permutation::create($variables)
             ->withTargets(
                 TestSet::create()
                     ->withMergedApplicables(LanguageContext::create(0))
@@ -297,13 +299,14 @@ final class RouteTest extends AbstractEnhancerSiteRequestTestCase
             )
             ->permute()
             ->getTargetsForDataProvider();
+        return self::groupByRouteEnhancers($cases);
     }
 
     #[DataProvider('routeRequirementsAreConsideredDataProvider')]
     #[Test]
-    public function routeRequirementsAreConsidered(TestSet $testSet): void
+    public function routeRequirementsAreConsidered(array $configuration, array $testSets): void
     {
-        $this->assertPageArgumentsEquals($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 
     public static function routeIdentifiersAreResolvedDataProvider(): array
@@ -607,7 +610,7 @@ final class RouteTest extends AbstractEnhancerSiteRequestTestCase
                 ]),
         ];
 
-        return Permutation::create($variables)
+        $cases = Permutation::create($variables)
             ->withTargets(
                 TestSet::create()
                     ->withMergedApplicables(LanguageContext::create(0))
@@ -654,12 +657,13 @@ final class RouteTest extends AbstractEnhancerSiteRequestTestCase
             )
             ->permute()
             ->getTargetsForDataProvider();
+        return self::groupByRouteEnhancers($cases);
     }
 
     #[DataProvider('nestedRouteArgumentsAreConsideredDataProvider')]
     #[Test]
-    public function nestedRouteArgumentsAreConsidered(TestSet $testSet): void
+    public function nestedRouteArgumentsAreConsidered(array $configuration, array $testSets): void
     {
-        $this->assertPageArgumentsEquals($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 }

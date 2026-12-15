@@ -90,14 +90,14 @@ final class StaticRangeMapperTest extends AbstractEnhancerSiteRequestTestCase
 
     public static function staticRangeMapperIsAppliedDataProvider(): array
     {
-        return self::staticRangeMapperDataProviderBuilder();
+        return self::groupByRouteEnhancers(self::staticRangeMapperDataProviderBuilder());
     }
 
     #[DataProvider('staticRangeMapperIsAppliedDataProvider')]
     #[Test]
-    public function staticRangeMapperIsApplied(TestSet $testSet): void
+    public function staticRangeMapperIsApplied(array $configuration, array $testSets): void
     {
-        $this->assertPageArgumentsEquals($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 
     public static function pageTypeDecoratorIsAppliedDataProvider(): array
@@ -112,13 +112,13 @@ final class StaticRangeMapperTest extends AbstractEnhancerSiteRequestTestCase
                 self::staticRangeMapperDataProviderBuilder($testSet)
             );
         }
-        return $testSets;
+        return self::groupByRouteEnhancers($testSets, withPageType: true);
     }
 
     #[DataProvider('pageTypeDecoratorIsAppliedDataProvider')]
     #[Test]
-    public function pageTypeDecoratorIsApplied(TestSet $testSet): void
+    public function pageTypeDecoratorIsApplied(array $configuration, array $testSets): void
     {
-        parent::pageTypeDecoratorIsApplied($testSet);
+        $this->assertPageArgumentsEquals($configuration, $testSets);
     }
 }
