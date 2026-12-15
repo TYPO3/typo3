@@ -275,8 +275,8 @@ class SetupDatabaseService
      */
     public function getDatabaseList(): array
     {
-        $connectionParams = $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections'][ConnectionPool::DEFAULT_CONNECTION_NAME];
-        unset($connectionParams['dbname']);
+        $connectionParams = $this->connectionPool->getConnectionParamsByName(ConnectionPool::DEFAULT_CONNECTION_NAME);
+        unset($connectionParams['wrapperClass'], $connectionParams['dbname']);
         if (in_array($connectionParams['driver'] ?? '', ['mysqli', 'pdo_mysql'], true)) {
             // Doctrine's MySQL introspection provider requires a database to be selected on the
             // connection - it runs `SELECT DATABASE()` and rejects NULL - even though listing all
