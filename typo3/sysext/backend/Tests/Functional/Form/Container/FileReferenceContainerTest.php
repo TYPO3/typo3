@@ -56,6 +56,36 @@ final class FileReferenceContainerTest extends FunctionalTestCase
             $html
         );
         self::assertStringNotContainsString('data-bs-target="#', $html);
+        self::assertStringNotContainsString('t3js-hidden-record-prefix', $html);
+    }
+
+    #[Test]
+    public function hiddenFileReferencePrefixesTheCollapseToggleAccessibleName(): void
+    {
+        $this->setUpAdmin();
+        $html = $this->renderFileReference(
+            'data-1-tt_content-13-pi_flexform---data---sDEF---lDEF---settings.image---vDEF',
+            1,
+        );
+
+        self::assertStringContainsString('panel-hidden', $html);
+        self::assertMatchesRegularExpression(
+            '#<button class="panel-button collapsed"[^>]*>\s*<span class="visually-hidden t3js-hidden-record-prefix">Hidden: </span>#',
+            $html,
+        );
+    }
+
+    #[Test]
+    public function visibleFileReferenceHasNoHiddenPrefixOnTheCollapseToggle(): void
+    {
+        $this->setUpAdmin();
+        $html = $this->renderFileReference(
+            'data-1-tt_content-13-pi_flexform---data---sDEF---lDEF---settings.image---vDEF',
+            0,
+        );
+
+        self::assertStringNotContainsString('panel-hidden', $html);
+        self::assertStringNotContainsString('t3js-hidden-record-prefix', $html);
     }
 
     #[Test]
@@ -133,16 +163,23 @@ final class FileReferenceContainerTest extends FunctionalTestCase
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
     }
 
-    private function renderFileReference(string $domObjectId): string
+    private function renderFileReference(string $domObjectId, ?int $hidden = null): string
     {
+        $databaseRow = [
+            'uid' => 42,
+            'pid' => 1,
+            'sys_language_uid' => 0,
+            'uid_local' => [],
+        ];
+        $processedTca = ['ctrl' => []];
+        if ($hidden !== null) {
+            $databaseRow['hidden'] = $hidden;
+            $processedTca['ctrl']['enablecolumns'] = ['disabled' => 'hidden'];
+        }
+
         return $this->renderContainer([
-            'databaseRow' => [
-                'uid' => 42,
-                'pid' => 1,
-                'sys_language_uid' => 0,
-                'uid_local' => [],
-            ],
-            'processedTca' => ['ctrl' => []],
+            'databaseRow' => $databaseRow,
+            'processedTca' => $processedTca,
             'recordTitle' => 'someFile.jpg',
             'parentPageRow' => ['uid' => 1],
             'inlineData' => [],
