@@ -141,7 +141,7 @@ class FileProvider extends AbstractProvider
 
     public function canHandle(): bool
     {
-        return $this->table === 'sys_file';
+        return in_array($this->table, ['sys_file', 'sys_filemount'], true);
     }
 
     /**
