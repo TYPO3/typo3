@@ -1282,8 +1282,15 @@ abstract class AbstractUserAuthentication implements LoggerAwareInterface
         return null;
     }
 
+    /**
+     * @throws \RuntimeException if this object has not been initialized with a session
+     */
     public function getSession(): UserSession
     {
-        return $this->userSession;
+        return $this->userSession ?? throw new \RuntimeException(
+            'The user session of ' . static::class . ' has not been initialized. Use the user object of the current request,'
+            . ' for example from the request attribute "frontend.user", instead of creating or injecting a new one.',
+            1797428778
+        );
     }
 }
