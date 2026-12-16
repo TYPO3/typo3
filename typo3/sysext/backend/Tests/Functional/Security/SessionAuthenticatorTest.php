@@ -85,4 +85,25 @@ final class SessionAuthenticatorTest extends FunctionalTestCase
         self::assertSame(2, $result->principal->context->id);
         self::assertFalse(UserSessionManager::create('BE')->createFromRequestOrAnonymous($request, BackendUserAuthentication::getCookieName())->isAnonymous());
     }
+
+    #[Test]
+    public function userTsConfigConditionsOfASessionMatchTheWorkspaceOfTheUser(): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('be_users')->update('be_users', [
+            'workspace_id' => 1,
+            'TSconfig' => "[workspace.isLive]\nisLiveMatched = yes\n[END]\n[workspace.workspaceId == 1]\nisWorkspaceMatched = yes\n[END]",
+        ], ['uid' => 2]);
+        $session = new BackendUserAuthentication()->createUserSession($this->getBackendUserRecordFromDatabase(2));
+        $request = new ServerRequest('https://typo3-testing.local/typo3/main', 'GET', null, [], ['REMOTE_ADDR' => '127.0.0.1']);
+        $request = $request
+            ->withCookieParams([BackendUserAuthentication::getCookieName() => $session->getJwt()])
+            ->withAttribute('normalizedParams', NormalizedParams::createFromServerParams(['REMOTE_ADDR' => '127.0.0.1']));
+
+        $result = $this->get(SessionAuthenticator::class)->authenticate($request, Realm::backend());
+
+        self::assertInstanceOf(Authenticated::class, $result);
+        $userTsConfig = $result->getAttribute('legacyUser')->getTSConfig();
+        self::assertSame('yes', $userTsConfig['isWorkspaceMatched'] ?? null);
+        self::assertArrayNotHasKey('isLiveMatched', $userTsConfig);
+    }
 }

@@ -22,8 +22,10 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Authentication\Mfa\MfaRequiredException;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Core\ApplicationContext;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -229,6 +231,30 @@ final class BackendUserAuthenticationTest extends FunctionalTestCase
         self::assertArrayNotHasKey('isAdminMatched', $userTsConfig);
         self::assertSame('yes', $userTsConfig['isNotAdminMatched'] ?? null);
         self::assertSame('yes', $userTsConfig['isLoggedInMatched'] ?? null);
+    }
+
+    public static function userTsConfigConditionMatchesWorkspaceOfUserDataProvider(): \Generator
+    {
+        yield 'user in live workspace' => [0, 1, ['isLiveMatched' => 'yes']];
+        yield 'user in custom workspace' => [1, 0, ['isWorkspaceMatched' => 'yes']];
+    }
+
+    #[DataProvider('userTsConfigConditionMatchesWorkspaceOfUserDataProvider')]
+    #[Test]
+    public function userTsConfigConditionMatchesWorkspaceOfUser(int $workspaceOfUser, int $workspaceOfContext, array $expected): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('be_users')->update('be_users', [
+            'workspace_id' => $workspaceOfUser,
+            'TSconfig' => "[workspace.isLive]\nisLiveMatched = yes\n[END]\n[workspace.workspaceId == 1]\nisWorkspaceMatched = yes\n[END]",
+        ], ['uid' => 3]);
+        $context = $this->get(Context::class);
+        $context->setAspect('workspace', new WorkspaceAspect($workspaceOfContext));
+        $subject = GeneralUtility::makeInstance(BackendUserAuthentication::class);
+        $subject->setBeUserByUid(3);
+        $subject->fetchGroupData();
+        self::assertSame($expected, array_intersect_key($subject->getTSConfig(), ['isLiveMatched' => true, 'isWorkspaceMatched' => true]));
+        // The workspace of the request is kept
+        self::assertSame($workspaceOfContext, $context->getPropertyFromAspect('workspace', 'id'));
     }
 
     /**

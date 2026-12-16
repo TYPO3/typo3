@@ -28,6 +28,7 @@ use TYPO3\CMS\Core\Authentication\Pipeline\Realm;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\UserAspect;
+use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -1183,17 +1184,22 @@ class BackendUserAuthentication extends AbstractUserAuthentication
             // which thus reflects the order of the TypoScript in TSconfig)
             $this->userGroupsUID = array_reverse(array_unique(array_reverse($this->userGroupsUID)));
 
-            // User TSconfig conditions like '[backend.user.isAdmin]' are evaluated against the
-            // 'backend.user' aspect. Set the aspect to this user only while the user TSconfig is
-            // parsed. This user is not always the backend user of the request, for example in the
-            // backend user module. Thus, restore the previous aspect after the parsing.
+            // User TSconfig conditions like '[backend.user.isAdmin]' and '[workspace.isLive]' are
+            // evaluated against the 'backend.user' and 'workspace' aspects. Set the aspects to this
+            // user and its workspace only while the user TSconfig is parsed. This user is not always
+            // the backend user of the request, for example in the backend user module. Thus, restore
+            // the previous aspects after the parsing. The workspace is the one stored for the user,
+            // as workspaceInit() needs the group data.
             $context = GeneralUtility::makeInstance(Context::class);
             $previousUserAspect = $context->getAspect('backend.user');
+            $previousWorkspaceAspect = $context->getAspect('workspace');
             $context->setAspect('backend.user', new UserAspect($this));
+            $context->setAspect('workspace', new WorkspaceAspect((int)($this->user['workspace_id'] ?? 0)));
             try {
                 $this->prepareUserTsConfig();
             } finally {
                 $context->setAspect('backend.user', $previousUserAspect);
+                $context->setAspect('workspace', $previousWorkspaceAspect);
             }
 
             // Processing webmounts
