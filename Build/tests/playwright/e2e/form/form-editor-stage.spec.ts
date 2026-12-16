@@ -103,7 +103,7 @@ test.describe('form editor stage', () => {
     await page.keyboard.type('Accept terms');
     await expect(labelField).toHaveText('Accept terms');
     await expect(
-      backend.contentFrame.locator(`[data-element-identifier-path="${pagePath}checkbox-1"]`)
+      backend.contentFrame.locator(`[data-element-identifier-path="${pagePath}checkbox-2"]`)
     ).toContainText('Accept terms');
   });
 
