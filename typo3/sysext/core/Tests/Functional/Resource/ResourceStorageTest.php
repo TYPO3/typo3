@@ -33,6 +33,8 @@ use TYPO3\CMS\Core\Resource\Configuration\FileStorageConfiguration;
 use TYPO3\CMS\Core\Resource\Configuration\FileStorageConfigurationWriter;
 use TYPO3\CMS\Core\Resource\Driver\DriverInterface;
 use TYPO3\CMS\Core\Resource\Driver\LocalDriver;
+use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
+use TYPO3\CMS\Core\Resource\Exception\ExistingTargetFileNameException;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
 use TYPO3\CMS\Core\Resource\Exception\IllegalFileExtensionException;
 use TYPO3\CMS\Core\Resource\File;
@@ -495,6 +497,43 @@ final class ResourceStorageTest extends FunctionalTestCase
 
         self::assertSame($uploadedFilePath, $subject->getUploadedLocalFilePath($uploadedFile));
         self::assertSame('directory__up_loaded.txt', $subject->getUploadedTargetFileName($uploadedFile));
+    }
+
+    #[Test]
+    public function createFileThrowsIfFileExistsByDefault(): void
+    {
+        $folder = $this->createStorageWithAllowedFileExtensions('images', '')->getRootLevelFolder(false);
+        $folder->createFile('my file.txt')->setContents('existing');
+
+        $this->expectException(ExistingTargetFileNameException::class);
+        $this->expectExceptionCode(1792154301);
+        $folder->createFile('my file.txt');
+    }
+
+    #[Test]
+    public function createFileUsesUniqueNameIfFileExistsAndConflictModeIsRename(): void
+    {
+        $folder = $this->createStorageWithAllowedFileExtensions('images', '')->getRootLevelFolder(false);
+        $existingFile = $folder->createFile('my file.txt')->setContents('existing');
+
+        $file = $folder->createFile('my file.txt', DuplicationBehavior::RENAME);
+
+        self::assertSame('my_file_01.txt', $file->getName());
+        self::assertSame('', $file->getContents());
+        self::assertSame('existing', $existingFile->getContents());
+    }
+
+    #[Test]
+    public function createFileEmptiesExistingFileIfConflictModeIsReplace(): void
+    {
+        $folder = $this->createStorageWithAllowedFileExtensions('images', '')->getRootLevelFolder(false);
+        $existingFile = $folder->createFile('my file.txt')->setContents('existing');
+
+        $file = $folder->createFile('my file.txt', DuplicationBehavior::REPLACE);
+
+        self::assertSame($existingFile->getUid(), $file->getUid());
+        self::assertSame('', $file->getContents());
+        self::assertSame(0, $file->getSize());
     }
 
     #[Test]

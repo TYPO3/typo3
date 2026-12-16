@@ -302,9 +302,9 @@ class Folder implements FolderInterface
      * @param string $fileName
      * @return File The new file object
      */
-    public function createFile(string $fileName): File
+    public function createFile(string $fileName, DuplicationBehavior $conflictMode = DuplicationBehavior::CANCEL): File
     {
-        return $this->storage->createFile($fileName, $this);
+        return $this->storage->createFile($fileName, $this, $conflictMode);
     }
 
     /**

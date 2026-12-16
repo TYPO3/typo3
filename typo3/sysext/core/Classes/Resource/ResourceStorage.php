@@ -1926,13 +1926,26 @@ class ResourceStorage implements ResourceStorageInterface
      *
      * @param string $fileName The name of the file to be created
      * @param Folder $targetFolderObject The target folder where the file should be created
+     * @param DuplicationBehavior $conflictMode What to do if the file exists already, REPLACE empties the existing file
      *
+     * @throws Exception\ExistingTargetFileNameException
      * @throws Exception\IllegalFileExtensionException
      * @throws Exception\InsufficientFolderWritePermissionsException
      */
-    public function createFile(string $fileName, Folder $targetFolderObject): ProcessedFile|File|null
+    public function createFile(string $fileName, Folder $targetFolderObject, DuplicationBehavior $conflictMode = DuplicationBehavior::CANCEL): ProcessedFile|File|null
     {
+        if ($conflictMode !== DuplicationBehavior::CANCEL) {
+            $fileName = $this->sanitizeFileName(ltrim($fileName, '/'), $targetFolderObject);
+        }
         $this->assureFileAddPermissions($targetFolderObject, $fileName);
+        if ($conflictMode === DuplicationBehavior::RENAME) {
+            $fileName = $this->getUniqueName($targetFolderObject, $fileName);
+        } elseif ($conflictMode === DuplicationBehavior::REPLACE && $this->driver->fileExistsInFolder($fileName, $targetFolderObject->getIdentifier())) {
+            $file = $this->getFileInFolder($fileName, $targetFolderObject);
+            $this->assureFileReplacePermissions($file);
+            $this->setFileContents($file, '');
+            return $file;
+        }
         $this->eventDispatcher->dispatch(
             new BeforeFileCreatedEvent($fileName, $targetFolderObject)
         );

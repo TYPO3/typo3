@@ -126,7 +126,7 @@ class InaccessibleFolder extends Folder
     /**
      * @throws Exception\InsufficientFolderReadPermissionsException
      */
-    public function createFile(string $fileName): never
+    public function createFile(string $fileName, DuplicationBehavior $conflictMode = DuplicationBehavior::CANCEL): never
     {
         $this->throwInaccessibleException();
     }
