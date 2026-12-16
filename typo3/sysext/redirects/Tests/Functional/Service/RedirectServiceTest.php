@@ -206,9 +206,10 @@ final class RedirectServiceTest extends FunctionalTestCase
         self::assertEquals($targetUrl, $response->getHeader('location')[0]);
     }
 
-    public static function checkRegExpRedirectsDataProvider(): array
+    #[Test]
+    public function checkRegExpRedirects(): void
     {
-        return [
+        $this->assertRedirects(__DIR__ . '/Fixtures/RedirectService_regexp.csv', [
             'regexp redirect respecting query parameter but not keeping them' => [
                 'https://acme.com/index.php?option=com_content&page=some_page',
                 301,
@@ -326,31 +327,7 @@ final class RedirectServiceTest extends FunctionalTestCase
                 'https://anotherdomain.com/offernew',
                 16,
             ],
-        ];
-    }
-
-    #[DataProvider('checkRegExpRedirectsDataProvider')]
-    #[Test]
-    public function checkRegExpRedirects(string $url, int $expectedStatusCode, string $expectedRedirectUri, int $expectedRedirectUid)
-    {
-        $this->importCSVDataSet(__DIR__ . '/Fixtures/RedirectService_regexp.csv');
-        $this->writeSiteConfiguration(
-            'acme-com',
-            $this->buildSiteConfiguration(1, 'https://acme.com/')
-        );
-        $this->setUpFrontendRootPage(
-            1,
-            ['EXT:redirects/Tests/Functional/Service/Fixtures/Redirects.typoscript']
-        );
-
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($url),
-            null,
-            false
-        );
-        self::assertEquals($expectedStatusCode, $response->getStatusCode());
-        self::assertEquals('TYPO3 Redirect ' . $expectedRedirectUid, $response->getHeader('X-Redirect-By')[0]);
-        self::assertEquals($expectedRedirectUri, $response->getHeader('location')[0]);
+        ]);
     }
 
     /**
@@ -409,12 +386,12 @@ final class RedirectServiceTest extends FunctionalTestCase
         self::assertSame($expectedRedirectUri, $response->getHeader('location')[0]);
     }
 
-    public static function samePathWithSameDomainT3TargetDataProvider(): array
+    #[Test]
+    public function samePathWithSameDomainT3Target(): void
     {
-        return [
+        $this->assertRedirects(__DIR__ . '/Fixtures/RedirectService_samePathWithSameDomainT3Target.csv', [
             'flat' => [
                 'https://acme.com/flat-samehost-1',
-                'https://acme.com/',
                 200,
                 null,
                 null,
@@ -422,28 +399,24 @@ final class RedirectServiceTest extends FunctionalTestCase
             // this should redirect and not pass through
             'flat - with query parameters' => [
                 'https://acme.com/flat-samehost-1?param1=value1&cHash=' . self::calculateCacheHash(['id' => '10', 'param1' => 'value1']),
-                'https://acme.com/',
                 301,
                 'https://acme.com/flat-samehost-1',
                 1,
             ],
             'flat keep_query_parameters' => [
                 'https://acme.com/flat-samehost-2',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'flat keep_query_parameters - with query parameters' => [
                 'https://acme.com/flat-samehost-2?param1=value1&cHash=' . self::calculateCacheHash(['id' => '11', 'param1' => 'value1']),
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'flat respect_query_parameters' => [
                 'https://acme.com/flat-samehost-3',
-                'https://acme.com/',
                 200,
                 null,
                 null,
@@ -451,28 +424,24 @@ final class RedirectServiceTest extends FunctionalTestCase
             // this should redirect and not pass through
             'flat respect_query_parameters - with query parameters' => [
                 'https://acme.com/flat-samehost-3?param1=value1',
-                'https://acme.com/',
                 301,
                 'https://acme.com/flat-samehost-3',
                 3,
             ],
             'flat respect_query_parameters and keep_query_parameters' => [
                 'https://acme.com/flat-samehost-4',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'flat respect_query_parameters and keep_query_parameters - with query parameters' => [
                 'https://acme.com/flat-samehost-4?param1=value1&cHash=' . self::calculateCacheHash(['id' => '13', 'param1' => 'value1']),
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'regexp' => [
                 'https://acme.com/regexp-samehost-1',
-                'https://acme.com/',
                 200,
                 null,
                 null,
@@ -480,21 +449,18 @@ final class RedirectServiceTest extends FunctionalTestCase
             // this should redirect and not pass through
             'regexp - with query parameters' => [
                 'https://acme.com/regexp-samehost-1?param1=value1',
-                'https://acme.com/',
                 301,
                 'https://acme.com/regexp-samehost-1',
                 5,
             ],
             'regexp keep_query_parameters' => [
                 'https://acme.com/regexp-samehost-2',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'regexp keep_query_parameters - with query parameters' => [
                 'https://acme.com/regexp-samehost-2?param1=value1&cHash=' . self::calculateCacheHash(['id' => '21', 'param1' => 'value1']),
-                'https://acme.com/',
                 200,
                 null,
                 null,
@@ -502,14 +468,12 @@ final class RedirectServiceTest extends FunctionalTestCase
             // this should redirect and not pass through
             'regexp keep_query_parameters - with query parameters but without cHash' => [
                 'https://acme.com/regexp-samehost-2?param1=value1',
-                'https://acme.com/',
                 301,
                 'https://acme.com/regexp-samehost-2?param1=value1&cHash=' . self::calculateCacheHash(['id' => '21', 'param1' => 'value1']),
                 6,
             ],
             'regexp respect_query_parameters' => [
                 'https://acme.com/regexp-samehost-3',
-                'https://acme.com/',
                 200,
                 null,
                 null,
@@ -517,52 +481,23 @@ final class RedirectServiceTest extends FunctionalTestCase
             // this should redirect and not pass through
             'regexp respect_query_parameters - with query parameters but without cHash' => [
                 'https://acme.com/regexp-samehost-3?param1=value1',
-                'https://acme.com/',
                 301,
                 'https://acme.com/regexp-samehost-3',
                 7,
             ],
             'same host as external target with query arguments in another order than target should pass instead of redirect' => [
                 'https://acme.com/sanatize-samehost-3?param1=value1&param2=value2&param3=&cHash=' . self::calculateCacheHash(['id' => '102', 'param1' => 'value1', 'param2' => 'value2', 'param3' => '']),
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'same host as external target with fragment should pass instead of redirect' => [
                 'https://acme.com/sanatize-samehost-4',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
-        ];
-    }
-
-    #[DataProvider('samePathWithSameDomainT3TargetDataProvider')]
-    #[Test]
-    public function samePathWithSameDomainT3Target(string $url, string $baseUri, int $expectedStatusCode, ?string $expectedRedirectUri, ?int $expectedRedirectUid): void
-    {
-        $this->importCSVDataSet(__DIR__ . '/Fixtures/RedirectService_samePathWithSameDomainT3Target.csv');
-        $this->writeSiteConfiguration(
-            'acme-com',
-            $this->buildSiteConfiguration(1, $baseUri)
-        );
-        $this->setUpFrontendRootPage(
-            1,
-            ['EXT:redirects/Tests/Functional/Service/Fixtures/Redirects.typoscript']
-        );
-
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($url),
-            null,
-            false
-        );
-        self::assertEquals($expectedStatusCode, $response->getStatusCode());
-        if ($expectedRedirectUri) {
-            self::assertEquals('TYPO3 Redirect ' . $expectedRedirectUid, $response->getHeader('X-Redirect-By')[0]);
-            self::assertEquals($expectedRedirectUri, $response->getHeader('location')[0]);
-        }
+        ]);
     }
 
     public static function targetOfRecordLinkTypeIsResolvedDataProvider(): \Generator
@@ -687,103 +622,91 @@ final class RedirectServiceTest extends FunctionalTestCase
         self::assertSame($expectedLocation, $response->getHeader('location')[0] ?? null);
     }
 
-    public static function additionalParametersOfTargetAreAppliedDataProvider(): array
+    #[Test]
+    public function additionalParametersOfTargetAreApplied(): void
     {
-        return [
+        $this->assertRedirects(__DIR__ . '/Fixtures/RedirectService_targetWithAdditionalParameters.csv', [
             'page target' => [
                 'https://acme.com/page',
+                301,
                 'https://acme.com/target?param2=value2&cHash=' . self::calculateCacheHash(['id' => '10', 'param2' => 'value2']),
                 1,
             ],
             'page target drops request parameters' => [
                 'https://acme.com/page?param1=value1',
+                301,
                 'https://acme.com/target?param2=value2&cHash=' . self::calculateCacheHash(['id' => '10', 'param2' => 'value2']),
                 1,
             ],
             'page target with keep_query_parameters' => [
                 'https://acme.com/page-keep?param1=value1',
+                301,
                 'https://acme.com/target?param1=value1&param2=value2&cHash=' . self::calculateCacheHash(['id' => '10', 'param1' => 'value1', 'param2' => 'value2']),
                 2,
             ],
             'external target' => [
                 'https://acme.com/external',
+                301,
                 'https://external.acme.com/target?param2=value2',
                 3,
             ],
             'external target drops request parameters' => [
                 'https://acme.com/external?param1=value1',
+                301,
                 'https://external.acme.com/target?param2=value2',
                 3,
             ],
             'external target with keep_query_parameters' => [
                 'https://acme.com/external-keep?param1=value1',
+                301,
                 'https://external.acme.com/target?param1=value1&param2=value2',
                 4,
             ],
             'external target with keep_query_parameters prefers configured parameters' => [
                 'https://acme.com/external-keep?param2=other',
+                301,
                 'https://external.acme.com/target?param2=value2',
                 4,
             ],
             'page target gets the configured parameters as PHP reads them' => [
                 'https://acme.com/page-list',
+                301,
                 'https://acme.com/target?p=a%2Bb&q=a%20b&tag%5B0%5D=1&tag%5B1%5D=2&cHash=' . self::calculateCacheHash(['id' => '10', 'p' => 'a+b', 'q' => 'a b', 'tag[0]' => '1', 'tag[1]' => '2']),
                 5,
             ],
             'external target keeps the names of the configured parameters' => [
                 'https://acme.com/external-names',
+                301,
                 'https://external.acme.com/target?filter.color=red',
                 6,
             ],
             'external target gets the configured parameters with their values encoded' => [
                 'https://acme.com/external-list',
+                301,
                 'https://external.acme.com/target?q=a%20b&p=a%2Bb&tag%5B%5D=1&tag%5B%5D=2',
                 7,
             ],
             'external target with keep_query_parameters replaces request parameters by the configured and the target parameters' => [
                 'https://acme.com/external-list-keep?q=x%20y&tag[]=5&param3=request',
+                301,
                 'https://external.acme.com/target?q=x%20y&tag%5B0%5D=5&param3=target&tag%5B%5D=1&tag%5B%5D=2',
                 8,
             ],
             'external target with keep_query_parameters replaces a nested entry of a request parameter' => [
                 'https://acme.com/external-nested-keep?tx_news[id]=1&tx_news[action]=show',
+                301,
                 'https://external.acme.com/news?tx_news%5Bid%5D=3&tx_news%5Baction%5D=show',
                 9,
             ],
-        ];
+        ]);
     }
 
-    #[DataProvider('additionalParametersOfTargetAreAppliedDataProvider')]
     #[Test]
-    public function additionalParametersOfTargetAreApplied(string $url, string $expectedRedirectUri, int $expectedRedirectUid): void
+    public function samePathWithSameDomainAndRelativeTarget(): void
     {
-        $this->importCSVDataSet(__DIR__ . '/Fixtures/RedirectService_targetWithAdditionalParameters.csv');
-        $this->writeSiteConfiguration(
-            'acme-com',
-            $this->buildSiteConfiguration(1, 'https://acme.com/')
-        );
-        $this->setUpFrontendRootPage(
-            1,
-            ['EXT:redirects/Tests/Functional/Service/Fixtures/Redirects.typoscript']
-        );
-
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($url),
-            null,
-            false
-        );
-
-        self::assertEquals(301, $response->getStatusCode());
-        self::assertEquals('TYPO3 Redirect ' . $expectedRedirectUid, $response->getHeader('X-Redirect-By')[0]);
-        self::assertEquals($expectedRedirectUri, $response->getHeader('location')[0]);
-    }
-
-    public static function samePathWithSameDomainAndRelativeTargetDataProvider(): array
-    {
-        return [
+        $this->assertRedirects(__DIR__ . '/Fixtures/RedirectService_samePathWithSameDomainAndRelativeTarget.csv', [
             'flat' => [
                 'https://acme.com/flat-samehost-1',
-                'https://acme.com/',
                 200,
                 null,
                 null,
@@ -791,28 +714,24 @@ final class RedirectServiceTest extends FunctionalTestCase
             // this should redirect and not pass through
             'flat - with query parameters' => [
                 'https://acme.com/flat-samehost-1?param1=value1&cHash=' . self::calculateCacheHash(['id' => '10', 'param1' => 'value1']),
-                'https://acme.com/',
                 301,
                 '//acme.com/flat-samehost-1',
                 1,
             ],
             'flat keep_query_parameters' => [
                 'https://acme.com/flat-samehost-2',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'flat keep_query_parameters - with query parameters' => [
                 'https://acme.com/flat-samehost-2?param1=value1&cHash=' . self::calculateCacheHash(['id' => '11', 'param1' => 'value1']),
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'flat respect_query_parameters' => [
                 'https://acme.com/flat-samehost-3',
-                'https://acme.com/',
                 200,
                 null,
                 null,
@@ -820,28 +739,24 @@ final class RedirectServiceTest extends FunctionalTestCase
             // this should redirect and not pass through
             'flat respect_query_parameters - with query parameters' => [
                 'https://acme.com/flat-samehost-3?param1=value1',
-                'https://acme.com/',
                 301,
                 '//acme.com/flat-samehost-3',
                 3,
             ],
             'flat respect_query_parameters and keep_query_parameters' => [
                 'https://acme.com/flat-samehost-4',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'flat respect_query_parameters and keep_query_parameters - with query parameters' => [
                 'https://acme.com/flat-samehost-4?param1=value1&cHash=' . self::calculateCacheHash(['id' => '13', 'param1' => 'value1']),
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'regexp' => [
                 'https://acme.com/regexp-samehost-1',
-                'https://acme.com/',
                 200,
                 null,
                 null,
@@ -849,35 +764,30 @@ final class RedirectServiceTest extends FunctionalTestCase
             // this should redirect and not pass through
             'regexp - with query parameters' => [
                 'https://acme.com/regexp-samehost-1?param1=value1',
-                'https://acme.com/',
                 301,
                 '//acme.com/regexp-samehost-1',
                 5,
             ],
             'regexp keep_query_parameters' => [
                 'https://acme.com/regexp-samehost-2',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'regexp keep_query_parameters - with query parameters' => [
                 'https://acme.com/regexp-samehost-2?param1=value1&cHash=' . self::calculateCacheHash(['id' => '21', 'param1' => 'value1']),
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'regexp keep_query_parameters - with query parameters but without cHash' => [
                 'https://acme.com/regexp-samehost-2?param1=value1',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'regexp respect_query_parameters' => [
                 'https://acme.com/regexp-samehost-3',
-                'https://acme.com/',
                 200,
                 null,
                 null,
@@ -885,67 +795,37 @@ final class RedirectServiceTest extends FunctionalTestCase
             // this should redirect and not pass through
             'regexp respect_query_parameters - with query parameters but without cHash' => [
                 'https://acme.com/regexp-samehost-3?param1=value1',
-                'https://acme.com/',
                 301,
                 '//acme.com/regexp-samehost-3',
                 7,
             ],
-        ];
+        ]);
     }
 
-    #[DataProvider('samePathWithSameDomainAndRelativeTargetDataProvider')]
     #[Test]
-    public function samePathWithSameDomainAndRelativeTarget(string $url, string $baseUri, int $expectedStatusCode, ?string $expectedRedirectUri, ?int $expectedRedirectUid): void
+    public function samePathRedirectsWithExternalTarget(): void
     {
-        $this->importCSVDataSet(__DIR__ . '/Fixtures/RedirectService_samePathWithSameDomainAndRelativeTarget.csv');
-        $this->writeSiteConfiguration(
-            'acme-com',
-            $this->buildSiteConfiguration(1, $baseUri)
-        );
-        $this->setUpFrontendRootPage(
-            1,
-            ['EXT:redirects/Tests/Functional/Service/Fixtures/Redirects.typoscript']
-        );
-
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($url),
-            null,
-            false
-        );
-        self::assertEquals($expectedStatusCode, $response->getStatusCode());
-        if ($expectedRedirectUri) {
-            self::assertEquals('TYPO3 Redirect ' . $expectedRedirectUid, $response->getHeader('X-Redirect-By')[0]);
-            self::assertEquals($expectedRedirectUri, $response->getHeader('location')[0]);
-        }
-    }
-
-    public static function samePathRedirectsWithExternalTargetDataProvider(): array
-    {
-        return [
+        $this->assertRedirects(__DIR__ . '/Fixtures/RedirectService_samePathRedirectsWithExternalTarget.csv', [
             'flat' => [
                 'https://acme.com/flat-samehost-1',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/flat-samehost-1',
                 1,
             ],
             'flat - with query parameters' => [
                 'https://acme.com/flat-samehost-1?param1=value1&cHash=e0527192caa60a6dac1e30af7cfeaf64',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/flat-samehost-1',
                 1,
             ],
             'flat keep_query_parameters' => [
                 'https://acme.com/flat-samehost-2',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/flat-samehost-2',
                 2,
             ],
             'flat keep_query_parameters - with query parameters' => [
                 'https://acme.com/flat-samehost-2?param1=value1',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/flat-samehost-2?param1=value1',
                 2,
@@ -953,14 +833,12 @@ final class RedirectServiceTest extends FunctionalTestCase
             // following will not match at all, so it is expected to be resolved with 200
             'flat respect_query_parameters' => [
                 'https://acme.com/flat-samehost-3',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'flat respect_query_parameters - with query parameters' => [
                 'https://acme.com/flat-samehost-3?param1=value1',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/flat-samehost-3',
                 3,
@@ -968,49 +846,42 @@ final class RedirectServiceTest extends FunctionalTestCase
             // following will not match at all, so it is expected to be resolved with 200
             'flat respect_query_parameters and keep_query_parameters' => [
                 'https://acme.com/flat-samehost-4',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'flat respect_query_parameters and keep_query_parameters - with query parameters' => [
                 'https://acme.com/flat-samehost-4?param1=value1',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/flat-samehost-4?param1=value1',
                 4,
             ],
             'regexp' => [
                 'https://acme.com/regexp-samehost-1',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/regexp-samehost-1',
                 5,
             ],
             'regexp - with query parameters' => [
                 'https://acme.com/regexp-samehost-1?param1=value1',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/regexp-samehost-1',
                 5,
             ],
             'regexp keep_query_parameters' => [
                 'https://acme.com/regexp-samehost-2',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/regexp-samehost-2',
                 6,
             ],
             'regexp keep_query_parameters - with query parameters' => [
                 'https://acme.com/regexp-samehost-2?param1=value1',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/regexp-samehost-2?param1=value1',
                 6,
             ],
             'regexp respect_query_parameters' => [
                 'https://acme.com/regexp-samehost-3',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/regexp-samehost-3',
                 7,
@@ -1018,66 +889,35 @@ final class RedirectServiceTest extends FunctionalTestCase
             // this should redirect and not pass through
             'regexp respect_query_parameters - with query parameters but without cHash' => [
                 'https://acme.com/regexp-samehost-3?param1=value1',
-                'https://acme.com/',
                 301,
                 'https://external.acme.com/regexp-samehost-3',
                 7,
             ],
             'same host as external target with port should pass instead of redirect' => [
                 'https://acme.com/sanatize-samehost-1',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'same host as external target with userinfo should pass instead of redirect' => [
                 'https://acme.com/sanatize-samehost-2',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'same host as external target with query arguments in another order than target should pass instead of redirect' => [
                 'https://acme.com/sanatize-samehost-3?param1=value1&param2=value2&param3=',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
             'same host as external target with fragment should pass instead of redirect' => [
                 'https://acme.com/sanatize-samehost-4',
-                'https://acme.com/',
                 200,
                 null,
                 null,
             ],
-        ];
-    }
-
-    #[DataProvider('samePathRedirectsWithExternalTargetDataProvider')]
-    #[Test]
-    public function samePathRedirectsWithExternalTarget(string $url, string $baseUri, int $expectedStatusCode, ?string $expectedRedirectUri, ?int $expectedRedirectUid): void
-    {
-        $this->importCSVDataSet(__DIR__ . '/Fixtures/RedirectService_samePathRedirectsWithExternalTarget.csv');
-        $this->writeSiteConfiguration(
-            'acme-com',
-            $this->buildSiteConfiguration(1, $baseUri)
-        );
-        $this->setUpFrontendRootPage(
-            1,
-            ['EXT:redirects/Tests/Functional/Service/Fixtures/Redirects.typoscript']
-        );
-
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest($url),
-            null,
-            false
-        );
-        self::assertEquals($expectedStatusCode, $response->getStatusCode());
-        if ($expectedRedirectUri) {
-            self::assertEquals('TYPO3 Redirect ' . $expectedRedirectUid, $response->getHeader('X-Redirect-By')[0]);
-            self::assertEquals($expectedRedirectUri, $response->getHeader('location')[0]);
-        }
+        ]);
     }
 
     #[Test]
@@ -1522,6 +1362,31 @@ final class RedirectServiceTest extends FunctionalTestCase
         self::assertSame($expectedRedirectStatusCode, $response->getStatusCode());
         self::assertSame($expectedRedirectUri, ($response->getHeader('location')[0] ?? ''));
         self::assertSame('TYPO3 Redirect ' . $expectedMatchedRedirectRecordUid, ($response->getHeader('X-Redirect-By')[0] ?? ''));
+    }
+
+    /**
+     * @param array<string, array{string, int, ?string, ?int}> $cases
+     */
+    private function assertRedirects(string $fixture, array $cases): void
+    {
+        $this->importCSVDataSet($fixture);
+        $this->writeSiteConfiguration(
+            'acme-com',
+            $this->buildSiteConfiguration(1, 'https://acme.com/')
+        );
+        $this->setUpFrontendRootPage(
+            1,
+            ['EXT:redirects/Tests/Functional/Service/Fixtures/Redirects.typoscript']
+        );
+
+        foreach ($cases as $description => [$url, $expectedStatusCode, $expectedRedirectUri, $expectedRedirectUid]) {
+            $response = $this->executeFrontendSubRequest(new InternalRequest($url), null, false);
+            self::assertEquals($expectedStatusCode, $response->getStatusCode(), $description);
+            if ($expectedRedirectUri !== null) {
+                self::assertEquals('TYPO3 Redirect ' . $expectedRedirectUid, $response->getHeaderLine('X-Redirect-By'), $description);
+                self::assertEquals($expectedRedirectUri, $response->getHeaderLine('location'), $description);
+            }
+        }
     }
 
     private static function calculateCacheHash(array $params, string $encryptionKey = 'i-am-not-a-secure-encryption-key'): string
