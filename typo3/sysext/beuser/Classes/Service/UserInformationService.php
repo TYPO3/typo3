@@ -20,6 +20,8 @@ namespace TYPO3\CMS\Beuser\Service;
 use TYPO3\CMS\Backend\Module\ModuleProvider;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\VisibilityAspect;
 use TYPO3\CMS\Core\DataHandling\PageDoktypeRegistry;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
@@ -43,6 +45,7 @@ final readonly class UserInformationService
         private PageDoktypeRegistry $pageDoktypeRegistry,
         private SchemaLabelResolver $schemaLabelResolver,
         private SiteFinder $siteFinder,
+        private Context $context,
     ) {}
 
     /**
@@ -77,7 +80,9 @@ final readonly class UserInformationService
             'category_perms' => '',
             $user->usergroup_column => $groupId,
         ];
-        $user->fetchGroupData();
+        $context = clone $this->context;
+        $context->setAspect('visibility', new VisibilityAspect(includeHiddenContent: true, includeScheduledRecords: true));
+        $user->fetchGroupData($context);
 
         $data = $this->convert($user);
         $data['group'] = $usergroupRecord;

@@ -20,6 +20,8 @@ namespace TYPO3\CMS\Core\Tests\Functional\Authentication;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Authentication\GroupResolver;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\VisibilityAspect;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class GroupResolverTest extends FunctionalTestCase
@@ -95,6 +97,22 @@ final class GroupResolverTest extends FunctionalTestCase
     public function resolveGroupsForUserListsSubgroupsBeforeTheirGroup(string $userGroups, array $expectedGroups): void
     {
         $groups = $this->get(GroupResolver::class)->resolveGroupsForUser(['uid' => 42, 'usergroup' => $userGroups], 'be_groups');
+        self::assertSame($expectedGroups, array_map(intval(...), array_column($groups, 'uid')));
+    }
+
+    public static function resolveGroupsForUserIncludesHiddenGroupsIfRequestedByContextDataProvider(): \Generator
+    {
+        yield 'hidden group' => ['11', [14, 11]];
+        yield 'hidden subgroup, deleted subgroup is left out' => ['10', [14, 11, 15, 13, 10]];
+    }
+
+    #[DataProvider('resolveGroupsForUserIncludesHiddenGroupsIfRequestedByContextDataProvider')]
+    #[Test]
+    public function resolveGroupsForUserIncludesHiddenGroupsIfRequestedByContext(string $userGroups, array $expectedGroups): void
+    {
+        $context = new Context();
+        $context->setAspect('visibility', new VisibilityAspect(includeHiddenContent: true));
+        $groups = $this->get(GroupResolver::class)->resolveGroupsForUser(['uid' => 42, 'usergroup' => $userGroups], 'be_groups', $context);
         self::assertSame($expectedGroups, array_map(intval(...), array_column($groups, 'uid')));
     }
 

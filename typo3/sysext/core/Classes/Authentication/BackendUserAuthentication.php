@@ -1100,7 +1100,7 @@ class BackendUserAuthentication extends AbstractUserAuthentication
      *
      * @internal
      */
-    public function fetchGroupData()
+    public function fetchGroupData(?Context $context = null)
     {
         if ($this->user['uid']) {
             // Get lists for the be_user record and set them as default/primary values.
@@ -1126,7 +1126,7 @@ class BackendUserAuthentication extends AbstractUserAuthentication
             // Get the groups and accumulate their permission settings
             $mountOptions = new BackendGroupMountOption((int)($this->user['options'] ?? 0));
             $groupResolver = GeneralUtility::makeInstance(GroupResolver::class);
-            $resolvedGroups = $groupResolver->resolveGroupsForUser($this->user, $this->usergroup_table);
+            $resolvedGroups = $groupResolver->resolveGroupsForUser($this->user, $this->usergroup_table, $context);
             foreach ($resolvedGroups as $groupInfo) {
                 $groupInfo += [
                     'uid' => 0,

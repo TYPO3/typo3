@@ -20,8 +20,14 @@ namespace TYPO3\CMS\Core\Authentication;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Authentication\Event\AfterGroupsResolvedEvent;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Database\Query\QueryBuilder;
+use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
+use TYPO3\CMS\Core\Database\Query\Restriction\EndTimeRestriction;
+use TYPO3\CMS\Core\Database\Query\Restriction\HiddenRestriction;
+use TYPO3\CMS\Core\Database\Query\Restriction\StartTimeRestriction;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -53,12 +59,13 @@ readonly class GroupResolver
      *
      * @param array $userRecord Used for context in PSR-14 event
      * @param string $sourceTable The database table to look up: be_groups / fe_groups depending on context
+     * @param Context|null $context Visibility and date aspects decide which groups are resolved, default restrictions apply if not given
      * @return array List of group records. Note the ordering note above.
      */
-    public function resolveGroupsForUser(array $userRecord, string $sourceTable): array
+    public function resolveGroupsForUser(array $userRecord, string $sourceTable, ?Context $context = null): array
     {
         $originalGroupIds = GeneralUtility::intExplode(',', (string)($userRecord[self::SOURCE_FIELD] ?? ''), true);
-        $resolvedGroups = $this->orderGroupsRecursive($this->fetchGroupsWithSubgroups($sourceTable, $originalGroupIds), $originalGroupIds);
+        $resolvedGroups = $this->orderGroupsRecursive($this->fetchGroupsWithSubgroups($sourceTable, $originalGroupIds, $context), $originalGroupIds);
         $event = $this->eventDispatcher->dispatch(new AfterGroupsResolvedEvent($sourceTable, $resolvedGroups, $originalGroupIds, $userRecord));
         return $event->getGroups();
     }
@@ -159,7 +166,7 @@ readonly class GroupResolver
      * @param int[] $groupIds
      * @return array<int, array<string, mixed>> Group records by uid
      */
-    protected function fetchGroupsWithSubgroups(string $sourceTable, array $groupIds): array
+    protected function fetchGroupsWithSubgroups(string $sourceTable, array $groupIds, ?Context $context = null): array
     {
         if ($groupIds === []) {
             return [];
@@ -167,17 +174,20 @@ readonly class GroupResolver
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable($sourceTable);
         $expr = $queryBuilder->expr();
         $initial = $this->connectionPool->getQueryBuilderForTable($sourceTable);
+        $this->applyContextRestrictions($initial, $context);
         $initial
             ->select('uid')
             ->from($sourceTable)
             ->where($expr->in('uid', $queryBuilder->createNamedParameter($groupIds, Connection::PARAM_INT_ARRAY)));
         $recursive = $this->connectionPool->getQueryBuilderForTable($sourceTable);
+        $this->applyContextRestrictions($recursive, $context);
         $recursive
             ->select('child.uid')
             ->from(self::CTE_NAME, 'found')
             ->innerJoin('found', $sourceTable, 'parent', $expr->eq('parent.uid', $queryBuilder->quoteIdentifier('found.uid')))
             ->innerJoin('parent', $sourceTable, 'child', $expr->inSet('parent.' . self::RECURSIVE_SOURCE_FIELD, $queryBuilder->quoteIdentifier('child.uid'), true));
         $queryBuilder->typo3_withRecursive(self::CTE_NAME, true, $initial, $recursive, [$queryBuilder->quoteIdentifier('uid')]);
+        $this->applyContextRestrictions($queryBuilder, $context);
         $result = $queryBuilder
             ->select('*')
             ->from($sourceTable)
@@ -188,6 +198,27 @@ readonly class GroupResolver
             $groups[(int)$row['uid']] = $row;
         }
         return $groups;
+    }
+
+    /**
+     * Restricts the query by the visibility and date aspects of the given context,
+     * keeps the default restrictions if no context is given.
+     */
+    protected function applyContextRestrictions(QueryBuilder $queryBuilder, ?Context $context): void
+    {
+        if ($context === null) {
+            return;
+        }
+        $visibilityAspect = $context->getAspect('visibility');
+        $restrictions = $queryBuilder->getRestrictions()->removeAll()->add(new DeletedRestriction());
+        if (!$visibilityAspect->includeHiddenContent()) {
+            $restrictions->add(new HiddenRestriction());
+        }
+        if (!$visibilityAspect->includeScheduledRecords()) {
+            $accessTime = $context->getAspect('date')->getTimestampWithMinutePrecision();
+            $restrictions->add(new StartTimeRestriction($accessTime));
+            $restrictions->add(new EndTimeRestriction($accessTime));
+        }
     }
 
     /**
