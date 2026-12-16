@@ -255,7 +255,8 @@ class PreviewUriBuilder
                 $this->rootLine,
                 $this->section,
                 $this->additionalQueryParameters,
-                $context ?? $this->context,
+                // The simulated time is written into the context and must not be the current time of the next call
+                clone ($context ?? $this->context),
                 $this->enrichOptions($options)
             );
             $eventDispatcher->dispatch($event);
@@ -527,30 +528,31 @@ class PreviewUriBuilder
         if ($pageInfo === []) {
             return [];
         }
-        // Initialize access restriction values from current page
-        $access = [
-            'fe_group' => (string)($pageInfo['fe_group'] ?? ''),
-            'starttime' => (int)($pageInfo['starttime'] ?? 0),
-            'endtime' => (int)($pageInfo['endtime'] ?? 0),
-        ];
-        // Only check rootline if the current page has not set extendToSubpages itself
-        if (!(bool)($pageInfo['extendToSubpages'] ?? false)) {
-            // remove the current page from the rootline
-            array_shift($rootLine);
-            foreach ($rootLine as $page) {
-                // Skip root node and pages which do not define extendToSubpages
-                if ((int)($page['uid'] ?? 0) === 0 || !(bool)($page['extendToSubpages'] ?? false)) {
-                    continue;
-                }
-                $access['fe_group'] = (string)($page['fe_group'] ?? '');
-                $access['starttime'] = (int)($page['starttime'] ?? 0);
-                $access['endtime'] = (int)($page['endtime'] ?? 0);
-                // Stop as soon as a page in the rootline has extendToSubpages set
-                break;
+        // The frontend checks the page itself and each page above with "extendToSubpages", so the link has to pass
+        // the restrictions of all of them. The first entry of the root line is the page itself.
+        $restrictingPages = [$pageInfo];
+        foreach (array_slice($rootLine, 1) as $page) {
+            if ((int)($page['uid'] ?? 0) !== 0 && (bool)($page['extendToSubpages'] ?? false)) {
+                $restrictingPages[] = $page;
             }
         }
+        $groupIds = [];
+        $startTime = 0;
+        $endTime = 0;
+        foreach ($restrictingPages as $page) {
+            array_push($groupIds, ...GeneralUtility::intExplode(',', (string)($page['fe_group'] ?? ''), true));
+            $startTime = max($startTime, (int)($page['starttime'] ?? 0));
+            $pageEndTime = (int)($page['endtime'] ?? 0);
+            if ($pageEndTime !== 0) {
+                $endTime = $endTime === 0 ? $pageEndTime : min($endTime, $pageEndTime);
+            }
+        }
+        $currentTime = $context->getPropertyFromAspect('date', 'timestamp');
         $additionalQueryParameters = [];
-        if ((int)$access['fe_group'] === FrontendUserGroup::AnyLogin->value) {
+        // "Hide at login" stays in the list, as it lets a logged-in frontend user pass such a page
+        $simulatedGroupIds = array_diff(array_unique($groupIds), [FrontendUserGroup::Everyone->value, FrontendUserGroup::AnyLogin->value]);
+        // A simulated user in any group passes "show at any login"
+        if (in_array(FrontendUserGroup::AnyLogin->value, $groupIds, true) && max([0, ...$simulatedGroupIds]) === 0) {
             // Simulate the first available fe_group
             $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)
                 ->getQueryBuilderForTable('fe_groups');
@@ -565,31 +567,31 @@ class PreviewUriBuilder
                 ->fetchOne();
 
             if ($activeFeGroupId) {
-                $additionalQueryParameters['ADMCMD_simUser'] = $activeFeGroupId;
+                $simulatedGroupIds[] = $activeFeGroupId;
             }
-        } elseif (!empty($access['fe_group'])) {
-            $additionalQueryParameters['ADMCMD_simUser'] = $access['fe_group'];
+        }
+        if ($simulatedGroupIds !== []) {
+            $additionalQueryParameters['ADMCMD_simUser'] = implode(',', $simulatedGroupIds);
         }
         // PageRepository evaluates 'starttime' against the 'accessTime' of the date aspect, which has a
         // precision of 60 seconds. A 'starttime' carrying seconds is therefore never reached by a simulated
         // access time of that very value, so round up to the first full minute the record is live at.
-        $startTime = $access['starttime'];
         if ($startTime % 60 !== 0) {
             $startTime = intdiv($startTime, 60) * 60 + 60;
         }
-        if ($startTime > $GLOBALS['EXEC_TIME']) {
+        if ($startTime > $currentTime) {
             // simulate access time to ensure PageRepository will find the page and in turn PageRouter will generate
             // a URL for it
             $dateAspect = new DateTimeAspect(DateTimeFactory::createFromTimestamp($startTime));
             $context->setAspect('date', $dateAspect);
             $additionalQueryParameters['ADMCMD_simTime'] = $startTime;
         }
-        if ($access['endtime'] < $GLOBALS['EXEC_TIME'] && $access['endtime'] !== 0) {
+        if ($endTime < $currentTime && $endTime !== 0) {
             // Set access time to page's endtime subtracted one second to ensure PageRepository will find the page and
             // in turn PageRouter will generate a URL for it
-            $dateAspect = new DateTimeAspect(DateTimeFactory::createFromTimestamp($access['endtime'] - 1));
+            $dateAspect = new DateTimeAspect(DateTimeFactory::createFromTimestamp($endTime - 1));
             $context->setAspect('date', $dateAspect);
-            $additionalQueryParameters['ADMCMD_simTime'] = ($access['endtime'] - 1);
+            $additionalQueryParameters['ADMCMD_simTime'] = ($endTime - 1);
         }
         return $additionalQueryParameters;
     }

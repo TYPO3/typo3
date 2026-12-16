@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Frontend\Tests\Functional\Middleware;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
@@ -88,6 +89,14 @@ final class PreviewSimulatorTest extends FunctionalTestCase
                 '/scheduled/subpage',
                 ['ADMCMD_simTime' => '2000000060'],
             ],
+            'simulated group and time show page if parent page needs a group and grandparent page starts in the future' => [
+                '/scheduled/restricted/subpage',
+                ['ADMCMD_simUser' => '1', 'ADMCMD_simTime' => '2000000060'],
+            ],
+            'simulated groups show page if parent and grandparent page need different groups' => [
+                '/restricted/restricted-two/subpage',
+                ['ADMCMD_simUser' => '1,2'],
+            ],
         ];
     }
 
@@ -109,6 +118,118 @@ final class PreviewSimulatorTest extends FunctionalTestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('preview=1;hiddenPages=;', $body);
+    }
+
+    #[Test]
+    public function loggedInFrontendUserSeesPageHiddenAtLoginIfHideAtLoginIsSimulated(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/previewSimulatorCases.csv');
+        $request = new InternalRequest('https://acme.com/hide-at-login');
+        $context = (new InternalRequestContext())->withBackendUserId(1)->withWorkspaceId(0)->withFrontendUserId(1);
+
+        $response = $this->executeFrontendSubRequest($request, $context);
+        $responseWithSimulation = $this->executeFrontendSubRequest($request->withQueryParameter('ADMCMD_simUser', '-1'), $context);
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame(200, $responseWithSimulation->getStatusCode());
+    }
+
+    public static function restrictedPageIsOnlyShownWithPreviewLinkOfBackendDataProvider(): array
+    {
+        return [
+            'page needs a group' => [
+                'pageId' => 2,
+                'frontendUserId' => 0,
+            ],
+            'page allows two groups' => [
+                'pageId' => 19,
+                'frontendUserId' => 0,
+            ],
+            'page is shown at any login' => [
+                'pageId' => 17,
+                'frontendUserId' => 0,
+            ],
+            'page is hidden at login' => [
+                'pageId' => 11,
+                'frontendUserId' => 1,
+            ],
+            'page starts in the future' => [
+                'pageId' => 5,
+                'frontendUserId' => 0,
+            ],
+            'page has expired' => [
+                'pageId' => 13,
+                'frontendUserId' => 0,
+            ],
+            'parent page needs a group' => [
+                'pageId' => 4,
+                'frontendUserId' => 0,
+            ],
+            'parent page is shown at any login' => [
+                'pageId' => 18,
+                'frontendUserId' => 0,
+            ],
+            'parent page is hidden at login' => [
+                'pageId' => 12,
+                'frontendUserId' => 1,
+            ],
+            'parent page starts in the future' => [
+                'pageId' => 6,
+                'frontendUserId' => 0,
+            ],
+            'parent page has expired' => [
+                'pageId' => 14,
+                'frontendUserId' => 0,
+            ],
+            'parent and grandparent page need different groups' => [
+                'pageId' => 10,
+                'frontendUserId' => 0,
+            ],
+            'parent page needs a group, grandparent page starts in the future' => [
+                'pageId' => 8,
+                'frontendUserId' => 0,
+            ],
+            'grandparent page expired earlier than parent page' => [
+                'pageId' => 16,
+                'frontendUserId' => 0,
+            ],
+            'page and parent page need different groups' => [
+                'pageId' => 20,
+                'frontendUserId' => 0,
+            ],
+            'parent page extends no restriction, grandparent page needs a group' => [
+                'pageId' => 22,
+                'frontendUserId' => 0,
+            ],
+            'parent page needs a group, but does not extend it to subpages, grandparent page needs another group' => [
+                'pageId' => 23,
+                'frontendUserId' => 0,
+            ],
+            'parent, grandparent and great-grandparent page restrict' => [
+                'pageId' => 25,
+                'frontendUserId' => 0,
+            ],
+        ];
+    }
+
+    #[DataProvider('restrictedPageIsOnlyShownWithPreviewLinkOfBackendDataProvider')]
+    #[Test]
+    public function restrictedPageIsOnlyShownWithPreviewLinkOfBackend(int $pageId, int $frontendUserId): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/previewSimulatorCases.csv');
+        $this->setUpBackendUser(1);
+        $previewUri = PreviewUriBuilder::create($pageId)->buildUri();
+        $context = (new InternalRequestContext())->withBackendUserId(1)->withWorkspaceId(0);
+        if ($frontendUserId > 0) {
+            $context = $context->withFrontendUserId($frontendUserId);
+        }
+
+        $responseWithoutSimulation = $this->executeFrontendSubRequest(new InternalRequest((string)$previewUri->withQuery('')), $context);
+        $response = $this->executeFrontendSubRequest(new InternalRequest((string)$previewUri), $context);
+
+        self::assertNotSame(200, $responseWithoutSimulation->getStatusCode());
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('page=' . $pageId . ';', (string)$response->getBody());
     }
 
     public static function subpageOfGroupRestrictedPageExtendingToSubpagesDataProvider(): array
