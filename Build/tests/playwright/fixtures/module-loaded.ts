@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Frame, Page } from '@playwright/test';
 
 /**
  * Returns a waiter for the next module loaded into the content frame.
@@ -17,25 +17,39 @@ import { Page } from '@playwright/test';
  * JavaScript items of the document have been processed.
  */
 export async function moduleLoaded(page: Page): Promise<() => Promise<void>> {
-  const initial = await page.evaluate(() => {
-    const w = window as Window & { __typo3ModuleLoadedCounter?: number };
-    if (typeof w.__typo3ModuleLoadedCounter !== 'number') {
-      w.__typo3ModuleLoadedCounter = 0;
-      document.addEventListener('typo3-module-loaded', () => {
-        w.__typo3ModuleLoadedCounter = (w.__typo3ModuleLoadedCounter ?? 0) + 1;
+  const dispatched = await documentEventDispatched(page, 'typo3-module-loaded');
+  return async () => {
+    await dispatched();
+    await javaScriptItemsProcessed(page);
+  };
+}
+
+/**
+ * Returns a waiter for the next event of the given name that reaches the
+ * document of the page, used like moduleLoaded(). The events are counted in
+ * the page and the count is polled, no promise is kept pending in the page
+ * while the triggering action runs.
+ */
+export async function documentEventDispatched(page: Page, eventName: string): Promise<() => Promise<void>> {
+  const initial = await page.evaluate((name) => {
+    const w = window as Window & { __typo3DocumentEventCounters?: Record<string, number> };
+    w.__typo3DocumentEventCounters ??= {};
+    if (typeof w.__typo3DocumentEventCounters[name] !== 'number') {
+      w.__typo3DocumentEventCounters[name] = 0;
+      document.addEventListener(name, () => {
+        w.__typo3DocumentEventCounters[name] = (w.__typo3DocumentEventCounters[name] ?? 0) + 1;
       });
     }
-    return w.__typo3ModuleLoadedCounter;
-  });
+    return w.__typo3DocumentEventCounters[name];
+  }, eventName);
   return async () => {
     await page.waitForFunction(
-      (initial) => {
-        const w = window as Window & { __typo3ModuleLoadedCounter?: number };
-        return (w.__typo3ModuleLoadedCounter ?? 0) > initial;
+      ({ name, initial }) => {
+        const w = window as Window & { __typo3DocumentEventCounters?: Record<string, number> };
+        return (w.__typo3DocumentEventCounters?.[name] ?? 0) > initial;
       },
-      initial,
+      { name: eventName, initial },
     );
-    await javaScriptItemsProcessed(page);
   };
 }
 
@@ -44,6 +58,10 @@ export async function javaScriptItemsProcessed(page: Page): Promise<void> {
   if (frame === null) {
     return;
   }
+  await frameJavaScriptItemsProcessed(frame);
+}
+
+export async function frameJavaScriptItemsProcessed(frame: Frame): Promise<void> {
   // Passed as string, so the dynamic import is resolved through the import
   // map of the frame and not rewritten by the test transpiler. A document
   // that can not resolve the processor can not have JavaScript items either:

@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { Frame, Page } from '@playwright/test';
 import { test, expect, Locator } from '../../fixtures/setup-fixtures';
 import type { BackendPage } from '../../fixtures/backend-page';
+import { frameJavaScriptItemsProcessed } from '../../fixtures/module-loaded';
 
 // The contextual record edit sheet is a modal <dialog>, which makes everything
 // outside of it inert. The context menu of records referenced in the sheet must
@@ -8,12 +9,14 @@ import type { BackendPage } from '../../fixtures/backend-page';
 // close the sheet instead of loading the target behind it.
 
 const contentFromPidField = 'select[data-formengine-input-name$="[content_from_pid]"]';
+const sheetFrames = 'typo3-backend-modal[data-contextual-record-edit] iframe[name="modal_frame"]';
+const fixturePageTitle = 'elements group';
 let fixturePageId: string | undefined;
 
 async function openFixturePage(backend: BackendPage): Promise<void> {
   await backend.gotoModule('web_layout', fixturePageId);
   if (fixturePageId === undefined) {
-    const node = await backend.pageTree.open('styleguide TCA demo', 'elements group');
+    const node = await backend.pageTree.open('styleguide TCA demo', fixturePageTitle);
     const pageId = await node.getAttribute('data-id');
     if (pageId === null || !/^[1-9]\d*$/.test(pageId)) {
       throw new Error('Could not determine the elements group fixture page ID');
@@ -22,9 +25,69 @@ async function openFixturePage(backend: BackendPage): Promise<void> {
   }
 }
 
+// A failed attempt must not leave the page renamed or disabled, the retry
+// looks it up by its title and expects it to be enabled
+async function restoreFixturePage(backend: BackendPage): Promise<void> {
+  await backend.gotoRecordEditor(`edit[pages][${fixturePageId}]`);
+  const title = backend.contentFrame.getByLabel('Page Title');
+  // The switch shows the inverted state of the hidden field, checked means enabled
+  const enabled = backend.contentFrame
+    .locator(`input[role="switch"][data-formengine-input-name="data[pages][${fixturePageId}][hidden]"]`);
+  if (await title.inputValue() === fixturePageTitle && await enabled.isChecked()) {
+    return;
+  }
+  await backend.contentFrame.getByRole('tab', { name: 'General' }).click();
+  await title.fill(fixturePageTitle);
+  await title.press('Tab');
+  await backend.contentFrame.getByRole('tab', { name: 'Access' }).click();
+  await enabled.check();
+  await backend.formEngine.save();
+}
+
+function outerSheetFrame(page: Page): Locator {
+  return page.locator(sheetFrames).first();
+}
+
+function nestedSheetFrame(page: Page): Locator {
+  return page.locator(sheetFrames).nth(1);
+}
+
+async function frameOf(iframe: Locator): Promise<Frame> {
+  const handle = await iframe.elementHandle();
+  try {
+    const frame = await handle?.contentFrame();
+    if (!frame) {
+      throw new Error('The sheet has no frame');
+    }
+    return frame;
+  } finally {
+    await handle?.dispose();
+  }
+}
+
+// The sheet wires its buttons and restores the last active tab of its record
+// once its JavaScript is processed. An interaction before that gets lost or
+// is undone, and sheets of the same record share their last active tab.
+async function sheetReady(iframe: Locator): Promise<void> {
+  await expect(iframe.contentFrame().locator('.t3js-contextual-close')).toBeAttached();
+  await frameJavaScriptItemsProcessed(await frameOf(iframe));
+}
+
+type SheetWindow = Window & { __typo3SheetReloadPending?: boolean };
+
+async function whileSheetReloads(iframe: Locator, action: () => Promise<void>): Promise<void> {
+  const frame = await frameOf(iframe);
+  await frame.evaluate(() => {
+    (window as SheetWindow).__typo3SheetReloadPending = true;
+  });
+  await action();
+  await frame.waitForFunction(() => (window as SheetWindow).__typo3SheetReloadPending === undefined);
+  await sheetReady(iframe);
+}
+
 async function openPagePropertiesSheet(backend: BackendPage, page: Page): Promise<Locator> {
   await backend.contentFrame.locator('typo3-backend-contextual-record-edit-trigger[context="pages"]').click();
-  await expect(page.locator('typo3-backend-modal iframe[name="modal_frame"]')).toBeAttached();
+  await sheetReady(outerSheetFrame(page));
   const sheet = await backend.modal.getModalContent();
   await sheet.getByRole('tab', { name: 'Appearance' }).click();
   return sheet;
@@ -51,6 +114,12 @@ test.describe.serial('context menu in the contextual record edit sheet', () => {
     await openFixturePage(backend);
   });
 
+  test.afterEach(async ({ backend }, testInfo) => {
+    if (testInfo.status !== testInfo.expectedStatus && fixturePageId !== undefined) {
+      await restoreFixturePage(backend);
+    }
+  });
+
   test('a record referenced in the sheet gets a usable context menu', async ({ backend, page }) => {
     let sheet = await openPagePropertiesSheet(backend, page);
 
@@ -58,16 +127,15 @@ test.describe.serial('context menu in the contextual record edit sheet', () => {
       const fieldName = await sheet.locator(contentFromPidField).getAttribute('data-formengine-input-name');
       const pageUid = fieldName.match(/\[pages]\[(\d+)]/)[1];
       // Same message the element browser sends when a record is picked
-      await sheet.evaluate((_el, { fieldName, pageUid }) => {
+      await sheet.evaluate((_el, { fieldName, pageUid, label }) => {
         window.postMessage({
           actionName: 'typo3:elementBrowser:elementAdded',
           fieldName,
           value: 'pages_' + pageUid,
-          label: 'elements group',
+          label,
         }, window.location.origin);
-      }, { fieldName, pageUid });
-      await sheet.locator('button[name="_savedok"]').click();
-      await expect(page.locator('typo3-backend-modal iframe[name="modal_frame"]')).toBeAttached();
+      }, { fieldName, pageUid, label: fixturePageTitle });
+      await whileSheetReloads(outerSheetFrame(page), () => sheet.locator('button[name="_savedok"]').click());
       sheet = await backend.modal.getModalContent();
       await sheet.getByRole('tab', { name: 'Appearance' }).click();
     });
@@ -101,7 +169,9 @@ test.describe.serial('context menu in the contextual record edit sheet', () => {
     await page.locator('.context-menu').getByRole('menuitem', { name: 'Edit', exact: true }).click();
     await expect(sheets).toHaveCount(2);
 
-    const nestedSheet = sheets.last().frameLocator('iframe[name="modal_frame"]').locator('html');
+    const nestedFrame = nestedSheetFrame(page);
+    await sheetReady(nestedFrame);
+    const nestedSheet = nestedFrame.contentFrame().locator('html');
     await expect(nestedSheet.locator('.t3js-contextual-close')).toBeVisible();
     await nestedSheet.locator('.t3js-contextual-close').click();
     await expect(sheets).toHaveCount(1);
@@ -112,19 +182,24 @@ test.describe.serial('context menu in the contextual record edit sheet', () => {
     const sheets = page.locator('typo3-backend-modal[data-contextual-record-edit]');
     const referencedTitle = sheet.locator(`.form-section:has(${contentFromPidField}) .col-title [data-contextmenu-trigger]`);
 
-    for (const title of ['elements group renamed', 'elements group']) {
+    for (const title of [`${fixturePageTitle} renamed`, fixturePageTitle]) {
       await (await contextMenuTriggerInSheet(sheet)).click();
       await page.locator('.context-menu').getByRole('menuitem', { name: 'Edit', exact: true }).click();
       await expect(sheets).toHaveCount(2);
 
-      const nestedSheet = sheets.last().frameLocator('iframe[name="modal_frame"]').locator('html');
+      const nestedFrame = nestedSheetFrame(page);
+      await sheetReady(nestedFrame);
+      const nestedSheet = nestedFrame.contentFrame().locator('html');
       await nestedSheet.getByRole('tab', { name: 'General' }).click();
       await nestedSheet.getByLabel('Page Title').fill(title);
       await nestedSheet.getByLabel('Page Title').press('Tab');
-      await nestedSheet.locator('button[name="_savedok"]').click();
+      await whileSheetReloads(nestedFrame, () => nestedSheet.locator('button[name="_savedok"]').click());
       await expectRecordSaved(page);
-      await nestedSheet.locator('.t3js-contextual-close').click();
-      await expect(sheets).toHaveCount(1);
+      // The sheet below is reloaded to show the saved title
+      await whileSheetReloads(outerSheetFrame(page), async () => {
+        await nestedSheet.locator('.t3js-contextual-close').click();
+        await expect(sheets).toHaveCount(1);
+      });
 
       await sheet.getByRole('tab', { name: 'Appearance' }).click();
       await expect(referencedTitle).toHaveText(title);
@@ -141,7 +216,7 @@ test.describe.serial('context menu in the contextual record edit sheet', () => {
     await (await contextMenuTriggerInSheet(sheet)).click();
     await page.locator('.context-menu').getByRole('menuitem', { name: 'Edit', exact: true }).click();
     await expect(sheets).toHaveCount(2);
-    const nestedSheet = sheets.last().frameLocator('iframe[name="modal_frame"]').locator('html');
+    const nestedSheet = nestedSheetFrame(page).contentFrame().locator('html');
     // The sheet focuses its fullscreen button once it is initialized
     await expect(nestedSheet.locator('.t3js-contextual-fullscreen')).toBeFocused();
     await nestedSheet.locator('.t3js-contextual-close').focus();
@@ -161,7 +236,9 @@ test.describe.serial('context menu in the contextual record edit sheet', () => {
     await expect(hiddenOverlay).toHaveCount(0);
     for (const [action, overlayCount] of [['Disable', 1], ['Enable', 0]] as const) {
       await (await contextMenuTriggerInSheet(sheet)).click();
-      await page.locator('.context-menu').getByRole('menuitem', { name: action }).click();
+      await whileSheetReloads(outerSheetFrame(page), async () => {
+        await page.locator('.context-menu').getByRole('menuitem', { name: action }).click();
+      });
       await expect(hiddenOverlay).toHaveCount(overlayCount);
       await expect(sheets).toHaveCount(1);
       await sheet.getByRole('tab', { name: 'Appearance' }).click();
@@ -187,12 +264,14 @@ test.describe.serial('context menu in the contextual record edit sheet', () => {
     await sheet.getByRole('tab', { name: 'Appearance' }).click();
     await (await contextMenuTriggerInSheet(sheet)).click();
     await page.locator('.context-menu').getByRole('menuitem', { name: 'Disable' }).click();
-    await confirm.getByRole('button', { name: 'Discard changes' }).click();
+    await whileSheetReloads(outerSheetFrame(page), () => confirm.getByRole('button', { name: 'Discard changes' }).click());
     await sheet.getByRole('tab', { name: 'Appearance' }).click();
     await expect(hiddenOverlay).toHaveCount(1);
 
     await (await contextMenuTriggerInSheet(sheet)).click();
-    await page.locator('.context-menu').getByRole('menuitem', { name: 'Enable' }).click();
+    await whileSheetReloads(outerSheetFrame(page), async () => {
+      await page.locator('.context-menu').getByRole('menuitem', { name: 'Enable' }).click();
+    });
     await expect(hiddenOverlay).toHaveCount(0);
   });
 
@@ -207,17 +286,20 @@ test.describe.serial('context menu in the contextual record edit sheet', () => {
 
     await (await contextMenuTriggerInSheet(sheet)).click();
     await page.locator('.context-menu').getByRole('menuitem', { name: 'Edit', exact: true }).click();
-    const nestedSheet = sheets.last().frameLocator('iframe[name="modal_frame"]').locator('html');
+    await expect(sheets).toHaveCount(2);
+    const nestedFrame = nestedSheetFrame(page);
+    await sheetReady(nestedFrame);
+    const nestedSheet = nestedFrame.contentFrame().locator('html');
     await nestedSheet.getByRole('tab', { name: 'General' }).click();
     await nestedSheet.getByLabel('Subtitle').fill('saved on top');
     await nestedSheet.getByLabel('Subtitle').press('Tab');
-    await nestedSheet.locator('button[name="_savedok"]').click();
+    await whileSheetReloads(nestedFrame, () => nestedSheet.locator('button[name="_savedok"]').click());
     await expectRecordSaved(page);
     await nestedSheet.locator('.t3js-contextual-close').click();
 
     await expect(confirm).toBeVisible();
     await expect(confirm.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
-    await confirm.getByRole('button', { name: 'Discard changes' }).click();
+    await whileSheetReloads(outerSheetFrame(page), () => confirm.getByRole('button', { name: 'Discard changes' }).click());
     await sheet.getByRole('tab', { name: 'General' }).click();
     await expect(sheet.getByLabel('Subtitle')).toHaveValue('saved on top');
     await sheet.locator('.t3js-contextual-close').click();
@@ -242,7 +324,7 @@ test.describe.serial('context menu in the contextual record edit sheet', () => {
           label: 'styleguide TCA demo',
         }, window.location.origin);
       }, { fieldName, parentPageId });
-      await sheet.locator('button[name="_savedok"]').click();
+      await whileSheetReloads(outerSheetFrame(page), () => sheet.locator('button[name="_savedok"]').click());
       sheet = await backend.modal.getModalContent();
       await expectRecordSaved(page);
       await sheet.getByRole('tab', { name: 'Appearance' }).click();
@@ -257,15 +339,18 @@ test.describe.serial('context menu in the contextual record edit sheet', () => {
 
     await (await contextMenuTriggerInSheet(sheet)).click();
     await page.locator('.context-menu').getByRole('menuitem', { name: 'Edit', exact: true }).click();
-    const nestedSheet = sheets.last().frameLocator('iframe[name="modal_frame"]').locator('html');
+    await expect(sheets).toHaveCount(2);
+    const nestedFrame = nestedSheetFrame(page);
+    await sheetReady(nestedFrame);
+    const nestedSheet = nestedFrame.contentFrame().locator('html');
     await nestedSheet.getByRole('tab', { name: 'General' }).click();
     await nestedSheet.getByLabel('Subtitle').fill('saved on top');
     await nestedSheet.getByLabel('Subtitle').press('Tab');
-    await nestedSheet.locator('button[name="_savedok"]').click();
+    await whileSheetReloads(nestedFrame, () => nestedSheet.locator('button[name="_savedok"]').click());
     await expectRecordSaved(page);
     await nestedSheet.locator('.t3js-contextual-close').click();
 
-    await confirm.getByRole('button', { name: 'Save', exact: true }).click();
+    await whileSheetReloads(outerSheetFrame(page), () => confirm.getByRole('button', { name: 'Save', exact: true }).click());
     await expect(sheet.locator('.has-change')).toHaveCount(0);
     await expectRecordSaved(page);
     await sheet.getByRole('tab', { name: 'General' }).click();
@@ -307,8 +392,7 @@ test.describe.serial('context menu in the contextual record edit sheet', () => {
       sheet = await openPagePropertiesSheet(backend, page);
       await sheet.locator(contentFromPidField).selectOption({ index: 0 });
       await sheet.locator(`.form-section:has(${contentFromPidField}) .t3js-btn-removeoption`).click();
-      await sheet.locator('button[name="_savedok"]').click();
-      await expect(page.locator('typo3-backend-modal iframe[name="modal_frame"]')).toBeAttached();
+      await whileSheetReloads(outerSheetFrame(page), () => sheet.locator('button[name="_savedok"]').click());
       sheet = await backend.modal.getModalContent();
       await expect(sheet.locator(`.form-section:has(${contentFromPidField}) .col-title`)).toHaveCount(0);
       await sheet.locator('.t3js-contextual-close').click();
