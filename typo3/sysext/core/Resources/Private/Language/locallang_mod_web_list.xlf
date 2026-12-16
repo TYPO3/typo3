@@ -39,6 +39,12 @@
       <trans-unit id="clip_deleteMarkedWarning">
         <source>Are you sure you want to delete all marked records from the table '%s'?</source>
       </trans-unit>
+      <trans-unit id="clip_deleteMarkedReferences">
+        <source>There are references to %s of the marked record(s).</source>
+      </trans-unit>
+      <trans-unit id="clip_deleteMarkedTranslations">
+        <source>%s of the marked record(s) have translations which will be deleted, too.</source>
+      </trans-unit>
       <trans-unit id="showInfo">
         <source>Info</source>
       </trans-unit>

@@ -30,6 +30,7 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Domain\RawRecord;
 use TYPO3\CMS\Core\Domain\Record\ComputedProperties;
 use TYPO3\CMS\Core\EventDispatcher\EventDispatcher;
@@ -40,6 +41,7 @@ use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
+use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\Scenario\DataHandlerFactory;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\Scenario\DataHandlerWriter;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -560,6 +562,39 @@ final class DatabaseRecordListTest extends FunctionalTestCase
         self::assertStringContainsString('Category default language', $listHtml);
         self::assertStringContainsString('Category free translation', $listHtml);
         self::assertStringContainsString('Category connected translation', $listHtml);
+    }
+
+    #[Test]
+    public function rowsContainReferenceAndTranslationCountForBulkDeletion(): void
+    {
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tt_content');
+        $translatedUid = (int)$connection->select(['uid'], 'tt_content', ['header' => 'EN: Content Element #1'])->fetchOne();
+        $referencedUid = (int)$connection->select(['uid'], 'tt_content', ['header' => 'EN: Content Element #2'])->fetchOne();
+        $connection->insert('tt_content', ['pid' => 1100, 'header' => 'Unreferenced', 'CType' => 'text']);
+        $unreferencedUid = (int)$connection->lastInsertId();
+        $dataHandler = $this->get(DataHandler::class);
+        $dataHandler->start(
+            ['tt_content' => ['NEW1' => ['pid' => 1200, 'CType' => 'shortcut', 'records' => 'tt_content_' . $referencedUid]]],
+            []
+        );
+        $dataHandler->process_datamap();
+        self::assertSame([], $dataHandler->errorLog);
+
+        $document = new \DOMDocument();
+        $this->recordList->calcPerms = new Permission(Permission::ALL);
+        @$document->loadHTML($this->recordList->generateList());
+        $xpath = new \DOMXPath($document);
+        $getRow = static function (int $uid) use ($xpath): \DOMElement {
+            $row = $xpath->query('//tr[@data-table="tt_content"][@data-uid="' . $uid . '"]')->item(0);
+            self::assertInstanceOf(\DOMElement::class, $row);
+            return $row;
+        };
+
+        self::assertSame('1', $getRow($referencedUid)->getAttribute('data-reference-count'));
+        self::assertFalse($getRow($referencedUid)->hasAttribute('data-translation-count'));
+        self::assertGreaterThan(0, (int)$getRow($translatedUid)->getAttribute('data-translation-count'));
+        self::assertFalse($getRow($unreferencedUid)->hasAttribute('data-reference-count'));
+        self::assertFalse($getRow($unreferencedUid)->hasAttribute('data-translation-count'));
     }
 
     #[Test]
