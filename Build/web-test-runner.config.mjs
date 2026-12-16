@@ -17,6 +17,9 @@ import { importMapsPlugin } from '@web/dev-server-import-maps';
 import { esbuildPlugin } from '@web/dev-server-esbuild';
 import { readdirSync, statSync, existsSync } from 'fs';
 
+// Browsers inherit this timezone. It differs from UTC on purpose, to reveal code mixing up UTC and local time.
+process.env.TZ = 'Europe/Berlin';
+
 const mode = process.env.MODE || 'prod';
 if (!['dev', 'prod'].includes(mode)) {
   throw new Error(`MODE must be "dev" or "prod", was "${mode}"`);

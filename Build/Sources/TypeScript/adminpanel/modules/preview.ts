@@ -20,6 +20,8 @@
 
       if (this.targetField.value) {
         const initialDate = new Date(parseInt(this.targetField.value, 10) * 1000);
+        // "valueAsDate" reads the UTC parts of a date, whereas the fields contain local time
+        initialDate.setTime(initialDate.getTime() - initialDate.getTimezoneOffset() * 60 * 1000);
         this.dateField.valueAsDate = initialDate;
         this.timeField.valueAsDate = initialDate;
       }
