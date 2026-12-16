@@ -10,58 +10,75 @@ test.beforeEach(async ({ backend }) => {
   });
 });
 
-// Scope to the active tab pane. `.tab-content` includes inactive panes whose
-// children are display:none, breaking `.first()` lookups on cross-tab DOM order.
-const activeTab = '.tab-pane.active';
+// 1x1 transparent PNG
+const pngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
-async function firstFalPanelTitle(backend): Promise<string> {
-  // panel-title contains the filename followed by the relation type
-  // (e.g. "bus_lane.jpg [sys_file_reference]") - split on whitespace to
-  // get just the filename.
-  const raw = (await backend.contentFrame.locator(`${activeTab} .panel-title`).first().textContent()) ?? '';
-  return raw.trim().split(/\s+/)[0];
+function fileField(backend, fieldName: string) {
+  return backend.contentFrame.locator(`fieldset:has(> legend:text-matches("^${fieldName}( |$)"))`);
+}
+
+// Resolved by uid, so the locator keeps pointing to the same record after a save re-renders the form
+async function firstFalRelation(backend) {
+  const field = fileField(backend, 'file_1');
+  const first = field.locator('.form-irre-object').first();
+  await expect(first.locator('.panel-title')).toBeVisible();
+  const objectUid = await first.getAttribute('data-object-uid');
+  if (!objectUid) {
+    throw new Error('The first relation of file_1 has no object uid');
+  }
+  return field.locator(`.form-irre-object[data-object-uid="${objectUid}"]`);
 }
 
 test('FAL relation info modal shows the filename in its title', async ({ backend }) => {
-  const filename = await firstFalPanelTitle(backend);
+  const relation = await firstFalRelation(backend);
+  // The title is the filename followed by the table, e.g. "bus_lane.jpg [sys_file_reference]"
+  const filename = ((await relation.locator('.panel-title').textContent()) ?? '').trim().split(/\s+/)[0];
 
-  const modalContent = await backend.modal.open(
-    backend.contentFrame.locator(`${activeTab} button[data-action="infowindow"]`).first()
-  );
+  const modalContent = await backend.modal.open(relation.locator('button[data-action="infowindow"]'));
 
   await expect(modalContent.locator('.card-title')).toContainText(filename);
 });
 
 test('FAL relation hide button toggles the panel hidden state', async ({ backend }) => {
-  // Hide, then unhide so the DB ends in the original state. Otherwise a retry
-  // against the now-hidden record toggles back to visible and the assertion
-  // for `.panel-hidden` fails.
-  await backend.contentFrame.locator(`${activeTab} .t3js-toggle-visibility-button`).first().click();
-  await backend.formEngine.save();
-  await expect(backend.contentFrame.locator(`${activeTab} .panel-hidden`).first()).toBeAttached();
+  // Toggled twice from the state found, so a retry after a failed attempt works on whatever state is left
+  const relation = await firstFalRelation(backend);
+  const initiallyHidden = /\bpanel-hidden\b/.test((await relation.getAttribute('class')) ?? '');
 
-  await backend.contentFrame.locator(`${activeTab} .panel-hidden .t3js-toggle-visibility-button`).first().click();
-  await backend.formEngine.save();
-  await expect(backend.contentFrame.locator(`${activeTab} .panel-hidden`)).toHaveCount(0);
+  for (const hidden of [!initiallyHidden, initiallyHidden]) {
+    await relation.locator('.t3js-toggle-visibility-button').click();
+    await backend.formEngine.save();
+    if (hidden) {
+      await expect(relation).toHaveClass(/\bpanel-hidden\b/);
+    } else {
+      await expect(relation).not.toHaveClass(/\bpanel-hidden\b/);
+    }
+  }
 });
 
 test('FAL relation delete removes the inline record', async ({ backend, page }) => {
-  const filename = await firstFalPanelTitle(backend);
+  // Delete a relation added by this test, the seeded relations are needed by retries and later tests
+  const field = fileField(backend, 'file_1');
+  const filename = 'deleted' + Date.now() + '.png';
+  const fileChooserPromise = page.waitForEvent('filechooser');
+  await field.getByRole('button', { name: 'Select & upload files' }).click();
+  const fileChooser = await fileChooserPromise;
+  await fileChooser.setFiles([{ name: filename, mimeType: 'image/png', buffer: Buffer.from(pngBase64, 'base64') }]);
+  await expect(field.locator('.panel-title', { hasText: filename })).toBeVisible({ timeout: 12000 });
+  await backend.formEngine.save();
+  const relation = field.locator('.form-irre-object').filter({ hasText: filename });
+  await expect(relation.locator('.panel-title')).toBeVisible();
 
-  await backend.contentFrame.locator(`${activeTab} .t3js-editform-delete-inline-record`).first().click();
-
+  await relation.locator('.t3js-editform-delete-inline-record').click();
   const dialog = page.locator('typo3-backend-modal > dialog');
   await expect(dialog).toBeVisible();
   await backend.modal.click({ name: 'yes' });
   await expect(dialog).not.toBeVisible();
+  await expect(relation).toHaveCount(0);
 
   await backend.formEngine.save();
 
-  await expect(backend.contentFrame.locator(`${activeTab} .form-section`).first()).not.toContainText(filename);
+  await expect(field.locator('.panel-title', { hasText: filename })).toHaveCount(0);
 });
-
-// 1x1 transparent PNG
-const pngBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
 test('an invalid file is reported in a notification and the valid files are uploaded', async ({ backend, page }) => {
   const validFileName = 'valid' + Date.now() + '.png';
@@ -82,10 +99,6 @@ test('an invalid file is reported in a notification and the valid files are uplo
   await expect(field.locator('.panel-title', { hasText: validFileName })).toBeVisible({ timeout: 12000 });
   await expect(backend.contentFrame.locator('.upload-queue-item', { hasText: invalidFileName })).toHaveCount(0);
 });
-
-function fileField(backend, fieldName: string) {
-  return backend.contentFrame.locator(`fieldset:has(> legend:text-matches("^${fieldName}( |$)"))`);
-}
 
 test('FAL relations can be sorted with Alt+ArrowUp/Down and moved to the ends with Alt+Shift+ArrowUp/Down', async ({ backend, page }) => {
   const field = fileField(backend, 'file_1');

@@ -1,6 +1,7 @@
 import { test, expect } from '../../fixtures/setup-fixtures';
 import type { Page } from '@playwright/test';
 import type { BackendPage } from '../../fixtures/backend-page';
+import { documentEventDispatched } from '../../fixtures/module-loaded';
 
 const filterInputSelector = '#typo3-pagetree-toolbar .search-input';
 const treeNodesListSelector = '#typo3-pagetree-tree .nodes-list';
@@ -17,21 +18,14 @@ test.describe('Page tree selection across a filter', () => {
     }
   });
 
-  // The filter input is debounced, so wait for the tree to report the filter
-  function waitForTreeEvent(page: Page, eventName: string): Promise<void> {
-    return page.evaluate((name) => new Promise<void>((resolve) => {
-      document.querySelector('typo3-backend-navigation-component-pagetree-tree')
-        .addEventListener(name, () => resolve(), { once: true });
-    }), eventName);
-  }
-
   async function selectFilteredPage(page: Page, backend: BackendPage, filter: string, title: string): Promise<void> {
     const treeNodes = page.locator(treeNodesListSelector);
     const filterInput = page.locator(filterInputSelector);
 
-    const filterApplied = waitForTreeEvent(page, 'typo3:tree:filter-applied');
+    // The filter input is debounced, so wait for the tree to report the filter
+    const filterApplied = await documentEventDispatched(page, 'typo3:tree:filter-applied');
     await filterInput.fill(filter);
-    await filterApplied;
+    await filterApplied();
     await backend.pageTree.isReady();
 
     const node = treeNodes.locator('[role="treeitem"]', { hasText: new RegExp(`^\\s*${title}\\s*$`) });
@@ -39,9 +33,9 @@ test.describe('Page tree selection across a filter', () => {
     await node.click();
     await expect(node).toHaveClass(/node-selected/);
 
-    const filterReset = waitForTreeEvent(page, 'typo3:tree:filter-reset');
+    const filterReset = await documentEventDispatched(page, 'typo3:tree:filter-reset');
     await filterInput.fill('');
-    await filterReset;
+    await filterReset();
     await backend.pageTree.isReady();
   }
 
