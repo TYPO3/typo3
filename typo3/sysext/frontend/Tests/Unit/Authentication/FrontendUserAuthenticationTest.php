@@ -33,6 +33,15 @@ final class FrontendUserAuthenticationTest extends UnitTestCase
 {
     protected bool $resetSingletonInstances = true;
 
+    #[Test]
+    public function getSessionThrowsExceptionIfSessionIsNotInitialized(): void
+    {
+        $subject = new FrontendUserAuthentication();
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionCode(1797428778);
+        $subject->getSession();
+    }
+
     /**
      * Setting and immediately removing session data should be handled correctly.
      * No write operations should be made
