@@ -23,15 +23,25 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Backend\Routing\Event\BeforePagePreviewUriGeneratedEvent;
 use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\DateTimeAspect;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Domain\DateTimeFactory;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Versioning\VersionState;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class PreviewUriBuilderTest extends FunctionalTestCase
 {
+    use SiteBasedTestTrait;
+
+    protected const LANGUAGE_PRESETS = [
+        'EN' => ['id' => 0, 'title' => 'English', 'locale' => 'en_US.UTF8'],
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -256,10 +266,9 @@ final class PreviewUriBuilderTest extends FunctionalTestCase
     #[Test]
     public function simulatedTimeIsRoundedUpToFullMinutes(int $currentTime, int $startTime, ?int $expectedSimulatedTime): void
     {
-        $GLOBALS['EXEC_TIME'] = $currentTime;
         $pageInfo = ['uid' => 1, 'starttime' => $startTime, 'endtime' => 0];
 
-        $parameters = PreviewUriBuilder::getAdditionalQueryParametersForAccessRestrictedPages($pageInfo, new Context(), [$pageInfo]);
+        $parameters = PreviewUriBuilder::getAdditionalQueryParametersForAccessRestrictedPages($pageInfo, $this->createContextWithTime($currentTime), [$pageInfo]);
 
         self::assertSame($expectedSimulatedTime, $parameters['ADMCMD_simTime'] ?? null);
     }
@@ -267,9 +276,8 @@ final class PreviewUriBuilderTest extends FunctionalTestCase
     #[Test]
     public function simulatedTimeIsAppliedToDateAspectWithinPageRepositoryPrecision(): void
     {
-        $GLOBALS['EXEC_TIME'] = mktime(9, 13, 45, 8, 4, 2026);
         $startTime = mktime(9, 13, 21, 8, 4, 2026);
-        $context = new Context();
+        $context = $this->createContextWithTime(mktime(9, 13, 45, 8, 4, 2026));
         $pageInfo = ['uid' => 1, 'starttime' => $startTime, 'endtime' => 0];
 
         PreviewUriBuilder::getAdditionalQueryParametersForAccessRestrictedPages($pageInfo, $context, [$pageInfo]);
@@ -281,14 +289,539 @@ final class PreviewUriBuilderTest extends FunctionalTestCase
     #[Test]
     public function simulatedTimeForEndTimeStaysOneSecondBeforeExpiration(): void
     {
-        $GLOBALS['EXEC_TIME'] = mktime(9, 13, 45, 8, 4, 2026);
         $endTime = mktime(9, 12, 30, 8, 4, 2026);
-        $context = new Context();
+        $context = $this->createContextWithTime(mktime(9, 13, 45, 8, 4, 2026));
         $pageInfo = ['uid' => 1, 'starttime' => 0, 'endtime' => $endTime];
 
         $parameters = PreviewUriBuilder::getAdditionalQueryParametersForAccessRestrictedPages($pageInfo, $context, [$pageInfo]);
 
         self::assertSame($endTime - 1, $parameters['ADMCMD_simTime']);
         self::assertLessThan($endTime, $context->getPropertyFromAspect('date', 'accessTime'));
+    }
+
+    public static function previewLinkContainsRestrictionsOfPageAndParentPagesDataProvider(): array
+    {
+        return [
+            'page needs a group' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                    'fe_group' => '1',
+                ],
+                'parentPages' => [],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '1',
+                ],
+            ],
+            'page allows two groups' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                    'fe_group' => '1,2',
+                ],
+                'parentPages' => [],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '1,2',
+                ],
+            ],
+            'parent page needs a group' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '2',
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '2',
+                ],
+            ],
+            'parent page needs a group, but does not extend it to subpages' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 0,
+                        'fe_group' => '2',
+                    ],
+                ],
+                'expectedParameters' => [],
+            ],
+            'parent and grandparent page need different groups' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '2',
+                    ],
+                    [
+                        'uid' => 1,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '1',
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '2,1',
+                ],
+            ],
+            'page extends its group to subpages, parent page needs another group' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                    'extendToSubpages' => 1,
+                    'fe_group' => '1',
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '2',
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '1,2',
+                ],
+            ],
+            'page and parent page need different groups' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                    'fe_group' => '1',
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '2',
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '1,2',
+                ],
+            ],
+            'parent page extends no restriction, grandparent page needs a group' => [
+                'pageInfo' => [
+                    'uid' => 4,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 3,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '',
+                    ],
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '1',
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '1',
+                ],
+            ],
+            'parent page needs a group, but does not extend it to subpages, grandparent page needs another group' => [
+                'pageInfo' => [
+                    'uid' => 4,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 3,
+                        'extendToSubpages' => 0,
+                        'fe_group' => '2',
+                    ],
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '1',
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '1',
+                ],
+            ],
+            'parent, grandparent and great-grandparent page restrict' => [
+                'pageInfo' => [
+                    'uid' => 4,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 3,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '2',
+                    ],
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '1',
+                    ],
+                    [
+                        'uid' => 1,
+                        'extendToSubpages' => 1,
+                        'starttime' => 1800003600,
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '2,1',
+                    'ADMCMD_simTime' => '1800003600',
+                ],
+            ],
+            'parent and grandparent page need the same group' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '1',
+                    ],
+                    [
+                        'uid' => 1,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '1',
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '1',
+                ],
+            ],
+            'page needs a group, parent page extends no restriction' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                    'fe_group' => '1',
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '',
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '1',
+                ],
+            ],
+            'restriction of the page tree root is ignored' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 0,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '2',
+                    ],
+                ],
+                'expectedParameters' => [],
+            ],
+            'page is shown at any login' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                    'fe_group' => '-2',
+                ],
+                'parentPages' => [],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '3',
+                ],
+            ],
+            'parent page is shown at any login' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '-2',
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '3',
+                ],
+            ],
+            'parent page is shown at any login, grandparent page needs a group' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '-2',
+                    ],
+                    [
+                        'uid' => 1,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '1',
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '1',
+                ],
+            ],
+            'page is hidden at login' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                    'fe_group' => '-1',
+                ],
+                'parentPages' => [],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '-1',
+                ],
+            ],
+            'parent page is hidden at login' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '-1',
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '-1',
+                ],
+            ],
+            'parent page is disabled, which needs no parameter' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'hidden' => 1,
+                    ],
+                ],
+                'expectedParameters' => [],
+            ],
+            'parent page needs a group, grandparent page starts in the future' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'fe_group' => '1',
+                    ],
+                    [
+                        'uid' => 1,
+                        'extendToSubpages' => 1,
+                        'starttime' => 1800003600,
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simUser' => '1',
+                    'ADMCMD_simTime' => '1800003600',
+                ],
+            ],
+            'parent page starts later than grandparent page' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'starttime' => 1800007200,
+                    ],
+                    [
+                        'uid' => 1,
+                        'extendToSubpages' => 1,
+                        'starttime' => 1800003600,
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simTime' => '1800007200',
+                ],
+            ],
+            'grandparent page starts later than parent page' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'starttime' => 1800003600,
+                    ],
+                    [
+                        'uid' => 1,
+                        'extendToSubpages' => 1,
+                        'starttime' => 1800007200,
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simTime' => '1800007200',
+                ],
+            ],
+            'grandparent page expired earlier than parent page' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'endtime' => 1799996400,
+                    ],
+                    [
+                        'uid' => 1,
+                        'extendToSubpages' => 1,
+                        'endtime' => 1799992800,
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simTime' => '1799992799',
+                ],
+            ],
+            'parent page expired earlier than grandparent page' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'endtime' => 1799992800,
+                    ],
+                    [
+                        'uid' => 1,
+                        'extendToSubpages' => 1,
+                        'endtime' => 1799996400,
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simTime' => '1799992799',
+                ],
+            ],
+            'parent page starts in the future' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'starttime' => 1800003600,
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simTime' => '1800003600',
+                ],
+            ],
+            'parent page starts in the future, but does not extend it to subpages' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 0,
+                        'starttime' => 1800003600,
+                    ],
+                ],
+                'expectedParameters' => [],
+            ],
+            'parent page has expired' => [
+                'pageInfo' => [
+                    'uid' => 3,
+                ],
+                'parentPages' => [
+                    [
+                        'uid' => 2,
+                        'extendToSubpages' => 1,
+                        'endtime' => 1799996400,
+                    ],
+                ],
+                'expectedParameters' => [
+                    'ADMCMD_simTime' => '1799996399',
+                ],
+            ],
+        ];
+    }
+
+    #[DataProvider('previewLinkContainsRestrictionsOfPageAndParentPagesDataProvider')]
+    #[Test]
+    public function previewLinkContainsRestrictionsOfPageAndParentPages(array $pageInfo, array $parentPages, array $expectedParameters): void
+    {
+        $parameters = PreviewUriBuilder::getAdditionalQueryParametersForAccessRestrictedPages($pageInfo, $this->createContextWithTime(1800000000), [$pageInfo, ...$parentPages]);
+
+        self::assertSame($expectedParameters, array_map(static fn(mixed $value): string => (string)$value, $parameters));
+    }
+
+    #[Test]
+    public function previewLinkContainsNoGroupIfNoActiveFrontendGroupExists(): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('fe_groups')->update('fe_groups', ['hidden' => 1], ['uid' => 3]);
+        $pageInfo = [
+            'uid' => 3,
+            'fe_group' => '-2',
+        ];
+
+        $parameters = PreviewUriBuilder::getAdditionalQueryParametersForAccessRestrictedPages($pageInfo, $this->createContextWithTime(1800000000), [$pageInfo]);
+
+        self::assertSame([], $parameters);
+    }
+
+    #[Test]
+    public function previewLinkUsesCurrentTimeOfContext(): void
+    {
+        $GLOBALS['EXEC_TIME'] = 1800000000;
+        $context = $this->createContextWithTime(1800007200);
+        $pageInfo = [
+            'uid' => 3,
+            'starttime' => 1800003600,
+            'endtime' => 1800005400,
+        ];
+
+        $parameters = PreviewUriBuilder::getAdditionalQueryParametersForAccessRestrictedPages($pageInfo, $context, [$pageInfo]);
+
+        self::assertSame(['ADMCMD_simTime' => 1800005399], $parameters);
+    }
+
+    #[Test]
+    public function buildUriReturnsSameLinkWhenCalledTwice(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../../../core/Tests/Functional/Fixtures/be_users_admin.csv');
+        $this->setUpBackendUser(1);
+        $this->writeSiteConfiguration('preview', $this->buildSiteConfiguration(1, 'https://example.com/'), [$this->buildDefaultLanguageConfiguration('EN', '/')]);
+        $startTime = intdiv($this->get(Context::class)->getPropertyFromAspect('date', 'timestamp'), 60) * 60 + 3600;
+        $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['starttime' => $startTime], ['uid' => 4]);
+        $subject = PreviewUriBuilder::create(4);
+
+        $firstUri = (string)$subject->buildUri();
+
+        self::assertStringContainsString('ADMCMD_simTime=' . $startTime, $firstUri);
+        self::assertSame($firstUri, (string)$subject->buildUri());
+    }
+
+    #[Test]
+    public function buildUriDoesNotChangeTimeOfGivenContext(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../../../core/Tests/Functional/Fixtures/be_users_admin.csv');
+        $this->setUpBackendUser(1);
+        $this->writeSiteConfiguration('preview', $this->buildSiteConfiguration(1, 'https://example.com/'), [$this->buildDefaultLanguageConfiguration('EN', '/')]);
+        $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['starttime' => 1800003600], ['uid' => 4]);
+        $context = $this->createContextWithTime(1800000000);
+
+        $uri = (string)PreviewUriBuilder::create(4)->buildUri(null, $context);
+
+        self::assertStringContainsString('ADMCMD_simTime=1800003600', $uri);
+        self::assertSame(1800000000, $context->getPropertyFromAspect('date', 'timestamp'));
+    }
+
+    private function createContextWithTime(int $timestamp): Context
+    {
+        $context = new Context();
+        $context->setAspect('date', new DateTimeAspect(DateTimeFactory::createFromTimestamp($timestamp)));
+        return $context;
     }
 }

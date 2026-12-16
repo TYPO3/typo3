@@ -26,3 +26,8 @@
     fieldToParameterMap.uid = record_uid
     useDefaultLanguageRecord = 0
 }"
+"fe_groups"
+,"uid","pid","deleted","hidden","title"
+,1,1,1,0,"Deleted group"
+,2,1,0,1,"Hidden group"
+,3,1,0,0,"Active group"

@@ -133,6 +133,11 @@ final class PreviewControllerTest extends FunctionalTestCase
                 ['path' => '/scheduled-in-draft', 'ADMCMD_simUser' => null],
                 ['path' => '/scheduled-in-draft', 'ADMCMD_simUser' => null],
             ],
+            'parent page needs a group, grandparent page starts in the future' => [
+                32,
+                ['path' => '/section/restricted/page', 'ADMCMD_simUser' => '1'],
+                ['path' => '/section/restricted/page', 'ADMCMD_simUser' => '1'],
+            ],
         ];
     }
 
@@ -178,6 +183,9 @@ final class PreviewControllerTest extends FunctionalTestCase
             'page with start time in the future' => [11, 'Scheduled'],
             'page with end time in the past' => [12, 'Expired'],
             'page with start time in the future in draft version only' => [13, 'Scheduled in draft (draft)'],
+            'parent page needs a group, grandparent page starts in the future' => [32, 'Page in restricted section'],
+            'grandparent page starts later than parent page' => [34, 'Page in scheduled subsection'],
+            'parent page starts in the future in draft version only' => [35, 'Page below scheduled in draft'],
         ];
     }
 
@@ -225,6 +233,8 @@ final class PreviewControllerTest extends FunctionalTestCase
             'page with start time in the future' => [11, 'Scheduled'],
             'page with end time in the past' => [12, 'Expired'],
             'page with start time in the future in draft version only' => [13, 'Scheduled in draft (draft)'],
+            'grandparent page starts later than parent page' => [34, 'Page in scheduled subsection'],
+            'parent page starts in the future in draft version only' => [35, 'Page below scheduled in draft'],
         ];
     }
 
