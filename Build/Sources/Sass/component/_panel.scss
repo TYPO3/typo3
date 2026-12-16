@@ -221,7 +221,6 @@
 // Heading
 //
 .panel-heading {
-    container-type: inline-size;
     font-size: var(--typo3-font-size);
     font-weight: normal;
     position: relative;
@@ -263,6 +262,7 @@
 .panel-heading-row {
     flex-grow: 1;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     max-width: 100%;
     gap: .5rem;
@@ -271,23 +271,24 @@
         width: auto;
     }
 
-    &-spread {
-        flex-wrap: wrap;
-        justify-content: space-between;
+    // Up to a row width of 500px a button takes a line of its own, a title
+    // leaves room for small actions only, and wrapped actions are indented.
+    // Percentages refer to the width of the row. The calculation is at least
+    // the row width up to 500px and negative above, where it is clamped to 0.
+    > .panel-button {
+        flex-basis: calc(100% + (500px - 100%) * 99999);
     }
-}
 
-@container (max-width: 500px) {
-    .panel-heading-row {
-        flex-wrap: wrap;
+    > .panel-title {
+        flex-basis: clamp(0px, 100% + (500px - 100%) * 99999, 100% - 6rem);
+    }
 
-        .panel-button {
-            flex-basis: 100%;
-        }
+    > .panel-actions {
+        padding-inline-start: clamp(0px, 100% + (500px - 100%) * 99999, var(--icon-size-small) + .25rem);
+    }
 
-        .panel-actions {
-            padding-inline-start: calc(var(--icon-size-small) + .25rem);
-        }
+    &-spread {
+        justify-content: space-between;
     }
 }
 
