@@ -59,7 +59,7 @@ abstract class AbstractFormProtection
      */
     public function clean()
     {
-        $this->sessionToken = '';
+        $this->sessionToken = null;
         $this->persistSessionToken();
     }
 

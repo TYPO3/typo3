@@ -53,6 +53,21 @@ final class InstallToolFormProtectionTest extends UnitTestCase
     }
 
     #[Test]
+    public function tokenGeneratedAfterCleanIsValidInNextRequest(): void
+    {
+        $_SESSION = [];
+        $formName = 'foo';
+        $subject = new InstallToolFormProtection();
+        $tokenBeforeClean = $subject->generateToken($formName);
+        $subject->clean();
+        $tokenAfterClean = $subject->generateToken($formName);
+
+        $subjectInNextRequest = new InstallToolFormProtection();
+        self::assertTrue($subjectInNextRequest->validateToken($tokenAfterClean, $formName));
+        self::assertFalse($subjectInNextRequest->validateToken($tokenBeforeClean, $formName));
+    }
+
+    #[Test]
     public function persistSessionTokenWritesTokensToSession(): void
     {
         $_SESSION['installToolFormToken'] = 'foo';
