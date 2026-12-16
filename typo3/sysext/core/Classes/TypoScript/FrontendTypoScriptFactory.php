@@ -53,7 +53,7 @@ final readonly class FrontendTypoScriptFactory
         private LossyTokenizer $tokenizer,
         private IncludeTreeTraverser $includeTreeTraverser,
         private ConditionVerdictAwareIncludeTreeTraverser $includeTreeTraverserConditionVerdictAware,
-        private SiteTypoScriptHashCalculator $siteTypoScriptHashCalculator,
+        private SiteTypoScriptHashCalculator $siteTypoScriptHashCalculator = new SiteTypoScriptHashCalculator(),
     ) {}
 
     /**

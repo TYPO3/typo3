@@ -18,13 +18,22 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Tests\Functional\TypoScript;
 
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Container\ContainerInterface;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend;
 use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Cache\Frontend\PhpFrontend;
 use TYPO3\CMS\Core\Configuration\SiteWriter;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Site\SiteSettingsService;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
+use TYPO3\CMS\Core\TypoScript\FrontendTypoScriptFactory;
+use TYPO3\CMS\Core\TypoScript\IncludeTree\SysTemplateTreeBuilder;
+use TYPO3\CMS\Core\TypoScript\IncludeTree\Traverser\ConditionVerdictAwareIncludeTreeTraverser;
+use TYPO3\CMS\Core\TypoScript\IncludeTree\Traverser\IncludeTreeTraverser;
+use TYPO3\CMS\Core\TypoScript\Tokenizer\LossyTokenizer;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -177,6 +186,40 @@ final class FrontendTypoScriptFactorySiteTest extends FunctionalTestCase
         $this->flushSystemCaches();
         self::assertStringContainsString('Variant: default', $this->renderPage());
         self::assertStringContainsString('Variant: special', $this->renderPage(['variant' => 'special']));
+    }
+
+    /**
+     * The factory is not a public service, extensions instantiate it
+     * with the constructor arguments it had up to TYPO3 v14.3.14.
+     */
+    #[Test]
+    public function factoryCanBeInstantiatedWithoutSiteTypoScriptHashCalculator(): void
+    {
+        copy(
+            __DIR__ . '/Fixtures/FrontendTypoScriptFactorySite/setup.typoscript',
+            Environment::getConfigPath() . '/sites/website-local/setup.typoscript'
+        );
+        $this->flushSystemCaches();
+        $subject = GeneralUtility::makeInstance(
+            FrontendTypoScriptFactory::class,
+            $this->get(ContainerInterface::class),
+            $this->get(EventDispatcherInterface::class),
+            $this->get(SysTemplateTreeBuilder::class),
+            new LossyTokenizer(),
+            new IncludeTreeTraverser(),
+            new ConditionVerdictAwareIncludeTreeTraverser(),
+        );
+        /** @var PhpFrontend $typoScriptCache */
+        $typoScriptCache = $this->get(CacheManager::class)->getCache('typoscript');
+
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('website-local');
+        $frontendTypoScript = $subject->createSettingsAndSetupConditions($site, [], [], $typoScriptCache);
+        self::assertSame('first', $frontendTypoScript->getFlatSettings()['testSettings.value']);
+
+        $this->deploySettingsValue('changed');
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('website-local');
+        $frontendTypoScript = $subject->createSettingsAndSetupConditions($site, [], [], $typoScriptCache);
+        self::assertSame('changed', $frontendTypoScript->getFlatSettings()['testSettings.value']);
     }
 
     private function assertSettingsChangeIsRendered(): void
