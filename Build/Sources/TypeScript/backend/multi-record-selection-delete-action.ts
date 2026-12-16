@@ -17,6 +17,7 @@ import {
   type ActionEventDetails,
   MultiRecordSelectionAction
 } from '@typo3/backend/multi-record-selection-action';
+import { MultiRecordSelectionSelectors } from '@typo3/backend/multi-record-selection';
 import Modal, { type ModalElement } from '@typo3/backend/modal';
 import { SeverityEnum } from '@typo3/backend/enum/severity';
 import Severity from '@typo3/backend/severity';
@@ -44,7 +45,7 @@ interface DatahandlerCommand {
  */
 class MultiRecordSelectionDeleteAction {
   public constructor() {
-    new RegularEvent('multiRecordSelection:action:delete', this.delete).bindTo(document);
+    new RegularEvent('multiRecordSelection:action:delete', this.delete.bind(this)).bindTo(document);
   }
 
   private delete(event: CustomEvent): void {
@@ -66,7 +67,7 @@ class MultiRecordSelectionDeleteAction {
 
     Modal.advanced({
       title: configuration.title || 'Delete',
-      content: configuration.content || 'Are you sure you want to delete those records?',
+      content: [configuration.content || 'Are you sure you want to delete those records?', ...this.getWarnings(eventDetails)].join('\n'),
       severity: SeverityEnum.warning,
       buttons: [
         {
@@ -104,6 +105,20 @@ class MultiRecordSelectionDeleteAction {
         }
       ]
     });
+  }
+
+  private getWarnings(eventDetails: ActionEventDetails): Array<string> {
+    const rows = Array.from(eventDetails.checkboxes, checkbox => checkbox.closest<HTMLElement>(MultiRecordSelectionSelectors.elementSelector));
+    const referencedRecords = rows.filter(row => Number(row?.dataset.referenceCount) > 0).length;
+    const translatedRecords = rows.filter(row => Number(row?.dataset.translationCount) > 0).length;
+    const warnings: Array<string> = [];
+    if (referencedRecords > 0) {
+      warnings.push(listLabels.get('clip_deleteMarkedReferences', [String(referencedRecords)]));
+    }
+    if (translatedRecords > 0) {
+      warnings.push(listLabels.get('clip_deleteMarkedTranslations', [String(translatedRecords)]));
+    }
+    return warnings;
   }
 }
 

@@ -364,6 +364,13 @@ class DatabaseRecordList
     protected array $referenceCount = [];
 
     /**
+     * [$tablename][$uid] = number of translations of this record
+     *
+     * @var array<string, array<int, int>>
+     */
+    private array $translationCount = [];
+
+    /**
      * If defined the records are editable
      */
     protected bool $editable = true;
@@ -1385,6 +1392,17 @@ class DatabaseRecordList
             $theData['_l10nparent_'] = $record->getLanguageInfo()?->getTranslationParent();
         }
 
+        // Both counts are collected while rendering the "delete" button and
+        // allow to show the same warnings when deleting multiple records at once
+        $referenceCount = $this->referenceCount[$table][$record->getUid()] ?? 0;
+        if ($referenceCount > 0) {
+            $tagAttributes['data-reference-count'] = (string)$referenceCount;
+        }
+        $translationCount = $this->translationCount[$table][$record->getUid()] ?? 0;
+        if ($translationCount > 0) {
+            $tagAttributes['data-translation-count'] = (string)$translationCount;
+        }
+
         $tagAttributes = array_map(
             static function (array|string $attributeValue): string {
                 if (is_array($attributeValue)) {
@@ -1969,6 +1987,7 @@ class DatabaseRecordList
                     (string)$this->getReferenceCount($table, $record->getUid())
                 );
                 $translationCount = count($this->localizationRepository->getRecordTranslations($table, $record));
+                $this->translationCount[$table][$record->getUid()] = $translationCount;
                 if ($translationCount > 0) {
                     $refCountMsg .= LF . sprintf(
                         $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.translationsOfRecord'),
