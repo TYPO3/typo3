@@ -7,7 +7,7 @@
 
 <f:section name="cards">
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Flush TYPO3 and PHP Cache', subtitle: 'Caching', icon: 'EXT:install/Resources/Public/Icons/modules/install-clear-cache.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Flush TYPO3 and PHP Cache', subtitle: 'Caching', iconIdentifier: 'install-clear-cache'}" />
         <div class="card-body">
             <p class="card-text">Clear all registered TYPO3 caches, including opcode and dependency injection cache.</p>
         </div>
@@ -16,7 +16,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Analyze Database Structure', subtitle: 'Database', icon: 'EXT:install/Resources/Public/Icons/modules/install-database-analyze.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Analyze Database Structure', subtitle: 'Database', iconIdentifier: 'install-database-analyze'}" />
         <div class="card-body">
             <p class="card-text">Compare and update the database table and field definitions of your installation against the specification defined for activated extension.</p>
         </div>
@@ -25,7 +25,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Remove Temporary Assets', subtitle: 'Caching', icon: 'EXT:install/Resources/Public/Icons/modules/install-clear-files.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Remove Temporary Assets', subtitle: 'Caching', iconIdentifier: 'install-clear-files'}" />
         <div class="card-body">
             <p class="card-text">Clear temporary files including concatenated JS/CSS files and processed images.</p>
         </div>
@@ -34,7 +34,7 @@
         </div>
     </div>
     <div class="card card-size-small {f:if(condition:'{composerMode}', then: 'card-disabled')}">
-        <f:render partial="Card/Header" arguments="{ title: 'Rebuild PHP Autoload Information', subtitle: 'Caching', icon: 'EXT:install/Resources/Public/Icons/modules/install-clear-autoload.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Rebuild PHP Autoload Information', subtitle: 'Caching', iconIdentifier: 'install-clear-autoload'}" />
         <div class="card-body">
             <p class="card-text">Reset autoload information for active third party extensions.</p>
         </div>
@@ -53,7 +53,7 @@
         </f:if>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Clear Persistent Database Tables', subtitle: 'Database', icon: 'EXT:install/Resources/Public/Icons/modules/install-clear-database.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Clear Persistent Database Tables', subtitle: 'Database', iconIdentifier: 'install-clear-database'}" />
         <div class="card-body">
             <p class="card-text">Truncate persistent database tables which are not related to caching.</p>
         </div>
@@ -62,7 +62,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Check and Update Reference Index', subtitle: 'Database', icon: 'EXT:install/Resources/Public/Icons/modules/install-database-analyze.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Check and Update Reference Index', subtitle: 'Database', iconIdentifier: 'install-database-analyze'}" />
         <div class="card-body">
             <p class="card-text">Verify the reference index for inconsistencies or rebuild it to update database relations.</p>
         </div>
@@ -71,7 +71,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Create Administrative User', subtitle: 'Backend Users', icon: 'EXT:install/Resources/Public/Icons/modules/install-create-admin.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Create Administrative User', subtitle: 'Backend Users', iconIdentifier: 'install-create-admin'}" />
         <div class="card-body">
             <p class="card-text">Create new administrative users and grant them system maintainer privileges (optional).</p>
         </div>
@@ -80,7 +80,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Reset Backend User Preferences', subtitle: 'Backend Users', icon: 'EXT:install/Resources/Public/Icons/modules/install-reset-user.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Reset Backend User Preferences', subtitle: 'Backend Users', iconIdentifier: 'install-reset-user'}" />
         <div class="card-body">
             <p class="card-text">Clear preferences and settings for all backend users. This action permanently deletes all user-specific data in the database table <code>be_users</code>.</p>
         </div>
@@ -89,7 +89,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Manage Language Packs', subtitle: 'Language', icon: 'EXT:install/Resources/Public/Icons/modules/install-manage-language.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Manage Language Packs', subtitle: 'Language', iconIdentifier: 'install-manage-language'}" />
         <div class="card-body">
             <p class="card-text">Download and update language packs for installed extensions and the TYPO3 backend.</p>
         </div>

@@ -1,8 +1,8 @@
-<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<html xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers" xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
 <div class="card-header">
-    <f:if condition="{icon}">
+    <f:if condition="{iconIdentifier}">
         <div class="card-icon">
-            <img src="{f:uri.resource(path: icon)}" width="64" height="64" class="card-header-icon-image" />
+            <core:icon identifier="{iconIdentifier}" size="medium" alternativeMarkupIdentifier="inline" />
         </div>
     </f:if>
     <div class="card-header-body">

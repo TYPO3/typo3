@@ -6,7 +6,7 @@
 
 <f:section name="cards">
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Environment Overview', subtitle: 'Environment', icon: 'EXT:install/Resources/Public/Icons/modules/install-show-environment.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Environment Overview', subtitle: 'Environment', iconIdentifier: 'install-show-environment'}" />
         <div class="card-body">
             <p class="card-text">Review details of the host environment, including web server, PHP version, selected database, and the application context.</p>
         </div>
@@ -15,7 +15,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Environment Status', subtitle: 'PHP', icon: 'EXT:install/Resources/Public/Icons/modules/install-test-environment.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Environment Status', subtitle: 'PHP', iconIdentifier: 'install-test-environment'}" />
         <div class="card-body">
             <p class="card-text">Analyze host environment for conditions that could prevent TYPO3 from operating correctly.</p>
         </div>
@@ -24,7 +24,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Directory Status', subtitle: 'Permissions', icon: 'EXT:install/Resources/Public/Icons/modules/install-check-directory.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Directory Status', subtitle: 'Permissions', iconIdentifier: 'install-check-directory'}" />
         <div class="card-body">
             <p class="card-text">Analyze folder structure to verify file and directory permissions and detect missing items.</p>
         </div>
@@ -33,7 +33,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'PHP Info', subtitle: 'PHP', icon: 'EXT:install/Resources/Public/Icons/modules/install-php-info.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'PHP Info', subtitle: 'PHP', iconIdentifier: 'install-php-info'}" />
         <div class="card-body">
             <p class="card-text">View detailed information about the PHP installation, including version details and enabled extensions.</p>
         </div>
@@ -42,7 +42,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Test Mail Setup', subtitle: 'Mail', icon: 'EXT:install/Resources/Public/Icons/modules/install-test-mail.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Test Mail Setup', subtitle: 'Mail', iconIdentifier: 'install-test-mail'}" />
         <div class="card-body">
             <p class="card-text">Test your mail configuration by sending out a dummy email via TYPO3.</p>
         </div>
@@ -51,7 +51,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Image Processing', subtitle: 'Image Processing', icon: 'EXT:install/Resources/Public/Icons/modules/install-test-image.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Image Processing', subtitle: 'Image Processing', iconIdentifier: 'install-test-image'}" />
         <div class="card-body">
             <p class="card-text">Create test images and compare them with reference images to verify that image processing works correctly in your environment.</p>
         </div>

@@ -7,7 +7,7 @@
 
 <f:section name="cards">
     <div class="card card-size-small {f:if(condition:'{composerMode}', then: 'card-disabled')}">
-        <f:render partial="Card/Header" arguments="{ title: 'Update TYPO3 Core', subtitle: 'Core Upgrade', icon: 'EXT:install/Resources/Public/Icons/modules/install-update.svg'}"/>
+        <f:render partial="Card/Header" arguments="{ title: 'Update TYPO3 Core', subtitle: 'Core Upgrade', iconIdentifier: 'install-update'}"/>
         <div class="card-body">
             <p class="card-text">Update your TYPO3 installation (support for symbolic links required).</p>
         </div>
@@ -26,7 +26,7 @@
         </f:if>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Upgrade Wizard', subtitle: 'Core Upgrade', icon: 'EXT:install/Resources/Public/Icons/modules/install-wizards.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Upgrade Wizard', subtitle: 'Core Upgrade', iconIdentifier: 'install-wizards'}" />
         <div class="card-body">
             <p class="card-text">Finalise the upgrade process when moving to a major release of TYPO3.</p>
         </div>
@@ -35,7 +35,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'View Upgrade Documentation', subtitle: 'Core Upgrade', icon: 'EXT:install/Resources/Public/Icons/modules/install-documentation.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'View Upgrade Documentation', subtitle: 'Core Upgrade', iconIdentifier: 'install-documentation'}" />
         <div class="card-body">
             <p class="card-text">View and search for important changes that have been made in major and minor releases of TYPO3.</p>
         </div>
@@ -44,7 +44,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Check for Broken Extensions', subtitle: 'Extensions', icon: 'EXT:install/Resources/Public/Icons/modules/install-check-brokenextension.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Check for Broken Extensions', subtitle: 'Extensions', iconIdentifier: 'install-check-brokenextension'}" />
         <div class="card-body">
             <p class="card-text">Check compatibility of active extensions with the current TYPO3 installation.</p>
         </div>
@@ -53,7 +53,7 @@
         </div>
     </div>
     <div class="card card-size-small">
-        <f:render partial="Card/Header" arguments="{ title: 'Check TCA Migrations', subtitle: 'TCA', icon: 'EXT:install/Resources/Public/Icons/modules/install-check-tca.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Check TCA Migrations', subtitle: 'TCA', iconIdentifier: 'install-check-tca'}" />
         <div class="card-body">
             <p class="card-text">Identify any third-party extensions with an outdated TCA configuration which should be adapted for the installed version of TYPO3.</p>
         </div>
@@ -62,7 +62,7 @@
         </div>
     </div>
     <div class="card card-size-small {f:if(condition:'!{hasExtensions}', then: 'card-disabled')}">
-        <f:render partial="Card/Header" arguments="{ title: 'Scan Extension Files', subtitle: 'Extensions', icon: 'EXT:install/Resources/Public/Icons/modules/install-scan-extensions.svg'}" />
+        <f:render partial="Card/Header" arguments="{ title: 'Scan Extension Files', subtitle: 'Extensions', iconIdentifier: 'install-scan-extensions'}" />
         <div class="card-body">
             <p class="card-text">Scan extensions for deprecated or outdated TYPO3 API calls.</p>
         </div>
