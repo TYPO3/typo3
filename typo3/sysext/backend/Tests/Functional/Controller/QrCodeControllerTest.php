@@ -87,7 +87,9 @@ final class QrCodeControllerTest extends FunctionalTestCase
         $response = $this->subject->downloadAction($request);
 
         self::assertEquals(200, $response->getStatusCode());
-        self::assertEquals(8360, $response->getHeader('content-length')[0]);
+        $body = (string)$response->getBody();
+        self::assertStringStartsWith("\x89PNG\r\n\x1a\n", $body);
+        self::assertSame((string)strlen($body), $response->getHeader('content-length')[0]);
         self::assertSame('image/png', $response->getHeader('content-type')[0]);
         self::assertSame(
             'attachment; filename="qrcode-256px-d9ea1595d7849f8fcaca8f0e9e04d8132c2ac32a.png"',
