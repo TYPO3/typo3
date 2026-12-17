@@ -1333,6 +1333,10 @@ class EditDocumentController
             $recordInfo .= ' [' . $this->firstEl->table . ':' . $this->firstEl->uid . ']';
         }
 
+        $severity = $this->tcaSchemaFactory->get($this->firstEl->table)->hasCapability(TcaSchemaCapability::SoftDelete)
+            ? ContextualFeedbackSeverity::WARNING
+            : ContextualFeedbackSeverity::ERROR;
+
         $deleteButton = $this->componentFactory->createLinkButton()
             ->setIdentifier('delete')
             ->setClasses('t3js-editform-delete-record')
@@ -1342,6 +1346,7 @@ class EditDocumentController
                 'record-info' => trim($recordInfo),
                 'reference-count-message' => $referenceCountMessage,
                 'translation-count-message' => $translationCountMessage,
+                'severity' => (string)$severity->value,
             ])
             ->setHref($deleteUrl)
             ->setIcon($this->iconFactory->getIcon('actions-edit-delete', IconSize::SMALL))

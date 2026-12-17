@@ -296,7 +296,7 @@ class BookmarkStore {
     const confirmModal = Modal.confirm(
       labels.get('delete'),
       labels.get('confirmDelete.title'),
-      SeverityEnum.warning,
+      SeverityEnum.error,
       [
         {
           text: listLabels.get('button.cancel'),

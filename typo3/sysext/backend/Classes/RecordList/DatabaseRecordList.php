@@ -2001,7 +2001,7 @@ class DatabaseRecordList
                 $titleText = $this->getLanguageService()->sL('LLL:EXT:backend/Resources/Private/Language/locallang_alt_doc.xlf:label.confirm.delete_record.title');
 
                 $attributes = [
-                    'data-severity' => 'warning',
+                    'data-severity' => $schema->hasCapability(TcaSchemaCapability::SoftDelete) ? 'warning' : 'error',
                     'aria-haspopup' => 'dialog',
                     'data-button-ok-text' => $linkTitle,
                     'data-button-close-text' => $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_common.xlf:cancel'),
@@ -3607,6 +3607,7 @@ class DatabaseRecordList
                     'cancel' => $lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_mod_web_list.xlf:button.cancel'),
                     'title' => $lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_mod_web_list.xlf:clip_deleteMarked'),
                     'content' => sprintf($lang->sL('LLL:EXT:core/Resources/Private/Language/locallang_mod_web_list.xlf:clip_deleteMarkedWarning'), $schema->getTitle($lang->sL(...))),
+                    'severity' => $schema->hasCapability(TcaSchemaCapability::SoftDelete) ? ContextualFeedbackSeverity::WARNING->value : ContextualFeedbackSeverity::ERROR->value,
                 ], true);
                 $actions['delete'] = '
                     <button

@@ -1473,7 +1473,8 @@ export default (function() {
       content += '\n' + anchorElement.dataset.translationCountMessage;
     }
 
-    const modal = Modal.confirm(title, content, Severity.warning, [
+    const severity = Severity.fromValue(anchorElement.dataset.severity);
+    const modal = Modal.confirm(title, content, severity, [
       {
         text: backendAltDocLabels.get('buttons.confirm.delete_record.no'),
         btnClass: 'btn-default',
@@ -1481,7 +1482,7 @@ export default (function() {
       },
       {
         text: backendAltDocLabels.get('buttons.confirm.delete_record.yes'),
-        btnClass: 'btn-warning',
+        btnClass: 'btn-' + Severity.getCssClass(severity),
         name: 'yes',
         active: true
       }

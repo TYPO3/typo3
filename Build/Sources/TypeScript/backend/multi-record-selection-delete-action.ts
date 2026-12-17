@@ -33,6 +33,7 @@ interface DeleteActionConfiguration extends ActionConfiguration {
   content: string;
   ok: string;
   cancel: string;
+  severity?: SeverityEnum;
 }
 
 interface DatahandlerCommand {
@@ -64,11 +65,12 @@ class MultiRecordSelectionDeleteAction {
       return;
     }
     const returnUrl: string = configuration.returnUrl || '';
+    const severity = configuration.severity ?? SeverityEnum.warning;
 
     Modal.advanced({
       title: configuration.title || 'Delete',
       content: [configuration.content || 'Are you sure you want to delete those records?', ...this.getWarnings(eventDetails)].join('\n'),
-      severity: SeverityEnum.warning,
+      severity,
       buttons: [
         {
           text: configuration.cancel || coreCommonLabels.get('cancel'),
@@ -79,7 +81,7 @@ class MultiRecordSelectionDeleteAction {
         },
         {
           text: configuration.ok || listLabels.get('button.delete'),
-          btnClass: 'btn-' + Severity.getCssClass(SeverityEnum.warning),
+          btnClass: 'btn-' + Severity.getCssClass(severity),
           name: 'delete',
           trigger: async (e: Event, modal: ModalElement): Promise<void> => {
             modal.hideModal();

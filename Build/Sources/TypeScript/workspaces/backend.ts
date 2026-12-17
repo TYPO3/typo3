@@ -16,6 +16,7 @@ import DocumentService from '@typo3/core/document-service';
 import { html } from 'lit';
 import '@typo3/backend/element/icon-element';
 import { SeverityEnum } from '@typo3/backend/enum/severity';
+import Severity from '@typo3/backend/severity';
 import '@typo3/workspaces/renderable/record-table';
 import '@typo3/backend/element/pagination';
 import Workspaces from './workspaces';
@@ -629,7 +630,7 @@ class Backend extends Workspaces {
     const modal = Modal.confirm(
       labels.get('window.discard.title'),
       labels.get('window.discard.message'),
-      SeverityEnum.warning,
+      SeverityEnum.error,
       [
         {
           text: labels.get('cancel'),
@@ -642,7 +643,7 @@ class Backend extends Workspaces {
         },
         {
           text: labels.get('ok'),
-          btnClass: 'btn-warning',
+          btnClass: 'btn-danger',
           name: 'ok',
         },
       ],
@@ -750,10 +751,11 @@ class Backend extends Workspaces {
   }
 
   private renderSelectionActionModal(selectedAction: string, affectedRecords: Array<object>): void {
+    const severity = selectedAction === 'discard' ? SeverityEnum.error : SeverityEnum.warning;
     const modal = Modal.advanced({
       title: labels.get('window.selectionAction.title'),
       content: html`<p>${labels.get('tooltip.' + selectedAction + 'Selected' as 'tooltip.publishSelected'|'tooltip.discardSelected')}</p>`,
-      severity: SeverityEnum.warning,
+      severity,
       staticBackdrop: true,
       buttons: [
         {
@@ -764,7 +766,7 @@ class Backend extends Workspaces {
           },
         }, {
           text: labels.get('label_doaction_' + selectedAction as 'label_doaction_publish'|'label_doaction_discard'),
-          btnClass: 'btn-warning',
+          btnClass: 'btn-' + Severity.getCssClass(severity),
           action: new DeferredAction(async (): Promise<void> => {
             const response = await this.sendRemoteRequest(
               this.generateRemotePayloadBody('executeSelectionAction', {
@@ -821,6 +823,7 @@ class Backend extends Workspaces {
   }
 
   private renderMassActionModal(selectedAction: string): void {
+    const severity = selectedAction === 'discard' ? SeverityEnum.error : SeverityEnum.warning;
     let massAction: string;
     let continueButtonLabel: string;
 
@@ -858,7 +861,7 @@ class Backend extends Workspaces {
         <p>${labels.get('tooltip.' + selectedAction + 'All' as 'tooltip.publishAll'|'tooltip.discardAll')}</p>
         <p>${labels.get('tooltip.affectWholeWorkspace')}</p>
       `,
-      severity: SeverityEnum.warning,
+      severity,
       staticBackdrop: true,
       buttons: [
         {
@@ -869,7 +872,7 @@ class Backend extends Workspaces {
           },
         }, {
           text: continueButtonLabel,
-          btnClass: 'btn-warning',
+          btnClass: 'btn-' + Severity.getCssClass(severity),
           action: new DeferredAction(async (): Promise<void> => {
             const response = await this.sendRemoteRequest(
               this.generateRemotePayloadBody(massAction, {

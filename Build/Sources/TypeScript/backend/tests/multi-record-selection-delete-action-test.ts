@@ -12,8 +12,10 @@
  */
 
 import '@typo3/backend/multi-record-selection-delete-action.js';
-import type { ModalElement } from '@typo3/backend/modal.js';
+import Modal, { type ModalElement } from '@typo3/backend/modal.js';
+import { SeverityEnum } from '@typo3/backend/enum/severity.js';
 import { expect } from '@open-wc/testing';
+import { createSandbox } from 'sinon';
 import type { } from 'mocha';
 
 describe('@typo3/backend/multi-record-selection-delete-action', (): void => {
@@ -54,5 +56,40 @@ describe('@typo3/backend/multi-record-selection-delete-action', (): void => {
   it('warns about translations of the selected records', (): void => {
     expect(getModalContent(['data-uid="1" data-translation-count="1"', 'data-uid="2" data-reference-count="1"']))
       .to.equal('Delete all?\nclip_deleteMarkedReferences\nclip_deleteMarkedTranslations');
+  });
+
+  describe('severity', () => {
+    const sandbox = createSandbox();
+
+    afterEach(() => {
+      sandbox.restore();
+    });
+
+    const requestDeletion = (configuration: { severity?: SeverityEnum }): { severity?: SeverityEnum, buttonClass?: string } => {
+      const advanced = sandbox.stub(Modal, 'advanced');
+      const row = document.createElement('div');
+      row.dataset.multiRecordSelectionElement = 'true';
+      row.dataset.uid = '1';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      row.append(checkbox);
+      document.dispatchEvent(new CustomEvent('multiRecordSelection:action:delete', {
+        detail: {
+          identifier: '',
+          checkboxes: [checkbox],
+          configuration: { idField: 'uid', tableName: 'tt_content', ...configuration },
+        },
+      }));
+      const options = advanced.firstCall.args[0];
+      return { severity: options.severity, buttonClass: options.buttons![1].btnClass };
+    };
+
+    it('uses the configured severity', () => {
+      expect(requestDeletion({ severity: SeverityEnum.error })).to.deep.equal({ severity: SeverityEnum.error, buttonClass: 'btn-danger' });
+    });
+
+    it('falls back to the warning severity', () => {
+      expect(requestDeletion({})).to.deep.equal({ severity: SeverityEnum.warning, buttonClass: 'btn-warning' });
+    });
   });
 });

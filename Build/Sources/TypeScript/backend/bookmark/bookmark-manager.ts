@@ -793,7 +793,7 @@ export class BookmarkManagerContentElement extends LitElement {
     const confirmModal = Modal.confirm(
       labels.get('confirmDelete.title'),
       labels.get('confirmDelete.message'),
-      SeverityEnum.notice,
+      SeverityEnum.error,
       [
         {
           text: labels.get('action.cancel'),
@@ -803,7 +803,7 @@ export class BookmarkManagerContentElement extends LitElement {
         },
         {
           text: labels.get('action.delete'),
-          btnClass: 'btn-primary',
+          btnClass: 'btn-danger',
           name: 'delete',
           trigger: async () => {
             const success = await BookmarkStore.deleteMultiple([id]);
@@ -831,7 +831,7 @@ export class BookmarkManagerContentElement extends LitElement {
     const confirmModal = Modal.confirm(
       labels.get('confirmDeleteMultiple.title'),
       labels.get('confirmDeleteMultiple.message', [ids.length]),
-      SeverityEnum.notice,
+      SeverityEnum.error,
       [
         {
           text: labels.get('action.cancel'),
@@ -841,7 +841,7 @@ export class BookmarkManagerContentElement extends LitElement {
         },
         {
           text: labels.get('action.delete'),
-          btnClass: 'btn-primary',
+          btnClass: 'btn-danger',
           name: 'delete',
           trigger: async () => {
             const success = await BookmarkStore.deleteMultiple(ids);
@@ -955,7 +955,7 @@ export class BookmarkManagerContentElement extends LitElement {
     const confirmModal = Modal.confirm(
       labels.get('confirmDeleteGroup.title'),
       labels.get('confirmDeleteGroup.message', [group.label]),
-      SeverityEnum.notice,
+      SeverityEnum.error,
       [
         {
           text: labels.get('action.cancel'),
@@ -965,7 +965,7 @@ export class BookmarkManagerContentElement extends LitElement {
         },
         {
           text: labels.get('action.delete'),
-          btnClass: 'btn-primary',
+          btnClass: 'btn-danger',
           name: 'delete',
           trigger: async () => {
             const result = await BookmarkStore.deleteGroup(group.id as string);

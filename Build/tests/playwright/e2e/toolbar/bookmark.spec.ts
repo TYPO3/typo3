@@ -60,6 +60,7 @@ test.describe.serial('Bookmark functionality', () => {
 
     const confirmModal = page.locator('typo3-backend-modal[modaltitle="Delete bookmark"] > dialog');
     await expect(confirmModal).toBeVisible();
+    await expect(confirmModal.locator('button[name="delete"]')).toHaveClass(/btn-danger/);
     await confirmModal.locator('button[name="delete"]').click();
     await modal.locator('button.t3js-modal-close').click();
 

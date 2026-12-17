@@ -149,7 +149,7 @@ class Preview extends Workspaces {
     const modal = Modal.confirm(
       labels.get('window.discardAll.title'),
       labels.get('window.discardAll.message'),
-      SeverityEnum.warning,
+      SeverityEnum.error,
       [
         {
           text: labels.get('cancel'),
@@ -162,7 +162,7 @@ class Preview extends Workspaces {
         },
         {
           text: labels.get('ok'),
-          btnClass: 'btn-warning',
+          btnClass: 'btn-danger',
           name: 'ok',
         },
       ],

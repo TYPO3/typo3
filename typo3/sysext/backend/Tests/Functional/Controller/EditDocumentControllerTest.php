@@ -28,6 +28,8 @@ use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class EditDocumentControllerTest extends FunctionalTestCase
@@ -566,6 +568,27 @@ final class EditDocumentControllerTest extends FunctionalTestCase
         self::assertSame(1, preg_match('/href="([^"]*)"[^>]*t3js-editform-delete-record|t3js-editform-delete-record[^>]*href="([^"]*)"/', (string)$response->getBody(), $matches));
         parse_str((string)parse_url(html_entity_decode(end($matches)), PHP_URL_QUERY), $query);
         self::assertSame($expectedRedirect, $query['redirect']);
+    }
+
+    public static function deleteButtonUsesSeverityDependingOnSoftDeleteDataProvider(): \Generator
+    {
+        yield 'table with soft delete' => [true, ContextualFeedbackSeverity::WARNING];
+        yield 'table without soft delete' => [false, ContextualFeedbackSeverity::ERROR];
+    }
+
+    #[DataProvider('deleteButtonUsesSeverityDependingOnSoftDeleteDataProvider')]
+    #[Test]
+    public function deleteButtonUsesSeverityDependingOnSoftDelete(bool $softDelete, ContextualFeedbackSeverity $expected): void
+    {
+        if (!$softDelete) {
+            unset($GLOBALS['TCA']['tt_content']['ctrl']['delete']);
+            $this->get(TcaSchemaFactory::class)->rebuild($GLOBALS['TCA']);
+        }
+
+        $response = $this->subject->mainAction($this->createGetRequest(['edit' => ['tt_content' => [1 => 'edit']]]));
+
+        self::assertSame(1, preg_match('/<a[^>]*t3js-editform-delete-record[^>]*>/', (string)$response->getBody(), $matches));
+        self::assertStringContainsString('data-severity="' . $expected->value . '"', $matches[0]);
     }
 
     private function getDataOfANewRecord(string $table, int $pid): array
