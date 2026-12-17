@@ -46,6 +46,7 @@ use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\ResourceStorageInterface;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Validation\ResultException;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -898,6 +899,54 @@ final class ResourceStorageTest extends FunctionalTestCase
         $subject->moveFile($file, $subject->getFolder('/sub/'), 'photo.pdf');
     }
 
+    public static function moveAndCopyFileOperationsDataProvider(): \Generator
+    {
+        yield 'move' => ['moveFile'];
+        yield 'copy' => ['copyFile'];
+    }
+
+    #[DataProvider('moveAndCopyFileOperationsDataProvider')]
+    #[Test]
+    public function moveOrCopyFileThrowsIfNewFileExtensionDoesNotMatchMimeType(string $operation): void
+    {
+        $subject = $this->createStorageWithAllowedFileExtensions('documents', '');
+        mkdir($this->instancePath . '/resource-storage-test/documents/sub');
+        $file = $this->createFileInStorage($subject, 'note.txt', 'Plain text content');
+
+        $this->expectException(ResultException::class);
+        $this->expectExceptionCode(1747230949);
+
+        $subject->$operation($file, $subject->getFolder('/sub/'), 'note.png');
+    }
+
+    public static function moveOrCopyFileKeepingItsFileExtensionDataProvider(): \Generator
+    {
+        foreach (['moveFile', 'copyFile'] as $operation) {
+            yield $operation . ' keeping the file name' => [$operation, null, 'legacy.png'];
+            yield $operation . ' with new file name' => [$operation, 'renamed.png', 'renamed.png'];
+            yield $operation . ' with differently cased file extension' => [$operation, 'renamed.PNG', 'renamed.PNG'];
+        }
+    }
+
+    /**
+     * Files stored before the consistency check was introduced must stay manageable.
+     */
+    #[DataProvider('moveOrCopyFileKeepingItsFileExtensionDataProvider')]
+    #[Test]
+    public function moveOrCopyFileKeepingItsFileExtensionIsPossibleIfFileExtensionDoesNotMatchMimeType(
+        string $operation,
+        ?string $targetFileName,
+        string $expectedFileName,
+    ): void {
+        $subject = $this->createStorageWithAllowedFileExtensions('documents', '');
+        mkdir($this->instancePath . '/resource-storage-test/documents/sub');
+        $file = $this->createFileInStorage($subject, 'legacy.png', 'Plain text content');
+
+        $result = $subject->$operation($file, $subject->getFolder('/sub/'), $targetFileName);
+
+        self::assertSame($expectedFileName, $result->getName());
+    }
+
     #[Test]
     public function moveFileThrowsIfNewFileExtensionIsNotAllowedInFileMount(): void
     {
@@ -1017,9 +1066,9 @@ final class ResourceStorageTest extends FunctionalTestCase
         return $directory . '/' . $fileName;
     }
 
-    private function createFileInStorage(ResourceStorage $storage, string $fileName): File
+    private function createFileInStorage(ResourceStorage $storage, string $fileName, string $content = ''): File
     {
-        touch($storage->getConfiguration()['basePath'] . $fileName);
+        file_put_contents($storage->getConfiguration()['basePath'] . $fileName, $content);
         return $storage->getFileByIdentifier('/' . $fileName);
     }
 
