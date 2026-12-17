@@ -68,10 +68,10 @@ class Indexer implements LoggerAwareInterface
 
         $record = $fileIndexRepository->addRaw($fileProperties);
         $fileObject = $this->getResourceFactory()->getFileObject($record['uid'], $record);
-        $fileIndexRepository->updateIndexingTime($fileObject->getUid());
 
         $metaData = $this->extractRequiredMetaData($fileObject);
         if ($this->storage->autoExtractMetadataEnabled()) {
+            $fileIndexRepository->updateIndexingTime($fileObject->getUid());
             $metaData = array_merge($metaData, $this->getExtractorService()->extractMetaData($fileObject));
         }
         $fileObject->getMetaData()->add($metaData)->save();
@@ -181,8 +181,22 @@ class Indexer implements LoggerAwareInterface
     protected function persistIndexEntry(File $fileObject): void
     {
         $fileIndexRepository = $this->getFileIndexRepository();
+        $extractionOutstanding = !$this->storage->autoExtractMetadataEnabled()
+            && $this->isExtractionOutstanding($fileIndexRepository->findOneByUid($fileObject->getUid()) ?: [], $fileObject->getSha1());
         $fileIndexRepository->update($fileObject);
-        $fileIndexRepository->updateIndexingTime($fileObject->getUid());
+        if (!$extractionOutstanding) {
+            $fileIndexRepository->updateIndexingTime($fileObject->getUid());
+        }
+    }
+
+    /**
+     * Unchanged content, e.g. of a moved file, must not be extracted again, as this
+     * would overwrite edited metadata. A pending extraction has to stay pending.
+     */
+    protected function isExtractionOutstanding(array $indexRecord, string $currentContentHash): bool
+    {
+        return ($indexRecord['sha1'] ?? '') !== $currentContentHash
+            || (int)$indexRecord['tstamp'] > (int)$indexRecord['last_indexed'];
     }
 
     public function processChangesInStorages(): void

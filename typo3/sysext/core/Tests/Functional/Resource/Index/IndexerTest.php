@@ -222,6 +222,106 @@ final class IndexerTest extends FunctionalTestCase
         self::assertSame('/elsewhere.txt', $otherRecord['identifier']);
     }
 
+    #[Test]
+    public function runMetaDataExtractionProcessesNewFileWithoutAutoExtraction(): void
+    {
+        $this->disableAutoExtraction();
+        file_put_contents($this->basePath . '/a.txt', 'some text');
+        $this->runIndexer();
+        self::assertNull($this->getMetaDataTitle('/a.txt'));
+
+        $this->runMetaDataExtraction();
+
+        self::assertNotEmpty($this->getMetaDataTitle('/a.txt'));
+    }
+
+    #[Test]
+    public function runMetaDataExtractionProcessesChangedFileWithoutAutoExtraction(): void
+    {
+        $this->disableAutoExtraction();
+        $this->createFileWithEditedMetaData();
+        file_put_contents($this->basePath . '/a.txt', 'changed');
+        $this->runIndexer();
+
+        $this->runMetaDataExtraction();
+
+        self::assertNotSame('edited', $this->getMetaDataTitle('/a.txt'));
+    }
+
+    #[Test]
+    public function runMetaDataExtractionKeepsEditedMetaDataOfRenamedFileWithoutAutoExtraction(): void
+    {
+        $this->disableAutoExtraction();
+        $this->createFileWithEditedMetaData();
+        $this->storage->renameFile($this->storage->getFile('/a.txt'), 'b.txt');
+
+        $this->runMetaDataExtraction();
+
+        self::assertSame('edited', $this->getMetaDataTitle('/b.txt'));
+    }
+
+    #[Test]
+    public function runMetaDataExtractionProcessesFileRenamedBeforeItsFirstExtraction(): void
+    {
+        $this->disableAutoExtraction();
+        file_put_contents($this->basePath . '/a.txt', 'some text');
+        $this->runIndexer();
+        $this->storage->renameFile($this->storage->getFile('/a.txt'), 'b.txt');
+
+        $this->runMetaDataExtraction();
+
+        self::assertNotEmpty($this->getMetaDataTitle('/b.txt'));
+    }
+
+    #[Test]
+    public function runMetaDataExtractionKeepsEditedMetaDataOfAutoExtractedFile(): void
+    {
+        $this->createFileWithEditedMetaData();
+
+        $this->runMetaDataExtraction();
+
+        self::assertSame('edited', $this->getMetaDataTitle('/a.txt'));
+    }
+
+    private function disableAutoExtraction(): void
+    {
+        $uid = $this->storage->getUid();
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_file_storage')
+            ->update('sys_file_storage', ['auto_extract_metadata' => 0], ['uid' => $uid]);
+        $storageRepository = $this->get(StorageRepository::class);
+        $storageRepository->flush();
+        $this->storage = $storageRepository->findByUid($uid);
+        $this->storage->setEvaluatePermissions(false);
+        self::assertFalse($this->storage->autoExtractMetadataEnabled());
+    }
+
+    private function createFileWithEditedMetaData(): void
+    {
+        file_put_contents($this->basePath . '/a.txt', 'some text');
+        touch($this->basePath . '/a.txt', time() - 100);
+        $this->runIndexer();
+        $this->runMetaDataExtraction();
+        $file = $this->storage->getFile('/a.txt');
+        $file->getMetaData()->add(['title' => 'edited'])->save();
+        // Timestamps have a resolution of one second, so the file must have been indexed in the past
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_file')
+            ->update('sys_file', ['tstamp' => time() - 100, 'last_indexed' => time() - 100], ['uid' => $file->getUid()]);
+    }
+
+    private function runMetaDataExtraction(): void
+    {
+        $this->get(CacheManager::class)->getCache('runtime')->flush();
+        (new Indexer($this->storage))->runMetaDataExtraction();
+    }
+
+    private function getMetaDataTitle(string $identifier): ?string
+    {
+        $uid = (int)$this->getFileRecordsByIdentifier()[$identifier]['uid'];
+        return $this->get(ConnectionPool::class)->getConnectionForTable('sys_file_metadata')
+            ->select(['title'], 'sys_file_metadata', ['file' => $uid])
+            ->fetchOne();
+    }
+
     private function runIndexer(): void
     {
         $this->get(CacheManager::class)->getCache('runtime')->flush();
