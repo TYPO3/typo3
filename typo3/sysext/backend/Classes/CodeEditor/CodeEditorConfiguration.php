@@ -198,7 +198,7 @@ class CodeEditorConfiguration
 
             $modesFileNameForPackage = $configurationPath . '/Modes.php';
             if (is_file($modesFileNameForPackage)) {
-                $definedModes = require $modesFileNameForPackage;
+                $definedModes = self::requireFile($modesFileNameForPackage);
                 if (is_array($definedModes)) {
                     $configuration['modes'] = array_merge($configuration['modes'], $definedModes);
                 }
@@ -206,7 +206,7 @@ class CodeEditorConfiguration
 
             $addonsFileNameForPackage = $configurationPath . '/Addons.php';
             if (is_file($addonsFileNameForPackage)) {
-                $definedAddons = require $addonsFileNameForPackage;
+                $definedAddons = self::requireFile($addonsFileNameForPackage);
                 if (is_array($definedAddons)) {
                     $configuration['addons'] = array_merge($configuration['addons'], $definedAddons);
                 }
@@ -214,5 +214,13 @@ class CodeEditorConfiguration
         }
 
         return $configuration;
+    }
+
+    /**
+     * Require a file in a safe scoped environment avoiding local variable clashes.
+     */
+    private static function requireFile(string $filename): mixed
+    {
+        return require $filename;
     }
 }

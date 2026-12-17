@@ -19,12 +19,14 @@ namespace TYPO3\CMS\Extbase\Tests\Unit\Persistence;
 
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Cache\Frontend\NullFrontend;
+use TYPO3\CMS\Core\Package\PackageInterface;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Service\DependencyOrderingService;
 use TYPO3\CMS\Extbase\Persistence\ClassesConfigurationFactory;
 use TYPO3\CMS\Extbase\Tests\Unit\Persistence\Fixture\Domain\Model\A;
 use TYPO3\CMS\Extbase\Tests\Unit\Persistence\Fixture\Domain\Model\B;
 use TYPO3\CMS\Extbase\Tests\Unit\Persistence\Fixture\Domain\Model\C;
+use TYPO3\CMS\Extbase\Tests\Unit\Persistence\Fixture\Domain\Model\Entity;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class ClassesConfigurationFactoryTest extends UnitTestCase
@@ -100,5 +102,28 @@ final class ClassesConfigurationFactoryTest extends UnitTestCase
             ],
             $classes
         );
+    }
+
+    #[Test]
+    public function configurationFilesCannotOverwriteVariablesOfTheFactory(): void
+    {
+        $packageManagerStub = self::createStub(PackageManager::class);
+        $packageManagerStub->method('getActivePackages')->willReturn([
+            $this->createPackage('overwriting'),
+            $this->createPackage('regular'),
+        ]);
+        $subject = new ClassesConfigurationFactory(new NullFrontend('extbase'), $packageManagerStub, 'PersistenceClasses');
+
+        $classesConfiguration = $subject->createClassesConfiguration();
+
+        self::assertSame('tx_overwriting', $classesConfiguration->getConfigurationFor(A::class)['tableName']);
+        self::assertSame('tx_regular', $classesConfiguration->getConfigurationFor(Entity::class)['tableName']);
+    }
+
+    private function createPackage(string $name): PackageInterface
+    {
+        $package = self::createStub(PackageInterface::class);
+        $package->method('getPackagePath')->willReturn(__DIR__ . '/Fixture/ScopedRequire/' . $name . '/');
+        return $package;
     }
 }

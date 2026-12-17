@@ -18,9 +18,12 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Backend\Tests\Unit\CodeEditor;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\CodeEditor\Addon;
 use TYPO3\CMS\Backend\CodeEditor\CodeEditorConfiguration;
 use TYPO3\CMS\Backend\CodeEditor\Exception\InvalidModeException;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
+use TYPO3\CMS\Core\Cache\Frontend\NullFrontend;
+use TYPO3\CMS\Core\Package\PackageInterface;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Page\JavaScriptModuleInstruction;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -171,6 +174,23 @@ final class CodeEditorConfigurationTest extends UnitTestCase
         self::assertSame([], $subject->getAddons());
     }
 
+    #[Test]
+    public function configurationFilesCannotOverwriteVariablesOfTheLoader(): void
+    {
+        $packageManagerStub = self::createStub(PackageManager::class);
+        $packageManagerStub->method('getActivePackages')->willReturn([
+            $this->createPackage('overwriting'),
+            $this->createPackage('regular'),
+        ]);
+        $subject = new CodeEditorConfiguration($packageManagerStub, new NullFrontend('assets'), 'aCacheIdentifier');
+
+        self::assertSame(['css', 'html'], array_keys($subject->getModes()));
+        self::assertSame(
+            ['overwriting', 'regular'],
+            array_map(static fn(Addon $addon): string => $addon->identifier, $subject->getAddons())
+        );
+    }
+
     private function createSubject(array $configuration): CodeEditorConfiguration
     {
         $configuration += ['modes' => [], 'addons' => []];
@@ -183,6 +203,13 @@ final class CodeEditorConfigurationTest extends UnitTestCase
             $cacheStub,
             'aCacheIdentifier'
         );
+    }
+
+    private function createPackage(string $name): PackageInterface
+    {
+        $package = self::createStub(PackageInterface::class);
+        $package->method('getPackagePath')->willReturn(__DIR__ . '/Fixtures/ScopedRequire/' . $name . '/');
+        return $package;
     }
 
     private function createModule(): JavaScriptModuleInstruction

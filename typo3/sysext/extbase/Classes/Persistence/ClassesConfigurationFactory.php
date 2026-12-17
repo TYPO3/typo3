@@ -45,7 +45,7 @@ final readonly class ClassesConfigurationFactory
         foreach ($this->packageManager->getActivePackages() as $activePackage) {
             $persistenceClassesFile = $activePackage->getPackagePath() . 'Configuration/Extbase/Persistence/Classes.php';
             if (file_exists($persistenceClassesFile)) {
-                $definedClasses = require $persistenceClassesFile;
+                $definedClasses = self::requireFile($persistenceClassesFile);
                 if (is_array($definedClasses)) {
                     ArrayUtility::mergeRecursiveWithOverrule(
                         $classes,
@@ -107,5 +107,13 @@ final readonly class ClassesConfigurationFactory
         }
 
         return $classes;
+    }
+
+    /**
+     * Require a file in a safe scoped environment avoiding local variable clashes.
+     */
+    private static function requireFile(string $filename): mixed
+    {
+        return require $filename;
     }
 }

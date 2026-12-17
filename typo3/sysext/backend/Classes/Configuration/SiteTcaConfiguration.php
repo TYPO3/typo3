@@ -58,7 +58,7 @@ class SiteTcaConfiguration
         }
         if ($hasDirectoryEntries) {
             foreach ($finder as $fileInfo) {
-                $GLOBALS['SiteConfiguration'][substr($fileInfo->getBasename(), 0, -4)] = require $fileInfo->getPathname();
+                $GLOBALS['SiteConfiguration'][substr($fileInfo->getBasename(), 0, -4)] = self::requireFile($fileInfo->getPathname());
             }
         }
         // Execute override files from Configuration/SiteConfiguration/Overrides
@@ -75,7 +75,7 @@ class SiteTcaConfiguration
         }
         if ($hasDirectoryEntries) {
             foreach ($finder as $fileInfo) {
-                require $fileInfo->getPathname();
+                self::requireFile($fileInfo->getPathname());
             }
         }
         $result = $GLOBALS['SiteConfiguration'];
@@ -91,5 +91,13 @@ class SiteTcaConfiguration
             trigger_error(implode(LF, $messages), E_USER_DEPRECATED);
         }
         return $tcaProcessingResult->getTca();
+    }
+
+    /**
+     * Require a file in a safe scoped environment avoiding local variable clashes.
+     */
+    private static function requireFile(string $filename): mixed
+    {
+        return require $filename;
     }
 }

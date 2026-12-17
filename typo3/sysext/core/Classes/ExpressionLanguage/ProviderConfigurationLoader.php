@@ -55,7 +55,7 @@ readonly class ProviderConfigurationLoader
         foreach ($packages as $package) {
             $packageConfiguration = $package->getPackagePath() . 'Configuration/ExpressionLanguage.php';
             if (file_exists($packageConfiguration)) {
-                $providersInPackage = require $packageConfiguration;
+                $providersInPackage = self::requireFile($packageConfiguration);
                 if (is_array($providersInPackage)) {
                     $providers[] = $providersInPackage;
                 }
@@ -75,5 +75,13 @@ readonly class ProviderConfigurationLoader
         if ($event->hasGroup('system')) {
             $this->createCache();
         }
+    }
+
+    /**
+     * Require a file in a safe scoped environment avoiding local variable clashes.
+     */
+    private static function requireFile(string $filename): mixed
+    {
+        return require $filename;
     }
 }
