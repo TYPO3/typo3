@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Backend\Controller;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
+use TYPO3\CMS\Backend\Form\Exception\AccessDeniedException;
 use TYPO3\CMS\Backend\Form\FormDataCompiler;
 use TYPO3\CMS\Backend\Form\FormDataGroup\TcaDatabaseRecord;
 use TYPO3\CMS\Backend\Form\InlineStackProcessor;
@@ -28,6 +29,7 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
 use TYPO3\CMS\Core\Http\JsonResponse;
+use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Page\JavaScriptItems;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
@@ -210,7 +212,14 @@ readonly class FormInlineAjaxController extends AbstractFormEngineAjaxController
         // Child, a record from this table should be rendered
         $child = $this->inlineStackProcessor->getUnstableStructureFromStructure($inlineStructure);
 
-        $childData = $this->compileChild($request, $parentData, $parentFieldName, (int)$child['uid'], $inlineStructure);
+        try {
+            $childData = $this->compileChild($request, $parentData, $parentFieldName, (int)$child['uid'], $inlineStructure);
+        } catch (AccessDeniedException $e) {
+            return new JsonResponse([
+                'title' => $this->getLanguageService()->sL('core.core:labels.noEditPermission'),
+                'message' => $e->getMessage(),
+            ], 403);
+        }
 
         $childData['inlineParentUid'] = (int)$inlineParent['uid'];
         $childData['renderType'] = 'inlineRecordContainer';
@@ -677,5 +686,10 @@ readonly class FormInlineAjaxController extends AbstractFormEngineAjaxController
     protected function getBackendUserAuthentication(): BackendUserAuthentication
     {
         return $GLOBALS['BE_USER'];
+    }
+
+    protected function getLanguageService(): LanguageService
+    {
+        return $GLOBALS['LANG'];
     }
 }
