@@ -173,6 +173,7 @@ export default (function() {
     const mask = Math.pow(2, data.position);
     const unmask = Math.pow(2, data.total) - mask - 1;
     elementRef.value = active ? (elementRef.value | mask) : (elementRef.value & unmask);
+    targetRef.closest('.form-check')?.classList.add(FormEngineValidation.changeClass);
     elementRef.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
   });
 
