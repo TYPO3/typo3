@@ -1,0 +1,6 @@
+settings:
+  foo.bar:
+    type: string
+    label: Foo
+    default: ''
+    description: !php/object 's:12:"unserialized";'
