@@ -21,7 +21,6 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Configuration\SiteTcaConfiguration;
 use TYPO3\CMS\Core\Package\PackageInterface;
 use TYPO3\CMS\Core\Package\PackageManager;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class SiteTcaConfigurationTest extends UnitTestCase
@@ -42,9 +41,8 @@ final class SiteTcaConfigurationTest extends UnitTestCase
             $this->createPackage('overwriting'),
             $this->createPackage('regular'),
         ]);
-        GeneralUtility::setSingletonInstance(PackageManager::class, $packageManagerStub);
 
-        $tca = new SiteTcaConfiguration()->getTca();
+        $tca = new SiteTcaConfiguration($packageManagerStub)->getTca();
 
         self::assertSame(['base', 'override'], array_keys($tca['site_scoped']['columns']));
     }
