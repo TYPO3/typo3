@@ -1128,6 +1128,11 @@ class ResourceStorage implements ResourceStorageInterface
         GeneralUtility::makeInstance(ResourceConsistencyService::class)->validate($this, $resource, $fileName);
     }
 
+    protected function isFileExtensionChanged(FileInterface $file, string $targetFileName): bool
+    {
+        return strtolower(pathinfo($targetFileName, PATHINFO_EXTENSION)) !== $file->getExtension();
+    }
+
     /**
      * Check if a file has the permission to be copied on a File/Folder/Storage,
      * if not throw an exception.
@@ -1846,6 +1851,10 @@ class ResourceStorage implements ResourceStorageInterface
         $sanitizedTargetFileName = $this->driver->sanitizeFileName($targetFileName);
         $this->assureFileCopyPermissions($file, $targetFolder, $sanitizedTargetFileName);
 
+        if ($this->isFileExtensionChanged($file, $sanitizedTargetFileName)) {
+            $this->assureResourceConsistency($file, $sanitizedTargetFileName);
+        }
+
         $this->eventDispatcher->dispatch(
             new BeforeFileCopiedEvent($file, $targetFolder)
         );
@@ -1910,6 +1919,9 @@ class ResourceStorage implements ResourceStorageInterface
         $originalFolder = $file->getParentFolder();
         $sanitizedTargetFileName = $this->driver->sanitizeFileName($targetFileName);
         $this->assureFileMovePermissions($file, $targetFolder, $sanitizedTargetFileName);
+        if ($this->isFileExtensionChanged($file, $sanitizedTargetFileName)) {
+            $this->assureResourceConsistency($file, $sanitizedTargetFileName);
+        }
         if ($targetFolder->hasFile($sanitizedTargetFileName)) {
             // File exists and we should abort, let's abort
             if ($conflictMode === DuplicationBehavior::RENAME) {
