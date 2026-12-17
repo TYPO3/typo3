@@ -3,9 +3,14 @@
 #
 # TYPO3 core test runner based on docker or podman
 #
-if [ "${CI}" != "true" ]; then
-    trap 'echo "runTests.sh SIGINT signal emitted";cleanUp;exit 2' SIGINT
-fi
+
+# Remove the containers and the network of a run however it ends. Bash runs
+# the EXIT trap on a regular exit and on fatal signals like TERM, HUP or PIPE
+# as well. A cleanup that was cut short before is done again there, and
+# further signals do not stop the script while the EXIT trap runs.
+NETWORK_CREATED=false
+trap 'trap ":" INT TERM HUP; trap "" PIPE; cleanUp' EXIT
+trap 'echo "runTests.sh SIGINT signal emitted" >&2; exit 2' INT
 
 printSummary() {
     cleanUp
@@ -14,7 +19,7 @@ printSummary() {
     echo "###########################################################################" >&2
     echo "Result of ${TEST_SUITE}" >&2
     echo "Container runtime: ${CONTAINER_BIN}" >&2
-    echo "Container suffix: ${SUFFIX}"
+    echo "Container suffix: ${SUFFIX}" >&2
     echo "PHP: ${PHP_VERSION}" >&2
     if [[ ${TEST_SUITE} =~ ^(functional|e2e-install|e2e-install-existingdb|e2e-install-prepare|e2e-install-browser)$ ]]; then
         case "${DBMS}" in
@@ -68,7 +73,8 @@ waitFor() {
     done
     ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name wait-for-${SUFFIX} ${XDEBUG_MODE} -e XDEBUG_CONFIG="${XDEBUG_CONFIG}" ${IMAGE_PHP} /bin/sh -c "${TESTCOMMAND}"
     if [[ $? -gt 0 ]]; then
-        kill -SIGINT -$$
+        SUITE_EXIT_CODE=1
+        printSummary
     fi
 }
 
@@ -84,15 +90,18 @@ dumpWebContainerLogs() {
 }
 
 cleanUp() {
-    echo "Remove container for network \"${NETWORK}\""
+    if [ "${NETWORK_CREATED}" != "true" ]; then
+        return
+    fi
+    echo "Remove container for network \"${NETWORK}\"" >&2
     ATTACHED_CONTAINERS=$(${CONTAINER_BIN} ps --filter network=${NETWORK} --format='{{.Names}}')
     for ATTACHED_CONTAINER in ${ATTACHED_CONTAINERS}; do
         ${CONTAINER_BIN} kill ${ATTACHED_CONTAINER} >/dev/null
     done
     if [ ${CONTAINER_BIN} = "docker" ]; then
-        ${CONTAINER_BIN} network rm ${NETWORK} >/dev/null
+        ${CONTAINER_BIN} network rm ${NETWORK} >/dev/null && NETWORK_CREATED=false
     else
-        ${CONTAINER_BIN} network rm -f ${NETWORK} >/dev/null
+        ${CONTAINER_BIN} network rm -f ${NETWORK} >/dev/null && NETWORK_CREATED=false
     fi
 }
 
@@ -244,7 +253,8 @@ runPlaywright() {
         rm -rf "${CORE_ROOT}/typo3temp/var/tests/playwright-composer" "${CORE_ROOT}/typo3temp/var/tests/playwright-reports" "${CORE_ROOT}/typo3temp/var/tests/playwright-results"
         ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name playwright-prepare ${XDEBUG_MODE} -e COMPOSER_CACHE_DIR=${CORE_ROOT}/.cache/composer -e COMPOSER_ROOT_VERSION=${COMPOSER_ROOT_VERSION} -e XDEBUG_CONFIG="${XDEBUG_CONFIG}" ${PREPAREPARAMS} ${IMAGE_PHP} "${CORE_ROOT}/Build/Scripts/setupAcceptanceComposer.sh" "typo3temp/var/tests/playwright-composer"
         if [[ $? -gt 0 ]]; then
-            kill -SIGINT -$$
+            SUITE_EXIT_CODE=1
+            printSummary
         fi
     fi
 
@@ -253,7 +263,8 @@ runPlaywright() {
         ${IMAGE_NODEJS_CHROME} \
         npm --prefix=Build ci
         if [[ $? -gt 0 ]]; then
-            kill -SIGINT -$$
+            SUITE_EXIT_CODE=1
+            printSummary
         fi
 
     APACHE_OPTIONS="-e APACHE_RUN_USER=#${HOST_UID} -e APACHE_RUN_SERVERNAME=web -e APACHE_RUN_GROUP=#${HOST_PID} -e APACHE_RUN_DOCROOT=${CORE_ROOT}/typo3temp/var/tests/playwright-composer/public -e PHPFPM_HOST=phpfpm -e PHPFPM_PORT=9000"
@@ -353,7 +364,8 @@ runPlaywrightInstall() {
     rm -rf "${CORE_ROOT}/typo3temp/var/tests/playwright-install-composer" "${CORE_ROOT}/typo3temp/var/tests/playwright-reports" "${CORE_ROOT}/typo3temp/var/tests/playwright-results"
     ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name playwright-install-prepare ${XDEBUG_MODE} -e COMPOSER_CACHE_DIR=${CORE_ROOT}/.cache/composer -e COMPOSER_ROOT_VERSION=${COMPOSER_ROOT_VERSION} -e XDEBUG_CONFIG="${XDEBUG_CONFIG}" ${IMAGE_PHP} "${CORE_ROOT}/Build/Scripts/setupAcceptanceInstallComposer.sh" "typo3temp/var/tests/playwright-install-composer"
     if [[ $? -gt 0 ]]; then
-        kill -SIGINT -$$
+        SUITE_EXIT_CODE=1
+        printSummary
     fi
 
     [[ -e "${CORE_ROOT}/Build/node_modules/.bin/playwright" ]] || ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name playwright-${SUFFIX}-npm-ci \
@@ -361,7 +373,8 @@ runPlaywrightInstall() {
         ${IMAGE_NODEJS_CHROME} \
         npm --prefix=Build ci
         if [[ $? -gt 0 ]]; then
-            kill -SIGINT -$$
+            SUITE_EXIT_CODE=1
+            printSummary
         fi
 
     INSTALL_ENV=""
@@ -1107,7 +1120,8 @@ shift $((OPTIND - 1))
 mkdir -p .cache
 mkdir -p typo3temp/var/tests
 
-${CONTAINER_BIN} network create ${NETWORK} >/dev/null
+${CONTAINER_BIN} network create ${NETWORK} >/dev/null || exit 1
+NETWORK_CREATED=true
 
 # In a git worktree ".git" is a file pointing to a gitdir outside CORE_ROOT.
 # Mount that directory as well, so git based suites work in worktrees, too.
