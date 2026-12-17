@@ -30,7 +30,7 @@ import '@typo3/backend/element/icon-element';
 import ClientStorage from '@typo3/backend/storage/client';
 import { DataTransferTypes } from '@typo3/backend/enum/data-transfer-types';
 import Severity from '@typo3/backend/severity';
-import type { AjaxResponse } from '@typo3/core/ajax/ajax-response';
+import { AjaxResponse } from '@typo3/core/ajax/ajax-response';
 import type { DragTooltipMetadata } from '@typo3/backend/drag-tooltip';
 import miscLabels from '~labels/core.misc';
 import layoutLabels from '~labels/backend.layout';
@@ -150,6 +150,7 @@ export class Tree extends LitElement {
 
   protected networkErrorTitle: string = miscLabels.get('tree_networkError');
   protected networkErrorMessage: string = miscLabels.get('tree_networkErrorDescription');
+  protected unexpectedErrorMessage: string = miscLabels.get('tree_unexpectedErrorDescription');
 
   protected allowNodeEdit: boolean = false;
   protected allowNodeDrag: boolean = false;
@@ -546,10 +547,13 @@ export class Tree extends LitElement {
       );});
     } else {
       let title = this.networkErrorTitle;
-      if (error && error.target && (error.target.status || error.target.statusText)) {
-        title += ' - ' + (error.target.status || '') + ' ' + (error.target.statusText || '');
+      if (error instanceof AjaxResponse) {
+        const response = error.raw();
+        title += ' - ' + response.status + ' ' + response.statusText;
+        Notification.error(title, this.networkErrorMessage);
+      } else {
+        Notification.error(title, this.unexpectedErrorMessage);
       }
-      Notification.error(title, this.networkErrorMessage);
     }
   }
 
