@@ -507,7 +507,8 @@ class CoreUpdateService
      */
     protected function getRelativePath($absolutePath)
     {
-        $sourcePath = explode(DIRECTORY_SEPARATOR, Environment::getPublicPath());
+        $publicPath = Environment::getPublicPath();
+        $sourcePath = explode(DIRECTORY_SEPARATOR, realpath($publicPath) ?: $publicPath);
         $targetPath = explode(DIRECTORY_SEPARATOR, rtrim($absolutePath, DIRECTORY_SEPARATOR));
         while (count($sourcePath) && count($targetPath) && $sourcePath[0] === $targetPath[0]) {
             array_shift($sourcePath);
