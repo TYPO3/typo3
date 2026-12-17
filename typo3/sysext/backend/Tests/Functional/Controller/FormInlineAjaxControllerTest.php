@@ -197,6 +197,28 @@ final class FormInlineAjaxControllerTest extends FunctionalTestCase
         self::assertStringContainsString('Parent record type: textpic', $jsonArray['data']);
     }
 
+    #[Test]
+    public function detailsActionReturnsForbiddenResponseIfUserIsNotAllowedToEditChild(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/tx_testirrecsv_offer.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_users_inline_restricted.csv');
+        $backendUser = $this->setUpBackendUser(2);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+        $parsedBody = [
+            'ajax' => [
+                0 => 'data-1-tx_testirrecsv_hotel-1-offers-tx_testirrecsv_offer-1',
+                'context' => json_encode($this->getContextForSysLanguageUid(0, [], ['originalReturnUrl' => ''])),
+            ],
+        ];
+        $request = new ServerRequest();
+        $request = $request->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE);
+        $request = $request->withAttribute('route', new Route('path', ['packageName' => 'typo3/cms-backend']));
+        $request = $request->withParsedBody($parsedBody);
+        $response = $this->get(FormInlineAjaxController::class)->detailsAction($request);
+        self::assertSame(403, $response->getStatusCode());
+        self::assertNotEmpty(json_decode((string)$response->getBody(), true)['message'] ?? '');
+    }
+
     private function registerInlineParentRecordTypeLabelProvider(): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['formDataGroup']['tcaDatabaseRecord'][InlineParentRecordTypeLabelProvider::class] = [

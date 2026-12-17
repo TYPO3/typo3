@@ -15,7 +15,7 @@ import AjaxRequest from '@typo3/core/ajax/ajax-request';
 import { JavaScriptItemProcessor } from '@typo3/core/java-script-item-processor';
 import Notification from '../../notification';
 import Utility from '../../utility';
-import type { AjaxResponse } from '@typo3/core/ajax/ajax-response';
+import { AjaxResponse } from '@typo3/core/ajax/ajax-response';
 
 export interface Context {
   config: object;
@@ -61,10 +61,16 @@ export class AjaxDispatcher {
     const sentRequest = request.post(this.createRequestBody(params)).then(async (response: AjaxResponse): Promise<T> => {
       return this.processResponse(await response.resolve()) as T;
     });
-    sentRequest.catch((reason: Error): void => {
+    sentRequest.catch(async (reason: Error | AjaxResponse): Promise<void> => {
       if (reason instanceof DOMException && reason.name === 'AbortError') {
         // The request was deliberately aborted (e.g. a record was collapsed again
         // before loading finished), this is not an error worth notifying about.
+        return;
+      }
+      if (reason instanceof AjaxResponse) {
+        const body = await reason.resolve().catch((): null => null);
+        const isMessage = typeof body === 'object' && body !== null && typeof body.message === 'string';
+        Notification.error(isMessage && body.title ? body.title : 'Error ' + reason.raw().status, isMessage ? body.message : reason.raw().statusText);
         return;
       }
       Notification.error('Error ' + reason.message);

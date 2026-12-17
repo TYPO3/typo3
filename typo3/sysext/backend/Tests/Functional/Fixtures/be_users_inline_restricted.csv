@@ -1,0 +1,6 @@
+"be_groups"
+,"uid","pid","title","deleted","db_mountpoints","tables_select","tables_modify"
+,9,0,"editor without access to offers",0,"1","pages,tx_testirrecsv_hotel,tx_testirrecsv_offer","pages,tx_testirrecsv_hotel"
+"be_users"
+,"uid","pid","username","usergroup","deleted","admin"
+,2,0,"editor",9,0,0
