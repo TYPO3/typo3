@@ -7325,6 +7325,13 @@ return [
             'Breaking-110301-ExtensionManagerAsksTerInsteadOfAnImportedExtensionList.rst',
         ],
     ],
+    'TYPO3\\CMS\\Backend\\Domain\\Repository\\Localization\\LocalizationRepository->createTranslationParentConstraint' => [
+        'numberOfMandatoryArguments' => 3,
+        'maximumNumberOfArguments' => 3,
+        'restFiles' => [
+            'Deprecation-111891-LocalizationRepositoryCreateTranslationParentConstraint.rst',
+        ],
+    ],
     /** Note (leave this at the bottom):
      *  The FQCN object definitions here are not actually checked, only
      *  the method name itself. That means, never list generic method names

@@ -335,12 +335,18 @@ readonly class LocalizationRepository
 
     /**
      * Constraint matching all translations of the given record, see TranslationIdentity::getTranslationParent().
+     *
+     * @deprecated since v15, will be removed in v16. Not used by the Core any more.
      */
     protected function createTranslationParentConstraint(
         QueryBuilder $queryBuilder,
         LanguageAwareSchemaCapability $languageCapability,
         int $uid
     ): CompositeExpression|string {
+        trigger_error(
+            'LocalizationRepository->createTranslationParentConstraint() will be removed in TYPO3 v16.0.',
+            E_USER_DEPRECATED
+        );
         return $this->translationIdentity->createTranslationConstraint($queryBuilder, $languageCapability, [$uid]);
     }
 }
