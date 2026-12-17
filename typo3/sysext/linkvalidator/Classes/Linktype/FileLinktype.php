@@ -17,9 +17,11 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Linkvalidator\Linktype;
 
+use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Resource\Exception\FileDoesNotExistException;
 use TYPO3\CMS\Core\Resource\Exception\FolderDoesNotExistException;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
+use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Linkvalidator\LinkAnalyzer;
 
 /**
@@ -60,12 +62,9 @@ class FileLinktype extends AbstractLinktype
      */
     public function checkLink(string $url, array $softRefEntry, LinkAnalyzer $reference): bool
     {
-        // Links of rich text fields, e.g. "t3://file?uid=42"
-        if (str_starts_with(strtolower($url), 't3://file?')) {
-            if (!preg_match('/[?&](?:amp;)?uid=(\d+)/', $url, $uidMatch)) {
-                return false;
-            }
-            $url = $uidMatch[1];
+        $url = $this->resolveFileIdentifier($url);
+        if ($url === null) {
+            return false;
         }
         try {
             $file = $this->resourceFactory->retrieveFileOrFolderObject($url);
@@ -88,13 +87,34 @@ class FileLinktype extends AbstractLinktype
     }
 
     /**
-     * Construct a valid Url for browser output
+     * Names the linked file by its combined identifier and id, as the file might
+     * not be reachable at all, e.g. if it is missing or its record does not exist.
      *
      * @param array $row Broken link record
-     * @return string Parsed broken url
      */
     public function getBrokenUrl(array $row): string
     {
-        return $GLOBALS['TYPO3_REQUEST']->getAttribute('normalizedParams')->getSiteUrl() . $row['url'];
+        $identifier = preg_replace('/^file:/i', '', $this->resolveFileIdentifier((string)$row['url']) ?? (string)$row['url']);
+        if (!MathUtility::canBeInterpretedAsInteger($identifier)) {
+            return $identifier;
+        }
+        $file = BackendUtility::getRecord('sys_file', (int)$identifier, ['storage', 'identifier']);
+        $combinedIdentifier = $file !== null ? $file['storage'] . ':' . $file['identifier'] : '';
+        return ltrim($combinedIdentifier . ' (id=' . (int)$identifier . ')');
+    }
+
+    /**
+     * Returns the uid of rich text links like "t3://file?uid=42", or the link itself,
+     * e.g. "file:42" of link fields. Null if a rich text link has no uid.
+     */
+    private function resolveFileIdentifier(string $url): ?string
+    {
+        if (!str_starts_with(strtolower($url), 't3://file?')) {
+            return $url;
+        }
+        if (!preg_match('/[?&](?:amp;)?uid=(\d+)/', $url, $uidMatch)) {
+            return null;
+        }
+        return $uidMatch[1];
     }
 }
