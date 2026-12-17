@@ -103,6 +103,14 @@ final class YamlSetDefinitionProviderTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function getDoesNotUnserializePhpObjectTagsInSettingsDefinitions(): void
+    {
+        $setDefinition = $this->subject->get(new \SplFileInfo(__DIR__ . '/Fixtures/PhpObjectTag/config.yaml'));
+
+        self::assertNull($setDefinition->settingsDefinitions[0]->description);
+    }
+
+    #[Test]
     public function getLoadsSettingsYamlFileWithProcessedImports(): void
     {
         $setPath = GeneralUtility::getFileAbsFileName('EXT:test_sets/Configuration/Sets/Set6/config.yaml');

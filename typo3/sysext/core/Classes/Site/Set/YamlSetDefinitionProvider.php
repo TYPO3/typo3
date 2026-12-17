@@ -81,7 +81,7 @@ class YamlSetDefinitionProvider
         $settingsDefinitionsFile = $path . '/settings.definitions.yaml';
         if (is_file($settingsDefinitionsFile)) {
             try {
-                $settingsDefinitions = Yaml::parseFile($settingsDefinitionsFile, Yaml::PARSE_OBJECT | Yaml::PARSE_OBJECT_FOR_MAP);
+                $settingsDefinitions = Yaml::parseFile($settingsDefinitionsFile, Yaml::PARSE_OBJECT_FOR_MAP);
             } catch (ParseException $e) {
                 $source = $virtualSetPath . basename($settingsDefinitionsFile);
                 throw new InvalidSettingsDefinitionsException(
