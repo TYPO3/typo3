@@ -253,12 +253,6 @@ final class SiteBaseRedirectResolverTest extends FunctionalTestCase
                 $site1->getLanguageById(0),
                 '',
             ],
-            'no redirect for base when ID is given' => [
-                'https://twenty.one/index.php?id=2',
-                $site1,
-                $site1->getLanguageById(0),
-                '',
-            ],
             'no redirect for base and nested arguments' => [
                 'https://twenty.one/en/?foo[bar]=foobar&bar=foo',
                 $site1,

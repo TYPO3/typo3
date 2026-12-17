@@ -24,17 +24,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use Symfony\Component\Routing\Exception\NoConfigurationException;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 use TYPO3\CMS\Core\Cache\CacheManager;
-use TYPO3\CMS\Core\Configuration\Features;
 use TYPO3\CMS\Core\Domain\PageAncestry;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\NormalizedParams;
-use TYPO3\CMS\Core\Schema\LanguageMarker;
 use TYPO3\CMS\Core\Site\Entity\NullSite;
 use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Core\Utility\RootlineUtility;
 
 /**
@@ -55,7 +52,6 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
 readonly class SiteMatcher
 {
     public function __construct(
-        protected Features $features,
         protected SiteFinder $finder,
         protected RequestContextFactory $requestContextFactory
     ) {}
@@ -76,52 +72,13 @@ readonly class SiteMatcher
     }
 
     /**
-     * First, it is checked, if a "id" GET/POST parameter is found.
-     * If it is, we check for a valid site mounted there.
-     *
-     * If it isn't the quest continues by validating the whole request URL and validating against
-     * all available site records (and their language prefixes).
-     *
-     * @param ServerRequestInterface $request
+     * Matches the request URL against the base URLs of all available sites and their languages.
      */
     public function matchRequest(ServerRequestInterface $request): RouteResultInterface
     {
         // Remove script file name (index.php) from request uri
         $uri = $this->canonicalizeUri($request->getUri(), $request);
-        $pageId = $this->resolvePageIdQueryParam($request);
-        $languageId = $this->resolveLanguageIdQueryParam($request);
-
-        $routeResult = $this->matchSiteByUri($uri, $request);
-
-        // Allow insecure pageId based site resolution if explicitly enabled and only if both, ?id= and ?L= are defined
-        // (pageId based site resolution without L parameter has always been prohibited, so we do not support that)
-        if (
-            $this->features->isFeatureEnabled('security.frontend.allowInsecureSiteResolutionByQueryParameters')
-            && $pageId !== null && $languageId !== null
-        ) {
-            return $this->matchSiteByQueryParams($pageId, $languageId, $routeResult, $uri);
-        }
-
-        // Allow the default language to be resolved in case all languages use a prefix
-        // and therefore did not match based on path if an explicit pageId is given,
-        // (example "https://www.example.com/?id=.." was entered, but all languages have "https://www.example.com/lang-key/")
-        // @todo remove this fallback, in order for SiteBaseRedirectResolver to produce a redirect instead (requires functionals to be adapted)
-        if ($pageId !== null && $routeResult->getLanguage() === null) {
-            $routeResult = $routeResult->withLanguage($routeResult->getSite()->getDefaultLanguage());
-        }
-
-        // adjust the language aspect if it was given by query param `&L` (and ?id is given)
-        // @todo remove, this is added for backwards (and functional tests) compatibility reasons
-        if ($languageId !== null && $pageId !== null) {
-            try {
-                // override/set language by `&L=` query param
-                $routeResult = $routeResult->withLanguage($routeResult->getSite()->getLanguageById($languageId));
-            } catch (\InvalidArgumentException) {
-                // ignore; language id not available
-            }
-        }
-
-        return $routeResult;
+        return $this->matchSiteByUri($uri, $request);
     }
 
     /**
@@ -196,36 +153,6 @@ readonly class SiteMatcher
     }
 
     /**
-     * @return ?positive-int
-     */
-    protected function resolvePageIdQueryParam(ServerRequestInterface $request): ?int
-    {
-        $pageId = $request->getQueryParams()['id'] ?? $request->getParsedBody()['id'] ?? null;
-        if ($pageId === null) {
-            return null;
-        }
-        if (!MathUtility::canBeInterpretedAsInteger($pageId)) {
-            return null;
-        }
-        return (int)$pageId <= 0 ? null : (int)$pageId;
-    }
-
-    /**
-     * @return ?positive-int
-     */
-    protected function resolveLanguageIdQueryParam(ServerRequestInterface $request): ?int
-    {
-        $languageId = $request->getQueryParams()['L'] ?? $request->getParsedBody()['L'] ?? null;
-        if ($languageId === null) {
-            return null;
-        }
-        if (!MathUtility::canBeInterpretedAsInteger($languageId)) {
-            return null;
-        }
-        return (int)$languageId < LanguageMarker::DEFAULT_LANGUAGE ? null : (int)$languageId;
-    }
-
-    /**
      * Remove script file name (index.php) from request uri
      */
     protected function canonicalizeUri(UriInterface $uri, ServerRequestInterface $request): UriInterface
@@ -267,27 +194,5 @@ readonly class SiteMatcher
         } catch (NoConfigurationException|ResourceNotFoundException) {
             return new SiteRouteResult($uri, new NullSite(), null, '');
         }
-    }
-
-    protected function matchSiteByQueryParams(
-        int $pageId,
-        int $languageId,
-        SiteRouteResult $fallback,
-        UriInterface $uri,
-    ): SiteRouteResult {
-        try {
-            $site = $this->finder->getSiteByPageId($pageId);
-        } catch (SiteNotFoundException) {
-            return $fallback;
-        }
-
-        try {
-            // override/set language by `&L=` query param
-            $language = $site->getLanguageById($languageId);
-        } catch (\InvalidArgumentException) {
-            return $fallback;
-        }
-
-        return new SiteRouteResult($uri, $site, $language);
     }
 }

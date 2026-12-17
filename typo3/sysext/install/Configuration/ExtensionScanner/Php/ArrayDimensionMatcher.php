@@ -1422,4 +1422,9 @@ return [
             'Feature-111328-PSR14EventsForPagePermissions.rst',
         ],
     ],
+    '$GLOBALS[\'TYPO3_CONF_VARS\'][\'SYS\'][\'features\'][\'security.frontend.allowInsecureSiteResolutionByQueryParameters\']' => [
+        'restFiles' => [
+            'Breaking-111991-FrontendNoLongerResolvesIdAndLQueryParameters.rst',
+        ],
+    ],
 ];

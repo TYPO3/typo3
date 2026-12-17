@@ -185,7 +185,7 @@ readonly class PageArgumentValidator implements MiddlewareInterface
             return false;
         }
         // There are no parameters that require a cHash.
-        // We end up here when the site was called with an `id` param, e.g. https://example.org/index?id=123.
+        // We end up here when the site was called with irrelevant params only, e.g. https://example.org/?utm_source=foo.
         // Avoid disabling caches in this case.
         if (empty($relevantParameters)) {
             return true;

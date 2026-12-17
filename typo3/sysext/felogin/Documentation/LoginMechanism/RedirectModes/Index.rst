@@ -85,7 +85,7 @@ Example URL:
 
 .. code-block:: text
 
-   https://example.org/index.php?id=12&redirect_url=https%3A%2F%2Fexample%2Eorg%2Fdestiny%2F
+   https://example.org/login?redirect_url=https%3A%2F%2Fexample.org%2Fdestiny%2F
 
 
 .. _defined-by-referrer:

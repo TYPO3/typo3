@@ -227,9 +227,6 @@ SYS:
               security.frontend.allowInsecureFrameOptionInShowImageController:
                 type: bool
                 description: 'Allows the <code>tx_cms_showpic</code> eID script to accept the <code>frame</code> GET parameter without signature validation. This is not recommended, as it may allow uncontrolled resource consumption.'
-              security.frontend.allowInsecureSiteResolutionByQueryParameters:
-                type: bool
-                description: 'Site resolution can be overridden using the <code>&id=...&L=...</code> parameters. The URI path and host are then used only as defaults.'
               security.form.allowUnrestrictedFileUploadMimeTypes:
                 type: bool
                 description: 'Restores the legacy behaviour that an empty <code>allowedMimeTypes</code> list on an ext:form FileUpload/ImageUpload element applies no MIME type restriction. This is not recommended, as it allows anonymous visitors to upload arbitrary (non-PHP) file content, including browser-active files such as <code>.html</code> and <code>.svg</code>, into public storage. When disabled (default), an empty <code>allowedMimeTypes</code> list rejects every upload.'

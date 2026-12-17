@@ -165,43 +165,44 @@ final class ShortcutAndMountPointRedirectTest extends FunctionalTestCase
         self::assertStringContainsString('page-uid-27', (string)$response->getBody());
     }
 
-    public static function redirectIgnoresLanguageQueryParameterDataProvider(): iterable
+    public static function redirectIgnoresIdAndLanguageQueryParametersDataProvider(): iterable
     {
-        yield 'shortcut by slug, language does not exist' => [
+        yield 'shortcut, language does not exist' => [
             'uri' => 'https://acme.com/shortcut-to-page/?L=7',
             'expectedLocation' => 'https://acme.com/shortcut-target/',
         ];
-        yield 'shortcut by id, language does not exist' => [
-            'uri' => 'https://acme.com/index.php?id=29&L=7',
+        yield 'shortcut, id of another page and language does not exist' => [
+            'uri' => 'https://acme.com/shortcut-to-page/?id=19&L=7',
             'expectedLocation' => 'https://acme.com/shortcut-target/',
         ];
-        yield 'shortcut by slug, language exists' => [
+        yield 'shortcut, language exists' => [
             'uri' => 'https://acme.com/shortcut-to-page/?L=1',
             'expectedLocation' => 'https://acme.com/shortcut-target/',
         ];
-        yield 'translated shortcut by slug, default language requested' => [
+        yield 'translated shortcut, default language requested' => [
             'uri' => 'https://acme.com/de/standard-page-translated-to-shortcut/?L=0',
             'expectedLocation' => 'https://acme.com/de/shortcut-target/',
         ];
-        yield 'translated shortcut by id, language selected by query parameter' => [
-            'uri' => 'https://acme.com/index.php?id=19&L=1',
+        yield 'translated shortcut, id of another page' => [
+            'uri' => 'https://acme.com/de/standard-page-translated-to-shortcut/?id=29',
             'expectedLocation' => 'https://acme.com/de/shortcut-target/',
         ];
-        yield 'overlaid mount point by id, language does not exist' => [
-            'uri' => 'https://acme.com/index.php?id=30&L=7',
+        yield 'shortcut to overlaid mount point, id of another page and language does not exist' => [
+            'uri' => 'https://acme.com/shortcut-to-mount-point/?id=19&L=7',
             'expectedLocation' => 'https://acme.com/overlaid-mount-point/',
         ];
     }
 
-    #[DataProvider('redirectIgnoresLanguageQueryParameterDataProvider')]
+    #[DataProvider('redirectIgnoresIdAndLanguageQueryParametersDataProvider')]
     #[Test]
-    public function redirectIgnoresLanguageQueryParameter(string $uri, string $expectedLocation): void
+    public function redirectIgnoresIdAndLanguageQueryParameters(string $uri, string $expectedLocation): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/pageLinkAndShortcutCases.csv');
         $this->importCSVDataSet(__DIR__ . '/Fixtures/typoScriptFrontendInitializationSysTemplate.csv');
         $connection = $this->getConnectionPool()->getConnectionForTable('pages');
         $connection->insert('pages', ['uid' => 29, 'pid' => 1, 'doktype' => 4, 'shortcut' => 25, 'title' => 'Shortcut to page', 'slug' => '/shortcut-to-page/']);
         $connection->insert('pages', ['uid' => 30, 'pid' => 1, 'doktype' => 7, 'mount_pid' => 25, 'mount_pid_ol' => 1, 'title' => 'Overlaid mount point', 'slug' => '/overlaid-mount-point']);
+        $connection->insert('pages', ['uid' => 31, 'pid' => 1, 'doktype' => 4, 'shortcut' => 30, 'title' => 'Shortcut to mount point', 'slug' => '/shortcut-to-mount-point/']);
         $response = $this->executeFrontendSubRequest(new InternalRequest($uri));
         self::assertSame(307, $response->getStatusCode());
         self::assertSame($expectedLocation, $response->getHeaderLine('Location'));

@@ -119,7 +119,6 @@ final readonly class PageInformationFactory
         $pageInformation = $event->getPageInformation();
 
         $pageInformation = $this->setPageAndRootline($request, $pageInformation);
-        $this->checkCrossDomainWithDirectId($request, $pageInformation);
 
         $event = $this->eventDispatcher->dispatch(new AfterPageWithRootLineIsResolvedEvent($request, $pageInformation));
         if ($event->getResponse()) {
@@ -581,42 +580,6 @@ final readonly class PageInformationFactory
         }
         $pageRecord[$schema->getCapability(TcaSchemaCapability::RestrictionUserGroup)->getFieldName()] = '';
         return $this->accessVoter->accessGranted('pages', $pageRecord, $this->context);
-    }
-
-    /**
-     * When calling a page with a direct id 'https://my.domain/?id=123',
-     * this the site object of 'my.domain' is determined from an earlier middleware.
-     * If now '123' is *not* a (sub) page of the 'my.domain' site, we error out since
-     * we don't want to directly render content of a different site page within "our" site.
-     * Except if '123' is a shortcut, we still allow it, since that will trigger a
-     * redirect to the url with the shortcut target domain later.
-     *
-     * @throws PageInformationCreationFailedException
-     * @throws StatusException
-     */
-    private function checkCrossDomainWithDirectId(ServerRequestInterface $request, PageInformation $pageInformation): void
-    {
-        $directlyRequestedId = (int)($request->getQueryParams()['id'] ?? 0);
-        $shortcutId = (int)($pageInformation->getOriginalShortcutPageRecord()['uid'] ?? 0);
-        if ($directlyRequestedId && $shortcutId !== $directlyRequestedId) {
-            $rootLine = $pageInformation->getRootLine();
-            $siteRootPageId = $request->getAttribute('site')->getRootPageId();
-            $siteRootWithinRootlineFound = false;
-            foreach ($rootLine as $pageInRootLine) {
-                if ((int)$pageInRootLine['uid'] === $siteRootPageId) {
-                    $siteRootWithinRootlineFound = true;
-                    break;
-                }
-            }
-            if (!$siteRootWithinRootlineFound) {
-                $response = $this->errorController->pageNotFoundAction(
-                    $request,
-                    'ID was outside the domain',
-                    ['code' => PageAccessFailureReasons::ACCESS_DENIED_HOST_PAGE_MISMATCH]
-                );
-                throw new PageInformationCreationFailedException($response, 1705397417);
-            }
-        }
     }
 
     /**

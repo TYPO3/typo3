@@ -99,45 +99,6 @@ class PageSlugCandidateProvider
     }
 
     /**
-     * Fetches the page without any language or other hidden/enable fields, but only takes
-     * "deleted" and "workspace" into account, as all other things will be evaluated later.
-     *
-     * This is only needed for resolving the ACTUAL Page Id when index.php?id=13 was given
-     *
-     * Should be rebuilt to return the actual Page ID considering the online ID of the page.
-     *
-     * @param int $pageId
-     */
-    public function getRealPageIdForPageIdAsPossibleCandidate(int $pageId): ?int
-    {
-        $workspaceId = (int)$this->context->getPropertyFromAspect('workspace', 'id');
-        $queryBuilder = GeneralUtility::makeInstance(ConnectionPool::class)
-            ->getQueryBuilderForTable('pages');
-        $queryBuilder
-            ->getRestrictions()
-            ->removeAll()
-            ->add(GeneralUtility::makeInstance(DeletedRestriction::class))
-            ->add(GeneralUtility::makeInstance(WorkspaceRestriction::class, $workspaceId));
-
-        $statement = $queryBuilder
-            ->select('uid', 'l10n_parent')
-            ->from('pages')
-            ->where(
-                $queryBuilder->expr()->eq(
-                    'uid',
-                    $queryBuilder->createNamedParameter($pageId, Connection::PARAM_INT)
-                )
-            )
-            ->executeQuery();
-
-        $page = $statement->fetchAssociative();
-        if (empty($page)) {
-            return null;
-        }
-        return (int)($page['l10n_parent'] ?: $page['uid']);
-    }
-
-    /**
      * Gets all patterns that can be used to redecorate (undecorate) a
      * potential previously decorated route path.
      *

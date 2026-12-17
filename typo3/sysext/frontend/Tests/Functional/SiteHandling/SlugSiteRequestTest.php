@@ -19,10 +19,9 @@ namespace TYPO3\CMS\Frontend\Tests\Functional\SiteHandling;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Psr\Http\Message\UriInterface;
-use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
-use TYPO3\CMS\Core\Utility\HttpUtility;
 use TYPO3\CMS\Core\Utility\PermutationUtility;
 use TYPO3\CMS\Frontend\Page\PageAccessFailureReasons;
 use TYPO3\TestingFramework\Core\Functional\Framework\DataHandling\Scenario\DataHandlerFactory;
@@ -78,6 +77,10 @@ final class SlugSiteRequestTest extends AbstractTestCase
         $domainPaths = [
             'https://website.local/',
             'https://website.local/?',
+            'https://website.local/?type=0',
+            'https://website.local/index.php',
+            'https://website.local/index.php?type=0',
+            'https://website.local/index.php?id=1200',
             // @todo: See how core should act here and activate this or have an own test for this scenario
             // 'https://website.local//',
         ];
@@ -263,34 +266,70 @@ final class SlugSiteRequestTest extends AbstractTestCase
         self::assertSame(404, $response->getStatusCode());
     }
 
-    public static function siteWithPageIdRequestsAreCorrectlyHandledDataProvider(): \Generator
+    public static function idAndLanguageQueryParametersAreIgnoredDataProvider(): \Generator
     {
-        yield 'valid same-site request is redirected' => ['https://website.local/?id=1000&L=0', 307];
-        yield 'valid same-site request is processed' => ['https://website.local/?id=1100&L=0', 200];
-        yield 'invalid off-site request with unknown domain is denied' => ['https://otherdomain.website.local/?id=3000&L=0', 404];
-        yield 'invalid off-site request with unknown domain and without L parameter is denied' => ['https://otherdomain.website.local/?id=3000', 404];
+        yield 'id of another page' => ['https://website.local/welcome?id=1200'];
+        yield 'id of a page outside of the site' => ['https://website.local/welcome?id=3000'];
+        yield 'id of a page that does not exist' => ['https://website.local/welcome?id=999999'];
+        yield 'id that is not a number' => ['https://website.local/welcome?id=foobar'];
+        yield 'language' => ['https://website.local/welcome?L=1'];
+        yield 'id and language' => ['https://website.local/welcome?id=1200&L=1'];
     }
 
-    /**
-     * For variants, please see `SlugSiteRequestAllowInsecureSiteResolutionByQueryParametersEnabledTest`
-     * and `SlugSiteRequestAllowInsecureSiteResolutionByQueryParametersDisabledTest` which had to be placed
-     * in separate test class files, due to hard limitations of the TYPO3 Testing Framework.
-     */
-    #[DataProvider('siteWithPageIdRequestsAreCorrectlyHandledDataProvider')]
+    #[DataProvider('idAndLanguageQueryParametersAreIgnoredDataProvider')]
     #[Test]
-    public function siteWithPageIdRequestsAreCorrectlyHandled(string $uri, int $expectation): void
+    public function idAndLanguageQueryParametersAreIgnored(string $uri): void
     {
         $this->writeSiteConfiguration(
             'website-local',
             $this->buildSiteConfiguration(1000, 'https://website.local/'),
             [
                 $this->buildDefaultLanguageConfiguration('EN', '/'),
-            ],
-            $this->buildErrorHandlingConfiguration('Fluid', [404])
+                $this->buildLanguageConfiguration('FR', '/fr/', ['EN']),
+            ]
         );
 
         $response = $this->executeFrontendSubRequest(new InternalRequest($uri));
-        self::assertSame($expectation, $response->getStatusCode());
+        $responseStructure = ResponseContent::fromString((string)$response->getBody());
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('EN: Welcome', $responseStructure->getScopePath('page/title'));
+    }
+
+    #[Test]
+    public function idAndLanguageInRequestBodyAreIgnored(): void
+    {
+        $this->writeSiteConfiguration(
+            'website-local',
+            $this->buildSiteConfiguration(1000, 'https://website.local/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', '/'),
+                $this->buildLanguageConfiguration('FR', '/fr/', ['EN']),
+            ]
+        );
+
+        $request = new InternalRequest('https://website.local/welcome')
+            ->withMethod('POST')
+            ->withParsedBody(['id' => '1200', 'L' => '1']);
+        $response = $this->executeFrontendSubRequest($request);
+        $responseStructure = ResponseContent::fromString((string)$response->getBody());
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('EN: Welcome', $responseStructure->getScopePath('page/title'));
+    }
+
+    #[Test]
+    public function requestWithIdOutsideOfSiteLanguageBaseIsRedirectedToDefaultLanguage(): void
+    {
+        $this->writeSiteConfiguration(
+            'website-local',
+            $this->buildSiteConfiguration(1000, 'https://website.local/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', '/en-en/'),
+            ]
+        );
+
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/?id=1100'));
+        self::assertSame(307, $response->getStatusCode());
+        self::assertSame('https://website.local/en-en/', $response->getHeaderLine('location'));
     }
 
     #[Test]
@@ -479,12 +518,30 @@ final class SlugSiteRequestTest extends AbstractTestCase
         );
     }
 
+    #[Test]
+    public function pageIsRenderedWithPathsAndChineseBase(): void
+    {
+        $this->writeSiteConfiguration(
+            'website-local',
+            $this->buildSiteConfiguration(1000, 'https://website.local/简/'),
+            [
+                $this->buildDefaultLanguageConfiguration('ZH-CN', '/简/'),
+            ]
+        );
+
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/简/简/简-bienvenue'));
+        $responseStructure = ResponseContent::fromString((string)$response->getBody());
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('ZH-CN: Welcome Default', $responseStructure->getScopePath('page/title'));
+    }
+
     public static function pageIsRenderedWithDomainsDataProvider(): array
     {
         $domainPaths = [
             'https://website.us/welcome',
             'https://website.fr/bienvenue',
-            'https://website.ca/bienvenue',
+            // Explicitly testing umlaut domains
+            'https://wäbsite.ca/bienvenue',
             // Explicitly testing chinese character domains
             'https://website.简/简-bienvenue',
         ];
@@ -515,7 +572,7 @@ final class SlugSiteRequestTest extends AbstractTestCase
             [
                 $this->buildDefaultLanguageConfiguration('EN', 'https://website.us/'),
                 $this->buildLanguageConfiguration('FR', 'https://website.fr/', ['EN']),
-                $this->buildLanguageConfiguration('FR-CA', 'https://website.ca/', ['FR', 'EN']),
+                $this->buildLanguageConfiguration('FR-CA', 'https://wäbsite.ca/', ['FR', 'EN']),
                 $this->buildLanguageConfiguration('ZH', 'https://website.简/', ['EN']),
             ]
         );
@@ -667,6 +724,82 @@ final class SlugSiteRequestTest extends AbstractTestCase
         self::assertSame(
             $expectedPageTitle,
             $responseStructure->getScopePath('page/title')
+        );
+    }
+
+    public static function restrictedSiteRootPageSendsForbiddenResponseWithUnauthorizedVisitorDataProvider(): array
+    {
+        $instructions = [
+            // no frontend user given
+            ['https://website.local/', 0],
+            // frontend user 2
+            ['https://website.local/', 2],
+        ];
+        return self::keysFromTemplate($instructions, '%1$s (user:%2$s)');
+    }
+
+    #[DataProvider('restrictedSiteRootPageSendsForbiddenResponseWithUnauthorizedVisitorDataProvider')]
+    #[Test]
+    public function restrictedSiteRootPageSendsForbiddenResponseWithUnauthorizedVisitorWithHavingPhpErrorHandling(string $uri, int $frontendUserId): void
+    {
+        $this->restrictSiteRootPageToCustomers();
+        $this->writeSiteConfiguration(
+            'website-local',
+            $this->buildSiteConfiguration(1000, 'https://website.local/'),
+            [],
+            $this->buildErrorHandlingConfiguration('PHP', [403])
+        );
+
+        $response = $this->executeFrontendSubRequest(
+            new InternalRequest($uri),
+            new InternalRequestContext()->withFrontendUserId($frontendUserId)
+        );
+        $json = json_decode((string)$response->getBody(), true);
+
+        self::assertSame(403, $response->getStatusCode());
+        self::assertSame('ID was not an accessible page', $json['message'] ?? null);
+        self::assertSame(PageAccessFailureReasons::ACCESS_DENIED_PAGE_NOT_RESOLVED, $json['reasons']['code'] ?? null);
+        self::assertSame(1000, $json['reasons']['direct_access'][0]['uid'] ?? null);
+    }
+
+    public static function restrictedSiteRootPageIsRenderedForAuthorizedVisitorDataProvider(): array
+    {
+        $instructions = [
+            // frontend user 1
+            ['https://website.local/', 1],
+        ];
+        return self::keysFromTemplate($instructions, '%1$s (user:%2$s)');
+    }
+
+    #[DataProvider('restrictedSiteRootPageIsRenderedForAuthorizedVisitorDataProvider')]
+    #[Test]
+    public function restrictedSiteRootPageIsRenderedForAuthorizedVisitor(string $uri, int $frontendUserId): void
+    {
+        $this->restrictSiteRootPageToCustomers();
+        $this->writeSiteConfiguration(
+            'website-local',
+            $this->buildSiteConfiguration(1000, 'https://website.local/')
+        );
+
+        $response = $this->executeFrontendSubRequest(
+            new InternalRequest($uri),
+            new InternalRequestContext()->withFrontendUserId($frontendUserId)
+        );
+        $responseStructure = ResponseContent::fromString((string)$response->getBody());
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('ACME Inc', $responseStructure->getScopePath('page/title'));
+    }
+
+    /**
+     * Turns the shortcut root page 1000 into a standard page visible to fe_group 10 only.
+     */
+    private function restrictSiteRootPageToCustomers(): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update(
+            'pages',
+            ['doktype' => PageRepository::DOKTYPE_DEFAULT, 'fe_group' => '10'],
+            ['uid' => 1000]
         );
     }
 
@@ -1238,6 +1371,22 @@ final class SlugSiteRequestTest extends AbstractTestCase
             [
                 'X-Redirect-By' => ['TYPO3 Shortcut/Mountpoint'],
                 'location' => ['https://blog.local/authors'],
+            ],
+        ];
+        yield 'shortcut is redirected with page type' => [
+            'https://website.local/cross-site-shortcut?type=1',
+            307,
+            [
+                'X-Redirect-By' => ['TYPO3 Shortcut/Mountpoint'],
+                'location' => ['https://blog.local/authors?type=1'],
+            ],
+        ];
+        yield 'shortcut is redirected with page type, additional parameter and cHash of the target page' => [
+            'https://website.local/cross-site-shortcut?type=1&additional=value&cHash=80d9407b0a89bc25ccb13939e6cb1e6973f70c38440f7991b2dc52aae03a065b',
+            307,
+            [
+                'X-Redirect-By' => ['TYPO3 Shortcut/Mountpoint'],
+                'location' => ['https://blog.local/authors?additional=value&type=1&cHash=df7d1c0cb17b047ce35e079a81bdd62b54d7283208346958fba89eec4da91bd6'],
             ],
         ];
         yield 'shortcut of translated page is redirected to a different page than the original page' => [
@@ -2766,50 +2915,5 @@ final class SlugSiteRequestTest extends AbstractTestCase
                 $responseStructure->getScopePath('page/title')
             );
         }
-    }
-
-    public static function getUrisWithInvalidLegacyQueryParameters(): \Generator
-    {
-        $uri = new Uri('https://website.local/welcome/');
-        yield '#0 id with float value having a zero decimal' => [
-            'uri' => $uri->withQuery(HttpUtility::buildQueryString(['id' => '1110.0'])),
-        ];
-        yield '#1 id string value with tailing numbers' => [
-            'uri' => $uri->withQuery(HttpUtility::buildQueryString(['id' => 'step1110'])),
-        ];
-        yield '#2 id string value with leading numbers' => [
-            'uri' => $uri->withQuery(HttpUtility::buildQueryString(['id' => '1110step'])),
-        ];
-        yield '#3 id string value without numbers' => [
-            'uri' => $uri->withQuery(HttpUtility::buildQueryString(['id' => 'foobar'])),
-        ];
-        yield '#4 id string value with a exponent' => [
-            'uri' => $uri->withQuery(HttpUtility::buildQueryString(['id' => '11e10'])),
-        ];
-        yield '#5 id with a zero as value' => [
-            'uri' => $uri->withQuery(HttpUtility::buildQueryString(['id' => 0])),
-        ];
-    }
-
-    #[DataProvider('getUrisWithInvalidLegacyQueryParameters')]
-    #[Test]
-    public function requestWithInvalidLegacyQueryParametersDisplayPageNotFoundPage(UriInterface $uri): void
-    {
-        $this->writeSiteConfiguration(
-            'website-local',
-            $this->buildSiteConfiguration(1000, 'https://website.local/'),
-            [],
-            $this->buildErrorHandlingConfiguration('PHP', [404])
-        );
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest((string)$uri),
-            new InternalRequestContext()
-        );
-        $json = json_decode((string)$response->getBody(), true);
-        self::assertSame(404, $response->getStatusCode());
-        self::assertThat(
-            $json['message'] ?? null,
-            self::stringContains('The requested page does not exist')
-        );
     }
 }

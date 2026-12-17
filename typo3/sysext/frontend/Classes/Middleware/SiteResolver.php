@@ -31,8 +31,7 @@ use TYPO3\CMS\Frontend\Controller\ErrorController;
 use TYPO3\CMS\Frontend\Page\PageAccessFailureReasons;
 
 /**
- * Identifies if a site is configured for the request, based on "id" and "L" GET/POST parameters, or the requested
- * string.
+ * Identifies if a site is configured for the requested URL.
  *
  * If a site is found, the request is populated with the found language+site objects. If none is found, the main magic
  * is handled by the PageResolver middleware.
@@ -46,7 +45,7 @@ readonly class SiteResolver implements MiddlewareInterface
     ) {}
 
     /**
-     * Resolve the site/language information by checking the page ID or the URL.
+     * Resolve the site/language information by checking the URL.
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {

@@ -64,7 +64,7 @@ class PageResolver implements MiddlewareInterface
             );
         }
 
-        // Check for the route arguments or Query Parameter ID
+        // Resolve the page and the route arguments by the URL path
         try {
             /** @var PageArguments $pageArguments */
             $pageArguments = $site->getRouter()->matchRequest($request, $previousResult);

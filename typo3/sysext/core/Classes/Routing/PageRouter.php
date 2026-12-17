@@ -45,7 +45,6 @@ use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\Utility\MathUtility;
 
 /**
  * Page Router - responsible for a page based on a request, by looking up the slug of the page path.
@@ -104,22 +103,6 @@ class PageRouter implements RouterInterface
         }
 
         $candidateProvider = $this->getSlugCandidateProvider($this->context);
-
-        // Legacy URIs (?id=12345) takes precedence, no matter if a route is given
-        $requestId = ($request->getQueryParams()['id'] ?? null);
-        $type = '0';
-        if (isset($request->getQueryParams()['type']) && is_scalar($request->getQueryParams()['type'])) {
-            $type = (string)$request->getQueryParams()['type'];
-        }
-        if ($requestId !== null) {
-            if (MathUtility::canBeInterpretedAsInteger($requestId)
-                && (int)$requestId > 0
-                && !empty($pageId = $candidateProvider->getRealPageIdForPageIdAsPossibleCandidate((int)$requestId))
-            ) {
-                return new PageArguments((int)$pageId, $type, [], [], $request->getQueryParams());
-            }
-            throw new RouteNotFoundException('The requested page does not exist.', 1557839801);
-        }
 
         $urlPath = $previousResult->getTail();
         $language = $previousResult->getLanguage();

@@ -7332,6 +7332,13 @@ return [
             'Deprecation-111891-LocalizationRepositoryCreateTranslationParentConstraint.rst',
         ],
     ],
+    'TYPO3\CMS\Core\Routing\PageSlugCandidateProvider->getRealPageIdForPageIdAsPossibleCandidate' => [
+        'numberOfMandatoryArguments' => 1,
+        'maximumNumberOfArguments' => 1,
+        'restFiles' => [
+            'Breaking-111991-FrontendNoLongerResolvesIdAndLQueryParameters.rst',
+        ],
+    ],
     /** Note (leave this at the bottom):
      *  The FQCN object definitions here are not actually checked, only
      *  the method name itself. That means, never list generic method names

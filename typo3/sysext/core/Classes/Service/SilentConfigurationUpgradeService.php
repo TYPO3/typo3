@@ -224,6 +224,8 @@ class SilentConfigurationUpgradeService
         'SYS/systemLocale',
         // #111108
         'GFX/thumbnails',
+        // #111991
+        'SYS/features/security.frontend.allowInsecureSiteResolutionByQueryParameters',
     ];
 
     public function __construct(private readonly ConfigurationManager $configurationManager) {}

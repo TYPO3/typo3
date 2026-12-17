@@ -276,16 +276,4 @@ final class PrepareTypoScriptFrontendRenderingTest extends FunctionalTestCase
         self::assertEquals(200, $response->getStatusCode());
         self::assertStringContainsString('testing-typoScriptFrontendInitialization', (string)$response->getBody());
     }
-
-    #[Test]
-    public function notFoundFromDirectlyRequestedIdOfDifferentDomain(): void
-    {
-        $this->importCSVDataSet(__DIR__ . '/Fixtures/typoScriptFrontendInitializationCases.csv');
-        $this->importCSVDataSet(__DIR__ . '/Fixtures/typoScriptFrontendInitializationSysTemplate.csv');
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.com/?id=10')
-        );
-        self::assertEquals(404, $response->getStatusCode());
-        self::assertStringContainsString('ID was outside the domain', (string)$response->getBody());
-    }
 }

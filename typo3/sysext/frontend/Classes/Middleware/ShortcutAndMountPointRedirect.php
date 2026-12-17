@@ -23,13 +23,10 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
-use TYPO3\CMS\Core\Exception\SiteNotFoundException;
-use TYPO3\CMS\Core\Http\ImmediateResponseException;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3\CMS\Core\LinkHandling\PageTypeLinkResolver;
 use TYPO3\CMS\Core\Routing\PageArguments;
-use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Frontend\Controller\ErrorController;
 use TYPO3\CMS\Frontend\Page\PageAccessFailureReasons;
 
@@ -43,7 +40,6 @@ readonly class ShortcutAndMountPointRedirect implements MiddlewareInterface
     public function __construct(
         protected PageTypeLinkResolver $pageTypeLinkResolver,
         protected LoggerInterface $logger,
-        protected SiteFinder $siteFinder,
         protected ErrorController $errorController,
         protected LinkFactoryInterface $linkFactory,
     ) {}
@@ -53,11 +49,7 @@ readonly class ShortcutAndMountPointRedirect implements MiddlewareInterface
         $exposeInformation = $GLOBALS['TYPO3_CONF_VARS']['FE']['exposeRedirectInformation'] ?? false;
 
         // Check for shortcut page and mount point redirect
-        try {
-            $redirectToUri = $this->getRedirectUri($request);
-        } catch (ImmediateResponseException $e) {
-            return $e->getResponse();
-        }
+        $redirectToUri = $this->getRedirectUri($request);
         /** @var PageArguments $pageArguments */
         $pageArguments = $request->getAttribute('routing', null);
         if ($redirectToUri !== null && $redirectToUri !== (string)$request->getUri()) {
@@ -123,24 +115,6 @@ readonly class ShortcutAndMountPointRedirect implements MiddlewareInterface
         if (!empty($originalShortcutPageRecord)
             && $originalShortcutPageRecord['doktype'] == PageRepository::DOKTYPE_SHORTCUT
         ) {
-            // Check if the shortcut page is actually on the current site, if not, this is a "page not found"
-            // because the request was www.mydomain.com/?id=23 where page ID 23 (which is a shortcut) is on another domain/site.
-            if ((int)($request->getQueryParams()['id'] ?? 0) > 0) {
-                try {
-                    $targetSite = $this->siteFinder->getSiteByPageId($originalShortcutPageRecord['l10n_parent'] ?: $originalShortcutPageRecord['uid']);
-                } catch (SiteNotFoundException) {
-                    $targetSite = null;
-                }
-                $site = $request->getAttribute('site');
-                if ($targetSite !== $site) {
-                    $response = $this->errorController->pageNotFoundAction(
-                        $request,
-                        'ID was outside the domain',
-                        ['code' => PageAccessFailureReasons::ACCESS_DENIED_HOST_PAGE_MISMATCH]
-                    );
-                    throw new ImmediateResponseException($response, 1638022483);
-                }
-            }
             return $this->getUriToCurrentPageForRedirect($request);
         }
         return null;
