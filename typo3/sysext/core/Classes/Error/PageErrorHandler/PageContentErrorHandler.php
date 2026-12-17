@@ -24,6 +24,7 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\VisibilityAspect;
 use TYPO3\CMS\Core\Controller\ErrorPageController;
@@ -263,6 +264,17 @@ class PageContentErrorHandler implements PageErrorHandlerInterface
     }
 
     /**
+     * A disabled language is available to a backend user with access to it, as for the
+     * requested page, so a preview shows the error page in the previewed language.
+     */
+    private function isLanguageAvailable(SiteLanguage $language): bool
+    {
+        $backendUser = $GLOBALS['BE_USER'] ?? null;
+        return $language->isEnabled()
+            || ($backendUser instanceof BackendUserAuthentication && $backendUser->checkLanguageAccess($language));
+    }
+
+    /**
      * Resolve the URL (currently only page and external URL are supported)
      */
     protected function resolveUrl(ServerRequestInterface $request, array $urlParams): string
@@ -278,7 +290,7 @@ class PageContentErrorHandler implements PageErrorHandlerInterface
         $site = $this->siteFinder->getSiteByPageId($urlParams['pageuid']);
         $requestLanguage = $request->getAttribute('language');
         // Try to get the current request language from the site that was found above
-        if ($requestLanguage instanceof SiteLanguage && $requestLanguage->isEnabled()) {
+        if ($requestLanguage instanceof SiteLanguage && $this->isLanguageAvailable($requestLanguage)) {
             try {
                 $language = $site->getLanguageById($requestLanguage->getLanguageId());
             } catch (\InvalidArgumentException $e) {
@@ -289,7 +301,7 @@ class PageContentErrorHandler implements PageErrorHandlerInterface
         }
 
         // Requested language or default language is disabled in current site => Fetch first "enabled" language
-        if (!$language->isEnabled()) {
+        if (!$this->isLanguageAvailable($language)) {
             $enabledLanguages = $site->getLanguages();
             if ($enabledLanguages === []) {
                 throw new \RuntimeException(
