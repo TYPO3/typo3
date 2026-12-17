@@ -1891,6 +1891,8 @@ return [
                 'sccid',
                 // ChatGPT Ads (OpenAI) Click ID
                 'oppref',
+                // ChatGPT Ads (OpenAI) outbound link logging
+                'olref',
             ],
             'requireCacheHashPresenceParameters' => [],
             'excludeAllEmptyParameters' => false,
