@@ -34,6 +34,7 @@ use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Information\Typo3Information;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\MetaTag\MetaTagManagerRegistry;
 use TYPO3\CMS\Core\Page\AssetCollector;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Core\PageTitle\PageTitleProviderManager;
@@ -92,6 +93,7 @@ readonly class RequestHandler implements RequestHandlerInterface
         private Typo3Information $typo3Information,
         private AssetCollector $assetCollector,
         private MetaDataState $metaDataState,
+        private MetaTagManagerRegistry $metaTagManagerRegistry,
     ) {}
 
     /**
@@ -786,6 +788,9 @@ readonly class RequestHandler implements RequestHandlerInterface
             }
             if (is_array($properties) && !empty($properties['replace'])) {
                 $replace = true;
+            }
+            if (!$replace && $this->metaTagManagerRegistry->getManagerForProperty($key)->getProperty($key, $attribute) !== []) {
+                continue;
             }
 
             if (!is_array($value)) {
