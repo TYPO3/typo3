@@ -409,14 +409,15 @@ class InternalLinktype extends AbstractLinktype
     }
 
     /**
-     * Constructs a valid Url for browser output
+     * Names the linked page by its slug and id, as the page might not be reachable
+     * in the frontend at all, e.g. if it is deleted or does not exist.
      *
      * @param array $row Broken link record
-     * @return string Parsed broken url
      */
     public function getBrokenUrl(array $row): string
     {
-        $domain = rtrim($GLOBALS['TYPO3_REQUEST']->getAttribute('normalizedParams')->getSiteUrl(), '/');
-        return $domain . '/index.php?id=' . $row['url'];
+        $pageId = (int)$row['url'];
+        $slug = (string)(BackendUtility::getRecord('pages', $pageId, ['slug'], '', false)['slug'] ?? '');
+        return ltrim($slug . ' (id=' . $pageId . ')');
     }
 }

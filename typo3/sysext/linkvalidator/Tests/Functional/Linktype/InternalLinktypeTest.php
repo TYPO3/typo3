@@ -84,4 +84,20 @@ final class InternalLinktypeTest extends FunctionalTestCase
             $this->get(InternalLinktype::class)->getErrorMessage($errorParams)
         );
     }
+
+    public static function getBrokenUrlNamesSlugAndIdOfLinkedPageDataProvider(): array
+    {
+        return [
+            'hidden page' => ['3', '/hidden-with-subpages/below (id=3)'],
+            'deleted page' => ['9', '/deleted (id=9)'],
+            'page that does not exist' => ['99', '(id=99)'],
+        ];
+    }
+
+    #[DataProvider('getBrokenUrlNamesSlugAndIdOfLinkedPageDataProvider')]
+    #[Test]
+    public function getBrokenUrlNamesSlugAndIdOfLinkedPage(string $url, string $expected): void
+    {
+        self::assertSame($expected, $this->get(InternalLinktype::class)->getBrokenUrl(['url' => $url]));
+    }
 }
