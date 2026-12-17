@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Backend\Tests\Functional\Clipboard;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Clipboard\Clipboard;
+use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
@@ -213,5 +214,46 @@ final class ClipboardTest extends FunctionalTestCase
             ['_FILE|' . HashAlgo::canonicalize()->hash('1:/other.txt') => '1:/other.txt'],
             $subject->clipData['tab_1']['el']
         );
+    }
+
+    public static function pasteUrlReturnsToTheRecordPastedAfterDataProvider(): array
+    {
+        return [
+            'paste after record' => ['tt_content', -42, 'element-tt_content-42'],
+            'paste into page' => ['', 42, null],
+            'paste into folder' => ['_FILE', '1:/folder/', null],
+        ];
+    }
+
+    #[DataProvider('pasteUrlReturnsToTheRecordPastedAfterDataProvider')]
+    #[Test]
+    public function pasteUrlReturnsToTheRecordPastedAfter(string $table, int|string $identifier, ?string $expectedFragment): void
+    {
+        $request = new ServerRequest('https://localhost/typo3/module/content/records')
+            ->withAttribute('route', new Route('/module/content/records', ['_identifier' => 'records']))
+            ->withQueryParams(['id' => 1100]);
+        $subject = $this->get(Clipboard::class);
+        $subject->initializeClipboard($request);
+
+        parse_str((string)parse_url($subject->pasteUrl($table, $identifier), PHP_URL_QUERY), $query);
+
+        self::assertStringContainsString('id=1100', (string)parse_url($query['redirect'], PHP_URL_QUERY));
+        self::assertSame($expectedFragment, parse_url($query['redirect'], PHP_URL_FRAGMENT));
+    }
+
+    #[Test]
+    public function selectUrlReturnsToTheSelectedRecord(): void
+    {
+        $request = new ServerRequest('https://localhost/typo3/module/content/records')
+            ->withAttribute('route', new Route('/module/content/records', ['_identifier' => 'records']))
+            ->withQueryParams(['id' => 1100]);
+        $subject = $this->get(Clipboard::class);
+        $subject->initializeClipboard($request);
+
+        $url = $subject->selUrlDB('tt_content', 42, true);
+
+        parse_str((string)parse_url($url, PHP_URL_QUERY), $query);
+        self::assertSame(['el' => ['tt_content|42' => '1'], 'setCopyMode' => '1'], $query['CB']);
+        self::assertSame('element-tt_content-42', parse_url($url, PHP_URL_FRAGMENT));
     }
 }

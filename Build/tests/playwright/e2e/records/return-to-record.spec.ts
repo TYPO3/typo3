@@ -56,4 +56,25 @@ test.describe('Return to the edited record', () => {
 
     await expectScrolledIntoView(element);
   });
+
+  test('page module scrolls to the content element another one has been pasted after via context menu', async ({ backend, page }) => {
+    await backend.gotoModule('web_layout');
+    await backend.pageTree.open('styleguide frontend demo');
+
+    const elements = backend.contentFrame.locator('[id^="element-tt_content-"][data-uid]');
+    const element = backend.contentFrame.locator(`#${await elements.last().getAttribute('id')}`);
+    const numberOfElements = await elements.count();
+
+    await element.locator('[data-contextmenu-trigger="click"]').first().click();
+    const moduleRefreshed = await backend.moduleLoaded('web_layout');
+    await page.locator('.context-menu').getByRole('menuitem', { name: 'Copy', exact: true }).click();
+    await moduleRefreshed();
+
+    await element.locator('[data-contextmenu-trigger="click"]').first().click();
+    await page.locator('.context-menu').getByRole('menuitem', { name: 'Paste after', exact: true }).click();
+    await page.locator('typo3-backend-modal').getByRole('button', { name: 'OK', exact: true }).click();
+
+    await expect(elements).toHaveCount(numberOfElements + 1);
+    await expectScrolledIntoView(element);
+  });
 });

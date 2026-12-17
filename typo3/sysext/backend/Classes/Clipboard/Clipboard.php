@@ -500,7 +500,7 @@ class Clipboard
                 $table . '|' . $uid => $deselect ? 0 : 1,
             ],
             'setCopyMode' => (int)$copy,
-        ]]);
+        ]]) . '#element-' . $table . '-' . $uid;
     }
 
     /**
@@ -542,6 +542,9 @@ class Clipboard
         ];
         if ($setRedirect) {
             $urlParameters['redirect'] = $this->buildUrl(['CB' => []]);
+            if ($table !== '_FILE' && (int)$identifier < 0) {
+                $urlParameters['redirect'] .= '#element-' . $table . '-' . abs((int)$identifier);
+            }
         }
         if (is_array($update)) {
             $urlParameters['CB']['update'] = $update;

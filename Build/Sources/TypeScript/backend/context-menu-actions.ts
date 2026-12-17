@@ -374,10 +374,12 @@ class ContextMenuActions {
    * @param {DOMStringMap} dataset The data attributes of the invoked menu item
    */
   public static pasteInto(table: string, uid: number, dataset: DOMStringMap): void {
+    // A negative uid is the record to paste after, a positive one the page to paste into
+    const pasteAfterUid = uid < 0 ? -uid : undefined;
     const performPaste = (): void => {
       const url = '&CB[paste]=' + table + '%7C' + uid
         + '&CB[pad]=normal'
-        + '&redirect=' + ContextMenuActions.getReturnUrl();
+        + '&redirect=' + ContextMenuActions.getReturnUrl(table, pasteAfterUid);
 
       Viewport.ContentContainer.setUrl(
         topWindow.TYPO3.settings.RecordCommit.moduleUrl + url,
