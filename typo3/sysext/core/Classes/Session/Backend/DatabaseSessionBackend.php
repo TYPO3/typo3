@@ -34,7 +34,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * sessions (default in frontend application), the 'ses_userid' configuration option must be set to `0`.
  */
 #[Autoconfigure(public: true, shared: false)]
-class DatabaseSessionBackend implements SessionBackendInterface, HashableSessionBackendInterface
+class DatabaseSessionBackend implements SessionBackendInterface, HashableSessionBackendInterface, UserAwareSessionBackendInterface
 {
     /**
      * @var array
@@ -223,6 +223,15 @@ class DatabaseSessionBackend implements SessionBackendInterface, HashableSession
     {
         $query = $this->getQueryBuilder();
         $query->select('*')->from($this->configuration['table']);
+        return $query->executeQuery()->fetchAllAssociative();
+    }
+
+    public function getByUserId(int $userId): array
+    {
+        $query = $this->getQueryBuilder();
+        $query->select('*')
+            ->from($this->configuration['table'])
+            ->where($query->expr()->eq('ses_userid', $query->createNamedParameter($userId, Connection::PARAM_INT)));
         return $query->executeQuery()->fetchAllAssociative();
     }
 

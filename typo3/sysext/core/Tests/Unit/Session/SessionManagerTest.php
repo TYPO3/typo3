@@ -20,7 +20,11 @@ namespace TYPO3\CMS\Core\Tests\Unit\Session;
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Container\ContainerInterface;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Session\Backend\SessionBackendInterface;
+use TYPO3\CMS\Core\Session\Backend\UserAwareSessionBackendInterface;
 use TYPO3\CMS\Core\Session\SessionManager;
+use TYPO3\CMS\Core\Session\UserSession;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[BackupGlobals(true)]
@@ -46,5 +50,50 @@ final class SessionManagerTest extends UnitTestCase
             'options' => [],
         ];
         new SessionManager(self::createStub(ContainerInterface::class))->getSessionBackend('myidentifier');
+    }
+
+    #[Test]
+    public function invalidateAllSessionsByUserIdDoesNotLoadSessionsOfOtherUsers(): void
+    {
+        $backend = $this->createMockForIntersectionOfInterfaces([SessionBackendInterface::class, UserAwareSessionBackendInterface::class]);
+        $backend->expects($this->once())->method('getByUserId')->with(1)->willReturn([
+            ['ses_id' => 'session1', 'ses_userid' => 1],
+        ]);
+        $backend->expects($this->never())->method('getAll');
+        $backend->expects($this->once())->method('remove')->with('session1');
+
+        new SessionManager(self::createStub(ContainerInterface::class))->invalidateAllSessionsByUserId($backend, 1);
+    }
+
+    #[Test]
+    public function invalidateAllSessionsByUserIdFiltersSessionsIfBackendIsNotUserAware(): void
+    {
+        $backend = $this->createMock(SessionBackendInterface::class);
+        $backend->method('getAll')->willReturn([
+            ['ses_id' => 'session1', 'ses_userid' => 1],
+            ['ses_id' => 'session2', 'ses_userid' => 2],
+        ]);
+        $backend->expects($this->once())->method('remove')->with('session1');
+
+        new SessionManager(self::createStub(ContainerInterface::class))->invalidateAllSessionsByUserId($backend, 1);
+    }
+
+    #[Test]
+    public function invalidateAllSessionsByUserIdRenewsCurrentSessionInsteadOfRemovingIt(): void
+    {
+        $backend = $this->createMockForIntersectionOfInterfaces([SessionBackendInterface::class, UserAwareSessionBackendInterface::class]);
+        $sessions = [
+            ['ses_id' => 'currentSession', 'ses_userid' => 1],
+            ['ses_id' => 'otherSession', 'ses_userid' => 1],
+        ];
+        $backend->method('getAll')->willReturn($sessions);
+        $backend->method('getByUserId')->willReturn($sessions);
+        $backend->expects($this->once())->method('remove')->with('otherSession');
+        $userAuthentication = $this->createMock(BackendUserAuthentication::class);
+        $userAuthentication->user = ['uid' => 1];
+        $userAuthentication->method('getSession')->willReturn(UserSession::createNonFixated('currentSession'));
+        $userAuthentication->expects($this->once())->method('enforceNewSessionId');
+
+        new SessionManager(self::createStub(ContainerInterface::class))->invalidateAllSessionsByUserId($backend, 1, $userAuthentication);
     }
 }

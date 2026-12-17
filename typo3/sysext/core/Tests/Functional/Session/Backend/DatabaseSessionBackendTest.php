@@ -164,6 +164,19 @@ final class DatabaseSessionBackendTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function getByUserIdReturnsOnlySessionsOfGivenUser(): void
+    {
+        $this->subject->set('randomSessionId', $this->testSessionRecord);
+        $this->subject->set('otherUserSessionId', array_merge($this->testSessionRecord, ['ses_userid' => 2]));
+        $this->subject->set('anonymousSessionId', array_merge($this->testSessionRecord, ['ses_userid' => 0]));
+
+        $sessions = $this->subject->getByUserId(1);
+
+        self::assertSame([$this->testSessionRecord['ses_id']], array_column($sessions, 'ses_id'));
+        self::assertSame([], $this->subject->getByUserId(3));
+    }
+
+    #[Test]
     public function canCollectGarbage(): void
     {
         $GLOBALS['EXEC_TIME'] = 150;

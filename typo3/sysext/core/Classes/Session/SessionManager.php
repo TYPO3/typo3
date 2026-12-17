@@ -24,6 +24,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Authentication\AbstractUserAuthentication;
 use TYPO3\CMS\Core\Session\Backend\HashableSessionBackendInterface;
 use TYPO3\CMS\Core\Session\Backend\SessionBackendInterface;
+use TYPO3\CMS\Core\Session\Backend\UserAwareSessionBackendInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -90,7 +91,8 @@ class SessionManager
             $hashedSessionToRenew = $backend->hash($sessionToRenew);
         }
 
-        foreach ($backend->getAll() as $session) {
+        $sessions = $backend instanceof UserAwareSessionBackendInterface ? $backend->getByUserId($userId) : $backend->getAll();
+        foreach ($sessions as $session) {
             if ($userAuthentication !== null) {
                 if ($session['ses_id'] === $sessionToRenew || $session['ses_id'] === $hashedSessionToRenew) {
                     $userAuthentication->enforceNewSessionId();
