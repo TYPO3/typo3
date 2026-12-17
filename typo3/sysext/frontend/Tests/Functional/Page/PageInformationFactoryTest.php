@@ -22,6 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Frontend\Page\PageInformationCreationFailedException;
 use TYPO3\CMS\Frontend\Page\PageInformationFactory;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -105,5 +106,41 @@ final class PageInformationFactoryTest extends FunctionalTestCase
         self::assertSame('pages', $record->getMainType());
         self::assertSame(88, $record->getUid());
         self::assertSame('Sub page 1', $record->get('title'));
+    }
+
+    public static function createThrowsExceptionForPageNotAvailableInLanguageDataProvider(): \Generator
+    {
+        yield 'page is translated to a sysfolder' => [
+            'pageId' => 23,
+            'expectedExceptionCode' => 1533931343,
+        ];
+        yield 'page is not translated and the language has no fallback' => [
+            'pageId' => 21,
+            'expectedExceptionCode' => 1533931402,
+        ];
+    }
+
+    /**
+     * The routing does not resolve the URL of such a page, so a request by URL never reaches these checks.
+     */
+    #[DataProvider('createThrowsExceptionForPageNotAvailableInLanguageDataProvider')]
+    #[Test]
+    public function createThrowsExceptionForPageNotAvailableInLanguage(int $pageId, int $expectedExceptionCode): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/DataSet/PageInformationFactoryTestLanguageImport.csv');
+        $site = new Site('test', 1, [
+            'base' => 'https://acme.com/',
+            'languages' => [
+                ['languageId' => 0, 'title' => 'EN', 'locale' => 'en_US.UTF-8', 'base' => '/'],
+                ['languageId' => 1, 'title' => 'DE', 'locale' => 'de_DE.UTF-8', 'base' => '/de/', 'languageMode' => 'overlays', 'fallbacks' => ''],
+            ],
+        ]);
+        $request = new ServerRequest('https://acme.com/de/')
+            ->withAttribute('routing', new PageArguments($pageId, '0', []))
+            ->withAttribute('site', $site)
+            ->withAttribute('language', $site->getLanguageById(1));
+        $this->expectException(PageInformationCreationFailedException::class);
+        $this->expectExceptionCode($expectedExceptionCode);
+        $this->get(PageInformationFactory::class)->create($request);
     }
 }

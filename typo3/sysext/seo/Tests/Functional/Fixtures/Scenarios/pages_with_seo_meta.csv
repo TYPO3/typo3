@@ -1,4 +1,4 @@
 "pages",,,,,,
-,"uid","pid","title","twitter_card","description","og_title","deleted"
-,1,0,"Page with SEO fields","summary","Description from page record","OG title from page record",0
-,2,1,"Page without SEO fields","","","",0
+,"uid","pid","title","twitter_card","description","og_title","deleted","slug"
+,1,0,"Page with SEO fields","summary","Description from page record","OG title from page record",0,"/"
+,2,1,"Page without SEO fields","","","",0,"/page-without-seo-fields"

@@ -78,9 +78,9 @@ final class PageCacheIdentifierWithoutEnforcedCacheHashTest extends FunctionalTe
     #[Test]
     public function unvalidatedCacheHashDoesNotCreatePageCacheEntries(string $firstQuery, string $secondQuery): void
     {
-        $this->executeFrontendSubRequest(new InternalRequest('https://acme.com/?id=9'));
-        $first = $this->executeFrontendSubRequest(new InternalRequest('https://acme.com/?id=9&' . $firstQuery));
-        $second = $this->executeFrontendSubRequest(new InternalRequest('https://acme.com/?id=9&' . $secondQuery));
+        $this->executeFrontendSubRequest(new InternalRequest('https://acme.com/direct-id/'));
+        $first = $this->executeFrontendSubRequest(new InternalRequest('https://acme.com/direct-id/?' . $firstQuery));
+        $second = $this->executeFrontendSubRequest(new InternalRequest('https://acme.com/direct-id/?' . $secondQuery));
 
         self::assertSame(200, $first->getStatusCode());
         self::assertSame(200, $second->getStatusCode());
@@ -92,8 +92,8 @@ final class PageCacheIdentifierWithoutEnforcedCacheHashTest extends FunctionalTe
     {
         $cHash = $this->get(CacheHashCalculator::class)->generateForParameters('&id=9&foo=1');
 
-        $this->executeFrontendSubRequest(new InternalRequest('https://acme.com/?id=9'));
-        $response = $this->executeFrontendSubRequest(new InternalRequest('https://acme.com/?id=9&foo=1&cHash=' . $cHash));
+        $this->executeFrontendSubRequest(new InternalRequest('https://acme.com/direct-id/'));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://acme.com/direct-id/?foo=1&cHash=' . $cHash));
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(2, $this->countPageCacheEntries());

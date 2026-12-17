@@ -91,9 +91,7 @@ final class ScriptAndLinkTagRenderingTest extends FunctionalTestCase
     public function scriptAndLinkTagsRemoveUnneededAdditionalParameters(): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withQueryParameters([
-                'id' => 1,
-            ])
+            new InternalRequest('http://localhost/en/')
         );
         $content = (string)$response->getBody();
         // remove cache busting `?1774699233` from markup

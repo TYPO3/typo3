@@ -61,7 +61,6 @@ abstract class AbstractXmlSitemapPagesTestCase extends AbstractTestCase
     {
         return $this->executeFrontendSubRequest(
             new InternalRequest($uri)->withQueryParameters([
-                'id' => 1,
                 'type' => 1533906435,
                 'tx_seo[sitemap]' => 'pages',
             ])

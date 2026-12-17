@@ -186,8 +186,7 @@ page.10 {
 EOT
         ]);
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()
-            ->withPageId(1)
+            new InternalRequest('http://localhost/en/')
             ->withQueryParameter('foo', 'bar')
             ->withQueryParameter('temp', 'test')
         );

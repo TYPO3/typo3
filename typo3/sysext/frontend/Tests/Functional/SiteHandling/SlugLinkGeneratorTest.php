@@ -137,7 +137,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public static function linkIsGeneratedDataProvider(): array
     {
         return [
-            'acme.us' => ['https://acme.us/', 1100, [
+            'acme.us' => ['https://acme.us/welcome', [
                 1000 => '/welcome',
                 1100 => '/welcome',
                 1200 => '/features',
@@ -150,7 +150,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 2110 => 'https://blog.acme.com/john/john',
                 2111 => 'https://blog.acme.com/john/about-john',
             ]],
-            'blog.acme.com' => ['https://blog.acme.com/', 2100, [
+            'blog.acme.com' => ['https://blog.acme.com/authors', [
                 1000 => 'https://acme.us/welcome',
                 1100 => 'https://acme.us/welcome',
                 1200 => 'https://acme.us/features',
@@ -164,10 +164,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('linkIsGeneratedDataProvider')]
     #[Test]
-    public function linkIsGenerated(string $hostPrefix, int $sourcePageId, array $expectations): void
+    public function linkIsGenerated(string $sourceUrl, array $expectations): void
     {
         $this->assertGeneratedLinks(
-            new InternalRequest($hostPrefix)->withPageId($sourcePageId),
+            new InternalRequest($sourceUrl),
             $expectations,
         );
     }
@@ -187,8 +187,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public function linkTargetIsGenerated(int $targetPageId, bool $forceAbsoluteUrl, string $expectation): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.us/')
-                ->withPageId(1100)
+            new InternalRequest('https://acme.us/welcome')
                 ->withInstructions([
                     new TypoScriptInstruction()
                         ->withTypoScript([
@@ -210,7 +209,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public static function linkIsGeneratedFromMountPointDataProvider(): array
     {
         return [
-            'acme.us mount [7100, 1700]' => ['https://acme.us/', [7100, 1700], 7110, [
+            'acme.us mount [7100, 1700]' => ['https://acme.us/news/common/markets', [
                 1000 => '/welcome',
                 1100 => '/welcome',
                 1200 => '/features',
@@ -223,7 +222,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 2110 => 'https://blog.acme.com/john/john',
                 2111 => 'https://blog.acme.com/john/about-john',
             ]],
-            'blog.acme.com mount [7100, 2700]' => ['https://blog.acme.com/', [7100, 2700], 7110, [
+            'blog.acme.com mount [7100, 2700]' => ['https://blog.acme.com/news/common/markets', [
                 1000 => 'https://acme.us/welcome',
                 1100 => 'https://acme.us/welcome',
                 1200 => 'https://acme.us/features',
@@ -237,10 +236,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('linkIsGeneratedFromMountPointDataProvider')]
     #[Test]
-    public function linkIsGeneratedFromMountPoint(string $hostPrefix, array $pageMount, int $sourcePageId, array $expectations): void
+    public function linkIsGeneratedFromMountPoint(string $sourceUrl, array $expectations): void
     {
         $this->assertGeneratedLinks(
-            new InternalRequest($hostPrefix)->withMountPoint(...$pageMount)->withPageId($sourcePageId),
+            new InternalRequest($sourceUrl),
             $expectations,
         );
     }
@@ -248,7 +247,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public static function linkIsGeneratedForLanguageDataProvider(): array
     {
         return [
-            'acme.us language 0' => ['https://acme.us/', 1100, 0, [
+            'acme.us language 0' => ['https://acme.us/welcome', 0, [
                 1100 => '/welcome',
                 1101 => 'https://acme.fr/bienvenue',
                 1102 => 'https://acme.ca/bienvenue',
@@ -261,17 +260,17 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 3101 => 'https://archive.acme.com/fr/statistics',
                 3102 => 'https://archive.acme.com/ca/statistics',
             ]],
-            'acme.us language 1' => ['https://acme.us/', 1100, 1, [
+            'acme.us language 1' => ['https://acme.us/welcome', 1, [
                 1100 => 'https://acme.fr/bienvenue',
                 1410 => 'https://acme.fr/acme-dans-votre-region/groupes',
                 3100 => 'https://archive.acme.com/fr/statistics',
             ]],
-            'acme.us language 2' => ['https://acme.us/', 1100, 2, [
+            'acme.us language 2' => ['https://acme.us/welcome', 2, [
                 1100 => 'https://acme.ca/bienvenue',
                 1410 => 'https://acme.ca/acme-dans-votre-quebec/groupes',
                 3100 => 'https://archive.acme.com/ca/statistics',
             ]],
-            'blog.acme.com language 0' => ['https://blog.acme.com/', 2100, 0, [
+            'blog.acme.com language 0' => ['https://blog.acme.com/authors', 0, [
                 1100 => 'https://acme.us/welcome',
                 1101 => 'https://acme.fr/bienvenue',
                 1102 => 'https://acme.ca/bienvenue',
@@ -281,11 +280,11 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 1300 => 'https://products.acme.com/products',
                 1310 => 'https://products.acme.com/products/planets',
             ]],
-            'blog.acme.com language 1' => ['https://blog.acme.com/', 2100, 1, [
+            'blog.acme.com language 1' => ['https://blog.acme.com/authors', 1, [
                 1100 => 'https://acme.fr/bienvenue',
                 3100 => 'https://archive.acme.com/fr/statistics',
             ]],
-            'blog.acme.com language 2' => ['https://blog.acme.com/', 2100, 2, [
+            'blog.acme.com language 2' => ['https://blog.acme.com/authors', 2, [
                 1100 => 'https://acme.ca/bienvenue',
                 3100 => 'https://archive.acme.com/ca/statistics',
             ]],
@@ -294,10 +293,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('linkIsGeneratedForLanguageDataProvider')]
     #[Test]
-    public function linkIsGeneratedForLanguageWithLanguageProperty(string $hostPrefix, int $sourcePageId, int $targetLanguageId, array $expectations): void
+    public function linkIsGeneratedForLanguageWithLanguageProperty(string $sourceUrl, int $targetLanguageId, array $expectations): void
     {
         $this->assertGeneratedLinks(
-            new InternalRequest($hostPrefix)->withPageId($sourcePageId),
+            new InternalRequest($sourceUrl),
             $expectations,
             ['language' => $targetLanguageId],
         );
@@ -306,12 +305,12 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public static function linkIsGeneratedForCurrentLanguageMissingInTargetSiteDataProvider(): array
     {
         return [
-            'acme.fr' => ['https://acme.fr/', 1100, [
+            'acme.fr' => ['https://acme.fr/bienvenue', [
                 2100 => 'https://blog.acme.com/authors',
                 2111 => 'https://blog.acme.com/john/about-john',
                 3100 => 'https://archive.acme.com/fr/statistics',
             ]],
-            'acme.ca' => ['https://acme.ca/', 1100, [
+            'acme.ca' => ['https://acme.ca/bienvenue', [
                 2100 => 'https://blog.acme.com/authors',
                 1300 => 'https://products.acme.com/fr/products',
                 1310 => 'https://products.acme.com/fr/products/planets',
@@ -322,10 +321,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('linkIsGeneratedForCurrentLanguageMissingInTargetSiteDataProvider')]
     #[Test]
-    public function linkIsGeneratedForCurrentLanguageMissingInTargetSite(string $hostPrefix, int $sourcePageId, array $expectations): void
+    public function linkIsGeneratedForCurrentLanguageMissingInTargetSite(string $sourceUrl, array $expectations): void
     {
         $this->assertGeneratedLinks(
-            new InternalRequest($hostPrefix)->withPageId($sourcePageId),
+            new InternalRequest($sourceUrl),
             $expectations,
         );
     }
@@ -334,8 +333,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public function linkIsNotGeneratedForExplicitLanguageMissingInTargetSite(): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.us/')
-                ->withPageId(1100)
+            new InternalRequest('https://acme.us/welcome')
                 ->withInstructions([
                     $this->createTypoLinkUrlInstruction([
                         'parameter' => 2100,
@@ -350,7 +348,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public static function linkIsGeneratedWithQueryParametersDataProvider(): array
     {
         return [
-            'acme.us' => ['https://acme.us/', 1100, [
+            'acme.us' => ['https://acme.us/welcome', [
                 1000 => '/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31',
                 1100 => '/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31',
                 1200 => '/features?testing%5Bvalue%5D=1&cHash=bb3c16ac55784cd0b05d98c8583f093f0d67eb49a159b70abeda51b367f1e96e',
@@ -363,7 +361,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 2110 => 'https://blog.acme.com/john/john?testing%5Bvalue%5D=1&cHash=5d570e966004fb0e3f56fe5abeba1dd68ee29e2ffb9744b75f8ab8980d140a62',
                 2111 => 'https://blog.acme.com/john/about-john?testing%5Bvalue%5D=1&cHash=1216b02bef1f398fb2b0c507e98267377adcd3cdd1392e3191924b2b45b95f23',
             ]],
-            'blog.acme.com' => ['https://blog.acme.com/', 2100, [
+            'blog.acme.com' => ['https://blog.acme.com/authors', [
                 1000 => 'https://acme.us/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31',
                 1100 => 'https://acme.us/welcome?testing%5Bvalue%5D=1&cHash=1a3af6ba153b6210cf8abb271ca8b360b9b06163a22790a43540df76ded1ba31',
                 1200 => 'https://acme.us/features?testing%5Bvalue%5D=1&cHash=bb3c16ac55784cd0b05d98c8583f093f0d67eb49a159b70abeda51b367f1e96e',
@@ -377,10 +375,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('linkIsGeneratedWithQueryParametersDataProvider')]
     #[Test]
-    public function linkIsGeneratedWithQueryParameters(string $hostPrefix, int $sourcePageId, array $expectations): void
+    public function linkIsGeneratedWithQueryParameters(string $sourceUrl, array $expectations): void
     {
         $this->assertGeneratedLinks(
-            new InternalRequest($hostPrefix)->withPageId($sourcePageId),
+            new InternalRequest($sourceUrl),
             $expectations,
             ['additionalParams' => '&testing[value]=1'],
         );
@@ -390,8 +388,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public function linkIsGeneratedWithQueryParametersArray(): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.us/')
-                ->withPageId(1100)
+            new InternalRequest('https://acme.us/welcome')
                 ->withInstructions([
                     $this->createTypoLinkUrlInstruction([
                         'parameter' => 1100,
@@ -408,8 +405,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public function queryParametersArrayOverridesAdditionalParams(): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.us/')
-                ->withPageId(1100)
+            new InternalRequest('https://acme.us/welcome')
                 ->withInstructions([
                     $this->createTypoLinkUrlInstruction([
                         'parameter' => 1100,
@@ -428,7 +424,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public static function linkIsGeneratedForRestrictedPageDataProvider(): array
     {
         return [
-            'acme.us user 0' => ['https://acme.us/', 1100, 0, [
+            'acme.us user 0' => ['https://acme.us/welcome', 0, [
                 // 1511 => '', // @todo Fails, not expanded to sub-pages
                 // 1521 => '', // @todo Fails, not expanded to sub-pages
                 1510 => '',
@@ -436,7 +432,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 1515 => '',
                 1520 => '',
             ]],
-            'acme.us user 1' => ['https://acme.us/', 1100, 1, [
+            'acme.us user 1' => ['https://acme.us/welcome', 1, [
                 // 1521 => '', // @todo Fails, not expanded to sub-pages
                 1510 => '/my-acme/whitepapers',
                 1511 => '/my-acme/whitepapers/products',
@@ -444,7 +440,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 1515 => '',
                 1520 => '',
             ]],
-            'acme.us user 2' => ['https://acme.us/', 1100, 2, [
+            'acme.us user 2' => ['https://acme.us/welcome', 2, [
                 1510 => '/my-acme/whitepapers',
                 1511 => '/my-acme/whitepapers/products',
                 1512 => '',
@@ -452,7 +448,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 1520 => '/my-acme/forecasts',
                 1521 => '/my-acme/forecasts/current-year',
             ]],
-            'acme.us user 3' => ['https://acme.us/', 1100, 3, [
+            'acme.us user 3' => ['https://acme.us/welcome', 3, [
                 1510 => '/my-acme/whitepapers',
                 1511 => '/my-acme/whitepapers/products',
                 1512 => '/my-acme/whitepapers/solutions',
@@ -465,10 +461,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('linkIsGeneratedForRestrictedPageDataProvider')]
     #[Test]
-    public function linkIsGeneratedForRestrictedPage(string $hostPrefix, int $sourcePageId, int $frontendUserId, array $expectations): void
+    public function linkIsGeneratedForRestrictedPage(string $sourceUrl, int $frontendUserId, array $expectations): void
     {
         $this->assertGeneratedLinks(
-            new InternalRequest($hostPrefix)->withPageId($sourcePageId),
+            new InternalRequest($sourceUrl),
             $expectations,
             context: new InternalRequestContext()->withFrontendUserId($frontendUserId),
         );
@@ -477,7 +473,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public static function linkIsGeneratedForRestrictedPageUsingLoginPageDataProvider(): array
     {
         return [
-            'acme.us user 0' => ['https://acme.us/', 1100, 1500, 0, [
+            'acme.us user 0' => ['https://acme.us/welcome', 1500, 0, [
                 // 1511 => '<a href="/my-acme?pageId=1511"></a>', // @todo Fails, not expanded to sub-pages
                 // 1521 => '<a href="/my-acme?pageId=1521"></a>', // @todo Fails, not expanded to sub-pages
                 1510 => '<a href="/my-acme?pageId=1510&amp;cHash=3b6b5d302af992573f9bf4ca5129de2c9868e15f159c5865e384e25938184da7" data-access-restricted="true">Whitepapers</a>',
@@ -485,7 +481,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 1515 => '<a href="/my-acme?pageId=1515&amp;cHash=f8714bf92b1cfee12e2748442e4398d38b67fdcce996f9ab88895b48a0feb3ed" data-access-restricted="true">Research</a>',
                 1520 => '<a href="/my-acme?pageId=1520&amp;cHash=d2b7fcccaf90818d3bd9460f063270a25cc443eee33dfa5468d597c69f59781b" data-access-restricted="true">Forecasts</a>',
             ]],
-            'acme.us user 1' => ['https://acme.us/', 1100, 1500, 1, [
+            'acme.us user 1' => ['https://acme.us/welcome', 1500, 1, [
                 // 1521 => '<a href="/my-acme?pageId=1521"></a>', // @todo Fails, not expanded to sub-pages
                 1510 => '<a href="/my-acme/whitepapers">Whitepapers</a>',
                 1511 => '<a href="/my-acme/whitepapers/products">Products</a>',
@@ -493,7 +489,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 1515 => '<a href="/my-acme?pageId=1515&amp;cHash=f8714bf92b1cfee12e2748442e4398d38b67fdcce996f9ab88895b48a0feb3ed" data-access-restricted="true">Research</a>',
                 1520 => '<a href="/my-acme?pageId=1520&amp;cHash=d2b7fcccaf90818d3bd9460f063270a25cc443eee33dfa5468d597c69f59781b" data-access-restricted="true">Forecasts</a>',
             ]],
-            'acme.us user 2' => ['https://acme.us/', 1100, 1500, 2, [
+            'acme.us user 2' => ['https://acme.us/welcome', 1500, 2, [
                 1510 => '<a href="/my-acme/whitepapers">Whitepapers</a>',
                 1511 => '<a href="/my-acme/whitepapers/products">Products</a>',
                 1512 => '<a href="/my-acme?pageId=1512&amp;cHash=cf60d9d81e02f3299a226e0f91a15e37ff1a033eacc33918347a6c0ffad200a0" data-access-restricted="true">Solutions</a>',
@@ -501,7 +497,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 1520 => '<a href="/my-acme/forecasts">Forecasts</a>',
                 1521 => '<a href="/my-acme/forecasts/current-year">Current Year</a>',
             ]],
-            'acme.us user 3' => ['https://acme.us/', 1100, 1500, 3, [
+            'acme.us user 3' => ['https://acme.us/welcome', 1500, 3, [
                 1510 => '<a href="/my-acme/whitepapers">Whitepapers</a>',
                 1511 => '<a href="/my-acme/whitepapers/products">Products</a>',
                 1512 => '<a href="/my-acme/whitepapers/solutions">Solutions</a>',
@@ -514,11 +510,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('linkIsGeneratedForRestrictedPageUsingLoginPageDataProvider')]
     #[Test]
-    public function linkIsGeneratedForRestrictedPageUsingLoginPage(string $hostPrefix, int $sourcePageId, int $loginPageId, int $frontendUserId, array $expectations): void
+    public function linkIsGeneratedForRestrictedPageUsingLoginPage(string $sourceUrl, int $loginPageId, int $frontendUserId, array $expectations): void
     {
         $this->assertGeneratedLinks(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     new TypoScriptInstruction()
                         ->withTypoScript([
@@ -540,17 +535,17 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     public static function linkIsGeneratedForRestrictedPageForGuestsUsingTypolinkLinkAccessRestrictedPagesDataProvider(): array
     {
         return [
-            'acme.us language 0' => ['https://acme.us/', 1100, 0, [
+            'acme.us language 0' => ['https://acme.us/welcome', 0, [
                 1510 => '/my-acme/whitepapers',
                 1512 => '/my-acme/whitepapers/solutions',
                 1515 => '/my-acme/whitepapers/research',
             ]],
-            'acme.fr language 1' => ['https://acme.fr/', 1100, 1, [
+            'acme.fr language 1' => ['https://acme.fr/bienvenue', 1, [
                 1510 => '/my-acme/papiersblanc',
                 1512 => '/my-acme/papiersblanc/la-solutions',
                 1515 => '/my-acme/papiersblanc/recherche',
             ]],
-            'acme.ca language 2' => ['https://acme.ca/', 1100, 2, [
+            'acme.ca language 2' => ['https://acme.ca/bienvenue', 2, [
                 1510 => '/my-acme-ca/papiersblanc',
                 1512 => '/my-acme-ca/papiersblanc/la-solutions',
                 1515 => '/my-acme-ca/papiersblanc/recherche',
@@ -560,11 +555,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('linkIsGeneratedForRestrictedPageForGuestsUsingTypolinkLinkAccessRestrictedPagesDataProvider')]
     #[Test]
-    public function linkIsGeneratedForRestrictedPageForGuestsUsingTypolinkLinkAccessRestrictedPages(string $hostPrefix, int $sourcePageId, int $languageId, array $expectations): void
+    public function linkIsGeneratedForRestrictedPageForGuestsUsingTypolinkLinkAccessRestrictedPages(string $sourceUrl, int $languageId, array $expectations): void
     {
         $this->assertGeneratedLinks(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     new TypoScriptInstruction()
                         ->withTypoScript([
@@ -581,28 +575,28 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     {
         $instructions = [
             // acme.com -> acme.com (same site): link to changed page
-            ['https://acme.us/', 1100, 1100, false, 1, '/welcome-modified'],
-            ['https://acme.us/', 1100, 1100, true, 1, '/welcome-modified'],
-            ['https://acme.us/', 1100, 1100, false, 0, '/welcome'],
-            ['https://acme.us/', 1100, 1100, true, 0, ''], // @todo link is empty, but should create a link
+            ['https://acme.us/welcome-modified', 1100, false, 1, '/welcome-modified'],
+            ['https://acme.us/welcome-modified', 1100, true, 1, '/welcome-modified'],
+            ['https://acme.us/welcome', 1100, false, 0, '/welcome'],
+            ['https://acme.us/welcome', 1100, true, 0, ''], // @todo link is empty, but should create a link
             // acme.com -> acme.com (same site): link to new page (no need to resolve the version for the new page)
-            ['https://acme.us/', 1100, 1950, false, 1, '/bye'],
-            ['https://acme.us/', 1100, 1950, false, 0, ''],
+            ['https://acme.us/welcome-modified', 1950, false, 1, '/bye'],
+            ['https://acme.us/welcome', 1950, false, 0, ''],
             // blog.acme.com -> acme.com (different site): link to changed page
-            ['https://blog.acme.com/', 2100, 1100, true, 1, 'https://acme.us/welcome-modified'],
-            ['https://blog.acme.com/', 2100, 1100, false, 1, 'https://acme.us/welcome-modified'],
-            ['https://blog.acme.com/', 2100, 1100, false, 0, 'https://acme.us/welcome'],
-            ['https://blog.acme.com/', 2100, 1100, true, 0, ''], // @todo link is empty, but should create a link
+            ['https://blog.acme.com/authors', 1100, true, 1, 'https://acme.us/welcome-modified'],
+            ['https://blog.acme.com/authors', 1100, false, 1, 'https://acme.us/welcome-modified'],
+            ['https://blog.acme.com/authors', 1100, false, 0, 'https://acme.us/welcome'],
+            ['https://blog.acme.com/authors', 1100, true, 0, ''], // @todo link is empty, but should create a link
             // blog.acme.com -> acme.com (different site): link to new page (no need to resolve the version for the new page)
-            ['https://blog.acme.com/', 2100, 1950, false, 1, 'https://acme.us/bye'],
-            ['https://blog.acme.com/', 2100, 1950, false, 0, ''],
+            ['https://blog.acme.com/authors', 1950, false, 1, 'https://acme.us/bye'],
+            ['https://blog.acme.com/authors', 1950, false, 0, ''],
         ];
-        return self::keysFromTemplate($instructions, '%2$d->%3$d (resolve:%4$d, be_user:%5$d)');
+        return self::keysFromTemplate($instructions, '%1$s->%2$d (resolve:%3$d, be_user:%4$d)');
     }
 
     #[DataProvider('linkIsGeneratedForPageVersionDataProvider')]
     #[Test]
-    public function linkIsGeneratedForPageVersion(string $hostPrefix, int $sourcePageId, int $targetPageId, bool $resolveVersion, int $backendUserId, string $expectation): void
+    public function linkIsGeneratedForPageVersion(string $sourceUrl, int $targetPageId, bool $resolveVersion, int $backendUserId, string $expectation): void
     {
         $workspaceId = 1;
         if ($resolveVersion) {
@@ -616,8 +610,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
         }
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     $this->createTypoLinkUrlInstruction([
                         'parameter' => $targetPageId,
@@ -641,8 +634,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     {
         return [
             'ACME Inc' => [
-                'https://acme.us/',
-                1100,
+                'https://acme.us/welcome',
                 [
                     0 => [
                         'title' => 'EN: Welcome',
@@ -762,8 +754,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 ],
             ],
             'ACME Blog' => [
-                'https://blog.acme.com/',
-                2100,
+                'https://blog.acme.com/authors',
                 [
                     0 => [
                         'title' => 'Authors',
@@ -853,11 +844,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('hierarchicalMenuIsGeneratedDataProvider')]
     #[Test]
-    public function hierarchicalMenuIsGenerated(string $hostPrefix, int $sourcePageId, array $expectation): void
+    public function hierarchicalMenuIsGenerated(string $sourceUrl, array $expectation): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     $this->createHierarchicalMenuProcessorInstruction([
                         'levels' => 2,
@@ -910,8 +900,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
             ],
         ];
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://blog.acme.com/')
-                ->withPageId(2130)
+            new InternalRequest('https://blog.acme.com/malloy')
                 ->withInstructions([
                     $this->createHierarchicalMenuProcessorInstruction([
                         'levels' => 2,
@@ -933,31 +922,30 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     {
         return [
             'regular page' => [
-                'https://acme.us/',
-                1310,
+                'https://products.acme.com/products/planets',
                 '1300',
                 [
                     [
                         'title' => 'EN: Products',
-                        'link' => 'https://products.acme.com/products',
+                        'link' => '/products',
                         'active' => 1,
                         'current' => 0,
                         'children' => [
                             [
                                 'title' => 'EN: Planets',
-                                'link' => 'https://products.acme.com/products/planets',
+                                'link' => '/products/planets',
                                 'active' => 1,
                                 'current' => 1,
                             ],
                             [
                                 'title' => 'EN: Spaceships',
-                                'link' => 'https://products.acme.com/products/spaceships',
+                                'link' => '/products/spaceships',
                                 'active' => 0,
                                 'current' => 0,
                             ],
                             [
                                 'title' => 'EN: Dark Matter',
-                                'link' => 'https://products.acme.com/products/dark-matter',
+                                'link' => '/products/dark-matter',
                                 'active' => 0,
                                 'current' => 0,
                             ],
@@ -966,8 +954,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 ],
             ],
             'resolved shortcut' => [
-                'https://blog.acme.com/',
-                2100,
+                'https://blog.acme.com/authors',
                 '1930',
                 [
                     [
@@ -979,8 +966,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 ],
             ],
             'resolved shortcut in translation' => [
-                'https://acme.fr/',
-                1100,
+                'https://acme.fr/bienvenue',
                 '2030',
                 [
                     [
@@ -997,11 +983,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('hierarchicalMenuSetsActiveStateProperlyDataProvider')]
     #[Test]
-    public function hierarchicalMenuSetsActiveStateProperly(string $hostPrefix, int $sourcePageId, string $menuPageIds, array $expectation, int $languageId = 0): void
+    public function hierarchicalMenuSetsActiveStateProperly(string $sourceUrl, string $menuPageIds, array $expectation, int $languageId = 0): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     $this->createHierarchicalMenuProcessorInstruction([
                         'levels' => 2,
@@ -1025,32 +1010,32 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     {
         return [
             'no banned IDs in default languageId' => [
-                'languageId' => 0,
+                'sourceUrl' => 'https://acme.us/welcome',
                 'excludedUidList' => '',
                 'expectedMenuItems' => 13,
             ],
             'no banned IDs in FR' => [
-                'languageId' => 1,
+                'sourceUrl' => 'https://acme.fr/bienvenue',
                 'excludedUidList' => '',
                 'expectedMenuItems' => 13,
             ],
             'banned IDs in default languageId' => [
-                'languageId' => 0,
+                'sourceUrl' => 'https://acme.us/welcome',
                 'excludedUidList' => '1100,1200,1300,1400,403,404',
                 'expectedMenuItems' => 7,
             ],
             'banned IDs in FR languageId' => [
-                'languageId' => 1,
+                'sourceUrl' => 'https://acme.fr/bienvenue',
                 'excludedUidList' => '1100,1200,1300,1400,403,404',
                 'expectedMenuItems' => 7,
             ],
             'banned translated IDs in default languageId' => [
-                'languageId' => 0,
+                'sourceUrl' => 'https://acme.us/welcome',
                 'excludedUidList' => '1101,1200,1300,1400,403,404',
                 'expectedMenuItems' => 8,
             ],
             'banned translated IDs in FR languageId' => [
-                'languageId' => 1,
+                'sourceUrl' => 'https://acme.fr/bienvenue',
                 'excludedUidList' => '1101,1200,1300,1400,403,404',
                 'expectedMenuItems' => 7,
             ],
@@ -1062,12 +1047,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
      */
     #[DataProvider('hierarchicalMenuAlwaysResolvesToDefaultLanguageDataProvider')]
     #[Test]
-    public function hierarchicalMenuAlwaysResolvesToDefaultLanguage(int $languageId, string $excludedUidList, int $expectedMenuItems): void
+    public function hierarchicalMenuAlwaysResolvesToDefaultLanguage(string $sourceUrl, string $excludedUidList, int $expectedMenuItems): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.us/')
-                ->withPageId(1100)
-                ->withLanguageId($languageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     $this->createHierarchicalMenuProcessorInstruction([
                         'levels' => 1,
@@ -1088,8 +1071,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     {
         return [
             'ACME Inc First Level - Live' => [
-                'https://acme.us/',
-                1100,
+                'https://acme.us/welcome',
                 1000,
                 0,
                 0,
@@ -1146,8 +1128,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 ],
             ],
             'ACME Inc First Level - Draft Workspace' => [
-                'https://acme.us/',
-                1100,
+                'https://acme.us/welcome-modified',
                 1000,
                 1,
                 1,
@@ -1212,11 +1193,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('directoryMenuIsGeneratedDataProvider')]
     #[Test]
-    public function directoryMenuIsGenerated(string $hostPrefix, int $sourcePageId, int $directoryMenuParentPage, int $backendUserId, int $workspaceId, array $expectation): void
+    public function directoryMenuIsGenerated(string $sourceUrl, int $directoryMenuParentPage, int $backendUserId, int $workspaceId, array $expectation): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     $this->createHierarchicalMenuProcessorInstruction([
                         'special' => 'directory',
@@ -1241,8 +1221,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     {
         return [
             'All restricted pages are linked to welcome page' => [
-                'https://acme.us/',
-                1100,
+                'https://acme.us/welcome',
                 1500,
                 1100,
                 0,
@@ -1264,8 +1243,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 ],
             ],
             'Inherited restricted pages are linked' => [
-                'https://acme.us/',
-                1100,
+                'https://acme.us/welcome',
                 1520,
                 1100,
                 0,
@@ -1299,11 +1277,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('directoryMenuToAccessRestrictedPagesIsGeneratedDataProvider')]
     #[Test]
-    public function directoryMenuToAccessRestrictedPagesIsGenerated(string $hostPrefix, int $sourcePageId, int $directoryMenuParentPage, int $loginPageId, int $backendUserId, int $workspaceId, array $expectation): void
+    public function directoryMenuToAccessRestrictedPagesIsGenerated(string $sourceUrl, int $directoryMenuParentPage, int $loginPageId, int $backendUserId, int $workspaceId, array $expectation): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     $this->createHierarchicalMenuProcessorInstruction([
                         'special' => 'directory',
@@ -1356,8 +1333,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
         $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['pid' => 1521], ['uid' => 1523]);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.us/')
-                ->withPageId(1100)
+            new InternalRequest('https://acme.us/welcome')
                 ->withInstructions([
                     $this->createHierarchicalMenuProcessorInstruction([
                         'special' => 'directory',
@@ -1383,8 +1359,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
         $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['hidden' => 1], ['uid' => 1520]);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.us/')
-                ->withPageId(1100)
+            new InternalRequest('https://acme.us/welcome')
                 ->withInstructions([
                     $this->createHierarchicalMenuProcessorInstruction([
                         'special' => 'directory',
@@ -1407,8 +1382,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     {
         return [
             'Live' => [
-                'https://acme.us/',
-                1100,
+                'https://acme.us/welcome',
                 [1600, 1100, 1700, 1800, 1520],
                 0,
                 0,
@@ -1429,8 +1403,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 ],
             ],
             'Workspaces' => [
-                'https://acme.us/',
-                1100,
+                'https://acme.us/welcome-modified',
                 [1600, 1100, 1700, 1800, 1520],
                 1,
                 1,
@@ -1451,8 +1424,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 ],
             ],
             'Folder as base directory, needs to set excludeDoktypes in order to show the folder itself' => [
-                'https://acme.us/',
-                1100,
+                'https://acme.us/welcome',
                 [7000],
                 0,
                 0,
@@ -1478,8 +1450,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 ],
             ],
             'Non-Rootpage Sysfolder, needs to set excludeDoktypes in order to show the folder itself' => [
-                'https://acme.us/',
-                1100,
+                'https://acme.us/welcome',
                 [8000],
                 0,
                 0,
@@ -1507,11 +1478,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('listMenuIsGeneratedDataProvider')]
     #[Test]
-    public function listMenuIsGenerated(string $hostPrefix, int $sourcePageId, array $menuPageIds, int $backendUserId, int $workspaceId, array $additionalMenuConfiguration, array $expectation): void
+    public function listMenuIsGenerated(string $sourceUrl, array $menuPageIds, int $backendUserId, int $workspaceId, array $additionalMenuConfiguration, array $expectation): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     $this->createHierarchicalMenuProcessorInstruction(array_replace_recursive([
                         'special' => 'list',
@@ -1536,25 +1506,25 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     {
         return [
             'Live, default language' => [
-                'https://acme.us/',
+                'https://acme.us/welcome',
                 0,
                 0,
                 '[EN: Welcome:][EN: ACME in your Region:][EN: Features:]',
             ],
             'Live, translation' => [
-                'https://acme.fr/',
+                'https://acme.fr/bienvenue',
                 0,
                 0,
                 '[FR: Welcome:0][FR: ACME in your Region:0][EN: Features:]',
             ],
             'Workspaces, default language' => [
-                'https://acme.us/',
+                'https://acme.us/welcome-modified',
                 1,
                 1,
                 '[EN: Welcome to ACME Inc:][EN: ACME in your Region:][EN: Features (moved):]',
             ],
             'Workspaces, translation' => [
-                'https://acme.fr/',
+                'https://acme.fr/bienvenue',
                 1,
                 1,
                 '[FR: Welcome:0][FR: ACME in your Region:0][EN: Features (moved):]',
@@ -1568,12 +1538,11 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
      */
     #[DataProvider('categoryMenuIsGeneratedDataProvider')]
     #[Test]
-    public function categoryMenuIsGenerated(string $hostPrefix, int $backendUserId, int $workspaceId, string $expectation): void
+    public function categoryMenuIsGenerated(string $sourceUrl, int $backendUserId, int $workspaceId, string $expectation): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/CategoryMenu.csv');
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId(1100)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     new ArrayValueInstruction(LinkHandlingController::class)
                         ->withArray([
@@ -1608,8 +1577,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
     {
         return [
             'ACME Inc (EN)' => [
-                'https://acme.us/',
-                1100,
+                'https://acme.us/welcome',
                 [
                     ['title' => 'English', 'link' => '/welcome', 'active' => 1, 'current' => 0, 'available' => 1],
                     ['title' => 'French', 'link' => 'https://acme.fr/bienvenue', 'active' => 0, 'current' => 0, 'available' => 1],
@@ -1617,8 +1585,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 ],
             ],
             'ACME Inc (FR)' => [
-                'https://acme.fr/',
-                1100,
+                'https://acme.fr/bienvenue',
                 [
                     ['title' => 'English', 'link' => 'https://acme.us/welcome', 'active' => 0, 'current' => 0, 'available' => 1],
                     ['title' => 'French', 'link' => '/bienvenue', 'active' => 1, 'current' => 0, 'available' => 1],
@@ -1626,8 +1593,7 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 ],
             ],
             'ACME Inc (FR-CA)' => [
-                'https://acme.ca/',
-                1100,
+                'https://acme.ca/bienvenue',
                 [
                     ['title' => 'English', 'link' => 'https://acme.us/welcome', 'active' => 0, 'current' => 0, 'available' => 1],
                     ['title' => 'French', 'link' => 'https://acme.fr/bienvenue', 'active' => 0, 'current' => 0, 'available' => 1],
@@ -1635,15 +1601,13 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
                 ],
             ],
             'ACME Blog' => [
-                'https://blog.acme.com/',
-                2100,
+                'https://blog.acme.com/authors',
                 [
                     ['title' => 'Default', 'link' => '/authors', 'active' => 1, 'current' => 0, 'available' => 1],
                 ],
             ],
             'ACME Inc (EN) with a subpage' => [
                 'https://acme.us/about',
-                1600,
                 [
                     ['title' => 'English', 'link' => '/about', 'active' => 1, 'current' => 0, 'available' => 1],
                     ['title' => 'French', 'link' => 'https://acme.fr/about', 'active' => 0, 'current' => 0, 'available' => 1],
@@ -1652,7 +1616,6 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
             ],
             'ACME Inc (EN) on a page with subpages' => [
                 'https://acme.us/features',
-                1200,
                 [
                     ['title' => 'English', 'link' => '/features', 'active' => 1, 'current' => 0, 'available' => 1],
                     ['title' => 'French', 'link' => 'https://acme.fr/features', 'active' => 0, 'current' => 0, 'available' => 1],
@@ -1664,11 +1627,10 @@ final class SlugLinkGeneratorTest extends AbstractTestCase
 
     #[DataProvider('languageMenuIsGeneratedDataProvider')]
     #[Test]
-    public function languageMenuIsGenerated(string $hostPrefix, int $sourcePageId, array $expectation): void
+    public function languageMenuIsGenerated(string $sourceUrl, array $expectation): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     $this->createLanguageMenuProcessorInstruction([
                         'languages' => 'auto',

@@ -68,7 +68,6 @@ final class XmlSitemapXslTest extends AbstractTestCase
         );
 
         $config = [
-            'id' => 1,
             'type' => 1533906435,
         ];
 
@@ -194,7 +193,6 @@ final class XmlSitemapXslTest extends AbstractTestCase
             ]
         );
         $config = [
-            'id' => 1,
             'type' => 1533906435,
         ];
         if ($sitemap !== '') {
@@ -236,7 +234,6 @@ final class XmlSitemapXslTest extends AbstractTestCase
 
         $response = $this->executeFrontendSubRequest(
             new InternalRequest('http://localhost/')->withQueryParameters([
-                'id' => 1,
                 'type' => 1533906435,
                 'tx_seo[sitemap]' => 'pages',
             ])

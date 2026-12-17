@@ -100,47 +100,46 @@ final class LinkGeneratorFreeModeTest extends AbstractTestCase
     {
         $instructions = [
             // acme.com -> acme.com (same site)
-            ['https://acme.us/', 1100, 1100, 0, '/welcome'],
-            ['https://acme.us/', 1100, 1100, 1, 'https://acme.fr/bienvenue'],
-            ['https://acme.us/', 1100, 1101, 0, 'https://acme.fr/bienvenue'],
-            ['https://acme.us/', 1100, 1102, 0, 'https://acme.ca/bienvenue'],
+            ['https://acme.us/welcome', 1100, 0, '/welcome'],
+            ['https://acme.us/welcome', 1100, 1, 'https://acme.fr/bienvenue'],
+            ['https://acme.us/welcome', 1101, 0, 'https://acme.fr/bienvenue'],
+            ['https://acme.us/welcome', 1102, 0, 'https://acme.ca/bienvenue'],
             // acme.com -> products.acme.com (nested sub-site)
-            ['https://acme.us/', 1100, 1300, 0, 'https://products.acme.com/products'],
-            ['https://acme.us/', 1100, 1310, 0, 'https://products.acme.com/products/planets'],
+            ['https://acme.us/welcome', 1300, 0, 'https://products.acme.com/products'],
+            ['https://acme.us/welcome', 1310, 0, 'https://products.acme.com/products/planets'],
             // acme.com -> products.acme.com (nested sub-site, l18n_cfg=1)
-            ['https://acme.us/', 1100, 1410, 0, ''],
-            ['https://acme.us/', 1100, 1410, 1, 'https://acme.fr/acme-dans-votre-region/groupes'],
-            ['https://acme.us/', 1100, 1411, 0, 'https://acme.fr/acme-dans-votre-region/groupes'],
-            ['https://acme.us/', 1100, 1412, 0, 'https://acme.ca/acme-dans-votre-quebec/groupes'],
+            ['https://acme.us/welcome', 1410, 0, ''],
+            ['https://acme.us/welcome', 1410, 1, 'https://acme.fr/acme-dans-votre-region/groupes'],
+            ['https://acme.us/welcome', 1411, 0, 'https://acme.fr/acme-dans-votre-region/groupes'],
+            ['https://acme.us/welcome', 1412, 0, 'https://acme.ca/acme-dans-votre-quebec/groupes'],
             // acme.com -> archive (outside site)
-            ['https://acme.us/', 1100, 3100, 0, 'https://archive.acme.com/statistics'],
-            ['https://acme.us/', 1100, 3100, 1, 'https://archive.acme.com/fr/statistics'],
-            ['https://acme.us/', 1100, 3101, 0, 'https://archive.acme.com/fr/statistics'],
-            ['https://acme.us/', 1100, 3102, 0, 'https://archive.acme.com/ca/statistics'],
+            ['https://acme.us/welcome', 3100, 0, 'https://archive.acme.com/statistics'],
+            ['https://acme.us/welcome', 3100, 1, 'https://archive.acme.com/fr/statistics'],
+            ['https://acme.us/welcome', 3101, 0, 'https://archive.acme.com/fr/statistics'],
+            ['https://acme.us/welcome', 3102, 0, 'https://archive.acme.com/ca/statistics'],
             // blog.acme.com -> acme.com (different site)
-            ['https://blog.acme.com/', 2100, 1100, 0, 'https://acme.us/welcome'],
-            ['https://blog.acme.com/', 2100, 1100, 1, 'https://acme.fr/bienvenue'],
-            ['https://blog.acme.com/', 2100, 1101, 0, 'https://acme.fr/bienvenue'],
-            ['https://blog.acme.com/', 2100, 1102, 0, 'https://acme.ca/bienvenue'],
+            ['https://blog.acme.com/authors', 1100, 0, 'https://acme.us/welcome'],
+            ['https://blog.acme.com/authors', 1100, 1, 'https://acme.fr/bienvenue'],
+            ['https://blog.acme.com/authors', 1101, 0, 'https://acme.fr/bienvenue'],
+            ['https://blog.acme.com/authors', 1102, 0, 'https://acme.ca/bienvenue'],
             // blog.acme.com -> archive (outside site)
-            ['https://blog.acme.com/', 2100, 3100, 0, 'https://archive.acme.com/statistics'],
-            ['https://blog.acme.com/', 2100, 3100, 1, 'https://archive.acme.com/fr/statistics'],
-            ['https://blog.acme.com/', 2100, 3101, 0, 'https://archive.acme.com/fr/statistics'],
-            ['https://blog.acme.com/', 2100, 3102, 0, 'https://archive.acme.com/ca/statistics'],
+            ['https://blog.acme.com/authors', 3100, 0, 'https://archive.acme.com/statistics'],
+            ['https://blog.acme.com/authors', 3100, 1, 'https://archive.acme.com/fr/statistics'],
+            ['https://blog.acme.com/authors', 3101, 0, 'https://archive.acme.com/fr/statistics'],
+            ['https://blog.acme.com/authors', 3102, 0, 'https://archive.acme.com/ca/statistics'],
             // blog.acme.com -> products.acme.com (different sub-site)
-            ['https://blog.acme.com/', 2100, 1300, 0, 'https://products.acme.com/products'],
-            ['https://blog.acme.com/', 2100, 1310, 0, 'https://products.acme.com/products/planets'],
+            ['https://blog.acme.com/authors', 1300, 0, 'https://products.acme.com/products'],
+            ['https://blog.acme.com/authors', 1310, 0, 'https://products.acme.com/products/planets'],
         ];
-        return self::keysFromTemplate($instructions, '%2$d->%3$d (lang:%4$d)');
+        return self::keysFromTemplate($instructions, '%1$s->%2$d (lang:%3$d)');
     }
 
     #[DataProvider('linkIsGeneratedForLanguageDataProvider')]
     #[Test]
-    public function linkIsGeneratedForLanguageWithLanguageProperty(string $hostPrefix, int $sourcePageId, int $targetPageId, int $targetLanguageId, string $expectation): void
+    public function linkIsGeneratedForLanguageWithLanguageProperty(string $sourceUrl, int $targetPageId, int $targetLanguageId, string $expectation): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     $this->createTypoLinkUrlInstruction([
                         'parameter' => $targetPageId,
@@ -156,8 +155,7 @@ final class LinkGeneratorFreeModeTest extends AbstractTestCase
     {
         return [
             'ACME Inc (EN)' => [
-                'https://acme.us/',
-                1100,
+                'https://acme.us/welcome',
                 [
                     ['title' => 'English', 'link' => '/welcome', 'active' => 1, 'current' => 0, 'available' => 1],
                     ['title' => 'French', 'link' => 'https://acme.fr/bienvenue', 'active' => 0, 'current' => 0, 'available' => 1],
@@ -165,8 +163,7 @@ final class LinkGeneratorFreeModeTest extends AbstractTestCase
                 ],
             ],
             'ACME Inc (FR)' => [
-                'https://acme.fr/',
-                1100,
+                'https://acme.fr/bienvenue',
                 [
                     ['title' => 'English', 'link' => 'https://acme.us/welcome', 'active' => 0, 'current' => 0, 'available' => 1],
                     ['title' => 'French', 'link' => '/bienvenue', 'active' => 1, 'current' => 0, 'available' => 1],
@@ -178,11 +175,10 @@ final class LinkGeneratorFreeModeTest extends AbstractTestCase
 
     #[DataProvider('languageMenuIsGeneratedDataProvider')]
     #[Test]
-    public function languageMenuIsGenerated(string $hostPrefix, int $sourcePageId, array $expectation): void
+    public function languageMenuIsGenerated(string $sourceUrl, array $expectation): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest($hostPrefix)
-                ->withPageId($sourcePageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     $this->createLanguageMenuProcessorInstruction([
                         'languages' => 'auto',

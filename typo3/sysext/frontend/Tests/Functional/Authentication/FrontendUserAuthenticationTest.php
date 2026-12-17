@@ -53,7 +53,7 @@ final class FrontendUserAuthenticationTest extends FunctionalTestCase
     #[Test]
     public function feSessionsAreNotStoredForAnonymousSessions(): void
     {
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::ROOT_PAGE_ID));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
 
         self::assertStringNotContainsString('fe_typo_user', $response->getHeaderLine('Set-Cookie'));
         $this->assertCSVDataSet(__DIR__ . '/Fixtures/fe_sessions_empty.csv');
@@ -79,8 +79,7 @@ final class FrontendUserAuthenticationTest extends FunctionalTestCase
 
         $nonce = Nonce::create();
         $requestToken = RequestToken::create('core/user-auth/fe')->toHashSignedJwt($nonce);
-        $request = new InternalRequest()
-            ->withPageId(self::ROOT_PAGE_ID)
+        $request = new InternalRequest('http://localhost/')
             ->withMethod('POST')
             ->withParsedBody(
                 [

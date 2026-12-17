@@ -266,12 +266,12 @@ final class PrepareTypoScriptFrontendRenderingTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function okFromDirectlyRequestedId(): void
+    public function okFromPageUrl(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/typoScriptFrontendInitializationCases.csv');
         $this->importCSVDataSet(__DIR__ . '/Fixtures/typoScriptFrontendInitializationSysTemplate.csv');
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.com/?id=9')
+            new InternalRequest('https://acme.com/direct-id/')
         );
         self::assertEquals(200, $response->getStatusCode());
         self::assertStringContainsString('testing-typoScriptFrontendInitialization', (string)$response->getBody());

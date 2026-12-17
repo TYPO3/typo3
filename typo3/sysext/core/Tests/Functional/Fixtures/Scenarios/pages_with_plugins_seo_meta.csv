@@ -1,8 +1,8 @@
 pages,,,,
-,uid,pid,title,deleted
-,1,0,"Rootpage for Tests",0
-,2,1,"Page with USER Plugins",0
-,3,1,"Page with USER_INT Plugins",0
-,4,1,"Page with USER_INT and USER Plugins",0
-,5,1,"Page with USER and USER_INT Plugins",0
-,6,1,"Page with USER and USER_INT Plugins",0
+,uid,pid,title,deleted,"slug"
+,1,0,"Rootpage for Tests",0,"/"
+,2,1,"Page with USER Plugins",0,"/page-with-user-plugins"
+,3,1,"Page with USER_INT Plugins",0,"/page-with-user-int-plugins"
+,4,1,"Page with USER_INT and USER Plugins",0,"/page-with-user-int-and-user-plugins"
+,5,1,"Page with USER and USER_INT Plugins",0,"/page-with-user-and-user-int-plugins"
+,6,1,"Page with USER and USER_INT Plugins",0,"/page-with-user-and-user-int-plugins-1"

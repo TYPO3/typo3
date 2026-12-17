@@ -93,13 +93,11 @@ final class TypeRenderingTest extends FunctionalTestCase
                 $this->buildDefaultLanguageConfiguration('EN', '/'),
             ]
         );
-        $queryParameters = [
-            'id' => 1,
-        ];
+        $queryParameters = [];
         if ($type !== null) {
             $queryParameters['type'] = $type;
         }
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withQueryParameters($queryParameters));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/')->withQueryParameters($queryParameters));
         self::assertStringContainsString($expected, (string)$response->getBody());
     }
 }

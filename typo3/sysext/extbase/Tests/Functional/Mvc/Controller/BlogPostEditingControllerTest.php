@@ -82,7 +82,6 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
 
         $postLink = '/de/home';
         $args = [
-            'id' => 3,
             'tx_blogexample_blogpostediting' => [
                 'action' => 'persist',
                 'controller' => 'BlogPostEditing',
@@ -247,7 +246,6 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
         );
 
         $args = [
-            'id' => 3,
             'tx_blogexample_blogpostediting[action]' => 'view',
             'tx_blogexample_blogpostediting[blog]' => 3,
             'tx_blogexample_blogpostediting[controller]' => 'BlogPostEditing',
@@ -280,7 +278,6 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
         );
 
         $args = [
-            'id' => 3,
             'tx_blogexample_blogpostediting[action]' => 'view',
             'tx_blogexample_blogpostediting[blog]' => 4,
             'tx_blogexample_blogpostediting[controller]' => 'BlogPostEditing',
@@ -312,7 +309,6 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
         );
 
         $args = [
-            'id' => 3,
             'tx_blogexample_blogpostediting[action]' => 'edit',
             'tx_blogexample_blogpostediting[blog]' => 1,
             'tx_blogexample_blogpostediting[controller]' => 'BlogPostEditing',
@@ -376,7 +372,6 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
         );
 
         $args = [
-            'id' => 3,
             'tx_blogexample_blogpostediting[action]' => 'edit',
             'tx_blogexample_blogpostediting[blog]' => 1,
             'tx_blogexample_blogpostediting[controller]' => 'BlogPostEditing',
@@ -439,7 +434,6 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
         );
 
         $args = [
-            'id' => 3,
             'tx_blogexample_blogpostediting[action]' => 'new',
             'tx_blogexample_blogpostediting[controller]' => 'BlogPostEditing',
         ];
@@ -480,7 +474,6 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
 
         $postLink = '/de/home';
         $args = [
-            'id' => 3,
             'tx_blogexample_blogpostediting' => [
                 'action' => 'create',
                 'controller' => 'BlogPostEditing',
@@ -544,7 +537,6 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
 
         $postLink = '/de/home';
         $args = [
-            'id' => 3,
             'tx_blogexample_blogpostediting' => [
                 'action' => 'create',
                 'controller' => 'BlogPostEditing',
@@ -614,7 +606,6 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
             ]
         );
         $args = [
-            'id' => 3,
             'tx_blogexample_blogpostediting' => [
                 'action' => 'create',
                 'controller' => 'BlogPostEditing',
@@ -671,7 +662,6 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
             [$this->buildDefaultLanguageConfiguration('EN', '/')]
         );
         $query = $this->enrichArgumentsWithChash([
-            'id' => 3,
             'tx_blogexample_blogpostediting' => ['action' => 'create', 'controller' => 'BlogPostEditing'],
         ]);
         $trustedProperties = '{"blog":{"title":1,"categories":[1,1,1,1]},"submit":1}';
@@ -722,7 +712,7 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
     private function enrichArgumentsWithChash($arguments): array
     {
         $arguments['cHash'] = $this->get(CacheHashCalculator::class)
-            ->generateForParameters(HttpUtility::buildQueryString($arguments));
+            ->generateForParameters(HttpUtility::buildQueryString(['id' => 3] + $arguments));
         return $arguments;
     }
 

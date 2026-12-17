@@ -127,7 +127,6 @@ final class XmlSitemapContentSecurityPolicyTest extends AbstractTestCase
     {
         return $this->executeFrontendSubRequest(
             new InternalRequest('http://localhost/')->withQueryParameters([
-                'id' => 1,
                 'type' => 1533906435,
                 'tx_seo[sitemap]' => 'pages',
             ])

@@ -164,7 +164,6 @@ final class XmlSitemapRecordsTest extends AbstractTestCase
         $response = $this->executeFrontendSubRequest(
             new InternalRequest('http://localhost/')->withQueryParameters(
                 [
-                    'id' => 1,
                     'type' => 1533906435,
                     'tx_seo[sitemap]' => 'content',
                 ]
@@ -190,7 +189,6 @@ final class XmlSitemapRecordsTest extends AbstractTestCase
         $response = $this->executeFrontendSubRequest(
             new InternalRequest('http://localhost/')->withQueryParameters(
                 [
-                    'id' => 1,
                     'type' => 1533906435,
                     'tx_seo[sitemap]' => $sitemap,
                 ]
@@ -219,7 +217,6 @@ final class XmlSitemapRecordsTest extends AbstractTestCase
         $response = $this->executeFrontendSubRequest(
             new InternalRequest('http://localhost/')->withQueryParameters(
                 [
-                    'id' => 1,
                     'type' => 1533906435,
                     'tx_seo[sitemap]' => 'records_with_select_fields_default_last_modified',
                 ]
@@ -240,7 +237,6 @@ final class XmlSitemapRecordsTest extends AbstractTestCase
         $response = $this->executeFrontendSubRequest(
             new InternalRequest('http://localhost/')->withQueryParameters(
                 [
-                    'id' => 1,
                     'type' => 1533906435,
                     'tx_seo[sitemap]' => 'records_with_select_fields',
                 ]
@@ -274,7 +270,6 @@ final class XmlSitemapRecordsTest extends AbstractTestCase
         $response = $this->executeFrontendSubRequest(
             new InternalRequest('http://localhost/')->withQueryParameters(
                 [
-                    'id' => 1,
                     'type' => 1533906435,
                     'tx_seo[sitemap]' => $sitemap,
                 ]
@@ -308,7 +303,6 @@ final class XmlSitemapRecordsTest extends AbstractTestCase
         $response = $this->executeFrontendSubRequest(
             new InternalRequest('http://localhost/')->withQueryParameters(
                 [
-                    'id' => 1,
                     'type' => 1533906435,
                     'tx_seo[sitemap]' => $sitemap,
                 ]
@@ -341,7 +335,6 @@ final class XmlSitemapRecordsTest extends AbstractTestCase
         $response = $this->executeFrontendSubRequest(
             new InternalRequest('http://localhost/')->withQueryParameters(
                 [
-                    'id' => 1,
                     'type' => 1533906435,
                     'tx_seo[sitemap]' => $sitemap,
                 ]

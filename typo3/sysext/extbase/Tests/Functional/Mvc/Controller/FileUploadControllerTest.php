@@ -82,11 +82,10 @@ final class FileUploadControllerTest extends FunctionalTestCase
     public function createANewRecordThroughExtbaseShowsProperForm(): void
     {
         $args = [
-            'id' => 3,
             'tx_extbaseupload_pi1[action]' => 'new',
             'tx_extbaseupload_pi1[controller]' => 'SingleFileUpload',
         ];
-        $args['cHash'] = $this->get(CacheHashCalculator::class)->generateForParameters(HttpUtility::buildQueryString($args));
+        $args['cHash'] = $this->get(CacheHashCalculator::class)->generateForParameters(HttpUtility::buildQueryString(['id' => 3] + $args));
         $detailLink = '/de/home?' . HttpUtility::buildQueryString($args);
         $requestContext = new InternalRequestContext();
         $request = new InternalRequest('https://www.acme.com' . $detailLink);
@@ -479,13 +478,12 @@ $GLOBALS[\'TYPO3_CONF_VARS\'][\'SYS\'][\'features\'][\'security.system.enforceFi
     {
         $postLink = '/de/home';
         $args = [
-            'id' => 3,
             'tx_extbaseupload_pi1' => [
                 'action' => $action,
                 'controller' => 'SingleFileUpload',
             ],
         ];
-        $args['cHash'] = $this->get(CacheHashCalculator::class)->generateForParameters(HttpUtility::buildQueryString($args));
+        $args['cHash'] = $this->get(CacheHashCalculator::class)->generateForParameters(HttpUtility::buildQueryString(['id' => 3] + $args));
         $formData = [
             'tx_extbaseupload_pi1' => [
                 'item' => [

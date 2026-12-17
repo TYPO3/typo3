@@ -142,9 +142,8 @@ final class ShortcutAndMountPointRedirectTest extends FunctionalTestCase
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/pageLinkAndShortcutCases.csv');
         $this->importCSVDataSet(__DIR__ . '/Fixtures/typoScriptFrontendInitializationSysTemplate.csv');
-        // Requested by id, since routing does not resolve the slug of a sysfolder translation at all
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.com/de/?id=23')
+            new InternalRequest('https://acme.com/de/standard-page-translated-to-sysfolder/')
         );
         self::assertSame(404, $response->getStatusCode());
     }

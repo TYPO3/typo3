@@ -141,9 +141,7 @@ final class SvgImageRenderingTest extends FunctionalTestCase
     public function svgsAreRenderedWithTyposcript(array $expectedAssets): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withQueryParameters([
-                'id' => 1,
-            ])
+            new InternalRequest('http://localhost/en/')
         );
         $content = (string)$response->getBody();
 

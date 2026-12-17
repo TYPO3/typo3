@@ -49,7 +49,8 @@ final class BackendUserAuthenticatorTest extends FunctionalTestCase
     #[Test]
     public function nonAuthenticatedRequestDoesNotSendHeaders(): void
     {
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(1));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://acme.com/non-existing-page'));
+        self::assertSame(404, $response->getStatusCode());
         self::assertArrayNotHasKey('Cache-Control', $response->getHeaders());
         self::assertArrayNotHasKey('Pragma', $response->getHeaders());
         self::assertArrayNotHasKey('Expires', $response->getHeaders());
@@ -59,9 +60,10 @@ final class BackendUserAuthenticatorTest extends FunctionalTestCase
     public function authenticatedRequestIncludesInvalidCacheHeaders(): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(1),
+            new InternalRequest('https://acme.com/non-existing-page'),
             new InternalRequestContext()->withBackendUserId(1)
         );
+        self::assertSame(404, $response->getStatusCode());
         self::assertEquals('no-cache, no-store', $response->getHeaders()['Cache-Control'][0]);
         self::assertEquals('no-cache', $response->getHeaders()['Pragma'][0]);
         self::assertEquals(0, $response->getHeaders()['Expires'][0]);

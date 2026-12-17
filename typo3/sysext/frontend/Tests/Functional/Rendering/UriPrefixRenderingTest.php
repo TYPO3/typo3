@@ -137,8 +137,7 @@ final class UriPrefixRenderingTest extends FunctionalTestCase
     public function urisAreRenderedUsingAbsRefPrefix(string $absRefPrefixAspect, array $expectations): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withQueryParameters([
-                'id' => 1,
+            new InternalRequest('http://localhost/en/')->withQueryParameters([
                 'testAbsRefPrefix' => $absRefPrefixAspect,
             ])
         );

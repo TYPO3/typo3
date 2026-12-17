@@ -36,7 +36,7 @@ class MetaPluginController
     #[AsAllowedCallable]
     public function setMetaData(string $content, array $configuration, ServerRequestInterface $request): string
     {
-        $pageId = $request->getQueryParams()['id'];
+        $pageId = $request->getAttribute('routing')->getPageId();
         if (!empty($configuration['setTitle'])) {
             $this->pageTitleProvider->setTitle('static title with pageId: ' . $pageId . ' and pluginNumber: ' . $configuration['pluginNumber']);
         }

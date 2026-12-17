@@ -72,7 +72,8 @@ final class MultiSiteTest extends FunctionalTestCase
         $actionService->moveRecord(self::TABLE_Page, self::VALUE_PageIdSecondSite, self::VALUE_PageIdWebsite);
         $this->assertCSVDataSet(__DIR__ . '/DataSet/moveRootPageToDifferentPageTree.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageIdSecondSite));
+        // The slug "/" of the moved root page is taken in its new site, so DataHandler made it unique as "/1"
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/en/1'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
         self::assertThat($responseSections, new HasRecordConstraint()
             ->setTable(self::TABLE_Page)->setField('title')->setValues('Second Root Page'));

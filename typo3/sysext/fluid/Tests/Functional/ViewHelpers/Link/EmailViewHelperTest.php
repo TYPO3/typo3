@@ -129,7 +129,7 @@ page.10 {
 }
 EOT
         ]);
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(1));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
         self::assertStringContainsString($expected, (string)$response->getBody());
     }
 }

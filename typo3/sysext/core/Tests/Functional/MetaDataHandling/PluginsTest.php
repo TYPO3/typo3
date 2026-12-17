@@ -48,23 +48,21 @@ final class PluginsTest extends AbstractTestCase
     public static function ensurePageSetupIsOkDataProvider(): array
     {
         return [
-            'page:uid:1' => [1, false],
-            'page:uid:2' => [2, true],
-            'page:uid:3' => [3, true],
-            'page:uid:4' => [4, true],
-            'page:uid:5' => [5, true],
+            'page:uid:1' => ['http://localhost/', 1, false],
+            'page:uid:2' => ['http://localhost/page-with-user-plugins', 2, true],
+            'page:uid:3' => ['http://localhost/page-with-user-int-plugins', 3, true],
+            'page:uid:4' => ['http://localhost/page-with-user-int-and-user-plugins', 4, true],
+            'page:uid:5' => ['http://localhost/page-with-user-and-user-int-plugins', 5, true],
         ];
     }
 
     #[DataProvider('ensurePageSetupIsOkDataProvider')]
     #[Test]
-    public function ensurePageSetupIsOk(int $pageId, bool $expectPluginOutput): void
+    public function ensurePageSetupIsOk(string $url, int $pageId, bool $expectPluginOutput): void
     {
         $this->setUpFrontendRootPage(1, ['EXT:core/Tests/Functional/Fixtures/Extensions/test_meta/Configuration/TypoScript/page' . $pageId . '.typoscript']);
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('http://localhost/')->withQueryParameters([
-                'id' => $pageId,
-            ])
+            new InternalRequest($url)
         );
         $body = (string)$response->getBody();
         self::assertStringContainsString('<h1>MetaData-Test</h1>', $body);
@@ -78,12 +76,12 @@ final class PluginsTest extends AbstractTestCase
     public static function ensureMetaDataAreCorrectDataProvider(): array
     {
         return [
-            'page:uid:1' => [1, 'Rootpage for Tests', ''],
-            'page:uid:2' => [2, 'static title with pageId: 2 and pluginNumber: 20', 'OG title from a controller with pageId: 2 and pluginNumber: 20'],
-            'page:uid:3' => [3, 'static title with pageId: 3 and pluginNumber: 20', 'OG title from a controller with pageId: 3 and pluginNumber: 20'],
-            'page:uid:4' => [4, 'static title with pageId: 4 and pluginNumber: 20', 'OG title from a controller with pageId: 4 and pluginNumber: 20'],
-            'page:uid:5' => [5, 'static title with pageId: 5 and pluginNumber: 10', 'OG title from a controller with pageId: 5 and pluginNumber: 10'],
-            'page:uid:6' => [6, 'static title with pageId: 6 and pluginNumber: 10', 'OG title from a controller with pageId: 6 and pluginNumber: 20'],
+            'page:uid:1' => ['http://localhost/', 1, 'Rootpage for Tests', ''],
+            'page:uid:2' => ['http://localhost/page-with-user-plugins', 2, 'static title with pageId: 2 and pluginNumber: 20', 'OG title from a controller with pageId: 2 and pluginNumber: 20'],
+            'page:uid:3' => ['http://localhost/page-with-user-int-plugins', 3, 'static title with pageId: 3 and pluginNumber: 20', 'OG title from a controller with pageId: 3 and pluginNumber: 20'],
+            'page:uid:4' => ['http://localhost/page-with-user-int-and-user-plugins', 4, 'static title with pageId: 4 and pluginNumber: 20', 'OG title from a controller with pageId: 4 and pluginNumber: 20'],
+            'page:uid:5' => ['http://localhost/page-with-user-and-user-int-plugins', 5, 'static title with pageId: 5 and pluginNumber: 10', 'OG title from a controller with pageId: 5 and pluginNumber: 10'],
+            'page:uid:6' => ['http://localhost/page-with-user-and-user-int-plugins-1', 6, 'static title with pageId: 6 and pluginNumber: 10', 'OG title from a controller with pageId: 6 and pluginNumber: 20'],
         ];
     }
 
@@ -93,15 +91,13 @@ final class PluginsTest extends AbstractTestCase
      */
     #[DataProvider('ensureMetaDataAreCorrectDataProvider')]
     #[Test]
-    public function ensureMetaDataAreCorrect(int $pageId, string $expectedTitle, string $expectedMetaOgTitle): void
+    public function ensureMetaDataAreCorrect(string $url, int $pageId, string $expectedTitle, string $expectedMetaOgTitle): void
     {
         $this->setUpFrontendRootPage(1, ['EXT:core/Tests/Functional/Fixtures/Extensions/test_meta/Configuration/TypoScript/page' . $pageId . '.typoscript']);
 
         // First hit to create a cached version
         $uncachedResponse = $this->executeFrontendSubRequest(
-            new InternalRequest('http://localhost/')->withQueryParameters([
-                'id' => $pageId,
-            ])
+            new InternalRequest($url)
         );
         $body = (string)$uncachedResponse->getBody();
         self::assertStringContainsString('<title>' . $expectedTitle . '</title>', $body);
@@ -111,9 +107,7 @@ final class PluginsTest extends AbstractTestCase
 
         // Second hit to check the cached version
         $cachedResponse = $this->executeFrontendSubRequest(
-            new InternalRequest('http://localhost/')->withQueryParameters([
-                'id' => $pageId,
-            ])
+            new InternalRequest($url)
         );
         $body = (string)$cachedResponse->getBody();
         self::assertStringContainsString('<title>' . $expectedTitle . '</title>', $body);

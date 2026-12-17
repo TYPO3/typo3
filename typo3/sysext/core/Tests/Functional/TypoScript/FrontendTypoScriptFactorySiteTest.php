@@ -213,8 +213,7 @@ final class FrontendTypoScriptFactorySiteTest extends FunctionalTestCase
 
     private function renderPage(array $queryParameters = []): string
     {
-        $request = new InternalRequest();
-        $request = $request->withPageId(1)->withQueryParameters($queryParameters);
+        $request = new InternalRequest('http://localhost/')->withQueryParameters($queryParameters);
         return (string)$this->executeFrontendSubRequest($request)->getBody();
     }
 }

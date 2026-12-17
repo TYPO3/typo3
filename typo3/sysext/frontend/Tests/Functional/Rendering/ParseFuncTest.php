@@ -65,7 +65,7 @@ final class ParseFuncTest extends FunctionalTestCase
         $this->createTypoScriptTemplate($fluidTemplateSource);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(1)
+            new InternalRequest('http://localhost/en/')
         );
         self::assertStringContainsString($expected, (string)$response->getBody());
     }

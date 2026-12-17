@@ -187,7 +187,6 @@ final class TemplatesPathsTest extends FunctionalTestCase
     public function baseRenderingWorksForCObject($overrideType, $expectedTemplate, $expectedPartial, $expectedLayout): void
     {
         $requestArguments = [
-            'id' => '1',
             'override' => $overrideType,
             'mode' => 'fluidTemplate',
         ];
@@ -211,7 +210,6 @@ final class TemplatesPathsTest extends FunctionalTestCase
     public function baseRenderingWorksForControllerAsGlobalUsage($overrideType, $expectedTemplate, $expectedPartial, $expectedLayout): void
     {
         $requestArguments = [
-            'id' => '1',
             'override' => $overrideType,
             'mode' => 'controller',
         ];
@@ -235,7 +233,6 @@ final class TemplatesPathsTest extends FunctionalTestCase
     public function baseRenderingWorksForControllerAsPluginUsage($overrideType, $expectedTemplate, $expectedPartial, $expectedLayout): void
     {
         $requestArguments = [
-            'id' => '1',
             'override' => $overrideType,
             'mode' => 'plugin',
             'pluginConfig' => 'extensionKey',
@@ -260,7 +257,6 @@ final class TemplatesPathsTest extends FunctionalTestCase
     public function baseRenderingWorksForControllerAsPluginUsageWithPluginConfig($overrideType, $expectedTemplate, $expectedPartial, $expectedLayout): void
     {
         $requestArguments = [
-            'id' => '1',
             'override' => $overrideType,
             'mode' => 'plugin',
             'pluginConfig' => 'pluginName',
@@ -277,7 +273,6 @@ final class TemplatesPathsTest extends FunctionalTestCase
     public function baseRenderingWorksForControllerAsPluginUsageWithIncompleteConfig(): void
     {
         $requestArguments = [
-            'id' => '1',
             'override' => 'base',
             'mode' => 'plugin',
             'pluginConfig' => 'incomplete',
@@ -294,7 +289,6 @@ final class TemplatesPathsTest extends FunctionalTestCase
     public function baseRenderingWorksForControllerWithTwoPlugins(): void
     {
         $requestArguments = [
-            'id' => '1',
             'mode' => '2plugins',
         ];
 

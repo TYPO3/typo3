@@ -267,10 +267,7 @@ final class SecureHtmlRenderingTest extends FunctionalTestCase
 
     private function invokeFrontendRendering(InstructionInterface ...$instructions): ResponseInterface
     {
-        $sourcePageId = 1100;
-
-        $request = new InternalRequest('https://acme.us/')
-            ->withPageId($sourcePageId)
+        $request = new InternalRequest('https://acme.us/welcome')
             ->withInstructions(
                 [
                     $this->createDefaultInstruction(),

@@ -59,7 +59,7 @@ final class CoordinateDistanceControllerTest extends FunctionalTestCase
     {
         $rootPageId = (int)$this->get(RecordFinder::class)->findUidsOfFrontendPages(['tx_styleguide_frontend_root'])[0];
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('http://localhost/styleguide-demo-' . $rootPageId . '/')->withPageId($this->getPageIdOfContentType($cType))
+            new InternalRequest('http://localhost/styleguide-demo-' . $rootPageId . $this->getPageSlugOfContentType($cType))
         );
         $content = html_entity_decode((string)$response->getBody());
 
@@ -74,10 +74,13 @@ final class CoordinateDistanceControllerTest extends FunctionalTestCase
         self::assertStringContainsString('That is quite a commute', $content);
     }
 
-    private function getPageIdOfContentType(string $cType): int
+    private function getPageSlugOfContentType(string $cType): string
     {
-        return (int)$this->getConnectionPool()->getConnectionForTable('tt_content')
+        $pageId = (int)$this->getConnectionPool()->getConnectionForTable('tt_content')
             ->select(['pid'], 'tt_content', ['CType' => $cType, 'tx_styleguide_containsdemo' => 'tx_styleguide_frontend'])
+            ->fetchOne();
+        return (string)$this->getConnectionPool()->getConnectionForTable('pages')
+            ->select(['slug'], 'pages', ['uid' => $pageId])
             ->fetchOne();
     }
 }

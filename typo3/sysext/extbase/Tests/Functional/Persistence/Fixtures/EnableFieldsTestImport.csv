@@ -1,6 +1,6 @@
 "pages"
-,"uid","pid","sorting","title","deleted","perms_everybody"
-,1,0,128,"Root",0,15
+,"uid","pid","sorting","title","deleted","perms_everybody","slug"
+,1,0,128,"Root",0,15,"/"
 fe_groups
 ,uid,pid,title,subgroup,description,deleted
 ,1,0,"Group A",,,0

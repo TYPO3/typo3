@@ -105,7 +105,6 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
 {
     use SiteBasedTestTrait;
 
-    private const int VALUE_PageId = 89;
     private const string TABLE_Content = 'tt_content';
     private const array LANGUAGE_PRESETS = [
         'EN' => ['id' => 0, 'title' => 'English', 'locale' => 'en_US.UTF8'],
@@ -186,7 +185,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
         );
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://website.local/en/?id=' . self::VALUE_PageId)
+            new InternalRequest('https://website.local/en/subpage/default-language-page/')
         );
         $responseStructure = ResponseContent::fromString((string)$response->getBody());
 
@@ -342,7 +341,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
         );
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://website.local/da/?id=' . self::VALUE_PageId)
+            new InternalRequest('https://website.local/da/subpage/da-page/')
         );
         $responseStructure = ResponseContent::fromString((string)$response->getBody());
         $responseSections = $responseStructure->getSections();
@@ -629,8 +628,10 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
             $this->buildErrorHandlingConfiguration('Fluid', [404]),
         );
 
+        // Without a German translation, the page can only be reached with the slug of a fallback language
+        $slug = in_array('DA', $languageConfiguration['fallbackChain'] ?? [], true) ? 'da-page' : 'default-language-page';
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://website.local/de/?id=' . self::VALUE_PageId)
+            new InternalRequest('https://website.local/de/subpage/' . $slug . '/')
         );
 
         if ($statusCode === 200) {
@@ -798,7 +799,7 @@ final class LocalizedSiteContentRenderingTest extends FunctionalTestCase
         );
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://website.local/pl/?id=' . self::VALUE_PageId)
+            new InternalRequest('https://website.local/pl/subpage/pl-page/')
         );
         $responseStructure = ResponseContent::fromString((string)$response->getBody());
         $responseSections = $responseStructure->getSections();

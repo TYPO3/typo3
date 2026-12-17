@@ -46,7 +46,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/createParentContent.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -61,7 +61,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyParentContent.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -79,7 +79,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/deleteParentContent.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -112,7 +112,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         self::assertTrue($this->actionService->getDataHandler()->pagetreeNeedsRefresh);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -164,7 +164,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         self::assertTrue($this->actionService->getDataHandler()->pagetreeNeedsRefresh);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageIdTarget),
+            new InternalRequest('http://localhost/datahandlertest/target'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -193,7 +193,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         self::assertTrue($this->actionService->getDataHandler()->pagetreeNeedsRefresh);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -211,7 +211,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizeParentContentWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -244,7 +244,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizeParentContentMonoglotHotelChildWExclude.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -263,7 +263,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizeParentContentChainLanguageSynchronizationSource.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageIdSecond),
+            new InternalRequest('http://localhost/de/datahandlertest/translate-to-deutsch-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -281,7 +281,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizeParentContentNCreateNestedChildrenWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -297,7 +297,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/changeParentContentSorting.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -316,7 +316,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/moveParentContentToDifferentPage.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageIdTarget),
+            new InternalRequest('http://localhost/datahandlertest/target'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -341,7 +341,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/moveParentContentToDifferentPageNChangeSorting.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageIdTarget),
+            new InternalRequest('http://localhost/datahandlertest/target'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -362,7 +362,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyPage.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -380,7 +380,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/deletePage.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         self::assertEquals(404, $response->getStatusCode());
@@ -393,7 +393,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/copyPage.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId($this->recordIds['newPageId']),
+            new InternalRequest('http://localhost/datahandlertest/relations-1'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -408,7 +408,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/copyPageWHotelBeforeParentContent.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId($this->recordIds['newPageId']),
+            new InternalRequest('http://localhost/datahandlertest/relations-1'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -423,7 +423,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/createParentContentNHotelNOfferChildren.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -441,7 +441,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/createNCopyParentContentNHotelNOfferChildren.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -474,7 +474,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/createNLocalizeParentContentNHotelNOfferChildren.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -497,7 +497,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/createNLocalizeParentContentNHotelNOfferChildrenWOSortBy.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -518,7 +518,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyOnlyHotelChild.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -535,7 +535,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertTimestampUpdates(self::TABLE_Hotel, [3 => false, 4 => false]);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -552,7 +552,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertTimestampUpdates(self::TABLE_Hotel, [3 => false, 4 => false]);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -569,7 +569,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertTimestampUpdates(self::TABLE_Hotel, [3 => false, 4 => false]);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -586,7 +586,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertTimestampUpdates(self::TABLE_Hotel, [5 => false]);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -602,7 +602,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyParentNDeleteHotelChild.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -621,7 +621,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyHotelChildThenModifyParentNDeleteHotelChildByVersionId.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -647,7 +647,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyNDiscardNModifyParentWHotelChild.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId),
+            new InternalRequest('http://localhost/datahandlertest/relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections('Default', 'Extbase:list()');
@@ -668,7 +668,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageWExclude.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -684,7 +684,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageNAddHotelChildWExclude.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -700,7 +700,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -716,7 +716,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageNAddHotelChildWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -732,7 +732,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageNAddMonoglotHotelChildWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -748,7 +748,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageNModifyMonoglotHotelChildWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -764,7 +764,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizeNCopyPageWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -781,7 +781,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageAddMonoglotHotelChildNCopyPageWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -797,7 +797,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChild.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -813,7 +813,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyHotelChild.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -828,7 +828,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChildWHideAtCopy.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -844,7 +844,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddMonoglotHotelChild.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -859,7 +859,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyMonoglotHotelChild.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -874,7 +874,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChildWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -890,7 +890,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyHotelChildWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -905,7 +905,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChildWSynchronizationNHideAtCopy.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -921,7 +921,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddMonoglotHotelChildWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -937,7 +937,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyMonoglotHotelChildWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -952,7 +952,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddMonoglotChildWSynchronizationNHideAtCopy.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -968,7 +968,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChildWExclude.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -984,7 +984,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyHotelChildWExclude.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -999,7 +999,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddHotelChildWExcludeNHideAtCopy.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -1015,7 +1015,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddMonoglotHotelChildWExclude.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -1031,7 +1031,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNModifyMonoglotHotelChildWExclude.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -1046,7 +1046,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNAddMonoglotHotelChildWExcludeNHideAtCopy.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -1062,7 +1062,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNRemoveHotelChildWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -1078,7 +1078,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNRemoveMonoglotHotelChildWSynchronization.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -1094,7 +1094,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNRemoveHotelChildWExclude.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -1110,7 +1110,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNRemoveMonoglotHotelChildWExclude.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
@@ -1126,7 +1126,7 @@ final class ActionTest extends AbstractActionWorkspacesTestCase
         $this->assertCSVDataSet(__DIR__ . '/DataSet/localizePageTwiceNMoveMonoglotHotelCopyNAddHotelChildWExclude.csv');
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::VALUE_PageId)->withLanguageId(self::VALUE_LanguageId),
+            new InternalRequest('http://localhost/da/datahandlertest/translate-to-dansk-relations'),
             new InternalRequestContext()->withBackendUserId(self::VALUE_BackendUserId)->withWorkspaceId(self::VALUE_WorkspaceId)
         );
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();

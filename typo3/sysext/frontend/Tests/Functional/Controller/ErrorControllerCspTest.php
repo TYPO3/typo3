@@ -27,8 +27,6 @@ final class ErrorControllerCspTest extends FunctionalTestCase
     use SiteBasedTestTrait;
 
     private const int ROOT_PAGE_ID = 1;
-    private const int ACCESS_PROTECTED_PAGE = 2;
-    private const int NON_EXISTING_PAGE_ID = 999;
 
     private const array LANGUAGE_PRESETS = [
         'EN' => ['id' => 0, 'title' => 'English', 'locale' => 'en_US.UTF8'],
@@ -56,7 +54,7 @@ final class ErrorControllerCspTest extends FunctionalTestCase
     #[Test]
     public function cspHeadersAreAddedFor404Response(): void
     {
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::NON_EXISTING_PAGE_ID));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/non-existing-page'));
 
         self::assertEquals(404, $response->getStatusCode());
         self::assertStringContainsString('The requested page does not exist', (string)$response->getBody());
@@ -68,7 +66,7 @@ final class ErrorControllerCspTest extends FunctionalTestCase
     #[Test]
     public function cspHeadersAreAddedFor403Response(): void
     {
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::ACCESS_PROTECTED_PAGE));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/access-protected'));
 
         self::assertEquals(403, $response->getStatusCode());
         self::assertStringContainsString('ID was not an accessible page', (string)$response->getBody());

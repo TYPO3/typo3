@@ -38,7 +38,6 @@ final class TranslatedSiteContentTest extends FunctionalTestCase
 {
     use SiteBasedTestTrait;
 
-    private const int VALUE_PageId = 89;
     private const string TABLE_Content = 'tt_content';
     private const array LANGUAGE_PRESETS = [
         'EN' => ['id' => 0, 'title' => 'English', 'locale' => 'en_US.UTF8'],
@@ -136,7 +135,7 @@ final class TranslatedSiteContentTest extends FunctionalTestCase
         );
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://website.local/en/?id=' . static::VALUE_PageId)
+            new InternalRequest('https://website.local/en/subpage/default-language-page/')
         );
         $responseStructure = ResponseContent::fromString((string)$response->getBody());
         $responseSections = $responseStructure->getSection('Extbase:list()');
@@ -275,7 +274,7 @@ final class TranslatedSiteContentTest extends FunctionalTestCase
         );
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://website.local/da/?id=' . static::VALUE_PageId)
+            new InternalRequest('https://website.local/da/subpage/da-page/')
         );
         $responseStructure = ResponseContent::fromString((string)$response->getBody());
         $responseSections = $responseStructure->getSection('Extbase:list()');
@@ -483,8 +482,10 @@ final class TranslatedSiteContentTest extends FunctionalTestCase
             $this->buildErrorHandlingConfiguration('Fluid', [404]),
         );
 
+        // Without a German translation, the page has the slug of the language it falls back to
+        $slug = in_array('DA', $fallbackChain, true) ? 'da-page' : 'default-language-page';
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://website.local/de/?id=' . static::VALUE_PageId)
+            new InternalRequest('https://website.local/de/subpage/' . $slug . '/')
         );
 
         if ($statusCode === 200) {
@@ -601,7 +602,7 @@ final class TranslatedSiteContentTest extends FunctionalTestCase
             $this->buildErrorHandlingConfiguration('Fluid', [404]),
         );
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://website.local/pl/?id=' . static::VALUE_PageId)
+            new InternalRequest('https://website.local/pl/subpage/pl-page/')
         );
         $responseStructure = ResponseContent::fromString((string)$response->getBody());
         $responseSections = $responseStructure->getSections('Extbase:list()');

@@ -63,7 +63,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
         return [
             [
                 [
-                    'pageId' => 1000,
+                    'url' => 'http://localhost/root-1000',
                 ],
                 [
                     'assertRegExp' => '#<title>Site EN: Root 1000</title>#',
@@ -72,7 +72,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1001,
+                    'url' => 'http://localhost/root-1001',
                 ],
                 [
                     'assertRegExp' => '#<title>Site EN: SEO Root 1001</title>#',
@@ -81,7 +81,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1000,
+                    'url' => 'http://localhost/root-1000',
                     'noPageTitle' => 1,
                 ],
                 [
@@ -91,7 +91,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1001,
+                    'url' => 'http://localhost/root-1001',
                     'noPageTitle' => 1,
                 ],
                 [
@@ -101,7 +101,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1000,
+                    'url' => 'http://localhost/root-1000',
                     'noPageTitle' => 1,
                     'showWebsiteTitle' => 0,
                 ],
@@ -112,7 +112,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1001,
+                    'url' => 'http://localhost/root-1001',
                     'noPageTitle' => 1,
                     'showWebsiteTitle' => 0,
                 ],
@@ -123,7 +123,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1000,
+                    'url' => 'http://localhost/root-1000',
                     'noPageTitle' => 2,
                 ],
                 [
@@ -133,7 +133,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1001,
+                    'url' => 'http://localhost/root-1001',
                     'noPageTitle' => 2,
                 ],
                 [
@@ -143,7 +143,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1000,
+                    'url' => 'http://localhost/root-1000',
                     'showWebsiteTitle' => 0,
                 ],
                 [
@@ -153,7 +153,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1001,
+                    'url' => 'http://localhost/root-1001',
                     'showWebsiteTitle' => 0,
                 ],
                 [
@@ -163,7 +163,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1000,
+                    'url' => 'http://localhost/root-1000',
                     'noPageTitle' => 2,
                     'headerData' => 1,
                 ],
@@ -174,7 +174,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1001,
+                    'url' => 'http://localhost/root-1001',
                     'noPageTitle' => 2,
                     'headerData' => 1,
                 ],
@@ -185,7 +185,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1000,
+                    'url' => 'http://localhost/root-1000',
                     'pageTitleTS' => 1,
                 ],
                 [
@@ -195,7 +195,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1000,
+                    'url' => 'http://localhost/root-1000',
                     'pageTitleFirst' => 1,
                 ],
                 [
@@ -205,7 +205,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1000,
+                    'url' => 'http://localhost/root-1000',
                     'pageTitleFirst' => 1,
                     'showWebsiteTitle' => 0,
                 ],
@@ -216,7 +216,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1000,
+                    'url' => 'http://localhost/root-1000',
                     'pageTitleSeparator' => 'typoscriptText',
                 ],
                 [
@@ -226,7 +226,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
             ],
             [
                 [
-                    'pageId' => 1000,
+                    'url' => 'http://localhost/root-1000',
                     'pageTitleSeparator' => 'typoscriptStdwrap',
                 ],
                 [
@@ -242,8 +242,7 @@ final class TitleTagRenderingTest extends FunctionalTestCase
     public function checkIfCorrectTitleTagIsRendered(array $pageConfig, array $expectations): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withQueryParameters([
-                'id' => (int)$pageConfig['pageId'],
+            new InternalRequest($pageConfig['url'])->withQueryParameters([
                 'noPageTitle' => (int)($pageConfig['noPageTitle'] ?? 0),
                 'headerData' => (int)($pageConfig['headerData'] ?? 0),
                 'pageTitleTS' => (int)($pageConfig['pageTitleTS'] ?? 0),

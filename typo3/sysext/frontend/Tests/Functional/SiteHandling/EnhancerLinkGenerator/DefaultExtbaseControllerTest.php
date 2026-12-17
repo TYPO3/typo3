@@ -84,8 +84,7 @@ final class DefaultExtbaseControllerTest extends AbstractEnhancerLinkGeneratorTe
         ]);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.us/')
-                ->withPageId(1100)
+            new InternalRequest('https://acme.us/welcome')
                 ->withInstructions([
                     $this->createTypoLinkUrlInstruction([
                         'parameter' => 1100,
@@ -160,8 +159,7 @@ final class DefaultExtbaseControllerTest extends AbstractEnhancerLinkGeneratorTe
         ]);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.us/')
-                ->withPageId(1100)
+            new InternalRequest('https://acme.us/welcome')
                 ->withInstructions([
                     $this->createTypoLinkUrlInstruction([
                         'parameter' => 1100,

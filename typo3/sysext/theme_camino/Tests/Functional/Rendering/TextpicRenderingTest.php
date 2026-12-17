@@ -67,7 +67,7 @@ final class TextpicRenderingTest extends FunctionalTestCase
     public function allImagesOfTextpicElementAreRendered(): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://camino.example/')->withPageId(1)
+            new InternalRequest('https://camino.example/')
         );
 
         $content = (string)$response->getBody();

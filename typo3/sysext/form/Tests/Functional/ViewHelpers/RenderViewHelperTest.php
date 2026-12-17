@@ -46,6 +46,6 @@ final class RenderViewHelperTest extends FunctionalTestCase
 
         $this->expectException(RenderingException::class);
         $this->expectExceptionCode(1791965474);
-        $this->executeFrontendSubRequest(new InternalRequest()->withPageId(1));
+        $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
     }
 }

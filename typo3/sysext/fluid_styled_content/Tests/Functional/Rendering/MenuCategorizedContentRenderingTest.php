@@ -59,7 +59,7 @@ final class MenuCategorizedContentRenderingTest extends FunctionalTestCase
     #[Test]
     public function menuCategorizedContentRendersContentOfSelectedCategoryWithTtContentHavingMmColumnNames(): void
     {
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(1));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
         $body = (string)$response->getBody();
         self::assertStringContainsString('Element in selected category', $body);
         self::assertStringNotContainsString('Element in other category', $body);

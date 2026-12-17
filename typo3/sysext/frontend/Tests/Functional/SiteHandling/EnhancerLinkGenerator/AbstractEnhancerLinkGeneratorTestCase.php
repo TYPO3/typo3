@@ -112,8 +112,7 @@ abstract class AbstractEnhancerLinkGeneratorTestCase extends AbstractTestCase
             ])->getArray();
         }
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.us/')
-                ->withPageId(1100)
+            new InternalRequest('https://acme.us/welcome')
                 ->withInstructions([
                     new ArrayValueInstruction(LinkHandlingController::class)->withArray(['links' => $links]),
                 ])

@@ -43,7 +43,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::addCategoryRelation();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/addCategoryRelation.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -60,7 +60,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::addCategoryRelations();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/addCategoryRelations.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -77,7 +77,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::addCategoryRelationToExisting();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/addCategoryRelationToExisting.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -94,7 +94,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::addCategoryRelationsToExisting();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/addCategoryRelationsToExisting.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -111,7 +111,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::createAndAddCategoryRelation();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/createAndAddCategoryRelation.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -141,7 +141,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::createAndReplaceCategoryRelation();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/createAndReplaceCategoryRelation.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -164,7 +164,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::addAndDeleteCategoryRelationsOnExisting();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/addAndDeleteCategoryRelationsOnExisting.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -181,7 +181,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::modifyReferencingContentElement();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyReferencingContentElement.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -197,7 +197,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::modifyContentOfRelatedCategory();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/modifyContentOfRelatedCategory.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -214,7 +214,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::moveContentAndCategoryRelationToDifferentPage();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/moveContentAndCategoryRelationToDifferentPage.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_TargetPageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest/target'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -231,7 +231,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::changeContentAndCategorySorting();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/changeContentAndCategorySorting.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -248,7 +248,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::deleteCategoryRelation();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/deleteCategoryRelation.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(
@@ -272,7 +272,7 @@ final class ActionTest extends AbstractActionTestCase
         parent::deleteCategoryRelations();
         $this->assertCSVDataSet(__DIR__ . '/DataSet/deleteCategoryRelations.csv');
 
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::VALUE_PageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/datahandlertest'));
         $responseSections = ResponseContent::fromString((string)$response->getBody())->getSections();
 
         self::assertThat(

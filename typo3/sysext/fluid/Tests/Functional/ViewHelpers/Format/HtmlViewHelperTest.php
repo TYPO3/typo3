@@ -94,7 +94,7 @@ final class HtmlViewHelperTest extends FunctionalTestCase
         $this->createTypoScriptTemplate($fluidTemplateSource);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(1)
+            new InternalRequest('http://localhost/en/')
         );
         self::assertStringContainsString($expected, (string)$response->getBody());
     }
@@ -128,7 +128,7 @@ final class HtmlViewHelperTest extends FunctionalTestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionCode(1641989097);
         $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(1)
+            new InternalRequest('http://localhost/en/')
         );
     }
 

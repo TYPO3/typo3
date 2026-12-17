@@ -63,74 +63,74 @@ final class PluginStartingpointStoragePidTest extends FunctionalTestCase
         // Persistence StoragePageId using `tt_content.pages` (StartingPoint override)
         yield 'FLUIDTEMPLATE, recursive disabled' => [
             'typoScriptFile' => 'fluidtemplate.typoscript',
-            'pageId' => 2,
+            'url' => 'http://localhost/fluidtemplate',
             'expectedRecords' => ['storagePidProbe:[20]', 'storagePidProbe:querysettings[20]', 'tt_content:301'],
             'notExpectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:302', 'tt_content:303', 'tt_content:100'],
         ];
         yield 'FLUIDTEMPLATE, recursive enabled' => [
             'typoScriptFile' => 'fluidtemplate.typoscript',
-            'pageId' => 4,
+            'url' => 'http://localhost/fluidtemplate-recursive',
             'expectedRecords' => ['storagePidProbe:[20,21]', 'storagePidProbe:querysettings[20,21]', 'tt_content:301', 'tt_content:302'],
             'notExpectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:303', 'tt_content:102'],
         ];
         yield 'PAGEVIEW, recursive disabled' => [
             'typoScriptFile' => 'pageview.typoscript',
-            'pageId' => 3,
+            'url' => 'http://localhost/pageview',
             'expectedRecords' => ['storagePidProbe:[20]', 'storagePidProbe:querysettings[20]', 'tt_content:301'],
             'notExpectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:302', 'tt_content:303', 'tt_content:101'],
         ];
         yield 'PAGEVIEW, recursive enabled' => [
             'typoScriptFile' => 'pageview.typoscript',
-            'pageId' => 5,
+            'url' => 'http://localhost/pageview-recursive',
             'expectedRecords' => ['storagePidProbe:[20,21]', 'storagePidProbe:querysettings[20,21]', 'tt_content:301', 'tt_content:302'],
             'notExpectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:303', 'tt_content:103'],
         ];
         yield 'PAGEVIEW f:cObject, recursive disabled' => [
             'typoScriptFile' => 'pageview.typoscript',
-            'pageId' => 6,
+            'url' => 'http://localhost/pageview-cobject',
             'expectedRecords' => ['storagePidProbe:[20]', 'storagePidProbe:querysettings[20]', 'tt_content:301'],
             'notExpectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:302', 'tt_content:303', 'tt_content:104'],
         ];
         yield 'PAGEVIEW f:cObject, recursive enabled' => [
             'typoScriptFile' => 'pageview.typoscript',
-            'pageId' => 7,
+            'url' => 'http://localhost/pageview-cobject-recursive',
             'expectedRecords' => ['storagePidProbe:[20,21]', 'storagePidProbe:querysettings[20,21]', 'tt_content:301', 'tt_content:302'],
             'notExpectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:303', 'tt_content:105'],
         ];
         // Persistence StoragePageId from extension plugin settings
         yield 'FLUIDTEMPLATE, recursive disabled, without override' => [
             'typoScriptFile' => 'fluidtemplate.typoscript',
-            'pageId' => 12,
+            'url' => 'http://localhost/fluidtemplate-no-pages',
             'expectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:303'],
             'notExpectedRecords' => ['storagePidProbe:[20]', 'storagePidProbe:querysettings[20]', 'tt_content:302'],
         ];
         yield 'FLUIDTEMPLATE, recursive enabled, without override' => [
             'typoScriptFile' => 'fluidtemplate.typoscript',
-            'pageId' => 14,
+            'url' => 'http://localhost/fluidtemplate-recursive-no-pages',
             'expectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:303'],
             'notExpectedRecords' => ['storagePidProbe:[20,21]', 'storagePidProbe:querysettings[20,21]', 'tt_content:301', 'tt_content:302'],
         ];
         yield 'PAGEVIEW, recursive disabled, without override' => [
             'typoScriptFile' => 'pageview.typoscript',
-            'pageId' => 13,
+            'url' => 'http://localhost/pageview-no-pages',
             'expectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:303'],
             'notExpectedRecords' => ['storagePidProbe:[20]', 'storagePidProbe:querysettings[20]', 'tt_content:302', 'tt_content:301'],
         ];
         yield 'PAGEVIEW, recursive enabled, without override' => [
             'typoScriptFile' => 'pageview.typoscript',
-            'pageId' => 15,
+            'url' => 'http://localhost/pageview-recursive-no-pages',
             'expectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:303'],
             'notExpectedRecords' => ['storagePidProbe:[20,21]', 'storagePidProbe:querysettings[20,21]', 'tt_content:301'],
         ];
         yield 'PAGEVIEW f:cObject, recursive disabled, without override' => [
             'typoScriptFile' => 'pageview.typoscript',
-            'pageId' => 16,
+            'url' => 'http://localhost/pageview-cobject-no-pages',
             'expectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:303'],
             'notExpectedRecords' => ['storagePidProbe:[20]', 'storagePidProbe:querysettings[20]', 'tt_content:302', 'tt_content:301'],
         ];
         yield 'PAGEVIEW f:cObject, recursive enabled, without override' => [
             'typoScriptFile' => 'pageview.typoscript',
-            'pageId' => 17,
+            'url' => 'http://localhost/pageview-cobject-recursive-no-pages',
             'expectedRecords' => ['storagePidProbe:[30]', 'storagePidProbe:querysettings[30]', 'tt_content:303'],
             'notExpectedRecords' => ['storagePidProbe:[20,21]', 'storagePidProbe:querysettings[20,21]', 'tt_content:301', 'tt_content:302'],
         ];
@@ -138,7 +138,7 @@ final class PluginStartingpointStoragePidTest extends FunctionalTestCase
 
     #[DataProvider('expectedPersistenceStoragePidAndRecordsAreResolvedDataProvider')]
     #[Test]
-    public function expectedPersistenceStoragePidAndRecordsAreResolved(string $typoScriptFile, int $pageId, array $expectedRecords, array $notExpectedRecords): void
+    public function expectedPersistenceStoragePidAndRecordsAreResolved(string $typoScriptFile, string $url, array $expectedRecords, array $notExpectedRecords): void
     {
         $this->setUpFrontendRootPage(
             1,
@@ -148,7 +148,7 @@ final class PluginStartingpointStoragePidTest extends FunctionalTestCase
                 'EXT:test_startingpoint/Configuration/TypoScript/' . $typoScriptFile,
             ],
         );
-        $body = (string)$this->executeFrontendSubRequest(new InternalRequest()->withPageId($pageId))->getBody();
+        $body = (string)$this->executeFrontendSubRequest(new InternalRequest($url))->getBody();
         foreach ($expectedRecords as $expectedRecord) {
             self::assertStringContainsString($expectedRecord, $body);
         }

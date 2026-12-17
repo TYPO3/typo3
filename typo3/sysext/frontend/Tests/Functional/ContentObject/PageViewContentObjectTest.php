@@ -35,7 +35,6 @@ final class PageViewContentObjectTest extends FunctionalTestCase
     ];
     private const int ROOT_PAGE_ID = 1;
     private const int SPECIAL_PAGE_ID = 3;
-    private const int ALIASED_LAYOUT_PAGE_ID = 4;
 
     protected array $testExtensionsToLoad = [
         'typo3/sysext/frontend/Tests/Functional/Fixtures/Extensions/test_fluidpagerendering',
@@ -59,8 +58,8 @@ final class PageViewContentObjectTest extends FunctionalTestCase
     {
         return [
             'standard layout on root page' => [
+                'http://localhost/',
                 self::ROOT_PAGE_ID,
-                0,
                 [
                     'You are on page Fluid Root Page',
                     'record-title-Fluid Root Page<',
@@ -69,8 +68,8 @@ final class PageViewContentObjectTest extends FunctionalTestCase
                 ],
             ],
             'standard layout on root page, FR' => [
+                'http://localhost/fr',
                 self::ROOT_PAGE_ID,
-                1,
                 [
                     'Vous êtes à la page Fluid Root Page FR',
                     'record-title-Fluid Root Page FR<',
@@ -78,8 +77,8 @@ final class PageViewContentObjectTest extends FunctionalTestCase
                 ],
             ],
             'special layout on root page' => [
+                'http://localhost/special/',
                 self::SPECIAL_PAGE_ID,
-                0,
                 [
                     'This is a special page with no content.',
                     'page-layout-identifier-special_layout',
@@ -90,15 +89,15 @@ final class PageViewContentObjectTest extends FunctionalTestCase
 
     #[Test]
     #[DataProvider('renderWorksWithPlainRenderingInMultipleLanguagesDataProvider')]
-    public function renderWorksWithPlainRenderingInMultipleLanguages(int $pageUid, int $languageId, array $contentMatches): void
+    public function renderWorksWithPlainRenderingInMultipleLanguages(string $url, int $rootPageId, array $contentMatches): void
     {
         $this->setUpFrontendRootPage(
-            $pageUid,
+            $rootPageId,
             [
                 'EXT:frontend/Tests/Functional/Fixtures/Extensions/test_fluidpagerendering/Configuration/TypoScript/plain.typoscript',
             ]
         );
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId($pageUid)->withLanguageId($languageId));
+        $response = $this->executeFrontendSubRequest(new InternalRequest($url));
         $body = (string)$response->getBody();
         foreach ($contentMatches as $match) {
             self::assertStringContainsString($match, $body);
@@ -127,7 +126,7 @@ final class PageViewContentObjectTest extends FunctionalTestCase
             ExtensionManagementUtility::extPath('test_fluidpagerendering') . 'Resources/Private/Templates/Pages/Pages/Standard.html',
             ExtensionManagementUtility::extPath('test_fluidpagerendering') . 'Resources/Private/Templates/Pages/Pages/Standard',
         ]));
-        $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::ROOT_PAGE_ID));
+        $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
     }
 
     public static function reservedVariableNameDataProvider(): array
@@ -156,7 +155,7 @@ final class PageViewContentObjectTest extends FunctionalTestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionCode(1711748615);
         $this->expectExceptionMessageIs(sprintf('Cannot use reserved name "%s" as variable name in PAGEVIEW.', $variableName));
-        $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::ROOT_PAGE_ID));
+        $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
     }
 
     #[Test]
@@ -168,7 +167,7 @@ final class PageViewContentObjectTest extends FunctionalTestCase
                 'EXT:frontend/Tests/Functional/Fixtures/Extensions/test_fluidpagerendering/Configuration/TypoScript/withoutTrailingSlash.typoscript',
             ]
         );
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(self::ROOT_PAGE_ID));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
         self::assertStringContainsString('You are on page Fluid Root Page', (string)$response->getBody());
         self::assertStringContainsString('This is content from the test partial.', (string)$response->getBody());
     }
@@ -182,9 +181,7 @@ final class PageViewContentObjectTest extends FunctionalTestCase
                 'EXT:frontend/Tests/Functional/Fixtures/Extensions/test_fluidpagerendering/Configuration/TypoScript/plain.typoscript',
             ]
         );
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest()->withPageId(self::ALIASED_LAYOUT_PAGE_ID)
-        );
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/aliased/'));
         $body = (string)$response->getBody();
         self::assertStringContainsString('Rendered by the resolved page layout.', $body);
         self::assertStringNotContainsString('Rendered by the re-resolved layout identifier.', $body);

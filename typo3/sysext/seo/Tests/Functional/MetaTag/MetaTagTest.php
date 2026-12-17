@@ -57,7 +57,7 @@ final class MetaTagTest extends AbstractTestCase
     {
         return [
             'page record wins over TypoScript for description' => [
-                1,
+                'http://localhost/',
                 [
                     'page.meta.description = Description from TypoScript',
                 ],
@@ -65,7 +65,7 @@ final class MetaTagTest extends AbstractTestCase
                 ['<meta name="description" content="Description from TypoScript">'],
             ],
             'TypoScript with replace wins over page record for description' => [
-                1,
+                'http://localhost/',
                 [
                     'page.meta.description = Description from TypoScript',
                     'page.meta.description.replace = 1',
@@ -74,7 +74,7 @@ final class MetaTagTest extends AbstractTestCase
                 ['<meta name="description" content="Description from page record">'],
             ],
             'page record wins over TypoScript for og:title' => [
-                1,
+                'http://localhost/',
                 [
                     'page.meta.og:title = OG title from TypoScript',
                 ],
@@ -82,7 +82,7 @@ final class MetaTagTest extends AbstractTestCase
                 ['<meta property="og:title" content="OG title from TypoScript">'],
             ],
             'TypoScript with replace wins over page record for og:title' => [
-                1,
+                'http://localhost/',
                 [
                     'page.meta.og:title = OG title from TypoScript',
                     'page.meta.og:title.replace = 1',
@@ -91,7 +91,7 @@ final class MetaTagTest extends AbstractTestCase
                 ['<meta property="og:title" content="OG title from page record">'],
             ],
             'page record wins over TypoScript for twitter:card' => [
-                1,
+                'http://localhost/',
                 [
                     'page.meta.twitter:card = summary_large_image',
                 ],
@@ -99,7 +99,7 @@ final class MetaTagTest extends AbstractTestCase
                 ['<meta name="twitter:card" content="summary_large_image">'],
             ],
             'TypoScript with replace wins over page record for twitter:card' => [
-                1,
+                'http://localhost/',
                 [
                     'page.meta.twitter:card = summary_large_image',
                     'page.meta.twitter:card.replace = 1',
@@ -108,7 +108,7 @@ final class MetaTagTest extends AbstractTestCase
                 ['<meta name="twitter:card" content="summary">'],
             ],
             'TypoScript with replace but empty value keeps the page record value' => [
-                1,
+                'http://localhost/',
                 [
                     'page.meta.description =',
                     'page.meta.description.replace = 1',
@@ -117,7 +117,7 @@ final class MetaTagTest extends AbstractTestCase
                 [],
             ],
             'TypoScript is used if the page record field is empty' => [
-                2,
+                'http://localhost/page-without-seo-fields',
                 [
                     'page.meta.description = Description from TypoScript',
                 ],
@@ -125,7 +125,7 @@ final class MetaTagTest extends AbstractTestCase
                 [],
             ],
             'TypoScript stdWrap is used if the page record field is empty' => [
-                2,
+                'http://localhost/page-without-seo-fields',
                 [
                     'page.meta.og:title.data = levelfield:-1, og_title, slide',
                 ],
@@ -133,7 +133,7 @@ final class MetaTagTest extends AbstractTestCase
                 [],
             ],
             'content wins over TypoScript for og:image' => [
-                2,
+                'http://localhost/page-without-seo-fields',
                 [
                     'page.10 = FLUIDTEMPLATE',
                     'page.10.template = TEXT',
@@ -144,7 +144,7 @@ final class MetaTagTest extends AbstractTestCase
                 ['https://example.com/typoscript.png'],
             ],
             'content wins over TypoScript for a generic meta tag' => [
-                2,
+                'http://localhost/page-without-seo-fields',
                 [
                     'page.10 = FLUIDTEMPLATE',
                     'page.10.template = TEXT',
@@ -155,7 +155,7 @@ final class MetaTagTest extends AbstractTestCase
                 ['<meta name="title" content="Title from TypoScript">'],
             ],
             'TypoScript with replace wins over content for a generic meta tag' => [
-                2,
+                'http://localhost/page-without-seo-fields',
                 [
                     'page.10 = FLUIDTEMPLATE',
                     'page.10.template = TEXT',
@@ -180,11 +180,7 @@ final class MetaTagTest extends AbstractTestCase
             'page.10.template.value = <f:page.meta property="og:image" replace="1">https://example.com/content.png</f:page.meta>',
         ])]);
 
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest('http://localhost/')->withQueryParameters([
-                'id' => 1,
-            ])
-        );
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
         $body = (string)$response->getBody();
 
         self::assertStringContainsString('<meta property="og:image" content="https://example.com/content.png">', $body);
@@ -197,25 +193,19 @@ final class MetaTagTest extends AbstractTestCase
         $this->addOgImageToPageRecord();
         $this->setUpFrontendRootPage(1, [], ['config' => 'page = PAGE']);
 
-        $response = $this->executeFrontendSubRequest(
-            new InternalRequest('http://localhost/')->withQueryParameters([
-                'id' => 1,
-            ])
-        );
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/'));
 
         self::assertStringContainsString('og-image-of-page-record.png', (string)$response->getBody());
     }
 
     #[DataProvider('ensureMetaDataAreCorrectDataProvider')]
     #[Test]
-    public function ensureMetaDataAreCorrect(int $pageId, array $typoScriptSetup, array $expectedMetaTags, array $notExpectedMetaTags): void
+    public function ensureMetaDataAreCorrect(string $url, array $typoScriptSetup, array $expectedMetaTags, array $notExpectedMetaTags): void
     {
         $this->setUpFrontendRootPage(1, [], ['config' => implode(LF, array_merge(['page = PAGE'], $typoScriptSetup))]);
 
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('http://localhost/')->withQueryParameters([
-                'id' => $pageId,
-            ])
+            new InternalRequest($url)
         );
         $body = (string)$response->getBody();
 

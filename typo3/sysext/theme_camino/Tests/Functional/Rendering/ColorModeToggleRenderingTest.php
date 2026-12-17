@@ -143,7 +143,7 @@ final class ColorModeToggleRenderingTest extends FunctionalTestCase
         );
         $this->get(CacheManager::class)->flushCaches();
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://camino.example/')->withPageId(1)
+            new InternalRequest('https://camino.example/')
         );
         return (string)$response->getBody();
     }

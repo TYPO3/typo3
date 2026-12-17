@@ -1,0 +1,6 @@
+"pages"
+,"uid","pid","doktype","sys_language_uid","l10n_parent","title","slug"
+,1,0,1,0,0,"Root page","/"
+,21,1,1,0,0,"Page without translation","/page-without-translation"
+,23,1,1,0,0,"Page translated to sysfolder","/page-translated-to-sysfolder"
+,24,1,254,1,23,"Page translated to sysfolder","/page-translated-to-sysfolder"

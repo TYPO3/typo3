@@ -578,7 +578,7 @@ page.10 {
 }
 EOT . LF . $tsConfig,
         ]);
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(2));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/dummy-1-2'));
         self::assertStringContainsString($expected, (string)$response->getBody());
     }
 
@@ -630,7 +630,7 @@ page.10 {
 }
 EOT . LF . $tsConfig,
         ]);
-        $response = $this->executeFrontendSubRequest(new InternalRequest()->withPageId(2)->withLanguageId(1));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/de/de/dummy-1-2'));
         self::assertStringContainsString($expected, (string)$response->getBody());
     }
 }

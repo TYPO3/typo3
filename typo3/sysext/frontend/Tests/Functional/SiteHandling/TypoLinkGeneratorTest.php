@@ -138,7 +138,7 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
             ],
             'Content element displayed on another page' => [
                 't3://record?identifier=content&uid=400&pageUid=1100',
-                '<a href="/welcome#c400">EN: Welcome</a>',
+                '<a href="#c400">EN: Welcome</a>',
             ],
             'Content element displayed on another page in another language' => [
                 't3://record?identifier=content&uid=400&pageUid=1100&_language=1',
@@ -263,8 +263,7 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
                 $this->buildLanguageConfiguration('FR', 'https://acme.fr/', $fallbackChain, $fallbackType),
             ]
         );
-        $request = new InternalRequest('https://acme.fr/')
-            ->withPageId(1100)
+        $request = new InternalRequest('https://acme.fr/bienvenue')
             ->withInstructions([
                 $this->createTypoLinkInstruction(['parameter' => 't3://page?uid=9911']),
             ]);
@@ -299,8 +298,7 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
                 $this->buildLanguageConfiguration('FR-CA', 'https://acme.ca/', ['FR', 'EN']),
             ]
         );
-        $request = new InternalRequest('https://acme.fr/')
-            ->withPageId(1100)
+        $request = new InternalRequest('https://acme.fr/bienvenue')
             ->withInstructions([
                 $this->createTypoLinkInstruction(['parameter' => $parameter]),
             ]);
@@ -408,8 +406,7 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
     {
         $sourcePageId = 1100;
         $instructions['parameter'] = $instructions['parameter'] ?? $sourcePageId;
-        $request = new InternalRequest('https://acme.us/')
-            ->withPageId($sourcePageId)
+        $request = new InternalRequest('https://acme.us/welcome')
             ->withInstructions(
                 [
                     $this->createTypoLinkInstruction($instructions, $linkText),
@@ -715,9 +712,7 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
     #[Test]
     public function linkWithoutAnchorIsGenerated(array $instructions, string $linkText, string $expectation): void
     {
-        $sourcePageId = 1100;
-        $request = new InternalRequest('https://acme.us/')
-            ->withPageId($sourcePageId)
+        $request = new InternalRequest('https://acme.us/welcome')
             ->withInstructions(
                 [
                     $this->createTypoLinkInstruction($instructions, $linkText),
@@ -758,9 +753,7 @@ final class TypoLinkGeneratorTest extends AbstractTestCase
 
     private function invokeTypoLink(string $parameter, InstructionInterface ...$instructions): ResponseInterface
     {
-        $sourcePageId = 1100;
-        $request = new InternalRequest('https://acme.us/')
-            ->withPageId($sourcePageId)
+        $request = new InternalRequest('https://acme.us/welcome')
             ->withInstructions(
                 [
                     $this->createTypoLinkInstruction([

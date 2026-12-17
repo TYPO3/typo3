@@ -96,7 +96,7 @@ final class RequestHandlerTest extends FunctionalTestCase
     public function generateHtmlTagUsingTypoScript(array $typoScriptSetup, string $expectedResult): void
     {
         $this->setUpFrontendRootPage(1, [], ['config' => implode("\n", $typoScriptSetup)]);
-        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/')->withPageId(1));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/'));
         self::assertStringContainsString($expectedResult, (string)$response->getBody());
     }
 
@@ -153,7 +153,7 @@ final class RequestHandlerTest extends FunctionalTestCase
         if ($pageTitle !== null) {
             $this->get(ConnectionPool::class)->getConnectionForTable('pages')->update('pages', ['title' => $pageTitle], ['uid' => 1]);
         }
-        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/')->withPageId(1));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/'));
         self::assertStringContainsString($expectedResult, (string)$response->getBody());
     }
 
@@ -163,7 +163,7 @@ final class RequestHandlerTest extends FunctionalTestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionCode(1496402460);
         $this->setUpFrontendRootPage(1, [], ['config' => implode("\n", ['page = PAGE', 'page.meta.refresh = 10', 'page.meta.refresh.attribute=this-is-invalid'])]);
-        $this->executeFrontendSubRequest(new InternalRequest('https://website.local/')->withPageId(1));
+        $this->executeFrontendSubRequest(new InternalRequest('https://website.local/'));
     }
 
     public static function generateMetaTagUsingTypoScriptDataProvider(): array
@@ -269,7 +269,7 @@ final class RequestHandlerTest extends FunctionalTestCase
     public function generateMetaTagUsingTypoScript(array $typoScriptSetup, array $expectedResults): void
     {
         $this->setUpFrontendRootPage(1, [], ['config' => implode("\n", $typoScriptSetup)]);
-        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/')->withPageId(1));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/'));
         $body = (string)$response->getBody();
         foreach ($expectedResults as $expectedResult) {
             self::assertStringContainsString($expectedResult, $body);
@@ -280,7 +280,7 @@ final class RequestHandlerTest extends FunctionalTestCase
     public function generateMetaTagUsingTypoScriptGeneratesNoTagWithEmptyContent(): void
     {
         $this->setUpFrontendRootPage(1, [], ['config' => implode("\n", ['page = PAGE', 'page.meta.refresh = '])]);
-        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/')->withPageId(1));
+        $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/'));
         self::assertStringNotContainsString('refresh', (string)$response->getBody());
     }
 }

@@ -88,13 +88,13 @@ final class ScenarioHTest extends AbstractLocalizedPagesTestCase
     public static function linkToShortcutIsGeneratedDataProvider(): array
     {
         return [
-            'about us in EN' => [1100, 0, '/en/about-us/study-program'],
-            'about us in DE, target of default language is hidden in DE' => [1100, 1, '/de/ueber-uns/mission'],
-            'contact in EN' => [1200, 0, '/en/contact/office'],
-            'contact in DE, translation has a different target' => [1200, 1, '/de/kontakt/formular'],
-            'team in DE, translation has the same target' => [1300, 1, '/de/team/mitarbeitende'],
-            'jobs in EN' => [1400, 0, '/en/team/staff'],
-            'jobs in DE, translation is a standard page' => [1400, 1, '/de/karriere'],
+            'about us in EN' => ['https://acme.com/en', 1100, '/en/about-us/study-program'],
+            'about us in DE, target of default language is hidden in DE' => ['https://acme.com/de', 1100, '/de/ueber-uns/mission'],
+            'contact in EN' => ['https://acme.com/en', 1200, '/en/contact/office'],
+            'contact in DE, translation has a different target' => ['https://acme.com/de', 1200, '/de/kontakt/formular'],
+            'team in DE, translation has the same target' => ['https://acme.com/de', 1300, '/de/team/mitarbeitende'],
+            'jobs in EN' => ['https://acme.com/en', 1400, '/en/team/staff'],
+            'jobs in DE, translation is a standard page' => ['https://acme.com/de', 1400, '/de/karriere'],
         ];
     }
 
@@ -138,12 +138,10 @@ final class ScenarioHTest extends AbstractLocalizedPagesTestCase
 
     #[DataProvider('linkToShortcutIsGeneratedDataProvider')]
     #[Test]
-    public function linkToShortcutIsGenerated(int $targetPageId, int $languageId, string $expectation): void
+    public function linkToShortcutIsGenerated(string $sourceUrl, int $targetPageId, string $expectation): void
     {
         $response = $this->executeFrontendSubRequest(
-            new InternalRequest('https://acme.com/')
-                ->withPageId(1000)
-                ->withLanguageId($languageId)
+            new InternalRequest($sourceUrl)
                 ->withInstructions([
                     $this->createTypoLinkUrlInstruction([
                         'parameter' => $targetPageId,
