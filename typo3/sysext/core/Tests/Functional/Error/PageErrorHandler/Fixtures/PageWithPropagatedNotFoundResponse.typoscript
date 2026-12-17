@@ -22,6 +22,9 @@ page.40.20.wrap = <!-- frontendUserGroupsOfNotFoundPage:|-->
 page.40.30 = TEXT
 page.40.30.data = GP:example
 page.40.30.wrap = <!-- exampleParameterOfNotFoundPage:|-->
+page.40.40 = TEXT
+page.40.40.data = siteLanguage:languageId
+page.40.40.wrap = <!-- languageOfNotFoundPage:|-->
 [global]
 
 [page["uid"] == 100]

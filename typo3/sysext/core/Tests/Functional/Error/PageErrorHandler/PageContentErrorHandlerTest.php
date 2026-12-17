@@ -293,6 +293,29 @@ final class PageContentErrorHandlerTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function errorPageIsShownInDisabledLanguageToBackendUser(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/pagesTranslated.csv');
+        $this->writeSiteConfiguration(
+            'website-local',
+            $this->buildSiteConfiguration(1, 'https://website.local/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', '/'),
+                array_replace($this->buildLanguageConfiguration('DE', '/de/'), ['enabled' => false]),
+            ],
+            $this->buildErrorHandlingConfiguration('Page', [404])
+        );
+        $request = $this->withBackendUserSession(new InternalRequest('https://website.local/de/does-not-exist'));
+
+        $response = $this->executeFrontendSubRequest($request);
+        $body = (string)$response->getBody();
+
+        self::assertSame(404, $response->getStatusCode());
+        self::assertStringContainsString('contentOfNotFoundPage', $body);
+        self::assertStringContainsString('<!-- languageOfNotFoundPage:1-->', $body);
+    }
+
+    #[Test]
     public function requestOfInaccessibleErrorPageItselfGetsTypo3ErrorPage(): void
     {
         $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['doktype' => 254], ['uid' => 404]);
