@@ -34,10 +34,9 @@ class ReflectionService implements SingletonInterface
     protected $dataCache;
 
     /**
-     * Indicates whether the Reflection cache needs to be updated.
-     *
-     * This flag needs to be set as soon as new Reflection information was
-     * created.
+     * Set as soon as new Reflection information was created. Not evaluated
+     * anymore, class schemata are persisted when built. Kept for backwards
+     * compatibility.
      *
      * @var bool
      */
@@ -54,24 +53,12 @@ class ReflectionService implements SingletonInterface
     {
         $this->dataCache = $cache;
         $this->cacheIdentifier = $cacheIdentifier;
-        if (($classSchemata = $this->dataCache->get($this->cacheIdentifier)) !== false) {
-            $this->classSchemata = $classSchemata;
-        }
     }
 
     public function __destruct()
     {
-        // The cache write may serialize with an HMAC based on the encryption key. The destructor
-        // may run late (during shutdown or garbage collection) when the global configuration
-        // has already been reset - persisting is impossible then and must be skipped, since
-        // emitted warnings could not be caught by any error handler at that point anymore.
-        // This extra condition is to ensure a running TYPO3 "bootstrapped" environment, which
-        // may not be available within the functional test environments, and would then be unable
-        // to access the cache backend properly (relies on SYS.encryptionKey for example)
-        // @todo - This must go away, once GLOBAL state vanishes completely, of course
-        if ($this->dataCacheNeedsUpdate && isset($GLOBALS['TYPO3_CONF_VARS'])) {
-            $this->dataCache->set($this->cacheIdentifier, $this->classSchemata);
-        }
+        // Intentionally empty, kept for subclasses calling parent::__destruct().
+        // Class schemata are persisted in buildClassSchema().
     }
 
     /**
@@ -86,7 +73,10 @@ class ReflectionService implements SingletonInterface
         if (isset($this->classSchemata[$className])) {
             return $this->classSchemata[$className];
         }
-
+        $classSchema = $this->dataCache->get($this->getClassSchemaCacheIdentifier($className));
+        if ($classSchema instanceof ClassSchema) {
+            return $this->classSchemata[$className] = $classSchema;
+        }
         return $this->buildClassSchema($className);
     }
 
@@ -106,7 +96,16 @@ class ReflectionService implements SingletonInterface
         }
         $this->classSchemata[$className] = $classSchema;
         $this->dataCacheNeedsUpdate = true;
+        // Persisted right away, never from __destruct(): the garbage collector may run a
+        // destructor in the middle of another serialize() call, which then shares its
+        // back reference table with the cache write and corrupts both strings.
+        $this->dataCache->set($this->getClassSchemaCacheIdentifier($className), $classSchema);
         return $classSchema;
+    }
+
+    private function getClassSchemaCacheIdentifier(string $className): string
+    {
+        return $this->cacheIdentifier . '_' . hash('xxh128', $className);
     }
 
     /**
