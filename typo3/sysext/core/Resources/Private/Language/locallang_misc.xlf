@@ -117,6 +117,9 @@
       <trans-unit id="tree_networkErrorDescription">
         <source>Got unexpected response from the server. Please check logs for details.</source>
       </trans-unit>
+      <trans-unit id="tree_unexpectedErrorDescription">
+        <source>An unexpected error occurred. Please check the browser console for details.</source>
+      </trans-unit>
       <trans-unit id="synchronizeFolderRelations.afterFolderRenamed">
         <source>%d %s records referencing the renamed directory were updated.</source>
       </trans-unit>

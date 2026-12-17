@@ -16,6 +16,7 @@ import { Tree } from '@typo3/backend/tree/tree.js';
 import { TreeNodeCommandEnum, TreeNodePositionEnum, type TreeNodeInterface } from '@typo3/backend/tree/tree-node.js';
 import { DataTransferTypes } from '@typo3/backend/enum/data-transfer-types.js';
 import AjaxRequest from '@typo3/core/ajax/ajax-request.js';
+import { AjaxResponse } from '@typo3/core/ajax/ajax-response.js';
 import Notification from '@typo3/backend/notification.js';
 import { spy, stub, useFakeTimers, type SinonFakeTimers, type SinonStub } from 'sinon';
 import type { } from 'mocha';
@@ -343,6 +344,22 @@ describe('tree data loading', () => {
 
     expect(await tree.fetchData()).to.deep.equal([]);
     expect(notificationStub.calledOnce).to.equal(true);
+  });
+
+  it('shows a different message for a JavaScript error than for a failed server response', async () => {
+    getStub.onFirstCall().rejects(new TypeError('Failed to fetch'));
+    getStub.onSecondCall().rejects(new AjaxResponse(new Response('', { status: 500 })));
+
+    await tree.fetchData();
+    await tree.fetchData();
+    expect(notificationStub.firstCall.args[1]).to.not.equal(notificationStub.secondCall.args[1]);
+  });
+
+  it('shows the status of a failed server response in the title', async () => {
+    getStub.rejects(new AjaxResponse(new Response('', { status: 500, statusText: 'Internal Server Error' })));
+
+    await tree.fetchData();
+    expect(notificationStub.firstCall.args[0]).to.contain('500');
   });
 });
 
