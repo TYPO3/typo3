@@ -22,6 +22,11 @@
     }
 }
 
+.form-check.has-change {
+    --typo3-form-check-checked-bg: var(--typo3-state-info-focus-border-color);
+    --typo3-form-check-checked-border-color: var(--typo3-state-info-focus-border-color);
+}
+
 .is-valid,
 .has-success {
     --typo3-input-color: var(--typo3-surface-container-success-text);

@@ -32,3 +32,12 @@ test('checkbox_4 stores the bitmask of its items', async ({ backend, page }) => 
 
   expect(pageErrors).toEqual([]);
 });
+
+test('checkbox_17 switch is highlighted as changed', async ({ backend }) => {
+  const formSection = backend.formEngine.elementsBasicFormSection('checkbox_17');
+  const check = formSection.locator('.form-check');
+
+  await expect(check).not.toHaveClass(/has-change/);
+  await formSection.locator('label.form-check-label').first().click();
+  await expect(check).toHaveClass(/has-change/);
+});
