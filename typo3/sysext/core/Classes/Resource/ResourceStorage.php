@@ -1340,23 +1340,16 @@ class ResourceStorage implements ResourceStorageInterface
         $this->assureFileAddPermissions($targetFolder, $targetFileName);
         $this->assureResourceConsistency($localFilePath, $targetFileName);
 
-        $replaceExisting = false;
         if ($conflictMode === DuplicationBehavior::CANCEL && $this->driver->fileExistsInFolder($targetFileName, $targetFolder->getIdentifier())) {
             throw new ExistingTargetFileNameException('File "' . $targetFileName . '" already exists in folder ' . $targetFolder->getIdentifier(), 1322121068);
         }
         if ($conflictMode === DuplicationBehavior::RENAME) {
             $targetFileName = $this->getUniqueName($targetFolder, $targetFileName);
-        } elseif ($conflictMode === DuplicationBehavior::REPLACE && $this->driver->fileExistsInFolder($targetFileName, $targetFolder->getIdentifier())) {
-            $replaceExisting = true;
         }
 
         $fileIdentifier = $this->driver->addFile($localFilePath, $targetFolder->getIdentifier(), $targetFileName, $removeOriginal);
         /** @var File $file */
-        $file = $this->getFileByIdentifier($fileIdentifier);
-
-        if ($replaceExisting) {
-            $this->getIndexer()->updateIndexEntry($file);
-        }
+        $file = $this->getFileByIdentifier($fileIdentifier, true);
 
         $this->eventDispatcher->dispatch(
             new AfterFileAddedEvent($file, $targetFolder)
@@ -1547,14 +1540,18 @@ class ResourceStorage implements ResourceStorageInterface
      *
      * @return File|ProcessedFile|null Returns ProcessedFile|null only if a processed file is requested, always File otherwise
      */
-    public function getFileByIdentifier(string $fileIdentifier)
+    public function getFileByIdentifier(string $fileIdentifier, bool $updateIndex = false)
     {
         if (!$this->isWithinProcessingFolder($fileIdentifier)) {
             $fileData = $this->getFileIndexRepository()->findOneByStorageAndIdentifier($this, $fileIdentifier);
             if ($fileData === false) {
                 return $this->getIndexer()->createIndexEntry($fileIdentifier);
             }
-            return $this->getResourceFactoryInstance()->getFileObject($fileData['uid'], $fileData);
+            $file = $this->getResourceFactoryInstance()->getFileObject($fileData['uid'], $fileData);
+            if ($updateIndex) {
+                $this->getIndexer()->updateIndexEntry($file);
+            }
+            return $file;
         }
         return $this->getProcessedFileRepository()->findByStorageAndIdentifier($this, $fileIdentifier);
     }
