@@ -104,11 +104,12 @@ readonly class RecordFactory
         $context = $context ?? GeneralUtility::makeInstance(Context::class);
         /** @var RecordIdentityMap $recordIdentityMap */
         $recordIdentityMap = $recordIdentityMap ?? GeneralUtility::makeInstance(RecordIdentityMap::class);
-        if ($recordIdentityMap->hasIdentifier($table, (int)($record['uid'] ?? 0))) {
-            return $recordIdentityMap->findByIdentifier($table, (int)$record['uid']);
+        $rawRecord = $this->createRawRecord($table, $record);
+        $existingRecord = $recordIdentityMap->find($rawRecord, $context);
+        if ($existingRecord !== null) {
+            return $existingRecord;
         }
         $properties = [];
-        $rawRecord = $this->createRawRecord($table, $record);
         $schema = $this->schemaFactory->get($table);
         $subSchema = null;
         if ($schema->hasSubSchema($rawRecord->getRecordType() ?? '')) {
@@ -134,7 +135,7 @@ readonly class RecordFactory
             );
         }
         $resolvedRecord = $this->createRecord($rawRecord, $properties, $schema, $context, $recordIdentityMap);
-        $recordIdentityMap->add($resolvedRecord);
+        $recordIdentityMap->add($resolvedRecord, $context);
         return $resolvedRecord;
     }
 

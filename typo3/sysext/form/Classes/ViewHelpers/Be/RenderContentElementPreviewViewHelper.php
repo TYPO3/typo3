@@ -97,7 +97,8 @@ final class RenderContentElementPreviewViewHelper extends AbstractViewHelper
                 $manipulatedRequest
             );
             $gridColumn = GeneralUtility::makeInstance(GridColumn::class, $pageLayoutContext, []);
-            $contentRecord = $this->recordFactory->createResolvedRecordFromDatabaseRow('tt_content', $contentRecord, null, $pageLayoutContext->getRecordIdentityMap());
+            $recordContext = $pageLayoutContext->getRecordContext((int)$contentRecord['sys_language_uid']);
+            $contentRecord = $this->recordFactory->createResolvedRecordFromDatabaseRow('tt_content', $contentRecord, $recordContext, $pageLayoutContext->getRecordIdentityMap());
             $columnItem = GeneralUtility::makeInstance(GridColumnItem::class, $pageLayoutContext, $gridColumn, $contentRecord);
             return $columnItem->getPreview();
         }

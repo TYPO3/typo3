@@ -24,6 +24,7 @@ use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Backend\View\Drawing\BackendLayoutRenderer;
 use TYPO3\CMS\Backend\View\PageLayoutContext;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Domain\RecordFactory;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
@@ -72,6 +73,7 @@ final class BackendLayoutRendererTest extends FunctionalTestCase
             [
                 'getBackendLayout' => $backendLayout,
                 'getPageId' => $pageId,
+                'getRecordContext' => new Context(),
             ]
         );
     }

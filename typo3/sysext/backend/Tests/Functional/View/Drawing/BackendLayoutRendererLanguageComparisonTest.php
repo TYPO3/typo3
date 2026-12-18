@@ -22,7 +22,6 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Context\PageContextFactory;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\View\BackendLayout\BackendLayout;
-use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Backend\View\Drawing\BackendLayoutRenderer;
 use TYPO3\CMS\Backend\View\Drawing\DrawingConfiguration;
 use TYPO3\CMS\Backend\View\PageLayoutContext;
@@ -30,11 +29,9 @@ use TYPO3\CMS\Backend\View\PageViewMode;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Database\ConnectionPool;
-use TYPO3\CMS\Core\Domain\RecordFactory;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
-use TYPO3\CMS\Core\Messaging\FlashMessageService;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
@@ -109,6 +106,12 @@ final class BackendLayoutRendererLanguageComparisonTest extends FunctionalTestCa
 
     private function renderLanguageComparisonView(array $selectedLanguageIds = [0, 1, 2]): string
     {
+        $pageLayoutContext = $this->createPageLayoutContext($selectedLanguageIds, PageViewMode::LanguageComparisonView);
+        return $this->get(BackendLayoutRenderer::class)->drawContent($pageLayoutContext->getCurrentRequest(), $pageLayoutContext, false);
+    }
+
+    private function createPageLayoutContext(array $selectedLanguageIds, PageViewMode $pageViewMode): PageLayoutContext
+    {
         $configuration = [];
         $configuration['__colPosList'] = [0, 1];
         $configuration['__config']['backend_layout.'] = [
@@ -128,7 +131,7 @@ final class BackendLayoutRendererLanguageComparisonTest extends FunctionalTestCa
             ],
         ];
         $backendLayout = new BackendLayout('layout1', 'Layout 1', $configuration);
-        $drawingConfiguration = DrawingConfiguration::create($backendLayout, [], PageViewMode::LanguageComparisonView);
+        $drawingConfiguration = DrawingConfiguration::create($backendLayout, [], $pageViewMode);
         $drawingConfiguration->setSelectedLanguageIds($selectedLanguageIds);
 
         $site = $this->get(SiteFinder::class)->getSiteByIdentifier('test-site');
@@ -139,14 +142,68 @@ final class BackendLayoutRendererLanguageComparisonTest extends FunctionalTestCa
         $request = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
 
         $pageContext = $this->get(PageContextFactory::class)->createWithLanguages($request, 1100, $selectedLanguageIds, $this->backendUser);
-        $pageLayoutContext = new PageLayoutContext($pageContext, $backendLayout, $drawingConfiguration, $request);
+        return new PageLayoutContext($pageContext, $backendLayout, $drawingConfiguration, $request);
+    }
 
-        $subject = new BackendLayoutRenderer(
-            $this->get(BackendViewFactory::class),
-            $this->get(RecordFactory::class),
-            $this->get(FlashMessageService::class),
+    /**
+     * @return array<string, list<string>> Headers of the records related to each "shortcut" element
+     */
+    private function getRelatedHeaders(PageLayoutContext $pageLayoutContext): array
+    {
+        $headers = [];
+        foreach ($this->get(BackendLayoutRenderer::class)->getGridForPageLayoutContext($pageLayoutContext)->getColumns() as $column) {
+            foreach ($column->getItems() as $item) {
+                $record = $item->getRecord();
+                if ($record->getRecordType() !== 'shortcut') {
+                    continue;
+                }
+                $headers[$record->get('header')] = [];
+                foreach ($record->get('records') as $relatedRecord) {
+                    $headers[$record->get('header')][] = $relatedRecord->get('header');
+                }
+            }
+        }
+        return $headers;
+    }
+
+    public static function relatedRecordsAreResolvedInLanguageOfContentElementDataProvider(): \Generator
+    {
+        yield 'strict' => ['strict', ['FR related', 'EN related, untranslated']];
+        yield 'fallback' => ['fallback', ['FR related', 'EN related, untranslated']];
+        yield 'free' => ['free', ['EN related', 'EN related, untranslated']];
+    }
+
+    #[DataProvider('relatedRecordsAreResolvedInLanguageOfContentElementDataProvider')]
+    #[Test]
+    public function relatedRecordsAreResolvedInLanguageOfContentElement(string $fallbackType, array $expectedHeaders): void
+    {
+        $this->writeSiteConfiguration(
+            'test-site',
+            $this->buildSiteConfiguration(1000, '/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', '/'),
+                $this->buildLanguageConfiguration('FR', '/fr', $fallbackType === 'fallback' ? ['EN'] : [], $fallbackType),
+            ]
         );
-        return $subject->drawContent($request, $pageLayoutContext, false);
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('tt_content');
+        foreach ([
+            ['uid' => 2000, 'pid' => 1000, 'CType' => 'text', 'header' => 'EN related'],
+            ['uid' => 2001, 'pid' => 1000, 'CType' => 'text', 'header' => 'FR related', 'sys_language_uid' => 1, 'l18n_parent' => 2000],
+            ['uid' => 2002, 'pid' => 1000, 'CType' => 'text', 'header' => 'EN related, untranslated'],
+            ['uid' => 2010, 'pid' => 1100, 'CType' => 'shortcut', 'header' => 'EN shortcut', 'records' => '2000,2002'],
+            ['uid' => 2011, 'pid' => 1100, 'CType' => 'shortcut', 'header' => 'FR shortcut', 'records' => '2000,2002', 'sys_language_uid' => 1, 'l18n_parent' => 2010],
+        ] as $row) {
+            $connection->insert('tt_content', $row);
+        }
+
+        // Both languages share one identity map, the default language is resolved first
+        $comparisonContext = $this->createPageLayoutContext([0, 1], PageViewMode::LanguageComparisonView);
+        self::assertSame(['EN shortcut' => ['EN related', 'EN related, untranslated']], $this->getRelatedHeaders($comparisonContext));
+        $localizedContext = $comparisonContext->cloneForLanguage($comparisonContext->getSiteLanguage(1));
+        self::assertSame(['FR shortcut' => $expectedHeaders], $this->getRelatedHeaders($localizedContext));
+
+        $singleLanguageContext = $this->createPageLayoutContext([1], PageViewMode::LayoutView);
+        self::assertSame(['FR shortcut' => $expectedHeaders], $this->getRelatedHeaders($singleLanguageContext));
     }
 
     #[Test]
