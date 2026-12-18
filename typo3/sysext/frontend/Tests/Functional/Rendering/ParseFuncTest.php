@@ -42,6 +42,10 @@ final class ParseFuncTest extends FunctionalTestCase
                 '<f:format.html parseFuncTSPath="lib.parseFunc_Custom"><p>Some <wbr> output, also <em>emphasized</em>.</p></f:format.html>',
                 '<p>Some <wbr> output, also <em>emphasized</em>.</p>',
             ],
+            'details element is rendered as block element' => [
+                '<f:format.html parseFuncTSPath="lib.parseFunc_RTE"><p>Before</p>' . "\n" . '<details><summary>Details</summary><p>Inside</p></details>' . "\n" . '<p>After</p></f:format.html>',
+                '<p>Before</p><details><summary>Details</summary><p>Inside</p></details><p>After</p>',
+            ],
         ];
     }
 
@@ -87,7 +91,9 @@ page = PAGE
 page.10 = FLUIDTEMPLATE
 page.10 {
     template = TEXT
-    template.value = $fluidTemplateSource
+    template.value (
+$fluidTemplateSource
+)
 }
 EOT
                 ]

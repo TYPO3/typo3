@@ -49,7 +49,7 @@ lib.parseFunc {
 lib.parseFunc_RTE < lib.parseFunc
 lib.parseFunc_RTE {
     # Processing <ol>, <ul> and <table> blocks separately
-    externalBlocks = article, aside, blockquote, div, dd, dl, footer, header, nav, ol, section, table, ul, pre, figure, figcaption
+    externalBlocks = article, aside, blockquote, div, dd, dl, footer, header, nav, ol, section, table, ul, pre, figure, figcaption, details
     externalBlocks {
         ol {
             stripNL = 1
@@ -61,6 +61,10 @@ lib.parseFunc_RTE {
         }
         pre {
             stdWrap.parseFunc < lib.parseFunc
+        }
+        details {
+            stripNL = 1
+            stdWrap.parseFunc = < lib.parseFunc
         }
         table {
             stripNL = 1
