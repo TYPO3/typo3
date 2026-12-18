@@ -19,9 +19,13 @@ namespace TYPO3\CMS\Core\Tests\Functional\Mail;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Cache\Backend\TransientMemoryBackend;
+use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Core\Localization\TranslationDomainMapper;
 use TYPO3\CMS\Core\Mail\FluidEmail;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -31,6 +35,18 @@ final class FluidEmailTest extends FunctionalTestCase
 
     protected array $testExtensionsToLoad = [
         'typo3/sysext/core/Tests/Functional/Fixtures/Extensions/test_fluid_email',
+    ];
+
+    protected array $configurationToUseInTestInstance = [
+        'SYS' => [
+            'caching' => [
+                'cacheConfigurations' => [
+                    'l10n' => [
+                        'backend' => TransientMemoryBackend::class,
+                    ],
+                ],
+            ],
+        ],
     ];
 
     public static function systemEmailFooterNamesTheSenderDataProvider(): \Generator
@@ -127,6 +143,38 @@ final class FluidEmailTest extends FunctionalTestCase
 
         self::assertStringNotContainsString('Obstructing the appearance of this notice', $body);
         self::assertStringNotContainsString('absolutely no warranty', $body);
+        self::assertStringContainsString('Powered by TYPO3 - inspiring people to share!', $body);
+    }
+
+    public static function systemEmailRendersFooterWithOutdatedLabelDomainCacheDataProvider(): \Generator
+    {
+        yield FluidEmail::FORMAT_PLAIN => [FluidEmail::FORMAT_PLAIN];
+        yield FluidEmail::FORMAT_HTML => [FluidEmail::FORMAT_HTML];
+    }
+
+    #[DataProvider('systemEmailRendersFooterWithOutdatedLabelDomainCacheDataProvider')]
+    #[Test]
+    public function systemEmailRendersFooterWithOutdatedLabelDomainCache(string $format): void
+    {
+        $translationDomainMapper = $this->get(TranslationDomainMapper::class);
+        $domains = $translationDomainMapper->findLabelResourcesInPackage('core');
+        unset($domains['core.mail']);
+        $this->get(CacheManager::class)->getCache('l10n')->set(
+            'translation-domains-of-package-core-' . str_replace('.', '-', (new Typo3Version())->getVersion()),
+            $domains
+        );
+        self::assertArrayNotHasKey('core.mail', $translationDomainMapper->findLabelResourcesInPackage('core'));
+
+        $subject = new FluidEmail();
+        $subject
+            ->format($format)
+            ->setTemplate('Default')
+            ->from('benniYYYY@typo3.org')
+            ->assign('content', 'Content')
+            ->to('some-recipient@example.com');
+
+        $body = $format === FluidEmail::FORMAT_HTML ? (string)$subject->getHtmlBody(true) : (string)$subject->getTextBody(true);
+
         self::assertStringContainsString('Powered by TYPO3 - inspiring people to share!', $body);
     }
 

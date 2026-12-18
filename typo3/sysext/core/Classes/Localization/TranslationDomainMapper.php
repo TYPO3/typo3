@@ -21,6 +21,7 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Localization\Event\BeforeLabelResourceResolvedEvent;
 use TYPO3\CMS\Core\Package\PackageInterface;
 use TYPO3\CMS\Core\Package\PackageManager;
@@ -84,7 +85,8 @@ readonly class TranslationDomainMapper
     public function findLabelResourcesInPackage(string $packageKey): array
     {
         $packageKey = $this->packageManager->getPackageKeyFromComposerName($packageKey);
-        $cacheIdentifier = 'translation-domains-of-package-' . $packageKey;
+        // Core updates may add label files, a list cached by another TYPO3 version must not be used.
+        $cacheIdentifier = 'translation-domains-of-package-' . $packageKey . '-' . str_replace('.', '-', (new Typo3Version())->getVersion());
         $allLabelFilesOfPackage = $this->labelCache->get($cacheIdentifier);
         if (is_array($allLabelFilesOfPackage)) {
             return $allLabelFilesOfPackage;
