@@ -125,6 +125,12 @@ export class CspReports extends LitElement {
         detailsPanel?.focus();
       });
     }
+    if (changedProperties.has('suggestions') && this.selectedReport !== null && this.suggestions.length > 0) {
+      // Suggestions are loaded asynchronously and enlarge the details panel after it
+      // has been focused, bring the complete panel including its actions into view
+      const detailsRecord = this.querySelector<HTMLElement>('.infolist-info-record');
+      detailsRecord?.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   protected override createRenderRoot(): HTMLElement | ShadowRoot {

@@ -13,6 +13,12 @@ typo3-backend-security-csp-reports {
         display: none;
     }
 
+    // Long values (e.g. blocked URIs with many query parameters) have to wrap,
+    // otherwise they are clipped by the card
+    .infolist-info-record dd {
+        overflow-wrap: anywhere;
+    }
+
     @container (max-width: 899px) {
         .infolist-info-showrecord {
             display: block;
@@ -50,6 +56,13 @@ typo3-backend-security-csp-reports {
         .infolist-info-record {
             position: sticky;
             top: calc(var(--module-docheader-sticky-height) + var(--typo3-spacing));
+        }
+
+        // Keep the details (including the actions in the card footer)
+        // within the viewport and let them scroll on their own
+        .infolist-info-record {
+            max-height: calc(100dvh - var(--module-docheader-sticky-height) - var(--typo3-spacing) * 2);
+            overflow-y: auto;
         }
     }
 }

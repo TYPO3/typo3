@@ -3357,6 +3357,7 @@ typo3-backend-icon[size=mega]{height:var(--icon-size-mega,64px);width:var(--icon
 typo3-backend-security-csp-reports .infolist-container{container-type:inline-size}
 typo3-backend-security-csp-reports .infolist{display:flex;flex-direction:column;gap:var(--typo3-spacing)}
 typo3-backend-security-csp-reports .infolist-info{display:none}
+typo3-backend-security-csp-reports .infolist-info-record dd{overflow-wrap:anywhere}
 @container (max-width: 899px){
 typo3-backend-security-csp-reports .infolist-info-showrecord{background:rgba(0,0,0,.5);display:block;height:100%;left:0;padding:1.5rem;position:absolute;top:0;width:100%}}
 @container (min-width: 900px){
@@ -3364,7 +3365,8 @@ typo3-backend-security-csp-reports .infolist{display:grid;grid-template:"header 
 typo3-backend-security-csp-reports .infolist-header{grid-area:header}
 typo3-backend-security-csp-reports .infolist-content{grid-area:content}
 typo3-backend-security-csp-reports .infolist-info{display:block;grid-area:info}
-typo3-backend-security-csp-reports .infolist-info-norecord,typo3-backend-security-csp-reports .infolist-info-record{position:-webkit-sticky;position:sticky;top:calc(var(--module-docheader-sticky-height) + var(--typo3-spacing))}}
+typo3-backend-security-csp-reports .infolist-info-norecord,typo3-backend-security-csp-reports .infolist-info-record{position:-webkit-sticky;position:sticky;top:calc(var(--module-docheader-sticky-height) + var(--typo3-spacing))}
+typo3-backend-security-csp-reports .infolist-info-record{max-height:calc(100dvh - var(--module-docheader-sticky-height) - var(--typo3-spacing)*2);overflow-y:auto}}
 typo3-backend-security-sudo-mode,typo3-backend-security-sudo-mode #sudo-mode-verification{display:block}
 typo3-backend-table-wizard{display:inline-block}
 typo3-formengine-container-inline>:has(+input[type=hidden]:last-child),typo3-formengine-container-inline>:last-child{margin-bottom:0}
