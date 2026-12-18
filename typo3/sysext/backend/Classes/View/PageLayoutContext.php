@@ -25,6 +25,9 @@ use TYPO3\CMS\Backend\View\BackendLayout\BackendLayout;
 use TYPO3\CMS\Backend\View\BackendLayout\ContentFetcher;
 use TYPO3\CMS\Backend\View\Drawing\DrawingConfiguration;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\LanguageAspect;
+use TYPO3\CMS\Core\Context\LanguageAspectFactory;
 use TYPO3\CMS\Core\Domain\Persistence\RecordIdentityMap;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
@@ -310,6 +313,37 @@ class PageLayoutContext
     public function getRecordIdentityMap(): RecordIdentityMap
     {
         return $this->recordIdentityMap;
+    }
+
+    /**
+     * The context to create records of the given language with, so that their relations are resolved in this language.
+     *
+     * Related records without a translation are kept in the default language, even if the site language
+     * hides them in the frontend: editors need to see that the relation exists.
+     */
+    public function getRecordContext(int $languageId): Context
+    {
+        $context = GeneralUtility::makeInstance(Context::class);
+        if ($languageId <= LanguageMarker::DEFAULT_LANGUAGE) {
+            return $context;
+        }
+        try {
+            $languageAspect = LanguageAspectFactory::createFromSiteLanguage($this->getSiteLanguage($languageId));
+        } catch (\InvalidArgumentException) {
+            // The record belongs to a language that is not configured in the site
+            return $context;
+        }
+        if ($languageAspect->getOverlayType() === LanguageAspect::OVERLAYS_ON_WITH_FLOATING) {
+            $languageAspect = new LanguageAspect(
+                $languageAspect->getId(),
+                $languageAspect->getContentId(),
+                LanguageAspect::OVERLAYS_MIXED,
+                $languageAspect->getFallbackChain()
+            );
+        }
+        $context = clone $context;
+        $context->setAspect('language', $languageAspect);
+        return $context;
     }
 
     public function getReturnUrl(): string

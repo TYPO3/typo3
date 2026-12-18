@@ -17,7 +17,12 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Tests\Unit\Domain\Persistence;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Context\AspectInterface;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\LanguageAspect;
+use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Domain\Persistence\RecordIdentityMap;
 use TYPO3\CMS\Core\Domain\RawRecord;
 use TYPO3\CMS\Core\Domain\Record\ComputedProperties;
@@ -49,10 +54,63 @@ final class RecordIdentityMapTest extends UnitTestCase
             $mainType
         );
 
-        $subject->add($record);
+        $context = new Context();
+        $subject->add($record, $context);
 
-        self::assertTrue($subject->has($record));
+        self::assertTrue($subject->has($record, $context));
         self::assertTrue($subject->hasIdentifier($mainType, $recordId));
         self::assertEquals($record, $subject->findByIdentifier($mainType, $recordId));
+    }
+
+    public static function variantsOfSameUidDataProvider(): \Generator
+    {
+        $record = static fn(?int $versionedUid = null, ?int $localizedUid = null): RawRecord => new RawRecord(
+            123,
+            456,
+            [],
+            new ComputedProperties($versionedUid, $localizedUid),
+            'tt_content'
+        );
+        $context = static function (string $aspectName, AspectInterface $aspect): Context {
+            $context = new Context();
+            $context->setAspect($aspectName, $aspect);
+            return $context;
+        };
+        yield 'language of the context' => [
+            $record(),
+            new Context(),
+            $record(),
+            $context('language', new LanguageAspect(1)),
+        ];
+        yield 'overlay type of the context' => [
+            $record(),
+            $context('language', new LanguageAspect(1, 1, LanguageAspect::OVERLAYS_MIXED)),
+            $record(),
+            $context('language', new LanguageAspect(1, 1, LanguageAspect::OVERLAYS_OFF)),
+        ];
+        yield 'workspace of the context' => [
+            $record(),
+            new Context(),
+            $record(),
+            $context('workspace', new WorkspaceAspect(1)),
+        ];
+        yield 'version of the record' => [$record(), new Context(), $record(versionedUid: 124), new Context()];
+        yield 'translation of the record' => [$record(), new Context(), $record(localizedUid: 125), new Context()];
+    }
+
+    #[DataProvider('variantsOfSameUidDataProvider')]
+    #[Test]
+    public function variantsOfSameUidAreKeptApart(RawRecord $first, Context $firstContext, RawRecord $second, Context $secondContext): void
+    {
+        $subject = new RecordIdentityMap();
+        $subject->add($first, $firstContext);
+
+        self::assertFalse($subject->has($second, $secondContext));
+        self::assertTrue($subject->hasIdentifier('tt_content', 123));
+
+        $subject->add($second, $secondContext);
+
+        self::assertSame($first, $subject->find($first, $firstContext));
+        self::assertSame($second, $subject->find($second, $secondContext));
     }
 }

@@ -63,6 +63,7 @@ readonly class BackendLayoutRenderer
         } else {
             $languageId = $context->getDrawingConfiguration()->getPrimaryLanguageId();
         }
+        $recordContext = $context->getRecordContext($languageId);
         $rows = $context->getBackendLayout()->getStructure()['__config']['backend_layout.']['rows.'] ?? [];
         ksort($rows);
         foreach ($rows as $row) {
@@ -75,7 +76,7 @@ readonly class BackendLayoutRenderer
                     foreach ($records as $contentRecord) {
                         try {
                             // By calling record factory to create the record, it is also stored in the identity map.
-                            $contentRecord = $this->recordFactory->createResolvedRecordFromDatabaseRow('tt_content', $contentRecord, null, $recordIdentityMap);
+                            $contentRecord = $this->recordFactory->createResolvedRecordFromDatabaseRow('tt_content', $contentRecord, $recordContext, $recordIdentityMap);
                             $columnItem = GeneralUtility::makeInstance(GridColumnItem::class, $context, $columnObject, $contentRecord);
                             $columnObject->addItem($columnItem);
                         } catch (UndefinedSchemaException) {
@@ -164,8 +165,9 @@ readonly class BackendLayoutRenderer
         $unusedGrid->addRow($unusedRow);
         $unusedRow->addColumn($unusedColumn);
 
+        $recordContext = $pageLayoutContext->getRecordContext($pageLayoutContext->getDrawingConfiguration()->getPrimaryLanguageId());
         foreach ($unusedRecords as $unusedRecord) {
-            $unusedRecord = $this->recordFactory->createResolvedRecordFromDatabaseRow('tt_content', $unusedRecord, null, $pageLayoutContext->getRecordIdentityMap());
+            $unusedRecord = $this->recordFactory->createResolvedRecordFromDatabaseRow('tt_content', $unusedRecord, $recordContext, $pageLayoutContext->getRecordIdentityMap());
             $item = GeneralUtility::makeInstance(GridColumnItem::class, $pageLayoutContext, $unusedColumn, $unusedRecord);
             $unusedColumn->addItem($item);
         }
@@ -210,6 +212,7 @@ readonly class BackendLayoutRenderer
                 $localizedContext->getSiteLanguage()->getLanguageId()
             );
 
+            $recordContext = $context->getRecordContext($localizedLanguageId);
             $translatedRows = $contentFetcher->getFlatContentRecords($context, $localizedLanguageId);
 
             foreach ($defaultLanguageColumnObject->getGrid()->getRows() as $rows) {
@@ -219,7 +222,7 @@ readonly class BackendLayoutRenderer
                             // check if translation exists
                             foreach ($translatedRows as $translation) {
                                 if ($translation['l18n_parent'] === $item->getRecord()->getUid()) {
-                                    $translation = $this->recordFactory->createResolvedRecordFromDatabaseRow('tt_content', $translation, null, $context->getRecordIdentityMap());
+                                    $translation = $this->recordFactory->createResolvedRecordFromDatabaseRow('tt_content', $translation, $recordContext, $context->getRecordIdentityMap());
                                     $translatedItem = GeneralUtility::makeInstance(GridColumnItem::class, $localizedContext, $column, $translation);
                                     $item->addTranslation($localizedLanguageId, $translatedItem);
                                 }

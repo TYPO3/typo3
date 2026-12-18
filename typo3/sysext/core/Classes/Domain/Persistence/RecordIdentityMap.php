@@ -17,7 +17,10 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Domain\Persistence;
 
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Core\Domain\RecordInterface;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * The identity map for records is a database access design pattern used to improve
@@ -31,9 +34,11 @@ use TYPO3\CMS\Core\Domain\RecordInterface;
  * For this reason, the identity map is shared, but needs to be explicitly shared, and
  * is thus, NOT, marked as a singleton.
  *
- * Why? Since we deal with "overlays", we also need to keep track of
- * - Language (Chain)
- * - Workspace
+ * Since we deal with "overlays", the same uid can stand for different records. Records are
+ * therefore stored by uid and
+ * - the language (including overlay type and fallback chain) and workspace of the context they
+ *   were created with, as this context is also used to resolve their relations
+ * - the uid of the version and of the translation they have been overlaid with
  *
  * In TYPO3 Context, the identity map is especially important to avoid infinite recursions
  * when resolving relations in records but allows to re-use existing objects used by this
@@ -47,24 +52,37 @@ use TYPO3\CMS\Core\Domain\RecordInterface;
 class RecordIdentityMap
 {
     /**
-     * @var array<int|string, RecordInterface>
+     * @var array<string, array<int, array<string, RecordInterface>>>
      */
     protected array $recordMap = [];
 
-    public function add(RecordInterface $record): void
+    public function add(RecordInterface $record, ?Context $context = null): void
     {
-        $this->recordMap[$record->getMainType()][$record->getUid()] = $record;
+        $this->recordMap[$record->getMainType()][$record->getUid()][$this->createVariantIdentifier($record, $context)] = $record;
     }
 
-    public function has(RecordInterface $record): bool
+    public function has(RecordInterface $record, ?Context $context = null): bool
     {
-        return isset($this->recordMap[$record->getMainType()][$record->getUid()]);
+        return $this->find($record, $context) !== null;
     }
 
+    /**
+     * Returns the stored record with the same uid, version and translation as the given record,
+     * if it has been created for the same language and workspace.
+     */
+    public function find(RecordInterface $record, ?Context $context = null): ?RecordInterface
+    {
+        return $this->recordMap[$record->getMainType()][$record->getUid()][$this->createVariantIdentifier($record, $context)] ?? null;
+    }
+
+    /**
+     * Returns the record that has been added first for this uid, regardless of its language and version.
+     * Use find() to get the record of a specific context.
+     */
     public function findByIdentifier(string $mainType, int $identifier): RecordInterface
     {
         if ($this->hasIdentifier($mainType, $identifier)) {
-            return $this->recordMap[$mainType][$identifier];
+            return reset($this->recordMap[$mainType][$identifier]);
         }
         throw new \InvalidArgumentException(
             'Record with type "' . $mainType . '" and identifier "' . $identifier . '" not found in the Identity Map.',
@@ -72,8 +90,28 @@ class RecordIdentityMap
         );
     }
 
+    /**
+     * Whether a record with this uid has been added, regardless of its language and version.
+     */
     public function hasIdentifier(string $mainType, int $identifier): bool
     {
         return isset($this->recordMap[$mainType][$identifier]);
+    }
+
+    protected function createVariantIdentifier(RecordInterface $record, ?Context $context): string
+    {
+        $context ??= GeneralUtility::makeInstance(Context::class);
+        /** @var LanguageAspect $languageAspect */
+        $languageAspect = $context->getAspect('language');
+        $computedProperties = $record->getComputedProperties();
+        return implode('|', [
+            $languageAspect->getId(),
+            $languageAspect->getContentId(),
+            $languageAspect->getOverlayType(),
+            implode(',', $languageAspect->getFallbackChain()),
+            (int)$context->getPropertyFromAspect('workspace', 'id', 0),
+            (int)$computedProperties->getVersionedUid(),
+            (int)$computedProperties->getLocalizedUid(),
+        ]);
     }
 }
