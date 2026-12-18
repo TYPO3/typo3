@@ -9,4 +9,4 @@
 
 </f:else></f:if>Please contact your site administrator if you feel you received this email by accident.
 
-{f:translate(key: 'core.mail:footer.poweredBy') -> f:format.htmlentitiesDecode()} https://typo3.org/
+<f:comment>Full path on purpose: mails must be sent even if the cached list of label domains is outdated.</f:comment>{f:translate(key: 'LLL:EXT:core/Resources/Private/Language/mail.xlf:footer.poweredBy') -> f:format.htmlentitiesDecode()} https://typo3.org/

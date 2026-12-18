@@ -509,7 +509,8 @@
                                 Please contact your site administrator if you feel you received this email by accident.
                             </p>
                             <p style="margin-top: 0;">
-                                <a href="https://typo3.org/" target="_blank" rel="noopener">{f:translate(key: 'core.mail:footer.poweredBy')}</a>
+                                <f:comment>Full path on purpose: mails must be sent even if the cached list of label domains is outdated.</f:comment>
+                                <a href="https://typo3.org/" target="_blank" rel="noopener">{f:translate(key: 'LLL:EXT:core/Resources/Private/Language/mail.xlf:footer.poweredBy')}</a>
                             </p>
 
                         </td></tr></tbody></table>

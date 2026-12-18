@@ -19,9 +19,14 @@ namespace TYPO3\CMS\Core\Tests\Functional\Localization;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Cache\Backend\NullBackend;
+use TYPO3\CMS\Core\Cache\Backend\TransientMemoryBackend;
+use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
+use TYPO3\CMS\Core\Localization\LabelFileResolver;
 use TYPO3\CMS\Core\Localization\TranslationDomainMapper;
 use TYPO3\CMS\Core\Localization\TranslationDomainResolver;
+use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
@@ -561,5 +566,22 @@ final class TranslationDomainMapperTest extends FunctionalTestCase
             $resources['test_translation_domain.toolbar'],
             'locallang_toolbar.xlf (priority 2) should be mapped when no higher priority exists'
         );
+    }
+
+    #[Test]
+    public function mapDomainToFileNameIgnoresCachedDomainsOfOtherTypo3Version(): void
+    {
+        $cache = new VariableFrontend('l10n', new TransientMemoryBackend());
+        $cache->set('translation-domains-of-package-core', []);
+        $cache->set('translation-domains-of-package-core-14-3-12', []);
+        $subject = new TranslationDomainMapper(
+            $this->get(PackageManager::class),
+            $this->get(LabelFileResolver::class),
+            $this->get(TranslationDomainResolver::class),
+            $cache,
+            $this->get(EventDispatcherInterface::class),
+        );
+
+        self::assertSame('EXT:core/Resources/Private/Language/mail.xlf', $subject->mapDomainToFileName('core.mail'));
     }
 }
