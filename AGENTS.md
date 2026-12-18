@@ -287,12 +287,16 @@ itself to the human, so they review what they submit.
   mandatory (the hook only accepts `Resolves:`, not `Fixes:`). Add a `Resolves:`
   line for every issue the change fixes; use `Related: #12345` for issues that
   are connected to the change but not resolved by it.
-- **Every commit needs its own Forge issue.** Do not reuse one issue number across the
-  commits of a series, and do not squash separate steps into one commit to avoid
-  opening issues: in Gerrit every commit is reviewed, merged and backported on its
-  own, and `Resolves:` is what closes the issue. The number is needed in two places —
-  the trailer and the RST changelog filename — so look it up (or ask for it) before
-  writing either. Prepare code and tests first, then get the number.
+- **Every commit needs its own Forge issue once it is ready for review.** An issue is
+  resolved only once: do not reuse its number for another change, except for backports
+  of the same change. Do not squash separate steps into one commit to avoid opening
+  issues: in Gerrit every commit is reviewed, merged and backported on its own, and
+  `Resolves:` is what closes the issue. One commit can resolve several issues, and the
+  tracker of an issue (Bug, Feature, Task) does not have to match the subject tag.
+- **A work in progress needs no issue.** To try something out, start the subject with
+  `[WIP]`, for example `[WIP][TASK] …`, and use `Resolves: #?` as a placeholder. Before
+  the change leaves this state, look up the issue number (or ask for it) and put it in
+  the trailer and in the filename of the RST changelog, then remove `[WIP]`.
 - `Releases:` lists the branches a change is meant for. Features go to `main` only;
   bugfixes are backported to the maintained release branches. Push the change for the
   branch that needs review first — normally `main` — with

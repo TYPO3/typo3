@@ -211,8 +211,12 @@ checkForCommitType() {
 }
 
 # Check for existence of a "Resolves: " line.
+# A work in progress has no issue yet and may use the placeholder "#?".
 #
 checkForResolves() {
+	if head -1 "$MSG" | grep -q -F '[WIP]' && grep -q -E '^Resolves: #\?+$' "$MSG"; then
+		return
+	fi
 	if ! grep -q -E '^Resolves: #[0-9]+$' "$MSG"; then
 		COMMIT_MSG_ERROR_FOUND=1
 		ERROR_TEXT="${ERROR_TEXT} - You need at least one 'Resolves: #<issue number>' line.\n"
