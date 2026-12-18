@@ -128,6 +128,39 @@ final class PagesAndTtContentWithImagesTest extends AbstractImportExportTestCase
         );
     }
 
+    #[Test]
+    public function exportDoesNotContainFilesOfPreviousExports(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/DatabaseImports/sys_file_previous_export.csv');
+
+        $subject = $this->get(Export::class);
+        $subject->setPid(0);
+        $subject->setLevels(Export::LEVELS_RECORDS_ON_THIS_PAGE);
+        $subject->setTables(['sys_file']);
+        $subject->process();
+        $out = $subject->render();
+
+        self::assertStringContainsString('typo3_image2.jpg', $out);
+        self::assertStringNotContainsString('previous-export.t3d', $out);
+    }
+
+    #[Test]
+    public function exportSkipsSysFileRecordOfDeletedFileAndReportsError(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/DatabaseImports/sys_file_missing_file.csv');
+
+        $subject = $this->get(Export::class);
+        $subject->setPid(0);
+        $subject->setLevels(Export::LEVELS_RECORDS_ON_THIS_PAGE);
+        $subject->setTables(['sys_file']);
+        $subject->process();
+        $out = $subject->render();
+
+        self::assertStringContainsString('typo3_image2.jpg', $out);
+        self::assertCount(1, $subject->getErrorLog());
+        self::assertStringContainsString('deleted.jpg', $subject->getErrorLog()[0]);
+    }
+
     /**
      * Add default set of records to export
      */

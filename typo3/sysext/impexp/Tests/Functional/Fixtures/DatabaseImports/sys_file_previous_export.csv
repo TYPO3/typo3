@@ -1,0 +1,4 @@
+sys_file,,,,,,,,,,,,,,
+,uid,pid,storage,type,identifier,identifier_hash,folder_hash,extension,mime_type,name,sha1,size,creation_date,modification_date
+,1,0,1,5,/user_upload/_temp_/importexport/previous-export.t3d,204009b92e9ac23852a0db643a88ac06f1ca35cd,2a09d0d3befb363130e14fc82b44b6894cd12d74,t3d,application/octet-stream,previous-export.t3d,b3f17e31b52fc2dca5f48c2dff22c62b6b5e8826,15,1389878273,1389878273
+,2,0,1,2,/user_upload/typo3_image2.jpg,f90bb9a35622f35b5279195e324eddbaec8164b2,19669f1e02c2f16705ec7587044c66443be70725,jpg,image/jpeg,typo3_image2.jpg,da9acdf1e105784a57bbffec9520969578287797,7958,1389878273,1389878273
