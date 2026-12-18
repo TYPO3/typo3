@@ -1736,6 +1736,8 @@ return [
         'userUploadDir' => '',
         'warning_email_addr' => '',
         'warning_mode' => 0,
+        'warning_period' => '1 hour',
+        'warning_max_attempts' => 3,
         'passwordReset' => true,
         'passwordResetForAdmins' => true,
         'requireMfa' => 0,

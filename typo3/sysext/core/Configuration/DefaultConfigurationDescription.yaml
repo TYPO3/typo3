@@ -286,7 +286,18 @@ BE:
             description: 'Suffix to the user home dir which is what gets mounted in TYPO3. Eg. if the user dir is <code>../123_user/</code> and this value is <code>/upload</code> then <code>../123_user/upload</code> gets mounted.'
         warning_email_addr:
             type: text
-            description: 'Email address that will receive notification whenever an attempt to login to the Install Tool is made and that will also receive warnings whenever more than 3 failed backend login attempts (regardless of user) are detected within an hour.'
+            description: 'Email address that will receive notification whenever an attempt to login to the Install Tool is made and that will also receive warnings whenever more than <code>warning_max_attempts</code> failed backend login attempts (regardless of user) are detected within <code>warning_period</code>.'
+        warning_period:
+            type: dropdown
+            allowedValues:
+              '15 minutes': '15 minutes'
+              '30 minutes': '30 minutes'
+              '1 hour': '1 hour'
+              '1 day': '1 day'
+            description: 'Time span within which failed backend login attempts are counted for the warning email to <code>warning_email_addr</code>. Individual values using PHP relative formats can be set in system/additional.php. An empty value counts all failed attempts since the last warning, regardless of their age.'
+        warning_max_attempts:
+            type: int
+            description: 'Number of failed backend login attempts within <code>warning_period</code> that is accepted before a warning email is sent to <code>warning_email_addr</code>. <code>0</code> sends a warning on every failed attempt.'
         warning_mode:
             type: int
             allowedValues:

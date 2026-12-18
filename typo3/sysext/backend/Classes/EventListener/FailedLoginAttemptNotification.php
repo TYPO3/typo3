@@ -40,6 +40,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  * Relevant settings:
  * $GLOBALS['TYPO3_CONF_VARS']['BE']['warning_email_addr']
+ * $GLOBALS['TYPO3_CONF_VARS']['BE']['warning_period']
+ * $GLOBALS['TYPO3_CONF_VARS']['BE']['warning_max_attempts']
  *
  * @internal this class is not part of the TYPO3 Core API as this is a concrete event listener implementation
  */
@@ -48,29 +50,42 @@ final class FailedLoginAttemptNotification
     use LogDataTrait;
 
     private string $notificationRecipientEmailAddress;
+    private string $warningPeriod;
+    private ?\DateInterval $warningPeriodInterval = null;
+    private int $failedLoginAttemptsThreshold;
 
     /**
      * @param string|null $notificationRecipientEmailAddress The receiver of the notification
-     * @param int $warningPeriod Time span (in seconds) within the number of failed logins are collected. Number of sections back in time to check. This is a kind of limit for how many failures an hour.
-     * @param int $failedLoginAttemptsThreshold The maximum accepted number of warnings before an email to $notificationRecipientEmailAddress is sent
+     * @param string|null $warningPeriod Time span (PHP relative format, e.g. "1 hour") within which failed logins are collected, empty for no time limit
+     * @param int|null $failedLoginAttemptsThreshold The number of failed logins that is accepted before an email to $notificationRecipientEmailAddress is sent
      */
     public function __construct(
         private readonly TemplatedEmailFactory $templatedEmailFactory,
         private readonly MailerInterface $mailer,
         private readonly ConnectionPool $connectionPool,
         ?string $notificationRecipientEmailAddress = null,
-        private readonly int $warningPeriod = 3600,
-        private readonly int $failedLoginAttemptsThreshold = 3,
+        ?string $warningPeriod = null,
+        ?int $failedLoginAttemptsThreshold = null,
     ) {
-        $this->notificationRecipientEmailAddress = $notificationRecipientEmailAddress ?? (string)$GLOBALS['TYPO3_CONF_VARS']['BE']['warning_email_addr'];
+        $this->notificationRecipientEmailAddress = $notificationRecipientEmailAddress ?? (string)($GLOBALS['TYPO3_CONF_VARS']['BE']['warning_email_addr'] ?? '');
+        $this->warningPeriod = trim($warningPeriod ?? (string)($GLOBALS['TYPO3_CONF_VARS']['BE']['warning_period'] ?? '1 hour'));
+        if ($this->warningPeriod !== '') {
+            try {
+                $this->warningPeriodInterval = \DateInterval::createFromDateString($this->warningPeriod);
+            } catch (\DateMalformedIntervalStringException) {
+                $this->warningPeriod = '1 hour';
+                $this->warningPeriodInterval = new \DateInterval('PT1H');
+            }
+        }
+        $this->failedLoginAttemptsThreshold = max(0, $failedLoginAttemptsThreshold ?? (int)($GLOBALS['TYPO3_CONF_VARS']['BE']['warning_max_attempts'] ?? 3));
     }
 
     /**
      * Sends a warning email if there has been a certain amount of failed logins during a period.
      * If a login fails, this function is called. It will look up the sys_log to see if there
-     * have been more than $failedLoginAttemptsThreshold failed logins the last X seconds
-     * (default 3600, see $warningPeriod). If so, an email with a warning is sent. This also
-     * includes failed multi-factor authentication failures.
+     * have been more than $failedLoginAttemptsThreshold failed logins within $warningPeriod
+     * (empty means no time limit). If so, an email with a warning is sent.
+     * This also includes failed multi-factor authentication failures.
      */
     #[AsEventListener(identifier: 'typo3/cms-backend/failed-login-attempt-notification', event: LoginAttemptFailedEvent::class)]
     #[AsEventListener(identifier: 'typo3/cms-backend/failed-mfa-verification-notification', event: MfaVerificationFailedEvent::class)]
@@ -86,8 +101,7 @@ final class FailedLoginAttemptNotification
 
         /** @var BackendUserAuthentication $user */
         $user = $event->getUser();
-        $earliestTimeToCheckForFailures = $GLOBALS['EXEC_TIME'] - $this->warningPeriod;
-        $loginFailures = $this->getLoginFailures($earliestTimeToCheckForFailures);
+        $loginFailures = $this->getLoginFailures($this->getEarliestTimeToCheckForFailures());
         // Check for more than a maximum number of login failures with the last period
         if (count($loginFailures) > $this->failedLoginAttemptsThreshold) {
             // OK, so there were more than the max allowed number of login failures - so we will send an email then.
@@ -98,10 +112,18 @@ final class FailedLoginAttemptNotification
                 SystemLogLoginAction::SEND_FAILURE_WARNING_EMAIL,
                 SystemLogErrorClassification::MESSAGE,
                 null,
-                'Failure warning (%s failures within %s seconds) sent by email to %s',
-                [count($loginFailures), $this->warningPeriod, $this->notificationRecipientEmailAddress]
+                'Failure warning (%s failures within %s) sent by email to %s',
+                [count($loginFailures), $this->warningPeriodInterval !== null ? $this->warningPeriod : 'no time limit', $this->notificationRecipientEmailAddress]
             );
         }
+    }
+
+    private function getEarliestTimeToCheckForFailures(): int
+    {
+        if ($this->warningPeriodInterval === null) {
+            return 0;
+        }
+        return new \DateTimeImmutable('@' . $GLOBALS['EXEC_TIME'])->sub($this->warningPeriodInterval)->getTimestamp();
     }
 
     /**
