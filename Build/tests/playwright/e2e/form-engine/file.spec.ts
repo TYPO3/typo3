@@ -107,11 +107,12 @@ test('FAL relations can be sorted with Alt+ArrowUp/Down and moved to the ends wi
     field.locator('.form-irre-object').filter({ hasText: fileName }).locator('.sortableHandle');
 
   const fileNames = ['sorted-a', 'sorted-b', 'sorted-c'].map((name) => name + Date.now() + '.png');
-  const fileChooserPromise = page.waitForEvent('filechooser');
-  await field.getByRole('button', { name: 'Select & upload files' }).click();
-  const fileChooser = await fileChooserPromise;
-  await fileChooser.setFiles(fileNames.map((name) => ({ name, mimeType: 'image/png', buffer: Buffer.from(pngBase64, 'base64') })));
+  // One file at a time, relations of files selected together are added in the order their requests finish
   for (const fileName of fileNames) {
+    const fileChooserPromise = page.waitForEvent('filechooser');
+    await field.getByRole('button', { name: 'Select & upload files' }).click();
+    const fileChooser = await fileChooserPromise;
+    await fileChooser.setFiles([{ name: fileName, mimeType: 'image/png', buffer: Buffer.from(pngBase64, 'base64') }]);
     await expect(titles.filter({ hasText: fileName })).toBeVisible({ timeout: 12000 });
   }
   const hiddenField = field.locator('input[type="hidden"][name$="[file_1]"]');
