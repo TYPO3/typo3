@@ -858,6 +858,36 @@ final class RteHtmlParserTest extends UnitTestCase
         self::assertEquals('<figure class="table">' . CRLF . '<table>Allowed outside of p-tag</table>' . CRLF . '<figcaption>My Logo</figcaption></figure>', $subject->transformTextForRichTextEditor('<figure class="table">' . CRLF . '<table>Allowed outside of p-tag</table>' . CRLF . '<figcaption>My Logo</figcaption></figure>', $this->procOptions));
     }
 
+    public static function detailsElementIsKeptOnWayToDatabaseAndBackToRteDataProvider(): array
+    {
+        return [
+            'summary and paragraph' => [
+                '<details><summary>Details</summary><p>Something small enough to escape casual notice.</p></details>',
+                '<details><summary>Details</summary><p>Something small enough to escape casual notice.</p></details>',
+            ],
+            'summary and multiple paragraphs with attributes' => [
+                '<details class="faq" open><summary class="faq-title">Details</summary><p>First</p><p>Second</p></details>',
+                '<details class="faq" open><summary class="faq-title">Details</summary><p>First</p><p>Second</p></details>',
+            ],
+            'surrounded by paragraphs' => [
+                '<p>Before</p><details><summary>Details</summary><p>Inside</p></details><p>After</p>',
+                '<p>Before</p>' . CRLF . '<details><summary>Details</summary><p>Inside</p></details>' . CRLF . '<p>After</p>',
+            ],
+        ];
+    }
+
+    #[DataProvider('detailsElementIsKeptOnWayToDatabaseAndBackToRteDataProvider')]
+    #[Test]
+    public function detailsElementIsKeptOnWayToDatabaseAndBackToRte(string $content, string $expectedResult): void
+    {
+        $eventDispatcher = new NoopEventDispatcher();
+        $subject = new RteHtmlParser($eventDispatcher, new NullLogger(), new LinkService($eventDispatcher));
+        $processingConfiguration = ['mode' => 'default', 'allowTags' => 'details,summary'];
+        $databaseContent = $subject->transformTextForPersistence($content, $processingConfiguration);
+        self::assertSame($expectedResult, $databaseContent);
+        self::assertSame($expectedResult, $subject->transformTextForRichTextEditor($databaseContent, $processingConfiguration));
+    }
+
     #[Test]
     public function resetsAllowTagsWhenProcessingConfigurationChanges(): void
     {
