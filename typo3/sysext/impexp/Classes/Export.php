@@ -501,7 +501,8 @@ class Export extends ImportExport
 
         if ($table === '' || $recordUid === 0
             || $this->isRecordExcluded($table, $recordUid)
-            || $this->excludeDisabledRecords && $this->isRecordDisabled($table, $recordUid)) {
+            || $this->excludeDisabledRecords && $this->isRecordDisabled($table, $recordUid)
+            || $this->isFileOfPreviousExport($table, $row)) {
             return;
         }
 
@@ -589,6 +590,14 @@ class Export extends ImportExport
         } else {
             $this->addError('Record ' . $recordIdentifier . ' was outside your database mounts!');
         }
+    }
+
+    /**
+     * Files saved by earlier exports must not become part of the next export.
+     */
+    protected function isFileOfPreviousExport(string $table, array $row): bool
+    {
+        return $table === 'sys_file' && str_contains((string)($row['identifier'] ?? ''), '/_temp_/importexport/');
     }
 
     /**
@@ -996,6 +1005,9 @@ class Export extends ImportExport
         try {
             $file = $this->resourceFactory->getFileObject($sysFileUid);
             $file->checkActionPermission('read');
+            if (!$file->exists()) {
+                throw new \RuntimeException('File ' . $file->getCombinedIdentifier() . ' does not exist.', 1797576563);
+            }
         } catch (\Exception $e) {
             $this->addError('Error when trying to add file with UID ' . $sysFileUid . ': ' . $e->getMessage());
             return;
