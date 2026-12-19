@@ -170,6 +170,18 @@ final class BackendUtilityTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function getRecordIconAltTextShowsStarttimeOfDateTimeValue(): void
+    {
+        $GLOBALS['EXEC_TIME'] = 1700000000;
+        $row = BackendUtility::getRecord('tt_content', 1);
+        $row['starttime'] = new \DateTimeImmutable('@' . (1700000000 + 2 * 86400));
+
+        $result = BackendUtility::getRecordIconAltText($row, 'tt_content', false);
+
+        self::assertStringContainsString('(2 ', $result);
+    }
+
+    #[Test]
     public function getRecordTitleUsesTypeSpecificLabelConfiguration(): void
     {
         $GLOBALS['TCA']['test_table'] = [
