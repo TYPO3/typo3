@@ -3,6 +3,9 @@
   <file source-language="en" datatype="plaintext" original="EXT:viewpage/Resources/Private/Language/locallang.xlf" date="2011-10-17T20:22:37Z" product-name="viewpage">
     <header/>
     <body>
+      <trans-unit id="viewSettings">
+        <source>View settings</source>
+      </trans-unit>
       <trans-unit id="rotateScreen">
         <source>Rotate screen</source>
       </trans-unit>
