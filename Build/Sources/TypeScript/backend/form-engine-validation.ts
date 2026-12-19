@@ -59,6 +59,7 @@ export default class FormEngineValidation {
   public static changeClass: string = 'has-change';
   public static validationErrorClass: string = 'has-validation-error';
   public static validationHintClass: string = 't3js-validation-hint';
+  public static deletedSelector: string = '.t3-flex-section--deleted, .t3js-inline-record-deleted, .t3js-file-reference-deleted';
 
   /**
    * Initialize validation for the first time
@@ -229,7 +230,9 @@ export default class FormEngineValidation {
 
     let value = field.value || '';
 
-    const rules: any = JSON.parse(field.dataset.formengineValidationRules);
+    // Fields of a deleted record are not saved, so their former errors must not block the form
+    const isDeleted = field.closest(FormEngineValidation.deletedSelector) !== null;
+    const rules: any = isDeleted ? [] : JSON.parse(field.dataset.formengineValidationRules);
     let markParent = false;
     let selected = 0;
     let relatedField: FormEngineFieldElement;
@@ -385,7 +388,7 @@ export default class FormEngineValidation {
       }
     }
 
-    if (!markParent && field.willValidate && !field.validity.valid) {
+    if (!markParent && !isDeleted && field.willValidate && !field.validity.valid) {
       markParent = true;
     }
 
@@ -533,9 +536,7 @@ export default class FormEngineValidation {
 
     const sectionElement = section || document;
     for (const field of sectionElement.querySelectorAll<FormEngineFieldElement>(FormEngineValidation.rulesSelector)) {
-      if (field.closest('.t3js-flex-section-deleted, .t3js-inline-record-deleted, .t3js-file-reference-deleted') === null) {
-        FormEngineValidation.validateField(field);
-      }
+      FormEngineValidation.validateField(field);
     }
   }
 

@@ -495,4 +495,38 @@ describe('TYPO3/CMS/Backend/FormEngineValidationTest:', () => {
       expect(submits).to.equal(1);
     });
   });
+
+  describe('tests for deleted containers', () => {
+    let form: HTMLFormElement;
+    let flexContainer: HTMLElement;
+    let field: HTMLInputElement;
+
+    beforeEach((): void => {
+      form = document.createElement('form');
+      form.innerHTML = `
+        <div class="t3js-flex-section-container">
+          <div class="t3js-formengine-validation-marker">
+            <input data-formengine-validation-rules='[{"type":"required"}]'>
+          </div>
+        </div>`;
+      document.body.append(form);
+      flexContainer = form.querySelector('.t3js-flex-section-container')!;
+      field = form.querySelector('input')!;
+      FormEngineValidation.initialize({ formElement: form } as any);
+    });
+
+    afterEach((): void => {
+      form.remove();
+    });
+
+    it('clears the field of a deleted flex section container', () => {
+      FormEngineValidation.validateField(field);
+      expect(field.classList.contains('has-error')).to.equal(true);
+
+      flexContainer.classList.add('t3-flex-section--deleted');
+      FormEngineValidation.validate(flexContainer);
+
+      expect(field.classList.contains('has-error')).to.equal(false);
+    });
+  });
 });
