@@ -1112,6 +1112,9 @@ class ReferenceIndex
         }
         if (($conf['type'] === 'inline' || $conf['type'] === 'file') && !empty($conf['foreign_table']) && empty($conf['MM'])) {
             $dbAnalysis = GeneralUtility::makeInstance(RelationHandler::class);
+            if (isset($row['t3ver_oid']) && (int)$row['t3ver_oid'] === 0) {
+                $dbAnalysis->setUseLiveParentIds(false);
+            }
             $dbAnalysis->setUseLiveReferenceIds(false);
             $dbAnalysis->setWorkspaceId($workspaceUid);
             $dbAnalysis->start($fieldValue, $conf['foreign_table'], '', $uid, $tableName, $conf);

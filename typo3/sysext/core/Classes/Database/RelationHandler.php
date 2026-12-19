@@ -964,6 +964,9 @@ class RelationHandler
      */
     public function writeForeignField(array $conf, $parentUid, $updateToUid = 0): void
     {
+        if ($this->itemArray === []) {
+            return;
+        }
         if ($this->useLiveParentIds) {
             $parentUid = $this->getLiveDefaultId($this->currentTable, $parentUid);
             if (!empty($updateToUid)) {
