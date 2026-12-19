@@ -386,7 +386,9 @@ export class Typo3LinkEditing extends Core.Plugin {
   }
 }
 
-export class Typo3LinkPreviewButtonView extends UI.ButtonView {
+export class Typo3LinkPreviewButtonView extends UI.View {
+  declare public isEnabled: boolean;
+  declare public label: string | undefined;
   declare public href: string | undefined;
   declare public linkTitle: string | undefined;
   declare public linkTooltip: string | undefined;
@@ -397,11 +399,12 @@ export class Typo3LinkPreviewButtonView extends UI.ButtonView {
 
     const bind = this.bindTemplate;
     this.set({
+      isEnabled: true,
+      label: undefined,
       href: undefined,
       linkTitle: undefined,
       linkTooltip: undefined,
-      iconIdentifier: 'actions-link',
-      withText: true
+      iconIdentifier: 'actions-link'
     });
 
     this.setTemplate({
