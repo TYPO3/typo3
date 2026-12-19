@@ -358,7 +358,9 @@ export class Typo3LinkEditing extends Core.Plugin {
   }
 }
 
-export class Typo3LinkPreviewButtonView extends UI.ButtonView {
+export class Typo3LinkPreviewButtonView extends UI.View {
+  declare public isEnabled: boolean;
+  declare public label: string | undefined;
   declare public href: string | undefined;
 
   constructor(locale?: Utils.Locale) {
@@ -366,8 +368,9 @@ export class Typo3LinkPreviewButtonView extends UI.ButtonView {
 
     const bind = this.bindTemplate;
     this.set({
-      href: undefined,
-      withText: true
+      isEnabled: true,
+      label: undefined,
+      href: undefined
     });
 
     this.setTemplate({
@@ -486,8 +489,6 @@ export class Typo3LinkUI extends Core.Plugin {
       button.bind('href').to(linkCommand, 'value', href => {
         return href && Link._ensureSafeLinkUrl(href, allowedProtocols);
       });
-
-      button.icon = undefined;
 
       const setHref = (href: string) => {
         if (!href) {
