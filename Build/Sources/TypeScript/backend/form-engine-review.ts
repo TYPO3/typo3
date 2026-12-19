@@ -44,6 +44,34 @@ export class FormEngineReview {
   }
 
   /**
+   * Finds the field in the form and focuses it
+   */
+  public static focusField(fieldContainer: Element, inputField: HTMLElement): void {
+    // iterate possibly nested tab panels
+    let ref = inputField;
+    while (ref) {
+      if (ref.matches('[id][role="tabpanel"]')) {
+        const tabContainer = document.querySelector(selector`[aria-controls="${ref.id}"]`);
+        Tab.show(tabContainer as HTMLElement);
+      }
+      ref = ref.parentElement!;
+    }
+
+    // Check if the field is visible to the user. If this is the case, the field will be focussed, triggering a scroll
+    // to the input field. If checkVisibility() returns false, the input field is not visible, therefore scroll the
+    // field container into the view instead and focus the visible input of a date field, which replaces the hidden one.
+    if (inputField.checkVisibility()) {
+      inputField.focus();
+    } else {
+      DomHelper.scrollIntoViewIfNeeded(fieldContainer);
+      const datepickerInput = fieldContainer.querySelector<HTMLInputElement>('input[data-formengine-datepicker-real-input-name]');
+      if (datepickerInput !== null) {
+        datepickerInput.focus();
+      }
+    }
+  }
+
+  /**
    * Initialize the events
    */
   private initialize(): void {
@@ -115,7 +143,8 @@ export class FormEngineReview {
         link.href = '#';
         link.textContent = fieldContainer.querySelector(this.labelSelector)?.textContent || '';
         link.addEventListener('click', (e: Event) => {
-          this.switchToField(e, fieldContainer, relatedInputField);
+          e.preventDefault();
+          FormEngineReview.focusField(fieldContainer, relatedInputField);
         });
 
         erroneousListGroup.append(link);
@@ -129,36 +158,6 @@ export class FormEngineReview {
     } else {
       toggleButton.classList.add('hidden');
       Popover.hide(toggleButton);
-    }
-  }
-
-  /**
-   * Finds the field in the form and focuses it
-   */
-  private switchToField(e: Event, fieldContainer: Element, inputField: HTMLElement): void {
-    e.preventDefault();
-
-    // iterate possibly nested tab panels
-    let ref = inputField;
-    while (ref) {
-      if (ref.matches('[id][role="tabpanel"]')) {
-        const tabContainer = document.querySelector(selector`[aria-controls="${ref.id}"]`);
-        Tab.show(tabContainer as HTMLElement);
-      }
-      ref = ref.parentElement!;
-    }
-
-    // Check if the field is visible to the user. If this is the case, the field will be focussed, triggering a scroll
-    // to the input field. If checkVisibility() returns false, the input field is not visible, therefore scroll the
-    // field container into the view instead and focus the visible input of a date field, which replaces the hidden one.
-    if (inputField.checkVisibility()) {
-      inputField.focus();
-    } else {
-      DomHelper.scrollIntoViewIfNeeded(fieldContainer);
-      const datepickerInput = fieldContainer.querySelector<HTMLInputElement>('input[data-formengine-datepicker-real-input-name]');
-      if (datepickerInput !== null) {
-        datepickerInput.focus();
-      }
     }
   }
 }

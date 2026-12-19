@@ -99,11 +99,11 @@
       <trans-unit id="labels.noEditPermission">
         <source>Sorry, you didn't have proper permissions to perform this change.</source>
       </trans-unit>
-      <trans-unit id="labels.fieldsMissing.title">
-        <source>Alert</source>
+      <trans-unit id="labels.invalidFields.title">
+        <source>Record not saved</source>
       </trans-unit>
-      <trans-unit id="labels.fieldsMissing">
-        <source>The fields marked with an exclamation mark are not yet correctly filled in. Please complete them properly.</source>
+      <trans-unit id="labels.invalidFields">
+        <source>{count, plural, one {# field is not filled in correctly. Select it to go there.} other {# fields are not filled in correctly. Select one to go there.}}</source>
       </trans-unit>
       <trans-unit id="labels.fieldsChanged">
         <source>Important: There are unsaved changes in the form. Continuing without saving will discard your changes. Continue?</source>

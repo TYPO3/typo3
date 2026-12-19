@@ -423,6 +423,47 @@ describe('TYPO3/CMS/Backend/FormEngineValidationTest:', () => {
     });
   });
 
+  describe('tests for getInvalidFields', () => {
+    let form: HTMLFormElement;
+
+    const createField = (label: string, isValid: boolean): string => `
+      <div class="t3js-formengine-validation-marker">
+        <label class="t3js-formengine-label"> ${label} </label>
+        <input data-formengine-validation-rules="[]" class="${isValid ? '' : 'has-error'}">
+      </div>`;
+    const createTabs = (id: string, label: string, content: string): string => `
+      <ul role="tablist"><li class="nav-item"><button role="tab" aria-controls="${id}">${label}<span class="t3js-validation-hint visually-hidden"> (contains invalid entries)</span></button></li></ul>
+      <div role="tabpanel" id="${id}">${content}</div>`;
+
+    beforeEach(() => {
+      form = document.createElement('form');
+      document.body.append(form);
+    });
+
+    afterEach(() => {
+      form.remove();
+    });
+
+    it('names each invalid field and its tab', () => {
+      form.innerHTML = createTabs('tab-1', 'General', createField('Title', false) + createField('Subtitle', true))
+        + createTabs('tab-2', 'Access', createField('Start date', false));
+      const invalidFields = FormEngineValidation.getInvalidFields(form);
+      expect(invalidFields.map((invalidField) => [invalidField.label, invalidField.tabs])).to.deep.equal([
+        ['Title', ['General']],
+        ['Start date', ['Access']],
+      ]);
+      expect(invalidFields[0].field).to.equal(form.querySelector('input'));
+    });
+    it('names nested tabs from the outside in', () => {
+      form.innerHTML = createTabs('tab-outer', 'Plugin', createTabs('tab-inner', 'Sheet', createField('Title', false)));
+      expect(FormEngineValidation.getInvalidFields(form)[0].tabs).to.deep.equal(['Plugin', 'Sheet']);
+    });
+    it('names no tab for a form without tabs', () => {
+      form.innerHTML = createField('Title', false);
+      expect(FormEngineValidation.getInvalidFields(form)[0].tabs).to.deep.equal([]);
+    });
+  });
+
   describe('tests for suspend', () => {
     let form: HTMLFormElement;
 

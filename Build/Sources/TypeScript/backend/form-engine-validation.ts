@@ -30,7 +30,6 @@ import { FormEngineReview } from '@typo3/backend/form-engine-review';
 import type FormEngine from '@typo3/backend/form-engine';
 import type { FormEngineFieldElement } from '@typo3/backend/form-engine';
 import coreCoreLabels from '~labels/core.core';
-import listLabels from '~labels/core.mod_web_list';
 
 type CustomEvaluationCallback = (value: string) => string;
 type FormEngineInputParams = { field: string, evalList?: string, is_in?: string, scale?: number };
@@ -651,21 +650,71 @@ export default class FormEngineValidation {
     return document.querySelector('.' + FormEngineValidation.errorClass) === null;
   }
 
+  public static getInvalidFields(form: HTMLElement): InvalidField[] {
+    return Array.from(form.querySelectorAll<HTMLElement>(FormEngineValidation.rulesSelector + '.' + FormEngineValidation.errorClass)).map((field): InvalidField => {
+      const container = field.closest(FormEngineValidation.markerSelector) ?? field;
+      const tabs = DomHelper.parents<HTMLElement>(field, '[id][role="tabpanel"]').reverse().map((tabPanel): string => {
+        const tab = form.querySelector(selector`[aria-controls="${tabPanel.id}"]`);
+        const text = Array.from(tab?.childNodes ?? [])
+          .filter((node): boolean => !(node instanceof Element && node.matches('.t3js-validation-hint')))
+          .map((node): string => node.textContent ?? '')
+          .join('');
+        return text.replace(/\s+/g, ' ').trim();
+      });
+      const label = container.querySelector(FormEngineValidation.labelSelector)?.textContent ?? '';
+      return { field, container, label: label.replace(/\s+/g, ' ').trim(), tabs };
+    });
+  }
+
   public static showErrorModal(): void {
+    const invalidFields = FormEngineValidation.getInvalidFields(formEngineInstance.formElement);
+    let fieldToFocus: InvalidField | null = null;
+
+    const content = document.createElement('div');
+    const message = document.createElement('p');
+    message.textContent = coreCoreLabels.get('labels.invalidFields', { count: invalidFields.length });
+    const list = document.createElement('div');
+    list.classList.add('list-group');
+    for (const invalidField of invalidFields) {
+      const link = document.createElement('a');
+      link.href = '#';
+      link.classList.add('list-group-item', 'list-group-item-action', 'd-flex', 'justify-content-between', 'gap-3');
+      const label = document.createElement('span');
+      label.textContent = invalidField.label;
+      const tabs = document.createElement('span');
+      tabs.classList.add('text-variant');
+      tabs.textContent = invalidField.tabs.join(' › ');
+      link.append(label, tabs);
+      link.addEventListener('click', (e: Event): void => {
+        e.preventDefault();
+        fieldToFocus = invalidField;
+        modal.hideModal();
+      });
+      list.append(link);
+    }
+    list.querySelector('a')?.setAttribute('autofocus', '');
+    content.append(message, list);
+
     const modal = Modal.confirm(
-      coreCoreLabels.get('labels.fieldsMissing.title'),
-      coreCoreLabels.get('labels.fieldsMissing'),
+      coreCoreLabels.get('labels.invalidFields.title'),
+      content,
       Severity.error,
       [
         {
-          text: listLabels.get('button.ok'),
+          text: coreCoreLabels.get('labels.close'),
           active: true,
           btnClass: 'btn-default',
-          name: 'ok',
+          name: 'close',
         },
       ]
     );
     modal.addEventListener('button.clicked', () => modal.hideModal());
+    // Runs after the modal returned the focus to the save button
+    modal.addEventListener('typo3-modal-hidden', (): void => {
+      if (fieldToFocus !== null) {
+        FormEngineReview.focusField(fieldToFocus.container, fieldToFocus.field);
+      }
+    });
   }
 
   public static registerSubmitCallback() {
@@ -699,6 +748,13 @@ export default class FormEngineValidation {
       return false;
     });
   }
+}
+
+export interface InvalidField {
+  field: HTMLElement;
+  container: Element;
+  label: string;
+  tabs: string[];
 }
 
 declare global {

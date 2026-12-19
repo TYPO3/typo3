@@ -59,8 +59,8 @@ test('elements_basic email with invalid syntax marks its tab when saving from an
   await backend.contentFrame.getByRole('tab', { name: 'input', exact: true }).click();
   await backend.formEngine.saveButton.click();
 
-  await expect(page.getByRole('dialog', { name: 'Alert' })).toBeVisible();
-  await backend.modal.click({ name: 'ok' });
+  await expect(page.getByRole('dialog', { name: 'Record not saved' })).toBeVisible();
+  await backend.modal.click({ name: 'close' });
   // The tab label gains an "(contains invalid entries)" suffix once it is marked
   const emailTab = backend.contentFrame.locator('.nav-item').filter({
     has: backend.contentFrame.getByRole('tab', { name: /^email\b/ }),
@@ -76,4 +76,23 @@ test('elements_basic email_5 value picker fills field with chosen option', async
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(input).toHaveValue('info@example.org');
+});
+
+test('elements_basic email with invalid syntax is named in the save dialog and focused from there', async ({ backend, page }) => {
+  const input = backend.formEngine.elementsBasicFormSection('email_1').locator('input[data-formengine-input-name]').first();
+  await input.fill('invalid-email-syntax');
+  await input.blur();
+
+  await backend.contentFrame.getByRole('tab', { name: 'input', exact: true }).click();
+  await backend.formEngine.saveButton.click();
+
+  const dialog = page.getByRole('dialog', { name: 'Record not saved' });
+  await expect(dialog).toContainText('1 field is not filled in correctly.');
+  const entry = dialog.getByRole('link', { name: /^email_1\b.*\bemail$/ });
+  await expect(entry).toBeFocused();
+  await entry.click();
+
+  await expect(dialog).toBeHidden();
+  await expect(backend.contentFrame.getByRole('tab', { name: /^email\b/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(input).toBeFocused();
 });
