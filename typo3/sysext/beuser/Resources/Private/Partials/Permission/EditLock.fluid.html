@@ -1,0 +1,19 @@
+<html
+    xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+
+<div class="form-check form-switch m-0">
+    <input
+        type="checkbox"
+        role="switch"
+        class="form-check-input editlock"
+        id="editlock_{pageId}"
+        data-page="{pageId}"
+        data-lockstate="{f:if(condition: editLockState, then: '1', else: '0')}"
+        aria-labelledby="permission-editlock-label permission-page-title-{pageId}"
+        {f:if(condition: editLockState, then: 'checked')}
+    />
+</div>
+
+</html>

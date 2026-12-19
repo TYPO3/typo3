@@ -87,17 +87,20 @@ class Permissions {
   /**
    * changes the flag to lock the editing on a page by sending an AJAX request
    */
-  private toggleEditLock(element: HTMLElement): void {
+  private toggleEditLock(element: HTMLInputElement): void {
     const page = element.dataset.page ?? '';
     (new AjaxRequest(this.ajaxUrl)).post({
       action: 'toggle_edit_lock',
       page: page,
       editLockState: element.dataset.lockstate,
     }).then(async (response: AjaxResponse): Promise<void> => {
-      const data = await response.resolve();
-      const parentElement = element.parentElement;
-      element.outerHTML = data;
-      parentElement?.querySelector<HTMLButtonElement>('button[data-page="' + page + '"]')?.focus();
+      const container = element.closest('.form-switch');
+      if (container !== null) {
+        container.outerHTML = await response.resolve();
+      }
+      document.getElementById('editlock_' + page)?.focus();
+    }).catch((): void => {
+      element.checked = !element.checked;
     });
   }
 
@@ -246,10 +249,8 @@ class Permissions {
         this.setPermissions(currentTarget as HTMLElement);
       }).delegateTo(containerSelector, '.change-permission');
 
-      // Click event for lock state
-      new RegularEvent('click', (e: Event, currentTarget: Element): void => {
-        e.preventDefault();
-        this.toggleEditLock(currentTarget as HTMLElement);
+      new RegularEvent('change', (e: Event, currentTarget: Element): void => {
+        this.toggleEditLock(currentTarget as HTMLInputElement);
       }).delegateTo(containerSelector, '.editlock');
 
       // Click event to change owner

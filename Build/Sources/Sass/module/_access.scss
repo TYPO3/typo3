@@ -22,6 +22,15 @@ td {
     }
 }
 
+.table th.permission-column-editlock {
+    white-space: normal;
+
+    > span {
+        display: inline-block;
+        min-width: 7.5em;
+    }
+}
+
 //
 // Legend
 //

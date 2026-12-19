@@ -21,12 +21,6 @@
       <trans-unit id="Everybody">
         <source>Everybody</source>
       </trans-unit>
-      <trans-unit id="EditLock_descr">
-        <source>Disable the »Admin-only« edit lock for this page. Currently this page and all content is locked for editing by all non-Admin users.</source>
-      </trans-unit>
-      <trans-unit id="EditLock_descr2">
-        <source>Enable the »Admin-only« edit lock for this page</source>
-      </trans-unit>
       <trans-unit id="Save">
         <source>Save</source>
       </trans-unit>

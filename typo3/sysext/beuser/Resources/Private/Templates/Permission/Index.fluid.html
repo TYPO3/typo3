@@ -21,6 +21,7 @@
                 <th colspan="2"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang_mod_permission.xlf:Owner" /></th>
                 <th colspan="2"><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang_mod_permission.xlf:Group" /></th>
                 <th><f:translate key="LLL:EXT:beuser/Resources/Private/Language/locallang_mod_permission.xlf:Everybody" /></th>
+                <th class="permission-column-editlock"><span id="permission-editlock-label"><f:translate key="core.db.general:editlock" /></span></th>
                 <th></th>
             </tr>
             </thead>
@@ -43,6 +44,7 @@
                                         <f:if condition="{data.icon}">{data.icon -> f:format.raw()}</f:if>
                                     </f:spaceless>
                                     <a class="treeline-label"
+                                        id="permission-page-title-{data.row.uid}"
                                         href="{editUrl}"
                                         title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang_mod_permission.xlf:ch_permissions')}"
                                     >{data.row.title}</a>
@@ -81,32 +83,12 @@
                                 <beuser:permissions permission="{data.row.perms_everybody}" scope="everybody" pageId="{data.row.uid}" />
                             </td>
 
+                            <td class="permission-column-editlock">
+                                <f:render partial="Permission/EditLock" arguments="{pageId: data.row.uid, editLockState: data.row.editlock}" />
+                            </td>
+
                             <td class="col-control">
                                 <span class="btn-group">
-                                    <f:if condition="{data.row.editlock}">
-                                        <f:then>
-                                            <button
-                                                type="button"
-                                                class="editlock btn btn-sm btn-default"
-                                                data-page="{data.row.uid}"
-                                                data-lockstate="1"
-                                                title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang_mod_permission.xlf:EditLock_descr')}"
-                                            >
-                                                <core:icon identifier="actions-lock" />
-                                            </button>
-                                        </f:then>
-                                        <f:else>
-                                            <button
-                                                type="button"
-                                                class="editlock btn btn-sm btn-default"
-                                                data-page="{data.row.uid}"
-                                                data-lockstate="0"
-                                                title="{f:translate(key: 'LLL:EXT:beuser/Resources/Private/Language/locallang_mod_permission.xlf:EditLock_descr2')}"
-                                            >
-                                                <core:icon identifier="actions-unlock" />
-                                            </button>
-                                        </f:else>
-                                    </f:if>
                                     <f:comment>
                                         Edit link is workspace aware: If in ws, link to edit the ws overlay record is rendered
                                     </f:comment>
@@ -127,7 +109,7 @@
                                 <f:if condition="{data.icon}">{data.icon -> f:format.raw()}</f:if>
                                 {data.row.title -> f:format.crop(maxCharacters:20)}
                             </td>
-                            <td colspan="6"></td>
+                            <td colspan="7"></td>
                         </f:else>
                     </f:if>
                 </tr>
