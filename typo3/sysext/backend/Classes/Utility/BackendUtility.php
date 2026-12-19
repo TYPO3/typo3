@@ -1025,8 +1025,10 @@ class BackendUtility
             if ($schema->hasCapability(TcaSchemaCapability::RestrictionDisabledField) && ($row[$schema->getCapability(TcaSchemaCapability::RestrictionDisabledField)->getFieldName()] ?? false)) {
                 $parts[] = $languageService->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.hidden');
             }
-            if ($schema->hasCapability(TcaSchemaCapability::RestrictionStartTime) && ($row[$schema->getCapability(TcaSchemaCapability::RestrictionStartTime)->getFieldName()] ?? 0) > $GLOBALS['EXEC_TIME']) {
-                $starttimeField = $schema->getCapability(TcaSchemaCapability::RestrictionStartTime)->getFieldName();
+            $starttimeField = $schema->hasCapability(TcaSchemaCapability::RestrictionStartTime) ? $schema->getCapability(TcaSchemaCapability::RestrictionStartTime)->getFieldName() : null;
+            $starttime = $starttimeField !== null ? ($row[$starttimeField] ?? 0) : 0;
+            $starttimeTimestamp = $starttime instanceof \DateTimeInterface ? $starttime->getTimestamp() : (int)$starttime;
+            if ($starttimeField !== null && $starttimeTimestamp > $GLOBALS['EXEC_TIME']) {
                 $parts[] = $languageService->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.starttime')
                     . ': ' . self::date($row[$starttimeField])
                     . ' (' . self::daysUntil($row[$starttimeField]) . ' ' . $languageService->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:labels.days') . ')';
