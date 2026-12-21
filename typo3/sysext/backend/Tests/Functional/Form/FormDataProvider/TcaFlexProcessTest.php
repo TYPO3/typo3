@@ -24,6 +24,7 @@ use TYPO3\CMS\Backend\Form\FormDataGroup\FlexFormSegment;
 use TYPO3\CMS\Backend\Form\FormDataProvider\DatabaseRowDefaultValues;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaFiles;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaFlexProcess;
+use TYPO3\CMS\Backend\Form\FormDataProvider\TcaInline;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaInlineConfiguration;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaRadioItems;
 use TYPO3\CMS\Backend\Form\FormDataProvider\TcaSelectItems;
@@ -1361,6 +1362,62 @@ final class TcaFlexProcessTest extends FunctionalTestCase
         (new TcaFlexProcess())->addData($input);
 
         self::assertSame(['b1'], $siblingValue);
+    }
+
+    public static function addDataAllowsFlexFieldNamedPidDataProvider(): \Generator
+    {
+        yield 'empty value' => [''];
+        yield 'group value' => ['pages_5'];
+    }
+
+    #[Test]
+    #[DataProvider('addDataAllowsFlexFieldNamedPidDataProvider')]
+    public function addDataAllowsFlexFieldNamedPid(string $value): void
+    {
+        $input = [
+            'request' => new ServerRequest(),
+            'selectTreeCompileItems' => false,
+            'tableName' => 'aTable',
+            'effectivePid' => 1,
+            'databaseRow' => [
+                'uid' => 1,
+                'pid' => 1,
+                'aField' => [
+                    'data' => ['sDEF' => ['lDEF' => ['pid' => ['vDEF' => $value]]]],
+                ],
+            ],
+            'processedTca' => [
+                'columns' => [
+                    'aField' => [
+                        'config' => [
+                            'type' => 'flex',
+                            'dataStructureIdentifier' => '{"type":"tca","tableName":"aTable","fieldName":"aField","dataStructureKey":"default"}',
+                            'ds' => [
+                                'sheets' => [
+                                    'sDEF' => [
+                                        'ROOT' => [
+                                            'type' => 'array',
+                                            'el' => ['pid' => ['label' => 'pid', 'config' => ['type' => 'group', 'allowed' => 'pages', 'maxitems' => 1]]],
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+            'pageTsConfig' => [],
+        ];
+        $input['fullTca'] = ['aTable' => $input['processedTca'], 'pages' => ['ctrl' => [], 'columns' => []]];
+        $input = $this->addTcaSchemata($input);
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['formEngine']['formDataGroup']['flexFormSegment'] = [
+            TcaInline::class => [],
+        ];
+        $this->backendUserMock->method('isAdmin')->willReturn(true);
+
+        $result = (new TcaFlexProcess())->addData($input);
+
+        self::assertSame($value, $result['databaseRow']['aField']['data']['sDEF']['lDEF']['pid']['vDEF']);
     }
 
     private function addTcaSchemata(array $result): array
