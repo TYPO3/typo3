@@ -16,6 +16,7 @@ import { customElement, state } from 'lit/decorators.js';
 import Modal, { type ModalElement, Styles, Sizes } from '@typo3/backend/modal';
 import { SeverityEnum } from './enum/severity';
 import AjaxRequest from '@typo3/core/ajax/ajax-request';
+import { AjaxResponse } from '@typo3/core/ajax/ajax-response';
 import Notification from '@typo3/backend/notification';
 import '@typo3/backend/element/progress-bar-element';
 import coreLabels from '~labels/core.core';
@@ -25,6 +26,12 @@ enum MarkupIdentifiers {
   loginrefresh = 't3js-modal-loginrefresh',
   lockedModal = 't3js-modal-backendlocked',
   loginFormModal = 't3js-modal-backendloginform',
+}
+
+enum UnavailableReason {
+  locked = 'locked',
+  accessDenied = 'accessDenied',
+  unreachable = 'unreachable',
 }
 
 interface LoginRefreshOptions {
@@ -45,10 +52,10 @@ interface RequestTokenResponseData {
  */
 class LoginRefresh {
   private intervalTime: number = 60;
+  private readonly recoveryIntervalTime: number = 60;
   private timeoutId: number | null = null;
-  private backendIsLocked: boolean = false;
   private timeoutModal: ModalElement | null = null;
-  private backendLockedModal: ModalElement | null = null;
+  private backendUnavailableModal: ModalElement | null = null;
   private loginForm: ModalElement | null = null;
   private loginFormPending: boolean = false;
   private requestTokenUrl: string = '';
@@ -128,18 +135,14 @@ class LoginRefresh {
    * Shows the "backend locked" dialog.
    */
   public showBackendLockedModal(): void {
-    if (this.backendLockedModal) {
-      return;
-    }
-    this.backendLockedModal = this.createBackendLockedModal();
-    this.backendLockedModal.addEventListener('typo3-modal-hidden', () => this.backendLockedModal = null);
+    this.showBackendUnavailableModal(UnavailableReason.locked);
   }
 
   /**
-   * Hides the "backend locked" dialog.
+   * Hides the "backend locked" dialog, regardless of the reason it is shown for.
    */
   public hideBackendLockedModal(): void {
-    this.backendLockedModal?.hideModal();
+    this.backendUnavailableModal?.hideModal();
   }
 
   /**
@@ -186,20 +189,32 @@ class LoginRefresh {
   }
 
   /**
-   * Generates the modal displayed if the backend is locked.
+   * Shows why the backend is unavailable. An open dialog is updated if the reason changed.
    */
-  protected createBackendLockedModal(): ModalElement {
+  protected showBackendUnavailableModal(reason: UnavailableReason): void {
+    const { title, message } = this.getUnavailableTexts(reason);
+    if (this.backendUnavailableModal) {
+      this.backendUnavailableModal.modalTitle = title;
+      this.backendUnavailableModal.setContent(html`<p>${message}</p>`);
+      return;
+    }
+    this.backendUnavailableModal = this.createBackendUnavailableModal(title, message);
+    this.backendUnavailableModal.addEventListener('typo3-modal-hidden', () => this.backendUnavailableModal = null);
+  }
+
+  /**
+   * Generates the modal displayed if the backend is unavailable.
+   */
+  protected createBackendUnavailableModal(title: string, message: string): ModalElement {
     return Modal.advanced({
       additionalCssClasses: [ MarkupIdentifiers.lockedModal ],
-      title: coreLabels.get('mess.please_wait'),
+      title,
       severity: SeverityEnum.notice,
       style: Styles.light,
       size: Sizes.small,
       staticBackdrop: true,
       hideCloseButton: true,
-      content: html`
-        <p>${coreLabels.get('mess.be_locked')}</p>
-      `
+      content: html`<p>${message}</p>`
     });
   }
 
@@ -378,42 +393,57 @@ class LoginRefresh {
    *
    * - the user's backend session is about to expire
    * - the user's backend session has expired
-   * - the backend got locked
+   * - the backend got locked or is unavailable for another reason
    *
    * and opens a dialog.
    */
   protected checkActiveSession = async (): Promise<void> => {
     this.timeoutId = null;
     try {
-      const response = await new AjaxRequest(TYPO3.settings.ajaxUrls.login_timedout).get();
+      const response = await new AjaxRequest(TYPO3.settings.ajaxUrls.login_timedout).get({
+        headers: { Accept: 'application/json' },
+      });
       const data = await response.resolve();
       if (data.login.locked) {
-        if (!this.backendIsLocked) {
-          this.backendIsLocked = true;
-          this.showBackendLockedModal();
-        }
-      } else if (this.backendIsLocked) {
-        this.backendIsLocked = false;
-        this.hideBackendLockedModal();
+        this.showBackendLockedModal();
+        this.startTask(this.recoveryIntervalTime);
+        return;
       }
+      this.hideBackendLockedModal();
 
-      if (!this.backendIsLocked) {
-        if (data.login.timed_out) {
-          await this.showLoginForm();
-          return;
-        }
-        if (data.login.will_time_out) {
-          this.showTimeoutModal();
-          return;
-        }
+      if (data.login.timed_out) {
+        await this.showLoginForm();
+        return;
+      }
+      if (data.login.will_time_out) {
+        this.showTimeoutModal();
+        return;
       }
       this.startTask(this.secondsUntilNextCheck(data.login.expires_in));
-    } catch {
-      this.backendIsLocked = true;
-      this.showBackendLockedModal();
-      this.startTask();
+    } catch (error: unknown) {
+      const isForbidden = error instanceof AjaxResponse && error.response.status === 403;
+      this.showBackendUnavailableModal(isForbidden ? UnavailableReason.accessDenied : UnavailableReason.unreachable);
+      this.startTask(this.recoveryIntervalTime);
     }
   };
+
+  private getUnavailableTexts(reason: UnavailableReason): { title: string, message: string } {
+    const texts: Record<UnavailableReason, { title: string, message: string }> = {
+      [UnavailableReason.locked]: {
+        title: coreLabels.get('mess.please_wait'),
+        message: coreLabels.get('mess.be_locked'),
+      },
+      [UnavailableReason.accessDenied]: {
+        title: coreLabels.get('backend_unavailable.access_denied.title'),
+        message: coreLabels.get('backend_unavailable.access_denied.message'),
+      },
+      [UnavailableReason.unreachable]: {
+        title: coreLabels.get('backend_unavailable.unreachable.title'),
+        message: coreLabels.get('backend_unavailable.unreachable.message'),
+      },
+    };
+    return texts[reason];
+  }
 
   // Check again when the server starts to report will_time_out (120s before expiry).
   // Capped at one day so setTimeout does not overflow.

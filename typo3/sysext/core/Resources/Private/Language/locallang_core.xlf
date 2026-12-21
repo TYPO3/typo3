@@ -1014,6 +1014,18 @@
       <trans-unit id="mess.be_locked">
         <source>The TYPO3 backend is currently locked for maintenance. Leave this browser window open and the backend will automatically become available again once maintenance is complete.</source>
       </trans-unit>
+      <trans-unit id="backend_unavailable.access_denied.title">
+        <source>Backend access denied</source>
+      </trans-unit>
+      <trans-unit id="backend_unavailable.access_denied.message">
+        <source>The server currently denies access to the TYPO3 backend. Access may be restricted to certain networks, so check whether your VPN connection is still active. Leave this browser window open and the backend will automatically become available again once access is granted.</source>
+      </trans-unit>
+      <trans-unit id="backend_unavailable.unreachable.title">
+        <source>Backend not reachable</source>
+      </trans-unit>
+      <trans-unit id="backend_unavailable.unreachable.message">
+        <source>The TYPO3 backend cannot be reached at the moment. Check your network connection. Leave this browser window open and the backend will automatically become available again once the connection is restored.</source>
+      </trans-unit>
       <trans-unit id="mess.login_about_to_expire">
         <source>Your TYPO3 login is about to expire. Please confirm that you want to stay logged in.</source>
       </trans-unit>

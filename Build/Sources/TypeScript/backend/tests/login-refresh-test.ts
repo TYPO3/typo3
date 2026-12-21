@@ -197,7 +197,9 @@ describe('@typo3/backend/login-refresh', (): void => {
       fetchStub.onFirstCall().resolves(timedOutResponse());
       fetchStub.onSecondCall().rejects(new Error('network down'));
       fetchStub.onThirdCall().resolves(sessionResponse(1000));
-      sandbox.stub(loginRefresh, 'showBackendLockedModal');
+      const hiddenModal = document.createElement('typo3-backend-modal');
+      sandbox.stub(hiddenModal, 'hideModal');
+      sandbox.stub(Modal, 'advanced').returns(hiddenModal);
       loginRefresh.initialize({ intervalTime: 60 });
 
       await clock.tickAsync(60_000);
@@ -205,6 +207,131 @@ describe('@typo3/backend/login-refresh', (): void => {
 
       await clock.tickAsync(60_000);
       expect(fetchStub.callCount).to.equal(3);
+      hiddenModal.dispatchEvent(new Event('typo3-modal-hidden'));
+    });
+  });
+
+  describe('unavailable backend', (): void => {
+    let sandbox: SinonSandbox;
+    let clock: SinonFakeTimers;
+    let fetchStub: SinonStub<Parameters<typeof fetch>, Promise<Response>>;
+    let advancedStub: SinonStub;
+    let modal: ModalElement | null;
+
+    const loginResponse = (login: object): Response => new Response(
+      JSON.stringify({ login: { timed_out: false, will_time_out: false, locked: false, ...login } }),
+      { headers: { 'Content-Type': 'application/json' } },
+    );
+    const htmlResponse = (status: number): Response => new Response(
+      '<html></html>',
+      { status, headers: { 'Content-Type': 'text/html' } },
+    );
+    const modalText = (): string => {
+      const container = document.createElement('div');
+      render(modal!.templateResultContent, container);
+      return container.textContent;
+    };
+
+    beforeEach((): void => {
+      sandbox = createSandbox();
+      clock = sandbox.useFakeTimers();
+      window.TYPO3 = {
+        settings: { ajaxUrls: { login_timedout: '/ajax/login/timedout' } },
+        configuration: {},
+      } as unknown as typeof window.TYPO3;
+      fetchStub = sandbox.stub(window, 'fetch');
+      modal = null;
+      advancedStub = sandbox.stub(Modal, 'advanced').callsFake((configuration): ModalElement => {
+        const element = document.createElement('typo3-backend-modal');
+        element.modalTitle = configuration.title!;
+        element.templateResultContent = configuration.content as TemplateResult;
+        sandbox.stub(element, 'hideModal').callsFake((): void => {
+          modal = null;
+          element.dispatchEvent(new Event('typo3-modal-hidden'));
+        });
+        modal = element;
+        return element;
+      });
+    });
+
+    afterEach((): void => {
+      loginRefresh.stopTask();
+      modal?.hideModal();
+      sandbox.restore();
+    });
+
+    it('asks for a JSON response to be able to detect a locked backend', async (): Promise<void> => {
+      fetchStub.resolves(loginResponse({ expires_in: 1000 }));
+      loginRefresh.initialize({ intervalTime: 60 });
+      await clock.tickAsync(60_000);
+
+      expect((fetchStub.firstCall.args[0] as Request).headers.get('Accept')).to.equal('application/json');
+      expect(modal).to.equal(null);
+    });
+
+    it('announces maintenance when the backend is locked', async (): Promise<void> => {
+      fetchStub.resolves(loginResponse({ locked: true }));
+      loginRefresh.initialize({ intervalTime: 60 });
+      await clock.tickAsync(60_000);
+
+      expect(modalText()).to.equal('mess.be_locked');
+    });
+
+    it('announces denied access when the request is forbidden', async (): Promise<void> => {
+      fetchStub.resolves(htmlResponse(403));
+      loginRefresh.initialize({ intervalTime: 60 });
+      await clock.tickAsync(60_000);
+
+      expect(modal!.modalTitle).to.equal('backend_unavailable.access_denied.title');
+      expect(modalText()).to.equal('backend_unavailable.access_denied.message');
+    });
+
+    const unreachableResponses: Record<string, () => Promise<Response>> = {
+      'the network is down': (): Promise<Response> => Promise.reject(new TypeError('Failed to fetch')),
+      'the server fails': (): Promise<Response> => Promise.resolve(htmlResponse(502)),
+      'the response is no session state': (): Promise<Response> => Promise.resolve(htmlResponse(200)),
+    };
+    for (const [description, respond] of Object.entries(unreachableResponses)) {
+      it('announces an unreachable backend when ' + description, async (): Promise<void> => {
+        fetchStub.callsFake(respond);
+        loginRefresh.initialize({ intervalTime: 60 });
+        await clock.tickAsync(60_000);
+
+        expect(modal!.modalTitle).to.equal('backend_unavailable.unreachable.title');
+        expect(modalText()).to.equal('backend_unavailable.unreachable.message');
+      });
+    }
+
+    it('updates the open modal when the reason changes and closes it on recovery', async (): Promise<void> => {
+      fetchStub.onCall(0).rejects(new TypeError('Failed to fetch'));
+      fetchStub.onCall(1).resolves(htmlResponse(403));
+      fetchStub.onCall(2).resolves(loginResponse({ locked: true }));
+      fetchStub.onCall(3).resolves(loginResponse({ expires_in: 1000 }));
+      loginRefresh.initialize({ intervalTime: 60 });
+
+      await clock.tickAsync(60_000);
+      expect(modal!.modalTitle).to.equal('backend_unavailable.unreachable.title');
+      await clock.tickAsync(60_000);
+      expect(modal!.modalTitle).to.equal('backend_unavailable.access_denied.title');
+      await clock.tickAsync(60_000);
+      expect(modalText()).to.equal('mess.be_locked');
+      expect(advancedStub.callCount).to.equal(1);
+      await clock.tickAsync(60_000);
+      expect(modal).to.equal(null);
+    });
+
+    it('checks every minute for recovery despite a long session check interval', async (): Promise<void> => {
+      fetchStub.onCall(0).resolves(htmlResponse(403));
+      fetchStub.onCall(1).resolves(loginResponse({ locked: true }));
+      fetchStub.onCall(2).resolves(loginResponse({ expires_in: 1000 }));
+      loginRefresh.initialize({ intervalTime: 28740 });
+
+      await clock.tickAsync(28_740_000);
+      expect(modal).to.not.equal(null);
+      await clock.tickAsync(60_000);
+      expect(fetchStub.callCount).to.equal(2);
+      await clock.tickAsync(60_000);
+      expect(modal).to.equal(null);
     });
   });
 });
