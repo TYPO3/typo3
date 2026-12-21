@@ -2142,6 +2142,13 @@
       "sprite": "sprites/actions.svg#actions-library",
       "bidi": false
     },
+    "actions-life-ring": {
+      "identifier": "actions-life-ring",
+      "category": "actions",
+      "svg": "svgs/actions/actions-life-ring.svg",
+      "sprite": "sprites/actions.svg#actions-life-ring",
+      "bidi": false
+    },
     "actions-lightbulb-on": {
       "identifier": "actions-lightbulb-on",
       "category": "actions",
@@ -2938,6 +2945,27 @@
       "category": "actions",
       "svg": "svgs/actions/actions-save.svg",
       "sprite": "sprites/actions.svg#actions-save",
+      "bidi": false
+    },
+    "actions-scale-balanced": {
+      "identifier": "actions-scale-balanced",
+      "category": "actions",
+      "svg": "svgs/actions/actions-scale-balanced.svg",
+      "sprite": "sprites/actions.svg#actions-scale-balanced",
+      "bidi": false
+    },
+    "actions-scale-unbalanced-flip": {
+      "identifier": "actions-scale-unbalanced-flip",
+      "category": "actions",
+      "svg": "svgs/actions/actions-scale-unbalanced-flip.svg",
+      "sprite": "sprites/actions.svg#actions-scale-unbalanced-flip",
+      "bidi": false
+    },
+    "actions-scale-unbalanced": {
+      "identifier": "actions-scale-unbalanced",
+      "category": "actions",
+      "svg": "svgs/actions/actions-scale-unbalanced.svg",
+      "sprite": "sprites/actions.svg#actions-scale-unbalanced",
       "bidi": false
     },
     "actions-screen-share": {
@@ -4361,6 +4389,13 @@
       "sprite": "sprites/content.svg#content-beside-text-img-right",
       "bidi": false
     },
+    "content-bolt": {
+      "identifier": "content-bolt",
+      "category": "content",
+      "svg": "svgs/content/content-bolt.svg",
+      "sprite": "sprites/content.svg#content-bolt",
+      "bidi": false
+    },
     "content-book": {
       "identifier": "content-book",
       "category": "content",
@@ -4380,6 +4415,13 @@
       "category": "content",
       "svg": "svgs/content/content-briefcase.svg",
       "sprite": "sprites/content.svg#content-briefcase",
+      "bidi": false
+    },
+    "content-broom": {
+      "identifier": "content-broom",
+      "category": "content",
+      "svg": "svgs/content/content-broom.svg",
+      "sprite": "sprites/content.svg#content-broom",
       "bidi": false
     },
     "content-building": {
@@ -4585,6 +4627,13 @@
       "sprite": "sprites/content.svg#content-database",
       "bidi": false
     },
+    "content-device-desktop-pulse": {
+      "identifier": "content-device-desktop-pulse",
+      "category": "content",
+      "svg": "svgs/content/content-device-desktop-pulse.svg",
+      "sprite": "sprites/content.svg#content-device-desktop-pulse",
+      "bidi": false
+    },
     "content-device-desktop": {
       "identifier": "content-device-desktop",
       "category": "content",
@@ -4641,6 +4690,13 @@
       "sprite": "sprites/content.svg#content-extension",
       "bidi": false
     },
+    "content-filing-cabinet": {
+      "identifier": "content-filing-cabinet",
+      "category": "content",
+      "svg": "svgs/content/content-filing-cabinet.svg",
+      "sprite": "sprites/content.svg#content-filing-cabinet",
+      "bidi": false
+    },
     "content-form": {
       "identifier": "content-form",
       "category": "content",
@@ -4676,6 +4732,13 @@
       "sprite": "sprites/content.svg#content-idea",
       "bidi": false
     },
+    "content-image-list": {
+      "identifier": "content-image-list",
+      "category": "content",
+      "svg": "svgs/content/content-image-list.svg",
+      "sprite": "sprites/content.svg#content-image-list",
+      "bidi": false
+    },
     "content-image": {
       "identifier": "content-image",
       "category": "content",
@@ -4702,6 +4765,13 @@
       "category": "content",
       "svg": "svgs/content/content-inside-text-img-right.svg",
       "sprite": "sprites/content.svg#content-inside-text-img-right",
+      "bidi": false
+    },
+    "content-list-check": {
+      "identifier": "content-list-check",
+      "category": "content",
+      "svg": "svgs/content/content-list-check.svg",
+      "sprite": "sprites/content.svg#content-list-check",
       "bidi": false
     },
     "content-listgroup": {
@@ -4907,6 +4977,13 @@
       "sprite": "sprites/content.svg#content-record-list-item",
       "bidi": false
     },
+    "content-shredder": {
+      "identifier": "content-shredder",
+      "category": "content",
+      "svg": "svgs/content/content-shredder.svg",
+      "sprite": "sprites/content.svg#content-shredder",
+      "bidi": false
+    },
     "content-social-media": {
       "identifier": "content-social-media",
       "category": "content",
@@ -5005,6 +5082,13 @@
       "sprite": "sprites/content.svg#content-text-columns",
       "bidi": false
     },
+    "content-text-redacted": {
+      "identifier": "content-text-redacted",
+      "category": "content",
+      "svg": "svgs/content/content-text-redacted.svg",
+      "sprite": "sprites/content.svg#content-text-redacted",
+      "bidi": false
+    },
     "content-text-teaser": {
       "identifier": "content-text-teaser",
       "category": "content",
@@ -5054,11 +5138,25 @@
       "sprite": "sprites/content.svg#content-timeline",
       "bidi": false
     },
+    "content-trash-file": {
+      "identifier": "content-trash-file",
+      "category": "content",
+      "svg": "svgs/content/content-trash-file.svg",
+      "sprite": "sprites/content.svg#content-trash-file",
+      "bidi": false
+    },
     "content-trophy": {
       "identifier": "content-trophy",
       "category": "content",
       "svg": "svgs/content/content-trophy.svg",
       "sprite": "sprites/content.svg#content-trophy",
+      "bidi": false
+    },
+    "content-unlink": {
+      "identifier": "content-unlink",
+      "category": "content",
+      "svg": "svgs/content/content-unlink.svg",
+      "sprite": "sprites/content.svg#content-unlink",
       "bidi": false
     },
     "content-user": {
