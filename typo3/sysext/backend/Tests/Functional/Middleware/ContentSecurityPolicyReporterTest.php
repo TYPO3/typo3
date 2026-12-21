@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Functional\Middleware;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -155,5 +156,43 @@ final class ContentSecurityPolicyReporterTest extends FunctionalTestCase
 
         self::assertSame(201, $response->getStatusCode());
         self::assertCount(0, $this->get(ReportRepository::class)->findAll());
+    }
+
+    public static function browserExtensionReportIsNotStoredDataProvider(): \Generator
+    {
+        yield 'inline script with extension scheme as source file' => [
+            ['blocked-uri' => 'inline', 'source-file' => 'moz-extension'],
+        ];
+        yield 'extension URL as source file' => [
+            ['blocked-uri' => 'inline', 'source-file' => 'safari-web-extension://abcdef/content.js'],
+        ];
+        yield 'extension scheme as blocked URI' => [
+            ['blocked-uri' => 'chrome-extension'],
+        ];
+        yield 'extension URL as blocked URI' => [
+            ['blocked-uri' => 'chrome-extension://abcdef/script.js'],
+        ];
+    }
+
+    #[DataProvider('browserExtensionReportIsNotStoredDataProvider')]
+    #[Test]
+    public function browserExtensionReportIsNotStored(array $details): void
+    {
+        $response = $this->dispatch(json_encode(['csp-report' => array_merge(self::VALID_DETAILS, $details)]));
+
+        self::assertSame(201, $response->getStatusCode());
+        self::assertCount(0, $this->get(ReportRepository::class)->findAll());
+    }
+
+    #[Test]
+    public function reportWithExtensionSchemeInUrlPathIsStored(): void
+    {
+        $details = self::VALID_DETAILS;
+        $details['blocked-uri'] = 'https://example.org/chrome-extension://script.js';
+        $details['source-file'] = 'https://example.org/moz-extension';
+
+        $this->dispatch(json_encode(['csp-report' => $details]));
+
+        self::assertCount(1, $this->get(ReportRepository::class)->findAll());
     }
 }

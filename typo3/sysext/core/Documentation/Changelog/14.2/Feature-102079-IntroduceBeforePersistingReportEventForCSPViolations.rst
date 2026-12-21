@@ -32,18 +32,21 @@ Example
 
     final class BeforePersistingReportEventListener
     {
-        private const BROWSER_PREFIXES = [
-            'chrome-extension://',
-            'moz-extension://',
-            'safari-extension://',
+        private const EXTENSION_SCHEMES = [
+            'chrome-extension',
+            'moz-extension',
+            'safari-extension',
+            'safari-web-extension',
         ];
 
         #[AsEventListener('example/security/before-persisting-csp-report')]
         public function __invoke(BeforePersistingReportEvent $event): void
         {
             // Avoid persisting CSP violations caused by browser extensions
-            $blockedUri = $event->originalReport->details['blocked-uri'] ?? null;
-            if (is_string($blockedUri) && $this->isBrowserExtensions($blockedUri)) {
+            $details = $event->originalReport->details;
+            if ($this->isBrowserExtension($details['source-file'] ?? '')
+                || $this->isBrowserExtension($details['blocked-uri'] ?? '')
+            ) {
                 $event->report = null;
                 return;
             }
@@ -65,15 +68,11 @@ Example
             );
         }
 
-        private function isBrowserExtensions(string $blockedUri): bool
+        private function isBrowserExtension(string $uri): bool
         {
-            foreach (self::BROWSER_PREFIXES as $prefix) {
-                if (str_starts_with($blockedUri, $prefix)) {
-                    return true;
-                }
-            }
-
-            return false;
+            // Browsers might report just the scheme instead of the complete URL
+            $scheme = strtolower(explode(':', $uri, 2)[0]);
+            return in_array($scheme, self::EXTENSION_SCHEMES, true);
         }
     }
 
