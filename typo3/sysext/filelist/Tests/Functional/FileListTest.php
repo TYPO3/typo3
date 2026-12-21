@@ -194,6 +194,60 @@ final class FileListTest extends FunctionalTestCase
         self::assertSame((string)ContextualFeedbackSeverity::ERROR->value, $this->getDeleteButtonSeverity($listHtml, '1:/_recycler_/'));
     }
 
+    #[Test]
+    public function moreOptionsAreRenderedInSeparateButtonGroup(): void
+    {
+        $xpath = $this->createXPath($this->renderListView($this->createFileList()));
+
+        self::assertCount(1, $xpath->query('//div[contains(@class, "btn-group") and contains(@class, "dropdown")]/ul[@popover]'));
+        self::assertCount(0, $xpath->query('//div[contains(@class, "btn-group")]//div[contains(@class, "dropdown")]/ul[@popover]'));
+    }
+
+    #[Test]
+    public function moreOptionsStartWithInfoAndGroupClipboardActions(): void
+    {
+        self::assertSame(
+            ['Info', 'Edit content', 'Replace', 'Rename', '---', 'Copy', 'Cut'],
+            $this->getMoreOptions($this->renderListView($this->createFileList()))
+        );
+    }
+
+    #[Test]
+    public function moreOptionsContainNoDividerIfClipboardActionsArePrimaryActions(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('be_users')->update(
+            'be_users',
+            ['TSconfig' => 'options.file_list.primaryActions = view,metadata,translations,delete,copy,cut,paste'],
+            ['uid' => 1]
+        );
+        $this->setUpBackendUser(1);
+
+        self::assertSame(
+            ['Info', 'Edit content', 'Replace', 'Rename'],
+            $this->getMoreOptions($this->renderListView($this->createFileList()))
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getMoreOptions(string $html): array
+    {
+        $options = [];
+        $xpath = $this->createXPath($html);
+        foreach ($xpath->query('//ul[@popover and starts-with(@id, "actions-")]/li') as $item) {
+            $options[] = $xpath->evaluate('boolean(hr)', $item) ? '---' : trim($item->textContent);
+        }
+        return $options;
+    }
+
+    private function createXPath(string $html): \DOMXPath
+    {
+        $document = new \DOMDocument();
+        @$document->loadHTML('<html><body>' . $html . '</body></html>');
+        return new \DOMXPath($document);
+    }
+
     private function getDeleteButtonSeverity(string $html, string $identifier): ?string
     {
         $document = new \DOMDocument();

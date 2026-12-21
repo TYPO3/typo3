@@ -929,7 +929,13 @@ class FileList
         $primary = new ComponentGroup('primary');
         $secondary = new ComponentGroup('secondary');
 
+        $clipboardActions = [
+            'copy' => $this->createControlCopy($resourceView),
+            'cut' => $this->createControlCut($resourceView),
+            'paste' => $this->createControlPaste($resourceView),
+        ];
         $actions = [
+            'info' => $this->createControlInfo($resourceView),
             'edit' => $this->createControlEditContent($resourceView),
             'metadata' => $this->createControlEditMetaData($resourceView),
             'translations' => $this->createControlTranslation($resourceView),
@@ -937,18 +943,22 @@ class FileList
             'replace' => $this->createControlReplace($resourceView),
             'rename' => $this->createControlRename($resourceView),
             'download' => $this->createControlDownload($resourceView),
-            'info' => $this->createControlInfo($resourceView),
             'delete' => $this->createControlDelete($resourceView),
-            'copy' => $this->createControlCopy($resourceView),
-            'cut' => $this->createControlCut($resourceView),
-            'paste' => $this->createControlPaste($resourceView),
             'updateOnlineMedia' => $this->createControlUpdateOnlineMedia($resourceView),
+            ...$clipboardActions,
         ];
 
         foreach ($actions as $actionName => $action) {
             if (in_array($actionName, $primaryActions, true)) {
                 $primary->add($actionName, $action);
             } else {
+                if ($action !== null
+                    && isset($clipboardActions[$actionName])
+                    && !$secondary->has('divider')
+                    && $secondary->getItems() !== []
+                ) {
+                    $secondary->add('divider', $this->componentFactory->createDropDownDivider());
+                }
                 $secondary->add($actionName, $action);
             }
         }
@@ -962,13 +972,14 @@ class FileList
         }
 
         $cellOutput = '';
-        $output = '';
+        $output = '<div class="btn-group">';
         foreach ($event->getActionGroup(ActionGroup::primary)->getItems() as $action) {
             if (method_exists($action, 'setSize')) {
                 $action->setSize(ButtonSize::MEDIUM);
             }
             $output .= $action;
         }
+        $output .= '</div>';
         foreach ($event->getActionGroup(ActionGroup::secondary)->getItems() as $action) {
             if ($action instanceof GenericButton) {
                 $attributes = $action->getAttributes();
@@ -1010,7 +1021,7 @@ class FileList
 
         if ($cellOutput !== '') {
             $title = $this->getLanguageService()->sL('LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:cm.more');
-            $output .= '<div class="dropdown">'
+            $output .= ' <div class="btn-group dropdown">'
                 . '<button type="button" aria-haspopup="menu" aria-label="' . htmlspecialchars($title) . '" title="' . htmlspecialchars($title) . '" popovertarget="actions-' . $resourceView->resource->getHashedIdentifier() . '" class="btn btn-default dropdown-toggle dropdown-toggle-no-chevron">'
                 . $this->iconFactory->getIcon('actions-menu-alternative', IconSize::SMALL)->render()
                 . '</button>'
@@ -1018,7 +1029,7 @@ class FileList
                 . '</div>';
         }
 
-        return '<div class="btn-group">' . $output . '</div>';
+        return $output;
     }
 
     /**

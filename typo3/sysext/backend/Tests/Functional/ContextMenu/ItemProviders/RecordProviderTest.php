@@ -138,4 +138,26 @@ final class RecordProviderTest extends FunctionalTestCase
 
         self::assertSame(ContextualFeedbackSeverity::WARNING->value, $items['delete']['additionalAttributes']['data-severity']);
     }
+
+    #[DataProvider('clipboardReleaseItemDataProvider')]
+    #[Test]
+    public function clipboardReleaseItemIsLabelledAsRelease(string $table, string $mode, string $itemName, string $expected): void
+    {
+        $GLOBALS['BE_USER']->pushModuleData('clipboard', [
+            'normal' => ['mode' => $mode, 'el' => [$table . '|1' => '1']],
+            'current' => 'normal',
+        ]);
+
+        $items = $this->get(ContextMenu::class)->getItems($table, '1');
+
+        self::assertSame($expected, $items[$itemName]['label'] ?? null);
+    }
+
+    public static function clipboardReleaseItemDataProvider(): \Generator
+    {
+        yield 'copied record' => ['tt_content', 'copy', 'copyRelease', 'Copy release'];
+        yield 'cut record' => ['tt_content', 'cut', 'cutRelease', 'Cut release'];
+        yield 'copied page' => ['pages', 'copy', 'copyRelease', 'Copy release'];
+        yield 'cut page' => ['pages', 'cut', 'cutRelease', 'Cut release'];
+    }
 }

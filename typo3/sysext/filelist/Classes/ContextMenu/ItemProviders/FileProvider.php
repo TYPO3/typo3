@@ -111,7 +111,7 @@ class FileProvider extends AbstractProvider
             'callbackAction' => 'copyFile',
         ],
         'copyRelease' => [
-            'label' => 'LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:cm.copy',
+            'label' => 'LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:cm.copyrelease',
             'iconIdentifier' => 'actions-edit-copy-release',
             'callbackAction' => 'copyReleaseFile',
         ],

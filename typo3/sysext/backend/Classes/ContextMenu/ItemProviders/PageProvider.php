@@ -72,7 +72,7 @@ class PageProvider extends RecordProvider
             'callbackAction' => 'copy',
         ],
         'copyRelease' => [
-            'label' => 'LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:cm.copy',
+            'label' => 'LLL:EXT:core/Resources/Private/Language/locallang_core.xlf:cm.copyrelease',
             'iconIdentifier' => 'actions-edit-copy-release',
             'callbackAction' => 'clipboardRelease',
         ],
