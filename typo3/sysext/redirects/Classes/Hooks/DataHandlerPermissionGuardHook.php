@@ -125,7 +125,13 @@ final readonly class DataHandlerPermissionGuardHook
         $dataHandler->log(
             'sys_redirect',
             (int)$id,
-            SystemLogDatabaseAction::DELETE,
+            match ($command) {
+                'delete' => SystemLogDatabaseAction::DELETE,
+                'copy', 'undelete' => SystemLogDatabaseAction::INSERT,
+                'move' => SystemLogDatabaseAction::MOVE,
+                'localize' => SystemLogDatabaseAction::LOCALIZE,
+                default => SystemLogDatabaseAction::UPDATE,
+            },
             null,
             SystemLogErrorClassification::USER_ERROR,
             'Attempt to run command "%s" on sys_redirect record "%d" is disallowed',
