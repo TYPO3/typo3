@@ -127,7 +127,7 @@
 		"bnf/phpstan-psr-container": "^1.1.0",
 		"composer/composer": "^2.11.4",
 		"friendsofphp/php-cs-fixer": "^3.95.17",
-		"phpstan/phpstan": "^2.4.0",
+		"phpstan/phpstan": "^2.4.1",
 		"phpstan/phpstan-phpunit": "^2.1",
 		"phpunit/phpunit": "^13.5.1",
 		"sokil/php-isocodes-db-i18n": "^4.0.31",

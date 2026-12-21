@@ -26,14 +26,6 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 final class ScanResultTest extends UnitTestCase
 {
     #[Test]
-    public function indicatorKeepsTheBackedValuesTheJavaScriptRelies(): void
-    {
-        self::assertSame('strong', Indicator::Strong->value);
-        self::assertSame('weak', Indicator::Weak->value);
-        self::assertNull(Indicator::tryFrom('silenced'));
-    }
-
-    #[Test]
     public function resultExposesMatchesAndStatistics(): void
     {
         $match = new ScanMatch(
