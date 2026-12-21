@@ -131,7 +131,27 @@ abstract class AbstractImagePreset extends AbstractPreset
             array_unshift($searchPaths, $path);
         }
 
-        return $searchPaths;
+        return $this->removePathsOutsideOpenBasedir($searchPaths);
+    }
+
+    /**
+     * Probing a path outside of open_basedir triggers a PHP warning,
+     * which is turned into an exception with the "Debug" preset.
+     * realpath() applies the same open_basedir check to the resolved
+     * path, so a symlink or a relative path that resolves into
+     * open_basedir is kept. For a path outside of it, realpath() returns
+     * false with a warning that is silenced, because leaving the path
+     * out is the intended result.
+     */
+    protected function removePathsOutsideOpenBasedir(array $searchPaths): array
+    {
+        if (trim((string)ini_get('open_basedir')) === '') {
+            return $searchPaths;
+        }
+        return array_values(array_filter(
+            $searchPaths,
+            static fn(string $searchPath): bool => @realpath($searchPath) !== false
+        ));
     }
 
     /**

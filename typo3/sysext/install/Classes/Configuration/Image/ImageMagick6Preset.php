@@ -76,7 +76,8 @@ class ImageMagick6Preset extends AbstractImagePreset
             }
 
             $binaryPath = $path . $executable;
-            if (!file_exists($binaryPath) || !is_executable($binaryPath)) {
+            // realpath() also rejects a link leaving open_basedir, without a warning with @
+            if (@realpath($binaryPath) === false || !is_executable($binaryPath)) {
                 continue;
             }
 
