@@ -15,9 +15,9 @@ declare(strict_types=1);
  * The TYPO3 project - inspiring people to share!
  */
 
-namespace TYPO3\CMS\Frontend\Typolink;
+namespace TYPO3\CMS\Core\LinkHandling\Exception;
 
-use TYPO3\CMS\Frontend\Exception;
+use TYPO3\CMS\Core\Exception;
 
 /**
  * Exception which is thrown when a link could not be set

@@ -22,6 +22,9 @@ use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Exception\Page\RootLineException;
 use TYPO3\CMS\Core\Html\HtmlParser;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
+use TYPO3\CMS\Core\LinkHandling\LinkResult;
+use TYPO3\CMS\Core\LinkHandling\LinkResultInterface;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Pagination\PaginationInterface;
 use TYPO3\CMS\Core\Pagination\SimplePagination;
@@ -36,9 +39,6 @@ use TYPO3\CMS\Extbase\Http\ForwardResponse;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
-use TYPO3\CMS\Frontend\Typolink\LinkFactory;
-use TYPO3\CMS\Frontend\Typolink\LinkResult;
-use TYPO3\CMS\Frontend\Typolink\LinkResultInterface;
 use TYPO3\CMS\IndexedSearch\Domain\Repository\IndexSearchRepository;
 use TYPO3\CMS\IndexedSearch\Event\AfterSearchResultSetsAreGeneratedEvent;
 use TYPO3\CMS\IndexedSearch\Lexer;
@@ -100,7 +100,7 @@ class SearchController extends ActionController
         private readonly IndexSearchRepository $searchRepository,
         private readonly TypoScriptService $typoScriptService,
         private readonly Lexer $lexer,
-        private readonly LinkFactory $linkFactory,
+        private readonly LinkFactoryInterface $linkFactory,
         private readonly PageRepository $pageRepository,
         private readonly ExternalMediaTypes $externalMediaTypes,
         private readonly LanguageServiceFactory $languageServiceFactory,
@@ -983,10 +983,15 @@ class SearchController extends ActionController
             $linkConfiguration['additionalParams'] = GeneralUtility::implodeArrayForUrl('', $urlParameters);
         }
 
-        $cObj = GeneralUtility::makeInstance(ContentObjectRenderer::class);
-        $cObj->setRequest($this->request);
-        $cObj->start($row, 'pages');
-        return $this->linkFactory->create($linkText, $linkConfiguration, $cObj);
+        // Hand over the search result row, for example to listeners of AfterLinkIsGeneratedEvent
+        $contentObjectRenderer = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+        $contentObjectRenderer->setRequest($this->request);
+        $contentObjectRenderer->start($row, 'pages');
+        return $this->linkFactory->createLink(
+            $linkText,
+            $linkConfiguration,
+            $this->request->withAttribute('currentContentObject', $contentObjectRenderer)
+        );
     }
 
     /**

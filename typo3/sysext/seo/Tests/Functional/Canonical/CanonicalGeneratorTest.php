@@ -20,12 +20,15 @@ namespace TYPO3\CMS\Seo\Tests\Functional\Canonical;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DependencyInjection\Container;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
+use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
+use TYPO3\CMS\Frontend\Event\AfterLinkIsGeneratedEvent;
 use TYPO3\CMS\Frontend\Page\PageInformation;
 use TYPO3\CMS\Seo\Canonical\CanonicalGenerator;
 use TYPO3\CMS\Seo\Event\ModifyUrlForCanonicalTagEvent;
@@ -226,6 +229,35 @@ final class CanonicalGeneratorTest extends FunctionalTestCase
         self::assertSame(123, $modifyUrlForCanonicalTagEvent->getPage()->getPageId());
         self::assertInstanceOf(CanonicalGenerationDisabledException::class, $modifyUrlForCanonicalTagEvent->getCanonicalGenerationDisabledException());
         self::assertSame(1706104147, $modifyUrlForCanonicalTagEvent->getCanonicalGenerationDisabledException()->getCode());
+    }
+
+    #[Test]
+    public function linkEventReceivesCurrentPageRecord(): void
+    {
+        $contentObjectRenderer = null;
+        /** @var Container $container */
+        $container = $this->get('service_container');
+        $container->set(
+            'after-link-is-generated-listener',
+            static function (AfterLinkIsGeneratedEvent $event) use (&$contentObjectRenderer) {
+                $contentObjectRenderer = $event->getContentObjectRenderer();
+            }
+        );
+        $container->get(ListenerProvider::class)->addListener(AfterLinkIsGeneratedEvent::class, 'after-link-is-generated-listener');
+
+        $pageInformation = new PageInformation();
+        $pageInformation->setId(2);
+        $pageInformation->setPageRecord([...BackendUtility::getRecord('pages', 2), 'canonical_link' => 'https://example.com/canonical']);
+        $typoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $typoScript->setConfigArray([]);
+        $request = new ServerRequest('http://localhost/')
+            ->withAttribute('frontend.page.information', $pageInformation)
+            ->withAttribute('frontend.typoscript', $typoScript);
+        $this->get(CanonicalGenerator::class)->generate(['request' => $request]);
+
+        self::assertInstanceOf(ContentObjectRenderer::class, $contentObjectRenderer);
+        self::assertSame('pages:2', $contentObjectRenderer->currentRecord);
+        self::assertSame(2, $contentObjectRenderer->data['uid']);
     }
 
     #[Test]

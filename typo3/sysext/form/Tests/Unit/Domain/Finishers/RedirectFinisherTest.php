@@ -22,6 +22,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Http\PropagateResponseException;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Extbase\Mvc\Request;
 use TYPO3\CMS\Form\Domain\Finishers\FinisherContext;
@@ -32,7 +33,6 @@ use TYPO3\CMS\Form\Domain\Model\FormElements\ProcessableValueFormElementInterfac
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\CMS\Form\Service\FormValueResolver;
 use TYPO3\CMS\Form\Service\TranslationService;
-use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -48,14 +48,12 @@ final class RedirectFinisherTest extends UnitTestCase
     public function pageUidOptionForFinisherAcceptsVariousPageRepresentations($pageUid, int $expectedPage): void
     {
         $uriPrefix = 'https://site.test/?id=';
-        $contentObjectRendererMock = self::createStub(ContentObjectRenderer::class);
-        $contentObjectRendererMock->method('createUrl')->willReturnCallback(static function (array $conf) use ($uriPrefix): string {
+        $linkFactoryStub = self::createStub(LinkFactoryInterface::class);
+        $linkFactoryStub->method('createUrl')->willReturnCallback(static function (array $conf) use ($uriPrefix): string {
             return $uriPrefix . $conf['parameter'];
         });
 
         $serverRequest = new ServerRequest()->withAttribute('extbase', new ExtbaseRequestParameters());
-        $serverRequest = $serverRequest->withAttribute('currentContentObject', $contentObjectRendererMock);
-        $contentObjectRendererMock->setRequest($serverRequest);
         $request = new Request($serverRequest);
 
         $finisherContextMock = $this->createMock(FinisherContext::class);
@@ -65,7 +63,7 @@ final class RedirectFinisherTest extends UnitTestCase
         $translationServiceMock = self::createStub(TranslationService::class);
         $translationServiceMock->method('translateFinisherOption')->willReturnArgument(3);
 
-        $redirectFinisherMock = $this->getAccessibleMock(RedirectFinisher::class, null, [], '', false);
+        $redirectFinisherMock = $this->getAccessibleMock(RedirectFinisher::class, null, [$linkFactoryStub]);
         $redirectFinisherMock->_set('options', [
             'pageUid' => $pageUid,
         ]);
@@ -108,15 +106,13 @@ final class RedirectFinisherTest extends UnitTestCase
     #[Test]
     public function redirectTargetsKeepTheSubmittedValue(): void
     {
-        $contentObjectRendererStub = self::createStub(ContentObjectRenderer::class);
-        $contentObjectRendererStub->method('createUrl')->willReturnCallback(static function (array $conf): string {
+        $linkFactoryStub = self::createStub(LinkFactoryInterface::class);
+        $linkFactoryStub->method('createUrl')->willReturnCallback(static function (array $conf): string {
             return 'https://site.test/?id=' . $conf['parameter'] . $conf['additionalParams'] . '#' . $conf['section'];
         });
 
         $serverRequest = new ServerRequest()
-            ->withAttribute('extbase', new ExtbaseRequestParameters())
-            ->withAttribute('currentContentObject', $contentObjectRendererStub);
-        $contentObjectRendererStub->setRequest($serverRequest);
+            ->withAttribute('extbase', new ExtbaseRequestParameters());
 
         $finisherContextMock = $this->createMock(FinisherContext::class);
         $finisherContextMock->method('getRequest')->willReturn(new Request($serverRequest));
@@ -126,7 +122,7 @@ final class RedirectFinisherTest extends UnitTestCase
         $translationServiceStub = self::createStub(TranslationService::class);
         $translationServiceStub->method('translateFinisherOption')->willReturnArgument(3);
 
-        $redirectFinisherMock = $this->getAccessibleMock(RedirectFinisher::class, null, [], '', false);
+        $redirectFinisherMock = $this->getAccessibleMock(RedirectFinisher::class, null, [$linkFactoryStub]);
         $redirectFinisherMock->_set('options', [
             'pageUid' => '{topic}',
             'additionalParameters' => 'department={department}',
@@ -177,23 +173,22 @@ final class RedirectFinisherTest extends UnitTestCase
     #[Test]
     public function contentElementUidAsFragmentUsesFragmentOfRecordLink(array $options, array $recordLinkUrls, string $expectedLocation): void
     {
-        $contentObjectRendererStub = self::createStub(ContentObjectRenderer::class);
-        $contentObjectRendererStub->method('createUrl')->willReturnCallback(static function (array $conf) use ($recordLinkUrls): string {
+        $linkFactoryStub = self::createStub(LinkFactoryInterface::class);
+        $linkFactoryStub->method('createUrl')->willReturnCallback(static function (array $conf) use ($recordLinkUrls): string {
             if (str_starts_with((string)$conf['parameter'], 't3://record')) {
                 return $recordLinkUrls[$conf['parameter']] ?? '';
             }
             return 'https://site.test/?id=' . $conf['parameter'] . ($conf['section'] !== '' ? '#' . $conf['section'] : '');
         });
         $serverRequest = new ServerRequest()
-            ->withAttribute('extbase', new ExtbaseRequestParameters())
-            ->withAttribute('currentContentObject', $contentObjectRendererStub);
+            ->withAttribute('extbase', new ExtbaseRequestParameters());
         $finisherContextStub = self::createStub(FinisherContext::class);
         $finisherContextStub->method('getRequest')->willReturn(new Request($serverRequest));
         $finisherContextStub->method('getFormRuntime')->willReturn($this->buildFormRuntimeWithOptionableElement());
         $translationServiceStub = self::createStub(TranslationService::class);
         $translationServiceStub->method('translateFinisherOption')->willReturnArgument(3);
 
-        $subject = new RedirectFinisher();
+        $subject = new RedirectFinisher($linkFactoryStub);
         $subject->setOptions($options);
         $subject->injectTranslationService($translationServiceStub);
         $subject->injectFormValueResolver(new FormValueResolver($translationServiceStub));

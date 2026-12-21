@@ -18,10 +18,9 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Fluid\ViewHelpers\Uri;
 
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
 use TYPO3\CMS\Core\LinkHandling\TypolinkParameter;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
@@ -36,7 +35,8 @@ use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 final class TypolinkViewHelper extends AbstractViewHelper
 {
     public function __construct(
-        private readonly TypoLinkCodecService $typoLinkCodecService
+        private readonly TypoLinkCodecService $typoLinkCodecService,
+        private readonly LinkFactoryInterface $linkFactory,
     ) {}
 
     public function initializeArguments(): void
@@ -61,14 +61,16 @@ final class TypolinkViewHelper extends AbstractViewHelper
         $typolink = $this->typoLinkCodecService->encode(
             TypolinkParameter::createFromTypolinkParts(self::mergeTypoLinkConfiguration($parameter->toArray(), $this->arguments))->toArray()
         );
-        $request = null;
-        if ($this->renderingContext->hasAttribute(ServerRequestInterface::class)) {
-            $request = $this->renderingContext->getAttribute(ServerRequestInterface::class);
+        if ($typolink === '') {
+            return '';
         }
-        return $typolink !== '' ? self::invokeContentObjectRenderer($this->arguments, $typolink, $request) : '';
+        if (!$this->renderingContext->hasAttribute(ServerRequestInterface::class)) {
+            throw new \RuntimeException('The uri.typolink ViewHelper needs a request in the rendering context', 1797515036);
+        }
+        return $this->createUrl($this->arguments, $typolink, $this->renderingContext->getAttribute(ServerRequestInterface::class));
     }
 
-    private static function invokeContentObjectRenderer(array $arguments, string $typoLinkParameter, ?ServerRequestInterface $request): string
+    private function createUrl(array $arguments, string $typoLinkParameter, ServerRequestInterface $request): string
     {
         $addQueryString = $arguments['addQueryString'] ?? false;
         $addQueryStringExclude = $arguments['addQueryStringExclude'] ?? '';
@@ -88,11 +90,7 @@ final class TypolinkViewHelper extends AbstractViewHelper
             ];
         }
 
-        $contentObject = GeneralUtility::makeInstance(ContentObjectRenderer::class);
-        if ($request) {
-            $contentObject->setRequest($request);
-        }
-        return $contentObject->createUrl($instructions);
+        return $this->linkFactory->createUrl($instructions, $request);
     }
 
     /**

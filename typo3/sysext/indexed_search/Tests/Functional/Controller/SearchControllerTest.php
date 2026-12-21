@@ -20,6 +20,7 @@ namespace TYPO3\CMS\IndexedSearch\Tests\Functional\Controller;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Symfony\Component\DependencyInjection\Container;
 use TYPO3\CMS\Core\Context\Context;
@@ -27,6 +28,9 @@ use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\EventDispatcher\ListenerProvider;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
+use TYPO3\CMS\Core\LinkHandling\LinkResult;
+use TYPO3\CMS\Core\LinkHandling\LinkResultInterface;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Pagination\PaginationInterface;
 use TYPO3\CMS\Core\Pagination\SimplePagination;
@@ -38,6 +42,7 @@ use TYPO3\CMS\Core\TypoScript\TypoScriptService;
 use TYPO3\CMS\Core\View\ViewInterface;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Extbase\Mvc\Request;
+use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\Page\PageInformation;
 use TYPO3\CMS\Frontend\Typolink\LinkFactory;
 use TYPO3\CMS\IndexedSearch\Controller\SearchController;
@@ -330,5 +335,49 @@ final class SearchControllerTest extends FunctionalTestCase
     private function callProtectedMethod(SearchController $controller, string $method, mixed ...$arguments): mixed
     {
         return new \ReflectionMethod($controller, $method)->invoke($controller, ...$arguments);
+    }
+
+    #[Test]
+    public function linkToSearchResultHandsOverResultRow(): void
+    {
+        $linkRequest = null;
+        $linkFactory = self::createStub(LinkFactoryInterface::class);
+        $linkFactory->method('createLink')->willReturnCallback(
+            static function (string $linkText, array $linkConfiguration, ServerRequestInterface $request) use (&$linkRequest): LinkResultInterface {
+                $linkRequest = $request;
+                return new LinkResult('page', '/result');
+            }
+        );
+        $controller = new class (
+            $this->get(Context::class),
+            self::createStub(IndexSearchRepository::class),
+            self::createStub(TypoScriptService::class),
+            self::createStub(Lexer::class),
+            $linkFactory,
+            self::createStub(PageRepository::class),
+            $this->get(ExternalMediaTypes::class),
+            self::createStub(LanguageServiceFactory::class),
+        ) extends SearchController {
+            public function linkResultRow(Request $request, array $row): LinkResultInterface
+            {
+                $this->request = $request;
+                return $this->linkPage(13, $row, 'Result');
+            }
+        };
+        $pluginContentObject = $this->get(ContentObjectRenderer::class);
+        $request = new Request(
+            new ServerRequest('https://example.com/')
+                ->withAttribute('extbase', new ExtbaseRequestParameters())
+                ->withAttribute('currentContentObject', $pluginContentObject)
+        );
+        $row = ['uid' => 13, 'data_page_type' => 0, 'sys_language_uid' => 0, 'item_title' => 'Result'];
+
+        $controller->linkResultRow($request, $row);
+
+        $contentObjectRenderer = $linkRequest?->getAttribute('currentContentObject');
+        self::assertInstanceOf(ContentObjectRenderer::class, $contentObjectRenderer);
+        self::assertSame($row, $contentObjectRenderer->data);
+        self::assertSame('pages:13', $contentObjectRenderer->currentRecord);
+        self::assertSame([], $pluginContentObject->data);
     }
 }

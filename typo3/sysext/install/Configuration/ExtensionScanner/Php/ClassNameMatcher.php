@@ -2946,4 +2946,19 @@ return [
             'Breaking-110301-ExtensionManagerAsksTerInsteadOfAnImportedExtensionList.rst',
         ],
     ],
+    'TYPO3\CMS\Frontend\Typolink\LinkResult' => [
+        'restFiles' => [
+            'Deprecation-111928-MoveTypolinkResultClassesToEXTcore.rst',
+        ],
+    ],
+    'TYPO3\CMS\Frontend\Typolink\LinkResultInterface' => [
+        'restFiles' => [
+            'Deprecation-111928-MoveTypolinkResultClassesToEXTcore.rst',
+        ],
+    ],
+    'TYPO3\CMS\Frontend\Typolink\UnableToLinkException' => [
+        'restFiles' => [
+            'Deprecation-111928-MoveTypolinkResultClassesToEXTcore.rst',
+        ],
+    ],
 ];

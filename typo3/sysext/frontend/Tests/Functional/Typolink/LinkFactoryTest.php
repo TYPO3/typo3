@@ -21,6 +21,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\LinkHandling\Exception\UnableToLinkException;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -102,6 +104,75 @@ final class LinkFactoryTest extends FunctionalTestCase
         $result = $subject->create('link text', ['parameter' => 'https://internal.example _blank'], $cObject);
 
         self::assertNull($result->getAttribute('rel'));
+    }
+
+    #[Test]
+    public function linkFactoryInterfaceIsImplementedByLinkFactory(): void
+    {
+        self::assertInstanceOf(LinkFactory::class, $this->get(LinkFactoryInterface::class));
+    }
+
+    #[Test]
+    public function createLinkWorksWithoutContentObjectInRequest(): void
+    {
+        $result = $this->get(LinkFactoryInterface::class)->createLink(
+            'link text',
+            ['parameter' => 'https://example.com _blank'],
+            $this->buildRequestWithTypoScriptConfigArray([])
+        );
+
+        self::assertSame('https://example.com', $result->getUrl());
+        self::assertSame('link text', $result->getLinkText());
+        self::assertSame('noreferrer', $result->getAttribute('rel'));
+    }
+
+    #[Test]
+    public function createLinkResolvesFieldsOfCurrentContentObjectInRequest(): void
+    {
+        $request = $this->buildRequestWithTypoScriptConfigArray([]);
+        $cObject = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+        $cObject->setRequest($request);
+        $cObject->start(['header_link' => 'https://example.org/'], 'tt_content');
+        $request = $request->withAttribute('currentContentObject', $cObject);
+
+        $result = $this->get(LinkFactoryInterface::class)->createLink('link text', ['parameter.' => ['field' => 'header_link']], $request);
+
+        self::assertSame('https://example.org/', $result->getUrl());
+    }
+
+    #[Test]
+    public function createLinkUsesGivenRequestOverRequestOfCurrentContentObject(): void
+    {
+        $cObject = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+        $cObject->setRequest($this->buildRequestWithTypoScriptConfigArray([]));
+        $request = $this->buildRequestWithTypoScriptConfigArray(['linkSecurityRelValue' => 'noopener'])
+            ->withAttribute('currentContentObject', $cObject);
+
+        $result = $this->get(LinkFactoryInterface::class)->createLink('link text', ['parameter' => 'https://example.com _blank'], $request);
+
+        self::assertSame('noopener', $result->getAttribute('rel'));
+    }
+
+    #[Test]
+    public function createLinkThrowsIfNoLinkCanBeCreated(): void
+    {
+        $this->expectException(UnableToLinkException::class);
+        $this->get(LinkFactoryInterface::class)->createLink('link text', ['parameter' => ''], $this->buildRequestWithTypoScriptConfigArray([]));
+    }
+
+    #[Test]
+    public function createUrlReturnsUrl(): void
+    {
+        self::assertSame(
+            'https://example.com',
+            $this->get(LinkFactoryInterface::class)->createUrl(['parameter' => 'https://example.com'], $this->buildRequestWithTypoScriptConfigArray([]))
+        );
+    }
+
+    #[Test]
+    public function createUrlReturnsEmptyStringIfNoLinkCanBeCreated(): void
+    {
+        self::assertSame('', $this->get(LinkFactoryInterface::class)->createUrl(['parameter' => ''], $this->buildRequestWithTypoScriptConfigArray([])));
     }
 
     /**

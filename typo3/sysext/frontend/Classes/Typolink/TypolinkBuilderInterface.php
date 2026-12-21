@@ -18,6 +18,8 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Frontend\Typolink;
 
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\LinkHandling\Exception\UnableToLinkException;
+use TYPO3\CMS\Core\LinkHandling\LinkResultInterface;
 
 /**
  * Used to generate a link to a page or file, an external URL or any other protocol

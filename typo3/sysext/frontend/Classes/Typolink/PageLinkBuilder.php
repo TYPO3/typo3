@@ -44,6 +44,9 @@ use TYPO3\CMS\Core\Exception\Page\PageReferenceResolvingReachedIterationLimitExc
 use TYPO3\CMS\Core\Exception\Page\RootLineException;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\LinkHandling\Exception\UnableToLinkException;
+use TYPO3\CMS\Core\LinkHandling\LinkResult;
+use TYPO3\CMS\Core\LinkHandling\LinkResultInterface;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\LinkHandling\PageTypeLinkResolver;
 use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;

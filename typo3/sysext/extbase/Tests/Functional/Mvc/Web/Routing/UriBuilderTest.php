@@ -253,29 +253,28 @@ final class UriBuilderTest extends FunctionalTestCase
     }
 
     /**
-     * Building a frontend URI without a ContentObjectRenderer on the request fails with the dedicated
-     * exception, before anything else about the request is looked at.
+     * A frontend URI only needs the request, a ContentObjectRenderer in the request is optional.
      */
     #[Test]
-    public function frontendWithoutContentObjectRendererThrows(): void
+    public function frontendUriIsBuiltWithoutContentObjectRendererInRequest(): void
     {
         // Given
+        $site = $this->get(SiteFinder::class)->getSiteByRootPageId(1);
         $request = new Request(
             new ServerRequest(new Uri('http://127.0.0.1/'), 'GET')
                 ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE)
+                ->withAttribute('site', $site)
                 ->withAttribute('extbase', new ExtbaseRequestParameters())
         );
         $subject = $this->get(UriBuilder::class);
         $subject->setRequest($request);
         $subject->setTargetPageUid(2);
 
-        // Then
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionCode(1779442754);
-        $this->expectExceptionMessage('Extbase UriBuilder needs a ContentObjectRenderer on its request');
-
         // When
-        $subject->build();
+        $url = $subject->build();
+
+        // Then
+        self::assertSame('/contact', $url);
     }
 
     /**

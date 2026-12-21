@@ -26,11 +26,10 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\ImmediateResponseException;
 use TYPO3\CMS\Core\Http\RedirectResponse;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3\CMS\Core\LinkHandling\PageTypeLinkResolver;
 use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Core\Site\SiteFinder;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 use TYPO3\CMS\Frontend\Controller\ErrorController;
 use TYPO3\CMS\Frontend\Page\PageAccessFailureReasons;
 
@@ -46,6 +45,7 @@ readonly class ShortcutAndMountPointRedirect implements MiddlewareInterface
         protected LoggerInterface $logger,
         protected SiteFinder $siteFinder,
         protected ErrorController $errorController,
+        protected LinkFactoryInterface $linkFactory,
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -175,13 +175,11 @@ readonly class ShortcutAndMountPointRedirect implements MiddlewareInterface
         if ($type) {
             $parameter .= ',' . $type;
         }
-        $contentObjectRenderer = GeneralUtility::makeInstance(ContentObjectRenderer::class);
-        $contentObjectRenderer->setRequest($request);
-        return $contentObjectRenderer->createUrl([
+        return $this->linkFactory->createUrl([
             'parameter' => $parameter,
             'addQueryString' => 'untrusted',
             'addQueryString.' => ['exclude' => 'id,type,L,_language'],
             'forceAbsoluteUrl' => true,
-        ]);
+        ], $request);
     }
 }

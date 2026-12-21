@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Fluid\Tests\Unit\ViewHelpers\Uri;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
 use TYPO3\CMS\Fluid\ViewHelpers\Uri\TypolinkViewHelper;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -87,7 +88,7 @@ final class TypolinkViewHelperTest extends UnitTestCase
         $mock = \Closure::bind(static function (TypolinkViewHelper $typolinkViewHelper) use ($decodedConfiguration, &$result) {
             $result = $typolinkViewHelper->mergeTypoLinkConfiguration($decodedConfiguration, []);
         }, null, TypolinkViewHelper::class);
-        $mock(new TypolinkViewHelper(new TypoLinkCodecService(self::createStub(EventDispatcherInterface::class))));
+        $mock(new TypolinkViewHelper(new TypoLinkCodecService(self::createStub(EventDispatcherInterface::class)), self::createStub(LinkFactoryInterface::class)));
         self::assertSame($decodedConfiguration, $result);
     }
 
@@ -185,7 +186,7 @@ final class TypolinkViewHelperTest extends UnitTestCase
         $mock = \Closure::bind(static function (TypolinkViewHelper $typolinkViewHelper) use ($decodedConfiguration, $viewHelperArguments, &$result) {
             $result = $typolinkViewHelper->mergeTypoLinkConfiguration($decodedConfiguration, $viewHelperArguments);
         }, null, TypolinkViewHelper::class);
-        $mock(new TypolinkViewHelper(new TypoLinkCodecService(self::createStub(EventDispatcherInterface::class))));
+        $mock(new TypolinkViewHelper(new TypoLinkCodecService(self::createStub(EventDispatcherInterface::class)), self::createStub(LinkFactoryInterface::class)));
         self::assertSame($expectation, $result);
     }
 }

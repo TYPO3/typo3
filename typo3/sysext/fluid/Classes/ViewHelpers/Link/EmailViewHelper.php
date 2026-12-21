@@ -20,8 +20,8 @@ namespace TYPO3\CMS\Fluid\ViewHelpers\Link;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Http\ApplicationType;
 use TYPO3\CMS\Core\LinkHandling\EmailLinkHandler;
-use TYPO3\CMS\Frontend\Typolink\LinkFactory;
-use TYPO3\CMS\Frontend\Typolink\UnableToLinkException;
+use TYPO3\CMS\Core\LinkHandling\Exception\UnableToLinkException;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractTagBasedViewHelper;
 
 /**
@@ -43,7 +43,7 @@ final class EmailViewHelper extends AbstractTagBasedViewHelper
 
     public function __construct(
         private readonly EmailLinkHandler $emailLinkHandler,
-        private readonly LinkFactory $linkFactory,
+        private readonly LinkFactoryInterface $linkFactory,
     ) {
         parent::__construct();
     }
@@ -68,7 +68,7 @@ final class EmailViewHelper extends AbstractTagBasedViewHelper
         if ($request !== null && ApplicationType::fromRequest($request)->isFrontend()) {
             // If there is no request, backend is assumed.
             try {
-                $linkResult = $this->linkFactory->create($linkText, ['parameter' => $linkHref], $request->getAttribute('currentContentObject'));
+                $linkResult = $this->linkFactory->createLink($linkText, ['parameter' => $linkHref], $request);
                 $linkText = (string)$linkResult->getLinkText();
                 $attributes = $linkResult->getAttributes();
             } catch (UnableToLinkException) {

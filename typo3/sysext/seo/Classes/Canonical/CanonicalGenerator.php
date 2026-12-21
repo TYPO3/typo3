@@ -23,6 +23,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Domain\Page;
 use TYPO3\CMS\Core\Domain\RecordFactory;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3\CMS\Core\MetaTag\MetaTagManagerRegistry;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\RootlineUtility;
@@ -44,6 +45,7 @@ readonly class CanonicalGenerator
         private MetaTagManagerRegistry $metaTagManagerRegistry,
         private RecordFactory $recordFactory,
         private PageRepository $pageRepository,
+        private LinkFactoryInterface $linkFactory,
     ) {}
 
     public function generate(array $params): void
@@ -91,14 +93,11 @@ readonly class CanonicalGenerator
     protected function checkForCanonicalLink(ServerRequestInterface $request): string
     {
         $pageRecord = $request->getAttribute('frontend.page.information')->getPageRecord();
-        $cObj = GeneralUtility::makeInstance(ContentObjectRenderer::class);
-        $cObj->setRequest($request);
-        $cObj->start($pageRecord, 'pages');
         if (!empty($pageRecord['canonical_link'])) {
-            return $cObj->createUrl([
+            return $this->createUrlForPage([
                 'parameter' => $pageRecord['canonical_link'],
                 'forceAbsoluteUrl' => true,
-            ]);
+            ], $request);
         }
         return '';
     }
@@ -115,13 +114,10 @@ readonly class CanonicalGenerator
                 if (!empty($targetPageRecord['canonical_link'])) {
                     $targetPid = $targetPageRecord['canonical_link'];
                 }
-                $cObj = GeneralUtility::makeInstance(ContentObjectRenderer::class);
-                $cObj->setRequest($request);
-                $cObj->start($request->getAttribute('frontend.page.information')->getPageRecord(), 'pages');
-                return $cObj->createUrl([
+                return $this->createUrlForPage([
                     'parameter' => $targetPid,
                     'forceAbsoluteUrl' => true,
-                ]);
+                ], $request);
             }
         }
         return '';
@@ -143,10 +139,7 @@ readonly class CanonicalGenerator
         $pageInformation = clone $pageInformation;
         $pageInformation->setMountPoint('');
         $request = $request->withAttribute('frontend.page.information', $pageInformation);
-        $cObj = GeneralUtility::makeInstance(ContentObjectRenderer::class);
-        $cObj->setRequest($request);
-        $cObj->start($pageInformation->getPageRecord(), 'pages');
-        return $cObj->createUrl([
+        return $this->createUrlForPage([
             'parameter' => $id . ',' . $request->getAttribute('routing')->getPageType(),
             'forceAbsoluteUrl' => true,
             'addQueryString' => true,
@@ -160,7 +153,21 @@ readonly class CanonicalGenerator
                     )
                 ),
             ],
-        ]);
+        ], $request);
+    }
+
+    /**
+     * Hands over the record of the current page, for example to listeners of AfterLinkIsGeneratedEvent
+     */
+    private function createUrlForPage(array $linkConfiguration, ServerRequestInterface $request): string
+    {
+        $contentObjectRenderer = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+        $contentObjectRenderer->setRequest($request);
+        $contentObjectRenderer->start($request->getAttribute('frontend.page.information')->getPageRecord(), 'pages');
+        return $this->linkFactory->createUrl(
+            $linkConfiguration,
+            $request->withAttribute('currentContentObject', $contentObjectRenderer)
+        );
     }
 
     protected function isPageWithinSiteRoot(int $id): bool

@@ -22,8 +22,8 @@ use TYPO3\CMS\Core\Cache\Frontend\NullFrontend;
 use TYPO3\CMS\Core\Domain\Page;
 use TYPO3\CMS\Core\Domain\RecordInterface;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
+use TYPO3\CMS\Core\LinkHandling\LinkResultInterface;
 use TYPO3\CMS\Frontend\ContentObject\Menu\AbstractMenuContentObject;
-use TYPO3\CMS\Frontend\Typolink\LinkResultInterface;
 
 final class AbstractMenuContentObjectFixture extends AbstractMenuContentObject
 {

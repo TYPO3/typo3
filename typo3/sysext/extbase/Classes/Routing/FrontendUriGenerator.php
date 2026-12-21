@@ -21,8 +21,8 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3\CMS\Extbase\Service\ExtensionService;
-use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 
 /**
  * @internal only to be used within Extbase, not part of TYPO3 Core API.
@@ -33,6 +33,7 @@ readonly class FrontendUriGenerator
     public function __construct(
         private DomainObjectArgumentsConverter $domainObjectArgumentsConverter,
         private ExtensionService $extensionService,
+        private LinkFactoryInterface $linkFactory,
     ) {}
 
     public function generate(FrontendLinkTarget $linkTarget, ServerRequestInterface $request, ?FrontendUriGeneratorOptions $uriGeneratorOptions = null, ?string $extensionName = null): UriInterface
@@ -90,11 +91,6 @@ readonly class FrontendUriGenerator
             }
         }
 
-        $contentObjectRenderer = $request->getAttribute('currentContentObject');
-        if (!$contentObjectRenderer instanceof ContentObjectRenderer) {
-            throw new \RuntimeException('Extbase UriBuilder needs a ContentObjectRenderer on its request', 1779442754);
-        }
-
-        return new Uri($contentObjectRenderer->createUrl($typolinkConfiguration));
+        return new Uri($this->linkFactory->createUrl($typolinkConfiguration, $request));
     }
 }

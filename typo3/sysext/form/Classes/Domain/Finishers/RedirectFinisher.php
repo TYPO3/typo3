@@ -19,6 +19,7 @@ namespace TYPO3\CMS\Form\Domain\Finishers;
 
 use TYPO3\CMS\Core\Http\PropagateResponseException;
 use TYPO3\CMS\Core\Http\RedirectResponse;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 
@@ -38,6 +39,10 @@ class RedirectFinisher extends AbstractFinisher
         'statusCode' => 303,
         'fragment' => '',
     ];
+
+    public function __construct(
+        protected readonly ?LinkFactoryInterface $linkFactory = null,
+    ) {}
 
     /**
      * Executes this finisher
@@ -68,9 +73,9 @@ class RedirectFinisher extends AbstractFinisher
      */
     protected function getFragmentOfRecordLink(int $uid): string
     {
-        $url = $this->finisherContext->getRequest()->getAttribute('currentContentObject')->createUrl([
+        $url = $this->getLinkFactory()->createUrl([
             'parameter' => 't3://record?identifier=content&uid=' . $uid,
-        ]);
+        ], $this->finisherContext->getRequest());
         return (string)parse_url($url, PHP_URL_FRAGMENT);
     }
 
@@ -88,11 +93,11 @@ class RedirectFinisher extends AbstractFinisher
      */
     protected function redirect(int $pageUid, string $additionalParameters, string $fragment, int $statusCode): never
     {
-        $redirectUri = $this->finisherContext->getRequest()->getAttribute('currentContentObject')->createUrl([
+        $redirectUri = $this->getLinkFactory()->createUrl([
             'parameter' => $pageUid,
             'additionalParams' => $additionalParameters,
             'section' => $fragment,
-        ]);
+        ], $this->finisherContext->getRequest());
         $this->redirectToUri($redirectUri, $statusCode);
     }
 
@@ -124,5 +129,10 @@ class RedirectFinisher extends AbstractFinisher
     protected function addBaseUriIfNecessary(string $uri): string
     {
         return GeneralUtility::locationHeaderUrl($uri, $this->finisherContext->getRequest());
+    }
+
+    private function getLinkFactory(): LinkFactoryInterface
+    {
+        return $this->linkFactory ?? GeneralUtility::makeInstance(LinkFactoryInterface::class);
     }
 }

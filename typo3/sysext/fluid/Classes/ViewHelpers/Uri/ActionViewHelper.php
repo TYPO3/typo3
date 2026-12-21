@@ -19,13 +19,12 @@ namespace TYPO3\CMS\Fluid\ViewHelpers\Uri;
 
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Http\ApplicationType;
+use TYPO3\CMS\Core\LinkHandling\Exception\UnableToLinkException;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
+use TYPO3\CMS\Core\LinkHandling\LinkResultInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\RequestInterface as ExtbaseRequestInterface;
 use TYPO3\CMS\Extbase\Mvc\Web\Routing\UriBuilder as ExtbaseUriBuilder;
-use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
-use TYPO3\CMS\Frontend\Typolink\LinkFactory;
-use TYPO3\CMS\Frontend\Typolink\LinkResultInterface;
-use TYPO3\CMS\Frontend\Typolink\UnableToLinkException;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 use TYPO3Fluid\Fluid\Core\ViewHelper\MissingArgumentException;
 
@@ -175,10 +174,7 @@ final class ActionViewHelper extends AbstractViewHelper
         }
 
         try {
-            $cObj = GeneralUtility::makeInstance(ContentObjectRenderer::class);
-            $cObj->setRequest($request);
-            $linkFactory = GeneralUtility::makeInstance(LinkFactory::class);
-            return $linkFactory->create($childContent, $typolinkConfiguration, $cObj);
+            return GeneralUtility::makeInstance(LinkFactoryInterface::class)->createLink($childContent, $typolinkConfiguration, $request);
         } catch (UnableToLinkException) {
             return null;
         }

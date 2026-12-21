@@ -22,14 +22,13 @@ use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Routing\UriBuilder as BackendUriBuilder;
 use TYPO3\CMS\Core\Http\ApplicationType;
+use TYPO3\CMS\Core\LinkHandling\Exception\UnableToLinkException;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Extbase\Mvc\RequestInterface as ExtbaseRequestInterface;
 use TYPO3\CMS\Extbase\Mvc\Web\Routing\UriBuilder as ExtbaseUriBuilder;
-use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
-use TYPO3\CMS\Frontend\Typolink\LinkFactory;
-use TYPO3\CMS\Frontend\Typolink\UnableToLinkException;
 use TYPO3Fluid\Fluid\Core\ViewHelper\AbstractViewHelper;
 
 /**
@@ -45,7 +44,7 @@ final class PageViewHelper extends AbstractViewHelper
 {
     public function __construct(
         private readonly BackendUriBuilder $backendUriBuilder,
-        private readonly LinkFactory $linkFactory,
+        private readonly LinkFactoryInterface $linkFactory,
     ) {}
 
     public function initializeArguments(): void
@@ -173,9 +172,7 @@ final class PageViewHelper extends AbstractViewHelper
         }
 
         try {
-            $cObj = GeneralUtility::makeInstance(ContentObjectRenderer::class);
-            $cObj->setRequest($request);
-            $linkResult = $this->linkFactory->create((string)$renderChildrenClosure(), $typolinkConfiguration, $cObj);
+            $linkResult = $this->linkFactory->createLink((string)$renderChildrenClosure(), $typolinkConfiguration, $request);
             return $linkResult->getUrl();
         } catch (UnableToLinkException) {
             return (string)$renderChildrenClosure();

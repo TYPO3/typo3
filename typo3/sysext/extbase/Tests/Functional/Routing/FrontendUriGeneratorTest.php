@@ -25,6 +25,7 @@ use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\ServerRequestFactory;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
 use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
@@ -93,7 +94,8 @@ final class FrontendUriGeneratorTest extends FunctionalTestCase
 
         $this->frontendUriGenerator = new FrontendUriGenerator(
             new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')),
-            $extensionServiceStub
+            $extensionServiceStub,
+            $this->get(LinkFactoryInterface::class),
         );
     }
 
@@ -214,7 +216,7 @@ final class FrontendUriGeneratorTest extends FunctionalTestCase
     public function withFormatMappedToDefaultPageTypeRendersNoPageType(): void
     {
         // Given
-        $this->frontendUriGenerator = new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class));
+        $this->frontendUriGenerator = new FrontendUriGenerator(new DomainObjectArgumentsConverter(new ReflectionService(new NullFrontend('extbase'), 'converter-test')), self::createStub(ExtensionService::class), $this->get(LinkFactoryInterface::class));
         $linkTarget = new FrontendLinkTarget(1)->withFormat('txt');
 
         // When

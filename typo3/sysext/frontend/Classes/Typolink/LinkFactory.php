@@ -20,8 +20,13 @@ namespace TYPO3\CMS\Frontend\Typolink;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
+use TYPO3\CMS\Core\LinkHandling\Exception\UnableToLinkException;
 use TYPO3\CMS\Core\LinkHandling\Exception\UnknownLinkHandlerException;
+use TYPO3\CMS\Core\LinkHandling\LinkFactoryInterface;
+use TYPO3\CMS\Core\LinkHandling\LinkResult;
+use TYPO3\CMS\Core\LinkHandling\LinkResultInterface;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
 use TYPO3\CMS\Core\Page\AssetCollector;
@@ -36,7 +41,8 @@ use TYPO3\CMS\Frontend\Event\AfterLinkIsGeneratedEvent;
  * Contains all logic for the infamous typolink() functionality.
  */
 #[Autoconfigure(public: true)]
-readonly class LinkFactory
+#[AsAlias(LinkFactoryInterface::class, public: true)]
+readonly class LinkFactory implements LinkFactoryInterface
 {
     use DefaultJavaScriptAssetTrait;
 
@@ -112,6 +118,33 @@ readonly class LinkFactory
         $event = new AfterLinkIsGeneratedEvent($linkResult, $contentObjectRenderer, $linkConfiguration);
         $event = $this->eventDispatcher->dispatch($event);
         return $event->getLinkResult();
+    }
+
+    /**
+     * Uses the content object of the request to resolve stdWrap properties
+     * like "parameter.field", but always in the context of the given request.
+     *
+     * @throws UnableToLinkException
+     */
+    public function createLink(string $linkText, array $linkConfiguration, ServerRequestInterface $request): LinkResultInterface
+    {
+        $contentObjectRenderer = $request->getAttribute('currentContentObject');
+        if ($contentObjectRenderer instanceof ContentObjectRenderer) {
+            $contentObjectRenderer = clone $contentObjectRenderer;
+        } else {
+            $contentObjectRenderer = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+        }
+        $contentObjectRenderer->setRequest($request);
+        return $this->create($linkText, $linkConfiguration, $contentObjectRenderer);
+    }
+
+    public function createUrl(array $linkConfiguration, ServerRequestInterface $request): string
+    {
+        try {
+            return $this->createLink('', $linkConfiguration, $request)->getUrl();
+        } catch (UnableToLinkException) {
+            return '';
+        }
     }
 
     /**
