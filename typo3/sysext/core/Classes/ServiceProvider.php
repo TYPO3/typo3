@@ -502,7 +502,6 @@ class ServiceProvider extends AbstractServiceProvider
             $container->get(Cache\CacheManager::class)->getCache('runtime'),
             $container->get(Localization\TranslationDomainMapper::class),
             $container->get(Localization\LabelFileResolver::class),
-            $container->get(Localization\TranslationDomainResolver::class),
         ]);
     }
 

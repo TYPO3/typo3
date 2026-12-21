@@ -20,10 +20,10 @@ namespace TYPO3\CMS\Core\Tests\Functional\Localization;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
-use TYPO3\CMS\Core\Cache\Backend\NullBackend;
 use TYPO3\CMS\Core\Cache\Backend\TransientMemoryBackend;
 use TYPO3\CMS\Core\Cache\Frontend\VariableFrontend;
 use TYPO3\CMS\Core\Localization\LabelFileResolver;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Localization\TranslationDomainMapper;
 use TYPO3\CMS\Core\Localization\TranslationDomainResolver;
 use TYPO3\CMS\Core\Package\PackageManager;
@@ -55,7 +55,7 @@ final class TranslationDomainMapperTest extends FunctionalTestCase
             'caching' => [
                 'cacheConfigurations' => [
                     'l10n' => [
-                        'backend' => NullBackend::class,
+                        'backend' => TransientMemoryBackend::class,
                     ],
                 ],
             ],
@@ -432,6 +432,60 @@ final class TranslationDomainMapperTest extends FunctionalTestCase
         self::assertSame($messagesRef, $subject->mapDomainToFileName($messagesRef));
 
         // Both files are accessible directly, collision only affects domain-based lookup
+    }
+
+    public static function labelsOfCollidingFilesDataProvider(): \Generator
+    {
+        $path = 'LLL:EXT:test_translation_domain/Resources/Private/Language/';
+        yield 'locallang.xlf by path, then messages domain' => [
+            [
+                $path . 'locallang.xlf:test.message' => 'Test Message',
+                'test_translation_domain.messages:conflict.test' => 'From messages.xlf',
+            ],
+        ];
+        yield 'messages domain, then locallang.xlf by path' => [
+            [
+                'test_translation_domain.messages:conflict.test' => 'From messages.xlf',
+                $path . 'locallang.xlf:test.message' => 'Test Message',
+            ],
+        ];
+        yield 'locallang_tabs.xlf by path, then tabs domain' => [
+            [
+                $path . 'locallang_tabs.xlf:conflict.tabs' => 'From locallang_tabs.xlf',
+                'test_translation_domain.tabs:conflict.test' => 'From tabs.xlf',
+            ],
+        ];
+        yield 'tabs domain, then locallang_tabs.xlf by path' => [
+            [
+                'test_translation_domain.tabs:conflict.test' => 'From tabs.xlf',
+                $path . 'locallang_tabs.xlf:conflict.tabs' => 'From locallang_tabs.xlf',
+            ],
+        ];
+        yield 'labels of one file do not leak into the other' => [
+            [
+                $path . 'locallang.xlf:test.message' => 'Test Message',
+                $path . 'messages.xlf:conflict.test' => 'From messages.xlf',
+                $path . 'locallang.xlf:conflict.test' => '',
+                'test_translation_domain.messages:test.message' => '',
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $expectedLabels label references in the order they are resolved
+     */
+    #[DataProvider('labelsOfCollidingFilesDataProvider')]
+    #[Test]
+    public function labelsOfCollidingFilesAreResolvedIndependentOfLoadingOrder(array $expectedLabels): void
+    {
+        $subject = $this->get(LanguageServiceFactory::class)->create('en');
+
+        $labels = [];
+        foreach (array_keys($expectedLabels) as $reference) {
+            $labels[$reference] = $subject->sL($reference);
+        }
+
+        self::assertSame($expectedLabels, $labels);
     }
 
     /**

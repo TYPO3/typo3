@@ -88,7 +88,6 @@ trait PageRendererFactoryTrait
                     new NullFrontend('runtime'),
                     $labelMapperStub,
                     new LabelFileResolver($packageManager, new TranslationDomainResolver()),
-                    new TranslationDomainResolver(),
                 ),
                 new NullFrontend('null')
             ),

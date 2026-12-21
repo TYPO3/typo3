@@ -65,7 +65,6 @@ readonly class LocalizationFactory
         protected FrontendInterface $runtimeCache,
         protected TranslationDomainMapper $translationDomainMapper,
         protected LabelFileResolver $labelFileResolver,
-        protected TranslationDomainResolver $translationDomainResolver,
     ) {
         foreach ($GLOBALS['TYPO3_CONF_VARS']['LANG']['loader'] ?? [] as $key => $loader) {
             if (class_exists($loader)) {
@@ -94,8 +93,8 @@ readonly class LocalizationFactory
      */
     public function warmupTranslatorResource(string $fileReference, Locale $locale): void
     {
-        [$fileReference, $domainName, $allLanguageKeysAsOrderedFallback] = $this->computeFileDomainAndFallbacks($fileReference, $locale);
-        $this->loadLanguagesIntoSymfonyTranslator($fileReference, $domainName, $allLanguageKeysAsOrderedFallback);
+        [$fileReference, $allLanguageKeysAsOrderedFallback] = $this->computeFileAndFallbacks($fileReference, $locale);
+        $this->loadLanguagesIntoSymfonyTranslator($fileReference, $allLanguageKeysAsOrderedFallback);
     }
 
     /**
@@ -139,8 +138,8 @@ readonly class LocalizationFactory
     {
         $languageKey = $locale->getName();
 
-        [$fileReference, $domainName, $allLanguageKeysAsOrderedFallback] = $this->computeFileDomainAndFallbacks($fileReference, $locale);
-        $systemCacheIdentifier = md5($domainName . $languageKey . serialize($allLanguageKeysAsOrderedFallback));
+        [$fileReference, $allLanguageKeysAsOrderedFallback] = $this->computeFileAndFallbacks($fileReference, $locale);
+        $systemCacheIdentifier = md5($fileReference . $languageKey . serialize($allLanguageKeysAsOrderedFallback));
 
         // If the content is in system cache, put it in runtime cache and use it
         if (!$renewCache) {
@@ -151,14 +150,14 @@ readonly class LocalizationFactory
         }
 
         // Add files for all locales to Symfony Translator catalogue - order does not matter here.
-        $this->loadLanguagesIntoSymfonyTranslator($fileReference, $domainName, $allLanguageKeysAsOrderedFallback);
+        $this->loadLanguagesIntoSymfonyTranslator($fileReference, $allLanguageKeysAsOrderedFallback);
 
         // Set order of fallback locales in Symfony Translator.
         if ($this->translator->getFallbackLocales() !== $allLanguageKeysAsOrderedFallback) {
             // Performance: Setting fallbacks clears all catalogues, which results in computational expensive regeneration of catalogues!
             $this->translator->setFallbackLocales($allLanguageKeysAsOrderedFallback);
         }
-        $labels = $this->loadWithSymfonyTranslator($languageKey, $domainName);
+        $labels = $this->loadWithSymfonyTranslator($languageKey, $fileReference);
 
         // Cache processed data
         $this->systemCache->set($systemCacheIdentifier, $labels);
@@ -167,11 +166,11 @@ readonly class LocalizationFactory
     }
 
     /**
-     * Prepares file reference, domain, language fallbacks
+     * Prepares file reference and language fallbacks
      *
-     * @return array{string, string, array<string>}
+     * @return array{string, array<string>}
      */
-    protected function computeFileDomainAndFallbacks(string $fileReference, Locale $locale): array
+    protected function computeFileAndFallbacks(string $fileReference, Locale $locale): array
     {
         if (in_array($fileReference, self::DEPRECATED_FILES)) {
             trigger_error(
@@ -185,10 +184,9 @@ readonly class LocalizationFactory
         }
 
         $fileReference = $this->translationDomainMapper->mapDomainToFileName($fileReference);
-        $domainName = $this->translationDomainResolver->mapFileNameToDomain($fileReference);
         $allLanguageKeysAsOrderedFallback = $this->computeAllLanguageKeys($locale);
 
-        return [$fileReference, $domainName, $allLanguageKeysAsOrderedFallback];
+        return [$fileReference, $allLanguageKeysAsOrderedFallback];
     }
 
     protected function computeAllLanguageKeys(Locale $locale): array
@@ -213,30 +211,32 @@ readonly class LocalizationFactory
     /**
      * Load languages into Symfony Translator
      */
-    protected function loadLanguagesIntoSymfonyTranslator(string $fileReference, string $domainName, array $allLanguageKeysAsOrderedFallback): void
+    protected function loadLanguagesIntoSymfonyTranslator(string $fileReference, array $allLanguageKeysAsOrderedFallback): void
     {
         // Add files for all locales to Symfony Translator catalogue - order does not matter here.
         foreach ($allLanguageKeysAsOrderedFallback as $currentLanguageKey) {
-            $this->loadFilesIntoSymfonyTranslator($fileReference, $currentLanguageKey, $domainName);
+            $this->loadFilesIntoSymfonyTranslator($fileReference, $currentLanguageKey);
         }
     }
 
     /**
      * Load files into Symfony Translator
+     *
+     * The file reference is used as catalogue domain, as multiple files can map to the same translation domain.
      */
-    protected function loadFilesIntoSymfonyTranslator(string $fileReference, string $languageKey, string $domainName): void
+    protected function loadFilesIntoSymfonyTranslator(string $fileReference, string $languageKey): void
     {
         // Early exit if this file+locale combination has already been fully processed (including overrides).
         // This avoids redundant resolveFileReference() and getOverrideFilePaths() calls when processing
         // fallback locales that have already been loaded for previous files.
-        $loadedCacheIdentifier = 'localization-factory-loaded-' . md5($fileReference . '-' . $languageKey . '-' . $domainName);
+        $loadedCacheIdentifier = 'localization-factory-loaded-' . md5($fileReference . '-' . $languageKey);
         if ($this->runtimeCache->has($loadedCacheIdentifier)) {
             return;
         }
 
         // Firstly, load language into catalogue.
         try {
-            $this->addFileReferenceToTranslator($fileReference, $languageKey, $domainName);
+            $this->addFileReferenceToTranslator($fileReference, $languageKey, $fileReference);
         } catch (FileNotFoundException) {
             // Run localization override, regardless of file reference not found.
         }
@@ -245,7 +245,7 @@ readonly class LocalizationFactory
         $overrideFiles = $this->labelFileResolver->getOverrideFilePaths($fileReference, $languageKey);
         foreach ($overrideFiles as $overrideFile) {
             try {
-                $this->addFileReferenceToTranslator($overrideFile, $languageKey, $domainName);
+                $this->addFileReferenceToTranslator($overrideFile, $languageKey, $fileReference);
             } catch (FileNotFoundException) {
             }
         }

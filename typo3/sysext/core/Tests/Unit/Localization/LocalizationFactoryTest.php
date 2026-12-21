@@ -58,7 +58,6 @@ final class LocalizationFactoryTest extends UnitTestCase
             new NullFrontend('runtime'),
             $labelMapperMock,
             new LabelFileResolver($packageManagerMock, new TranslationDomainResolver()),
-            new TranslationDomainResolver(),
         );
         $result = $subject->getParsedData(__DIR__ . '/Fixtures/locallang.invalid', 'en');
 
@@ -97,7 +96,6 @@ final class LocalizationFactoryTest extends UnitTestCase
             new NullFrontend('runtime'),
             $labelMapperMock,
             new LabelFileResolver($packageManagerMock, new TranslationDomainResolver()),
-            new TranslationDomainResolver(),
         );
         $result = $subject->getParsedData('EXT:core/Tests/Unit/Localization/Fixtures/locallang.xlf', 'en');
 
@@ -133,7 +131,6 @@ final class LocalizationFactoryTest extends UnitTestCase
             new NullFrontend('runtime'),
             $labelMapperMock,
             new LabelFileResolver($packageManagerMock, new TranslationDomainResolver()),
-            new TranslationDomainResolver(),
         );
         $subject->getParsedData($testFile, 'en');
     }
