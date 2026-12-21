@@ -105,7 +105,8 @@ class TcaInline extends AbstractDatabaseRecordProvider implements FormDataProvid
     {
         if ($result['inlineFirstPid'] === null) {
             $table = $result['tableName'];
-            $row = $result['databaseRow'];
+            // In a FlexForm segment databaseRow holds the flex values, a field named "pid" is not the page id
+            $row = empty($result['flexParentDatabaseRow']) ? $result['databaseRow'] : ['uid' => $result['databaseRow']['uid']];
             // If the parent is a page, use the uid(!) of the (new?) page as pid for the child records:
             if ($table === 'pages') {
                 $liveVersionId = BackendUtility::getLiveVersionIdOfRecord('pages', $row['uid']);
