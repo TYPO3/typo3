@@ -92,6 +92,11 @@ export class ModeStep implements WizardStepInterface, WizardStepValueInterface, 
           }
         }
 
+        // The mode only applies to content elements, the page translation itself is always connected
+        if (modes.length > 0 && this.context.recordType === 'pages' && (this.context.getStoreData('selectedRecordUids') ?? []).length === 0) {
+          shouldAutoAdvance = true;
+        }
+
         // Dispatch auto-advance if needed (only once)
         if (shouldAutoAdvance && !this.hasDispatchedAutoAdvance) {
           this.hasDispatchedAutoAdvance = true;
@@ -150,6 +155,7 @@ export class ModeStep implements WizardStepInterface, WizardStepValueInterface, 
   }
 
   public reset(): void {
+    this.hasDispatchedAutoAdvance = false;
     this.setValue(null as any);
     this.context.clearStoreData('localizationMode');
   }
