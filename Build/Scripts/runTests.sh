@@ -514,7 +514,7 @@ Options:
             - checkFilePathLength: test core file paths do not exceed maximum length
             - checkFilesAndPathsForSpaces: test paths and files for spaces
             - checkGitSubmodule: test core git has no sub modules defined
-            - checkGruntClean: Verify "grunt build" is clean. Warning: Executes git commands! Usually used in CI only.
+            - checkGruntClean: Verify "grunt" is clean. Warning: Executes git commands! Usually used in CI only.
             - checkIntegrityPhp: check php code for with registered integrity rules
             - checkIsoDatabase: Verify "updateIsoDatabase.php" does not change anything.
             - checkPermissions: test some core files for correct executable bits
@@ -1242,7 +1242,7 @@ case ${TEST_SUITE} in
         SUITE_EXIT_CODE=$?
         ;;
     checkGruntClean)
-        COMMAND="find 'typo3/sysext' -name '*.js' -not -path '*/Fixtures/*' -not -path '*/Documentation/*' -exec rm '{}' + && cd Build; npm ci || exit 1; node_modules/grunt/bin/grunt build; cd ..; git add *; git status; git status | grep -q \"nothing to commit, working tree clean\""
+        COMMAND="find 'typo3/sysext' -name '*.js' -not -path '*/Fixtures/*' -not -path '*/Documentation/*' -exec rm '{}' + && cd Build; npm ci || exit 1; node_modules/grunt/bin/grunt; cd ..; git add *; git status; git status | grep -q \"nothing to commit, working tree clean\""
         ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name check-grunt-clean-${SUFFIX} -e HOME=${CORE_ROOT}/.cache ${IMAGE_NODEJS} /bin/sh -c "${COMMAND}"
         SUITE_EXIT_CODE=$?
         ;;
