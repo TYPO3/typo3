@@ -49,22 +49,20 @@ readonly class LockedBackendGuard implements MiddlewareInterface
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
+        $acceptsJson = str_contains($request->getHeaderLine('Accept'), 'application/json');
         try {
             $redirectToUri = $this->checkLockedBackend();
             if (!empty($redirectToUri)) {
-                return new RedirectResponse($redirectToUri, 302);
+                // The session check can not follow a redirect to a maintenance page, it needs to know about the lock
+                return $acceptsJson
+                    ? $this->createLockedResponse('Backend access by browser is locked for maintenance.')
+                    : new RedirectResponse($redirectToUri, 302);
             }
         } catch (BackendLockedException $e) {
             // Looks like an AJAX request that can handle JSON, (usually from the timeout functionality)
             // So, let's form a request that fits
-            if (str_contains($request->getHeaderLine('Accept'), 'application/json')) {
-                $session = [
-                    'timed_out' => false,
-                    'will_time_out' => false,
-                    'locked' => true,
-                    'message' => $e->getMessage(),
-                ];
-                return new JsonResponse(['login' => $session]);
+            if ($acceptsJson) {
+                return $this->createLockedResponse($e->getMessage());
             }
             throw $e;
         }
@@ -74,6 +72,18 @@ readonly class LockedBackendGuard implements MiddlewareInterface
         );
 
         return $handler->handle($request);
+    }
+
+    protected function createLockedResponse(string $message): ResponseInterface
+    {
+        return new JsonResponse([
+            'login' => [
+                'timed_out' => false,
+                'will_time_out' => false,
+                'locked' => true,
+                'message' => $message,
+            ],
+        ]);
     }
 
     /**
