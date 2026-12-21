@@ -258,7 +258,9 @@ class SetupModuleController
                 }
                 // Personal data for the users be_user-record (email, name, password...)
                 // If email and name is changed, set it in the users record:
-                $be_user_data = $d['be_users'];
+                // Fields disabled by user TSconfig are not part of the form and must not be stored
+                $be_user_data = array_intersect_key($d['be_users'] ?? [], array_flip($fieldList));
+                $be_user_data['password2'] ??= '';
                 // Possibility to modify the transmitted values. Useful to do transformations, like RSA password decryption
                 foreach ($GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ext/setup/mod/index.php']['modifyUserDataBeforeSave'] ?? [] as $function) {
                     $params = ['be_user_data' => &$be_user_data];
