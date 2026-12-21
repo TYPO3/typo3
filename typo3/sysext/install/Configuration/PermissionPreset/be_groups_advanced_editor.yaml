@@ -182,7 +182,6 @@ nonExcludeFields:
     - middle_name
     - name
     - telephone
-    - tx_extbase_type
     - felogin_redirectPid
     - starttime
     - endtime
