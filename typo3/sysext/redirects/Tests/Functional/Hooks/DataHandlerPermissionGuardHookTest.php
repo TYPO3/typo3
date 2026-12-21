@@ -17,9 +17,11 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Redirects\Tests\Functional\Hooks;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\SysLog\Action\Database as SystemLogDatabaseAction;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -121,5 +123,35 @@ final class DataHandlerPermissionGuardHookTest extends FunctionalTestCase
         self::assertNotSame([], $dataHandler->errorLog);
         $record = BackendUtility::getRecord('sys_redirect', 5, 'disabled', '', false);
         self::assertSame(0, (int)$record['disabled']);
+    }
+
+    public static function disallowedCommandsAreLoggedWithMatchingActionDataProvider(): array
+    {
+        return [
+            'delete' => ['delete', 1, SystemLogDatabaseAction::DELETE],
+            'undelete' => ['undelete', 1, SystemLogDatabaseAction::INSERT],
+            'copy' => ['copy', 0, SystemLogDatabaseAction::INSERT],
+            'move' => ['move', 0, SystemLogDatabaseAction::MOVE],
+            'localize' => ['localize', 1, SystemLogDatabaseAction::LOCALIZE],
+            'version' => ['version', 1, SystemLogDatabaseAction::UPDATE],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('disallowedCommandsAreLoggedWithMatchingActionDataProvider')]
+    public function disallowedCommandIsDeniedAndLoggedWithMatchingAction(string $command, int $value, int $expectedAction): void
+    {
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start([], ['sys_redirect' => [2 => [$command => $value]]]);
+        $dataHandler->process_cmdmap();
+
+        $logEntry = $this->getConnectionPool()->getConnectionForTable('sys_log')
+            ->select(['action', 'error'], 'sys_log', ['tablename' => 'sys_redirect', 'recuid' => 2])
+            ->fetchAssociative();
+        self::assertIsArray($logEntry);
+        self::assertSame($expectedAction, (int)$logEntry['action']);
+        self::assertSame(1, (int)$logEntry['error']);
+        $record = BackendUtility::getRecord('sys_redirect', 2, 'deleted', '', false);
+        self::assertSame(0, (int)$record['deleted']);
     }
 }
