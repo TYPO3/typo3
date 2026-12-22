@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Frontend\Tests\Functional\Middleware;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
@@ -163,5 +164,47 @@ final class ShortcutAndMountPointRedirectTest extends FunctionalTestCase
         );
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('page-uid-27', (string)$response->getBody());
+    }
+
+    public static function redirectIgnoresLanguageQueryParameterDataProvider(): iterable
+    {
+        yield 'shortcut by slug, language does not exist' => [
+            'uri' => 'https://acme.com/shortcut-to-page/?L=7',
+            'expectedLocation' => 'https://acme.com/shortcut-target/',
+        ];
+        yield 'shortcut by id, language does not exist' => [
+            'uri' => 'https://acme.com/index.php?id=29&L=7',
+            'expectedLocation' => 'https://acme.com/shortcut-target/',
+        ];
+        yield 'shortcut by slug, language exists' => [
+            'uri' => 'https://acme.com/shortcut-to-page/?L=1',
+            'expectedLocation' => 'https://acme.com/shortcut-target/',
+        ];
+        yield 'translated shortcut by slug, default language requested' => [
+            'uri' => 'https://acme.com/de/standard-page-translated-to-shortcut/?L=0',
+            'expectedLocation' => 'https://acme.com/de/shortcut-target/',
+        ];
+        yield 'translated shortcut by id, language selected by query parameter' => [
+            'uri' => 'https://acme.com/index.php?id=19&L=1',
+            'expectedLocation' => 'https://acme.com/de/shortcut-target/',
+        ];
+        yield 'overlaid mount point by id, language does not exist' => [
+            'uri' => 'https://acme.com/index.php?id=30&L=7',
+            'expectedLocation' => 'https://acme.com/overlaid-mount-point/',
+        ];
+    }
+
+    #[DataProvider('redirectIgnoresLanguageQueryParameterDataProvider')]
+    #[Test]
+    public function redirectIgnoresLanguageQueryParameter(string $uri, string $expectedLocation): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/pageLinkAndShortcutCases.csv');
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/typoScriptFrontendInitializationSysTemplate.csv');
+        $connection = $this->getConnectionPool()->getConnectionForTable('pages');
+        $connection->insert('pages', ['uid' => 29, 'pid' => 1, 'doktype' => 4, 'shortcut' => 25, 'title' => 'Shortcut to page', 'slug' => '/shortcut-to-page/']);
+        $connection->insert('pages', ['uid' => 30, 'pid' => 1, 'doktype' => 7, 'mount_pid' => 25, 'mount_pid_ol' => 1, 'title' => 'Overlaid mount point', 'slug' => '/overlaid-mount-point']);
+        $response = $this->executeFrontendSubRequest(new InternalRequest($uri));
+        self::assertSame(307, $response->getStatusCode());
+        self::assertSame($expectedLocation, $response->getHeaderLine('Location'));
     }
 }

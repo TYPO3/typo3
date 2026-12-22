@@ -180,7 +180,7 @@ readonly class ShortcutAndMountPointRedirect implements MiddlewareInterface
         return $contentObjectRenderer->createUrl([
             'parameter' => $parameter,
             'addQueryString' => 'untrusted',
-            'addQueryString.' => ['exclude' => 'id,type'],
+            'addQueryString.' => ['exclude' => 'id,type,L,_language'],
             'forceAbsoluteUrl' => true,
         ]);
     }
