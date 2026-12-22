@@ -19,6 +19,8 @@ namespace TYPO3\CMS\Backend\Controller;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
 use TYPO3\CMS\Backend\Authentication\PasswordReset;
 use TYPO3\CMS\Backend\Routing\RouteRedirect;
@@ -30,6 +32,7 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Configuration\Features;
 use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Exception as CoreException;
 use TYPO3\CMS\Core\Http\PropagateResponseException;
 use TYPO3\CMS\Core\Http\RedirectResponse;
 use TYPO3\CMS\Core\Information\Typo3Information;
@@ -65,6 +68,7 @@ class ResetPasswordController
         protected readonly AuthenticationStyleInformation $authenticationStyleInformation,
         protected readonly ExtensionConfiguration $extensionConfiguration,
         protected readonly BackendViewFactory $backendViewFactory,
+        protected readonly LoggerInterface $logger,
     ) {}
 
     /**
@@ -101,7 +105,7 @@ class ResetPasswordController
         if (!GeneralUtility::validEmail($emailAddress)) {
             $this->view->assign('invalidEmail', true);
         } else {
-            $this->passwordReset->initiateReset($request, $this->context, $emailAddress);
+            $this->initiateReset($request, $emailAddress);
             $this->view->assign('resetInitiated', true);
         }
         $this->pageRenderer->setBodyContent('<body>' . $this->view->render('Login/ForgetPasswordForm'));
@@ -151,6 +155,25 @@ class ResetPasswordController
         }
         $this->pageRenderer->setBodyContent('<body>' . $this->view->render('Login/ResetPasswordForm'));
         return $this->pageRenderer->renderResponse($request);
+    }
+
+    /**
+     * A mail that cannot be sent is logged and does not affect the response.
+     */
+    private function initiateReset(ServerRequestInterface $request, string $emailAddress): void
+    {
+        try {
+            $this->passwordReset->initiateReset($request, $this->context, $emailAddress);
+        } catch (TransportExceptionInterface|CoreException $e) {
+            // 1291068569 is thrown by the Mailer if the configured transport cannot be created
+            if ($e instanceof CoreException && $e->getCode() !== 1291068569) {
+                throw $e;
+            }
+            $this->logger->error('Password reset email to {email} could not be sent.', [
+                'email' => $emailAddress,
+                'exception' => $e,
+            ]);
+        }
     }
 
     private function redirectToLoginForm(ServerRequestInterface $request): ResponseInterface
