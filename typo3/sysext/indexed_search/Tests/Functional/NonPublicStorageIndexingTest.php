@@ -79,6 +79,27 @@ final class NonPublicStorageIndexingTest extends FunctionalTestCase
         self::assertSame([], $this->getIndexedItemTypes());
     }
 
+    #[Test]
+    public function localFileWithoutExtensionIsNotIndexed(): void
+    {
+        file_put_contents($this->instancePath . '/fileadmin/user_upload/LICENSE', 'xylographica');
+
+        $this->indexPageWithLink('/fileadmin/user_upload/LICENSE');
+
+        self::assertSame([], $this->getIndexedItemTypes());
+    }
+
+    #[Test]
+    public function indexingRegularDocumentWithoutExtensionIndexesNothing(): void
+    {
+        $file = $this->instancePath . '/fileadmin/user_upload/LICENSE';
+        file_put_contents($file, 'xylographica');
+
+        $this->get(Indexer::class)->indexRegularDocument($file);
+
+        self::assertSame([], $this->getIndexedItemTypes());
+    }
+
     private function getFileDumpUrl(): string
     {
         $publicUrl = $this->get(ResourceFactory::class)->getFileObject(1)->getPublicUrl();

@@ -439,7 +439,7 @@ class Indexer
                     // Index local file:
                     if ($linkInfo['localPath']) {
                         $fI = pathinfo($linkSource);
-                        $ext = strtolower($fI['extension']);
+                        $ext = strtolower($fI['extension'] ?? '');
                         $this->indexRegularDocument($linkInfo['href'], false, $linkSource, $ext);
                     } else {
                         $this->indexRegularDocument($linkSource);
@@ -744,7 +744,7 @@ class Indexer
     public function indexRegularDocument(string $file, bool $force = false, string $contentTmpFile = '', string $altExtension = ''): void
     {
         $fI = pathinfo($file);
-        $ext = $altExtension ?: strtolower($fI['extension']);
+        $ext = $altExtension ?: strtolower($fI['extension'] ?? '');
         // Create abs-path
         if (!$contentTmpFile) {
             if (!PathUtility::isAbsolutePath($file)) {
