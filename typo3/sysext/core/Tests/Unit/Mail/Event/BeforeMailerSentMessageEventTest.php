@@ -24,8 +24,6 @@ use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use TYPO3\CMS\Core\Mail\Event\BeforeMailerSentMessageEvent;
 use TYPO3\CMS\Core\Mail\Mailer;
-use TYPO3\CMS\Core\Mail\TransportFactory;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class BeforeMailerSentMessageEventTest extends UnitTestCase
@@ -33,11 +31,7 @@ final class BeforeMailerSentMessageEventTest extends UnitTestCase
     #[Test]
     public function gettersReturnInitializedObjects(): void
     {
-        $transportFactory = self::createStub(TransportFactory::class);
-        $transportFactory->method('get')->willReturn(self::createStub(SendmailTransport::class));
-        GeneralUtility::addInstance(TransportFactory::class, $transportFactory);
-
-        $mailer = (new Mailer());
+        $mailer = new Mailer(self::createStub(SendmailTransport::class));
         $rawMessage = new Email()->subject('some subject');
         $envelope = (new Envelope(new Address('kasperYYYY@typo3.org'), [new Address('acme@example.com')]));
 
@@ -51,11 +45,7 @@ final class BeforeMailerSentMessageEventTest extends UnitTestCase
     #[Test]
     public function modifyingInitializedObjects(): void
     {
-        $transportFactory = self::createStub(TransportFactory::class);
-        $transportFactory->method('get')->willReturn(self::createStub(SendmailTransport::class));
-        GeneralUtility::addInstance(TransportFactory::class, $transportFactory);
-
-        $mailer = (new Mailer());
+        $mailer = new Mailer(self::createStub(SendmailTransport::class));
         $rawMessage = new Email()->subject('some subject');
         $envelope = (new Envelope(new Address('kasperYYYY@typo3.org'), [new Address('acme@example.com')]));
 

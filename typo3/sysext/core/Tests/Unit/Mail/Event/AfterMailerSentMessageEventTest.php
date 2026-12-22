@@ -21,8 +21,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Mailer\Transport\SendmailTransport;
 use TYPO3\CMS\Core\Mail\Event\AfterMailerSentMessageEvent;
 use TYPO3\CMS\Core\Mail\Mailer;
-use TYPO3\CMS\Core\Mail\TransportFactory;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class AfterMailerSentMessageEventTest extends UnitTestCase
@@ -30,11 +28,7 @@ final class AfterMailerSentMessageEventTest extends UnitTestCase
     #[Test]
     public function gettersReturnInitializedObjects(): void
     {
-        $transportFactory = self::createStub(TransportFactory::class);
-        $transportFactory->method('get')->willReturn(self::createStub(SendmailTransport::class));
-        GeneralUtility::addInstance(TransportFactory::class, $transportFactory);
-
-        $mailer = (new Mailer());
+        $mailer = new Mailer(self::createStub(SendmailTransport::class));
         $event = new AfterMailerSentMessageEvent($mailer);
 
         self::assertEquals($mailer, $event->getMailer());
