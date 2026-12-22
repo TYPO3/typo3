@@ -245,14 +245,7 @@ export class EditableFileStorageTree extends FileStorageTree {
   }
 
   private isDropAllowed(target: TreeNodeInterface, draggingNode: TreeNodeInterface): boolean {
-    if (target === draggingNode) {
-      return false;
-    }
-    // @todo: why needed?
-    if (!this.isOverRoot) {
-      return false;
-    }
-    return true;
+    return target !== draggingNode;
   }
 
   private initiateDropAction(fileOperationCollection: FileOperationCollection): void {

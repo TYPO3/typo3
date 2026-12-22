@@ -135,6 +135,46 @@ test.describe('File Operations', () => {
     }
   });
 
+  test('Dragging a folder onto another folder in the file storage tree offers to move it', async ({ backend, page }) => {
+    const documentRoot = process.env.PLAYWRIGHT_DOCUMENT_ROOT
+      || path.join(__dirname, '../../../../../typo3temp/var/tests/playwright-composer/public');
+    const suffix = Date.now();
+    const sourceFolderName = 'playwright-drag-source-' + suffix;
+    const targetFolderName = 'playwright-drag-target-' + suffix;
+    const parentFolderPath = path.join(documentRoot, 'fileadmin', 'styleguide');
+    fs.mkdirSync(path.join(parentFolderPath, sourceFolderName), { recursive: true });
+    fs.mkdirSync(path.join(parentFolderPath, targetFolderName), { recursive: true });
+
+    try {
+      await backend.fileTree.refresh();
+      // The file list handles the drop, so it has to be loaded before dragging
+      const fileListLoaded = await backend.moduleLoaded('media_management');
+      const sourceFolder = await backend.fileTree.open('fileadmin', 'styleguide', sourceFolderName);
+      await fileListLoaded();
+      const targetFolder = backend.fileTree.tree.locator('[aria-level="3"]', { hasText: targetFolderName });
+
+      const sourceBox = (await sourceFolder.boundingBox())!;
+      const targetBox = (await targetFolder.boundingBox())!;
+      await page.mouse.move(sourceBox.x + 60, sourceBox.y + sourceBox.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(sourceBox.x + 70, sourceBox.y + sourceBox.height / 2, { steps: 5 });
+      // Firefox on Linux hands the pointer over to the native drag session,
+      // which makes the tree receive a mouseout without a related target
+      await sourceFolder.dispatchEvent('mouseout', { bubbles: true, relatedTarget: null });
+      await page.mouse.move(targetBox.x + 60, targetBox.y + targetBox.height / 2, { steps: 10 });
+      await page.mouse.up();
+
+      const modal = page.locator('typo3-backend-modal > dialog');
+      await expect(modal).toBeVisible();
+      await expect(modal.getByRole('button', { name: 'Move' })).toBeVisible();
+      await page.locator('typo3-backend-modal .t3js-modal-close').click();
+      await expect(modal).not.toBeVisible();
+    } finally {
+      fs.rmSync(path.join(parentFolderPath, sourceFolderName), { recursive: true, force: true });
+      fs.rmSync(path.join(parentFolderPath, targetFolderName), { recursive: true, force: true });
+    }
+  });
+
   test('Deleting a file does not refresh the file storage tree', async ({ backend, page }) => {
     const documentRoot = process.env.PLAYWRIGHT_DOCUMENT_ROOT
       || path.join(__dirname, '../../../../../typo3temp/var/tests/playwright-composer/public');

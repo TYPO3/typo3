@@ -129,8 +129,6 @@ export class Tree extends LitElement {
   @state() hoveredNode: TreeNodeInterface|null = null;
   @state() nodeDragAllowed: boolean = false;
 
-  public isOverRoot: boolean = false;
-
   public nodeDragPosition: TreeNodePositionEnum|null = null;
   public nodeDragMode: TreeNodeCommandEnum|null = null;
   public nodeDragTarget: TreeNodeInterface|null = null;
@@ -721,8 +719,6 @@ export class Tree extends LitElement {
         <div
           class="nodes-root"
           @scroll="${(event: Event) => { this.currentScrollPosition = (event.currentTarget as HTMLElement).scrollTop; }}"
-          @mouseover=${() => this.isOverRoot = true}
-          @mouseout=${() => this.isOverRoot = false}
           @keydown=${(event: KeyboardEvent) => this.handleKeyboardInteraction(event)}
         >
           ${this.renderVisibleNodes()}
