@@ -339,7 +339,6 @@ $tca = [
             'config' => [
                 'type' => 'datetime',
                 'format' => 'date',
-                'default' => time(),
             ],
         ],
         'content_modification_date' => [
@@ -350,7 +349,6 @@ $tca = [
             'config' => [
                 'type' => 'datetime',
                 'format' => 'date',
-                'default' => time(),
             ],
         ],
         'note' => [

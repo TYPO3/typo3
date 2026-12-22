@@ -18,7 +18,11 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Core\Tests\Functional\Resource\Index;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Resource\Index\MetaDataRepository;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class MetaDataRepositoryTest extends FunctionalTestCase
@@ -140,5 +144,21 @@ final class MetaDataRepositoryTest extends FunctionalTestCase
         self::assertSame(1, (int)$result['sys_language_uid']);
         self::assertSame(1, (int)$result['l10n_parent']);
         self::assertGreaterThan(0, (int)$result['uid']);
+    }
+
+    #[Test]
+    public function metaDataRecordCreatedByDataHandlerHasNoContentDates(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../../Fixtures/be_users_admin.csv');
+        $backendUser = $this->setUpBackendUser(1);
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($backendUser);
+
+        $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+        $dataHandler->start(['sys_file_metadata' => ['NEW1' => ['pid' => 0, 'title' => 'New metadata']]], []);
+        $dataHandler->process_datamap();
+        $record = BackendUtility::getRecord('sys_file_metadata', $dataHandler->substNEWwithIDs['NEW1']);
+
+        self::assertSame(0, $record['content_creation_date']);
+        self::assertSame(0, $record['content_modification_date']);
     }
 }
