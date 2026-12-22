@@ -925,21 +925,16 @@ final class WorkspaceReadTest extends FunctionalTestCase
     }
 
     /**
-     * With `setIgnoreEnableFields(true)` Extbase returns three blogs of the storage page 17: the live blog (50), the
-     * hidden live blog (51) and blog 52, which exists only in workspace 1 (`t3ver_state` 1). The core returns only the
-     * two live blogs: Extbase ignores all enable fields, including the constraint on `t3ver_wsid`, and keeps only
-     * `deleted = 0` and `t3ver_oid = 0`.
+     * With `setIgnoreEnableFields(true)` Extbase returns the same blogs of the storage page 17 as the core: the live
+     * blog (50) and the hidden live blog (51), but not blog 52, which exists only in workspace 1 (`t3ver_state` 1).
      *
      * @see ignoringAllEnableFieldsDoesNotReturnAWorkspaceOnlyRecordInLiveByCore()
      */
     #[Test]
     public function ignoringAllEnableFieldsDoesNotReturnAWorkspaceOnlyRecordInLiveByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it returns blog 52, which exists only in workspace 1, where the core returns only the two live blogs.');
-
         // Given: blog 52 exists only in workspace 1, next to a live blog and a hidden live blog, and the live workspace
         // is selected
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/WorkspaceRead/WorkspaceOnlyBlog.csv');
         $this->get(Context::class)->setAspect('workspace', new WorkspaceAspect(0));
 

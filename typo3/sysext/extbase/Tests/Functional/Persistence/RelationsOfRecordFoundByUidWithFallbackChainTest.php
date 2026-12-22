@@ -113,11 +113,9 @@ final class RelationsOfRecordFoundByUidWithFallbackChainTest extends FunctionalT
     }
 
     /**
-     * Read with French, the fallback chain German, English and overlays mixed, post 1 is found by
-     * findByUid() and read as its German translation. Extbase must return the same tags as the core:
-     * "Premier tag", "Zweites Tag" and "Third tag". It returns the German "Erstes Tag" for tag 1,
-     * because the relation is read in the language of the parent record, German, instead of the
-     * requested language, French.
+     * Read with French, the fallback chain German, English and overlays mixed, post 1 is found by findByUid() and read
+     * as its German translation. Extbase returns the same tags as the core: "Premier tag", "Zweites Tag" and "Third
+     * tag". The relation is read in the requested language, French, not in the language of the parent record, German.
      *
      * @see readingTheChildrenOfAParentFoundByUidWithAFallbackChainAndOverlaysMixedByCore()
      */
@@ -169,11 +167,9 @@ final class RelationsOfRecordFoundByUidWithFallbackChainTest extends FunctionalT
     }
 
     /**
-     * Read with French, the fallback chain German, English and overlays on, post 1 is found by
-     * findByUid() and read as its German translation. Extbase must return the same tags as the
-     * core: "Premier tag" and "Zweites Tag". It returns the German "Erstes Tag" for tag 1, because
-     * the relation is read in the language of the parent record, German, instead of the requested
-     * language, French.
+     * Read with French, the fallback chain German, English and overlays on, post 1 is found by findByUid() and read as
+     * its German translation. Extbase returns the same tags as the core: "Premier tag" and "Zweites Tag". The relation
+     * is read in the requested language, French, not in the language of the parent record, German.
      *
      * @see readingTheChildrenOfAParentFoundByUidWithAFallbackChainAndOverlaysOnByCore()
      */
@@ -196,11 +192,10 @@ final class RelationsOfRecordFoundByUidWithFallbackChainTest extends FunctionalT
     }
 
     /**
-     * Post 1 is found by a repository query (equals('uid', 1) on the storage page 2, respectSysLanguage
-     * left at its default true) instead of findByUid(), and read with French, the fallback chain German,
-     * English and overlays mixed. Extbase returns the same as the core: "Premier tag", "Zweites Tag" and
-     * "Third tag". Unlike the findByUid() pair above, the query reads the relation in the requested
-     * language, French.
+     * Post 1 is found by a repository query (equals('uid', 1) on the storage page 2, respectSysLanguage left at its
+     * default true) instead of findByUid(), and read with French, the fallback chain German, English and overlays
+     * mixed. Extbase returns the same as the core and as with findByUid(): "Premier tag", "Zweites Tag" and "Third
+     * tag".
      *
      * @see readingTheChildrenOfAParentFoundByUidWithAFallbackChainAndOverlaysMixedByCore()
      */

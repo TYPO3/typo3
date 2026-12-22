@@ -112,19 +112,16 @@ final class ToOneRelationTest extends FunctionalTestCase
 
     /**
      * Extbase sets the featured post of blog 1 "Tech blog" to null and persists the blog with `update()` and
-     * `persistAll()`. Extbase writes 0 into the field `featured_post` of blog 1 and sets `tstamp` of the blog, but it
-     * does not touch post 1 "Hello world": the post is neither deleted nor released, it keeps `deleted` 0, the old
-     * `tstamp` and the uid of blog 1 in its field `featured_blog`.
+     * `persistAll()`. Like DataHandler, Extbase writes 0 into the field `featured_post` of blog 1, marks post 1 "Hello
+     * world" as deleted and sets `tstamp` of the blog and of the post to the current time. It leaves the field
+     * `featured_blog` of post 1 at 1.
      *
      * @see clearingTheFeaturedPostByCore()
      */
     #[Test]
     public function clearingTheFeaturedPostByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it writes 0 into the field `featured_post` of blog 1 but leaves post 1 undeleted (`deleted` 0, old `tstamp`) and still attached to blog 1.');
-
         // Given: blog 1 "Tech blog" has the featured post 1 "Hello world", blog 2 "Travel blog" has none
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ToOneRelation/Given/FeaturedPost.csv');
         $blog = $this->get(BlogRepository::class)->findByUid(1);
 
@@ -172,19 +169,16 @@ final class ToOneRelationTest extends FunctionalTestCase
 
     /**
      * Extbase sets a new post with the title "Second post" as the featured post of blog 1 "Tech blog" and persists the
-     * blog with `update()` and `persistAll()`. Extbase creates post 2 with blog 1 in `featured_blog` and the current
-     * time as `crdate` and `tstamp`, but writes the uid of the new post, 2, into the field `featured_post` of blog 1
-     * instead of the number of posts, 1, and leaves post 1 "Hello world" undeleted.
+     * blog with `update()` and `persistAll()`. Like DataHandler, Extbase creates post 2 with blog 1 in `featured_blog`
+     * and the current time as `crdate` and `tstamp`, marks post 1 "Hello world" as deleted and writes the number of
+     * posts, 1, into the field `featured_post` of blog 1.
      *
      * @see replacingTheFeaturedPostByCore()
      */
     #[Test]
     public function replacingTheFeaturedPostByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it writes the uid 2 of the new post into the field `featured_post` of blog 1 instead of the number of posts 1 and leaves post 1 undeleted.');
-
         // Given: blog 1 "Tech blog" has the featured post 1 "Hello world"
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ToOneRelation/Given/FeaturedPost.csv');
         $blog = $this->get(BlogRepository::class)->findByUid(1);
 
@@ -236,19 +230,16 @@ final class ToOneRelationTest extends FunctionalTestCase
     /**
      * Extbase takes the featured post of blog 1 "Tech blog" with `getFeaturedPost()` and reads its title, which loads
      * the post, sets the featured post of blog 1 to null, sets the post as the featured post of blog 2 "Travel blog"
-     * and persists both blogs with `update()` and `persistAll()`. Extbase writes 0 into the field `featured_post` of
-     * blog 1 and the uid of the post, 1, into the field `featured_post` of blog 2 and sets `tstamp` of both blogs. It
-     * does not write post 1: its field `featured_blog` stays 1 and its `tstamp` stays old.
+     * and persists both blogs with `update()` and `persistAll()`. Like DataHandler, Extbase writes 0 into the field
+     * `featured_post` of blog 1 and the number of posts, 1, into the field `featured_post` of blog 2, changes the field
+     * `featured_blog` of post 1 to 2 and sets `tstamp` of both blogs and of the post to the current time.
      *
      * @see movingTheFeaturedPostByCore()
      */
     #[Test]
     public function movingTheFeaturedPostByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it writes the uid of post 1 into the field `featured_post` of blog 2 but leaves the field `featured_blog` of post 1 at 1 and its `tstamp` old.');
-
         // Given: blog 1 "Tech blog" has the featured post 1 "Hello world", blog 2 "Travel blog" has none
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ToOneRelation/Given/FeaturedPost.csv');
         $blog1 = $this->get(BlogRepository::class)->findByUid(1);
         $blog2 = $this->get(BlogRepository::class)->findByUid(2);
@@ -296,19 +287,15 @@ final class ToOneRelationTest extends FunctionalTestCase
 
     /**
      * Extbase sets the avatar of person 1 "Jane Doe" to null and persists the person with `update()` and
-     * `persistAll()`. Extbase writes 0 into the field `avatar` of person 1 and sets `tstamp` of the person, but it does
-     * not touch file reference 1: the reference is not deleted, it keeps `deleted` 0, the old `tstamp` and
-     * `uid_foreign` 1.
+     * `persistAll()`. Like DataHandler, Extbase writes 0 into the field `avatar` of person 1, marks file reference 1 as
+     * deleted and sets `tstamp` of the person and of the reference to the current time.
      *
      * @see clearingTheAvatarByCore()
      */
     #[Test]
     public function clearingTheAvatarByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it writes 0 into the field `avatar` of person 1 but leaves file reference 1 undeleted (`deleted` 0, old `tstamp`) and still pointing to person 1.');
-
         // Given: person 1 "Jane Doe" has the avatar, file reference 1 to the file 1, person 2 "John Roe" has none
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ToOneRelation/Given/Avatar.csv');
         $jane = $this->get(PersonRepository::class)->findByUid(1);
 
@@ -356,16 +343,17 @@ final class ToOneRelationTest extends FunctionalTestCase
 
     /**
      * Extbase sets a new Extbase file reference for the file 1 on person 1 "Jane Doe" and persists the person with
-     * `update()` and `persistAll()`. Extbase creates file reference 2 with `tablenames`, `fieldname` avatar and the
-     * current time as `crdate` and `tstamp`, but with `sorting_foreign` 0, writes the uid of the new reference, 2, into
-     * the field `avatar` of person 1 instead of the number of references and leaves reference 1 undeleted.
+     * `update()` and `persistAll()`. Like DataHandler, Extbase creates file reference 2 with `tablenames`, `fieldname`
+     * avatar and the current time as `crdate` and `tstamp`, marks reference 1 as deleted and writes the number of
+     * references, 1, into the field `avatar` of person 1, but it creates the new reference with `sorting_foreign` 0
+     * instead of 1.
      *
      * @see replacingTheAvatarByCore()
      */
     #[Test]
     public function replacingTheAvatarByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it writes the uid 2 of the new file reference into the field `avatar` of person 1 instead of the number of references 1, creates the reference with `sorting_foreign` 0 instead of 1 and leaves file reference 1 undeleted.');
+        self::markTestSkipped('Extbase differs from core: it creates the new file reference with `sorting_foreign` 0 instead of 1.');
 
         // Given: person 1 "Jane Doe" has the avatar, file reference 1 to the file 1
         // @phpstan-ignore deadCode.unreachable
@@ -421,20 +409,16 @@ final class ToOneRelationTest extends FunctionalTestCase
 
     /**
      * Extbase sets the avatar of person 1 "Jane Doe" to null, sets the same file reference as the avatar of person 2
-     * John Roe and persists both persons with `update()` and `persistAll()`. Extbase writes 0 into the field `avatar`
-     * of person 1 and the uid of the reference, 1, into the field `avatar` of person 2, which equals the number of
-     * references only by coincidence, but it never changes `uid_foreign` of the reference: it still points to person 1
-     * and keeps its old `tstamp`.
+     * John Roe and persists both persons with `update()` and `persistAll()`. Like DataHandler, Extbase writes 0 into
+     * the field `avatar` of person 1 and the number of references, 1, into the field `avatar` of person 2, changes
+     * `uid_foreign` of reference 1 to 2 and sets `tstamp` of both persons and of the reference to the current time.
      *
      * @see movingTheAvatarByCore()
      */
     #[Test]
     public function movingTheAvatarByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it writes 0 into the field `avatar` of person 1 and the uid 1 of the file reference into the field `avatar` of person 2 but leaves reference 1 pointing to person 1 (`uid_foreign` 1 instead of 2).');
-
         // Given: person 1 "Jane Doe" has the avatar, file reference 1 to the file 1, person 2 "John Roe" has none
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ToOneRelation/Given/Avatar.csv');
         $jane = $this->get(PersonRepository::class)->findByUid(1);
         $john = $this->get(PersonRepository::class)->findByUid(2);
@@ -683,19 +667,17 @@ final class ToOneRelationTest extends FunctionalTestCase
 
     /**
      * Extbase sets tag 2 "PHP" as the main tag of person 1 "Jane Doe", which has no main tag yet, and persists the
-     * person with `update()` and `persistAll()`. Extbase treats the field `main_tag` like a plain relation, writes the
-     * uid of the tag, 2, into the field `main_tag` of person 1 instead of the number of tags, 1, and sets `tstamp` of
-     * the person, but it does not write a relation row for tag 2: the relation table stays empty.
+     * person with `update()` and `persistAll()`. Like DataHandler, Extbase writes a relation row into
+     * `tx_blogexample_domain_model_tag_mm` with the tag 2 as `uid_local`, the person 1 as `uid_foreign`, `fieldname`
+     * main_tag, `sorting` 0 and `sorting_foreign` 1, writes the number of tags, 1, into the field `main_tag` of person
+     * 1 and sets `tstamp` of the person to the current time.
      *
      * @see settingTheMainTagByCore()
      */
     #[Test]
     public function settingTheMainTagByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it writes the uid 2 of the tag into the field `main_tag` of person 1 instead of the number of tags 1 and does not write a relation row into `tx_blogexample_domain_model_tag_mm`.');
-
         // Given: person 1 "Jane Doe" has no main tag and there is no relation row
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ToOneRelation/Given/Person.csv');
         $jane = $this->get(PersonRepository::class)->findByUid(1);
 
@@ -738,19 +720,16 @@ final class ToOneRelationTest extends FunctionalTestCase
 
     /**
      * Extbase sets the main tag of person 1 "Jane Doe" to null and persists the person with `update()` and
-     * `persistAll()`. Extbase writes 0 into the field `main_tag` of person 1 and sets `tstamp` of the person, but it
-     * does not delete the relation row of tag 1 "TYPO3": the relation row stays in
-     * `tx_blogexample_domain_model_tag_mm`.
+     * `persistAll()`. Like DataHandler, Extbase deletes the relation row of tag 1 "TYPO3" from
+     * `tx_blogexample_domain_model_tag_mm`, writes the number of tags, 0, into the field `main_tag` of person 1 and
+     * sets `tstamp` of the person to the current time.
      *
      * @see clearingTheMainTagByCore()
      */
     #[Test]
     public function clearingTheMainTagByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it writes 0 into the field `main_tag` of person 1 but leaves the relation row of tag 1 in `tx_blogexample_domain_model_tag_mm`.');
-
         // Given: person 1 "Jane Doe" has the main tag 1 "TYPO3" through one relation row
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ToOneRelation/Given/MainTag.csv');
         $jane = $this->get(PersonRepository::class)->findByUid(1);
 
@@ -793,18 +772,16 @@ final class ToOneRelationTest extends FunctionalTestCase
 
     /**
      * Extbase sets tag 2 "PHP" as the main tag of person 1 "Jane Doe" and persists the person with `update()` and
-     * `persistAll()`. Extbase writes the uid of the tag, 2, into the field `main_tag` of person 1 instead of the number
-     * of tags, but it neither deletes the relation row of tag 1 "TYPO3" nor writes a relation row for tag 2.
+     * `persistAll()`. Like DataHandler, Extbase deletes the relation row of tag 1 "TYPO3", writes a relation row for
+     * tag 2 with the person 1 as `uid_foreign`, `fieldname` main_tag, `sorting` 0 and `sorting_foreign` 1, writes the
+     * number of tags, 1, into the field `main_tag` of person 1 and sets `tstamp` of the person to the current time.
      *
      * @see replacingTheMainTagByCore()
      */
     #[Test]
     public function replacingTheMainTagByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: it writes the uid 2 of the tag into the field `main_tag` of person 1 instead of the number of tags 1 and leaves the relation row of tag 1 in place without writing one for tag 2.');
-
         // Given: person 1 "Jane Doe" has the main tag 1 "TYPO3" through one relation row
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ToOneRelation/Given/MainTag.csv');
         $jane = $this->get(PersonRepository::class)->findByUid(1);
 

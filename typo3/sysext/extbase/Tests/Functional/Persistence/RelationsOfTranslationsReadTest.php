@@ -864,19 +864,15 @@ final class RelationsOfTranslationsReadTest extends FunctionalTestCase
     }
 
     /**
-     * Extbase returns "Zweiter Blog" for the field `blog` like the core, and "Zweiter Artikel" and "Only in English"
-     * from the relation table, but "Erster Artikel", the German translation of post 2, where the core returns the
-     * French "Premier article".
+     * Extbase returns the same as the core: "Zweiter Blog" for the field `blog`, and "Premier article" (post 2 in
+     * French), "Zweiter Artikel" and "Only in English" from the relation table.
      *
      * @see readingTheRelationsOfAReviewWithAFallbackChainAndOverlaysMixedByCore()
      */
     #[Test]
     public function readingTheRelationsOfAReviewWithAFallbackChainAndOverlaysMixedByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: the relation table returns the German "Erster Artikel" for post 2, where the core follows the fallback chain French, German, English and returns the French "Premier article", see Forge #111129.');
-
         // Given: review 14 with its German translation (15), both pointing to the posts 2, 5 and 1
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/RelationsOfTranslationsRead/Reviews.csv');
         $this->importCSVDataSet(__DIR__ . '/Fixtures/RelationsOfTranslationsRead/TranslatedReviews.csv');
 
@@ -952,9 +948,9 @@ final class RelationsOfTranslationsReadTest extends FunctionalTestCase
     /**
      * Review 14 is found by a repository query (`equals('uid', 14)`, `respectSysLanguage` left at its default `true`)
      * on the storage page 2 instead of `findByUid()`, and read with French, the fallback chain German, English and
-     * overlays mixed. Extbase returns the same as the core: "Zweiter Blog" for the field `blog`, and "Premier article"
-     * (post 2 in French), "Zweiter Artikel" and "Only in English" from the relation table. Unlike `findByUid()`, which
-     * returns the German "Erster Artikel" for post 2, the query reads the relation in the requested language, French.
+     * overlays mixed. Extbase returns the same as the core and as with `findByUid()`: "Zweiter Blog" for the field
+     * `blog`, and "Premier article" (post 2 in French), "Zweiter Artikel" and "Only in English" from the relation
+     * table.
      *
      * @see readingTheRelationsOfAReviewFoundByAQueryWithAFallbackChainAndOverlaysMixedByCore()
      */
@@ -1040,18 +1036,15 @@ final class RelationsOfTranslationsReadTest extends FunctionalTestCase
     }
 
     /**
-     * Extbase returns "Zweiter Blog" for the field `blog` and drops post 1 like the core, but returns "Erster Artikel",
-     * the German translation of post 2, from the relation table, where the core returns the French "Premier article".
+     * Extbase returns the same as the core: "Zweiter Blog" for the field `blog`, and "Premier article" (post 2 in
+     * French) and "Zweiter Artikel" from the relation table. Post 1 has no translation in the chain and is dropped.
      *
      * @see readingTheRelationsOfAReviewWithAFallbackChainAndOverlaysOnByCore()
      */
     #[Test]
     public function readingTheRelationsOfAReviewWithAFallbackChainAndOverlaysOnByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: the relation table returns the German "Erster Artikel" for post 2, where the core follows the fallback chain French, German, English and returns the French "Premier article", see Forge #111129.');
-
         // Given: review 14 with its German translation (15), both pointing to the posts 2, 5 and 1
-        // @phpstan-ignore deadCode.unreachable
         $this->importCSVDataSet(__DIR__ . '/Fixtures/RelationsOfTranslationsRead/Reviews.csv');
         $this->importCSVDataSet(__DIR__ . '/Fixtures/RelationsOfTranslationsRead/TranslatedReviews.csv');
 

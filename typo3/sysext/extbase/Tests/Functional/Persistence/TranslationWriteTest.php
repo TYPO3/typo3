@@ -489,16 +489,15 @@ final class TranslationWriteTest extends FunctionalTestCase
 
     /**
      * Extbase reads info 1, sets its `pid` to 3 with `setPid()` and persists it with `update()` and `persistAll()` of
-     * the persistence manager. Extbase writes nothing: info 1 and its translation 2 both keep `pid` 2, because `pid` is
-     * not a mapped column and Extbase uses it only to insert new records. A record cannot be moved to another page
-     * through Extbase.
+     * the persistence manager. Extbase writes `pid` 3 into info 1, but its translation 2 keeps `pid` 2, so the
+     * translation does not follow the default record to the new page.
      *
      * @see movingARecordWithATranslationMovesTheTranslationByCore()
      */
     #[Test]
     public function movingARecordWithATranslationMovesTheTranslationByExtbase(): void
     {
-        self::markTestSkipped('Extbase differs from core: setting the `pid` of an existing object and persisting it writes nothing, info 1 and its translation stay on page 2.');
+        self::markTestSkipped('Extbase differs from core: setting the `pid` of an existing object and persisting it moves info 1 to page 3, but its translation stays on page 2.');
 
         // Given: info 1 exists with the German translation 2, both on page 2
         // @phpstan-ignore deadCode.unreachable
