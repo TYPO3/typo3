@@ -148,7 +148,10 @@ test.describe('File Operations', () => {
 
     try {
       await backend.fileTree.refresh();
+      // The file list handles the drop, so it has to be loaded before dragging
+      const fileListLoaded = await backend.moduleLoaded('media_management');
       const sourceFolder = await backend.fileTree.open('fileadmin', 'styleguide', sourceFolderName);
+      await fileListLoaded();
       const targetFolder = backend.fileTree.tree.locator('[aria-level="3"]', { hasText: targetFolderName });
 
       const sourceBox = (await sourceFolder.boundingBox())!;
