@@ -17,8 +17,12 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Functional\Controller;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+use Symfony\Component\Mailer\Exception\TransportException;
 use TYPO3\CMS\Backend\Authentication\PasswordReset;
 use TYPO3\CMS\Backend\Controller\ResetPasswordController;
 use TYPO3\CMS\Backend\Routing\Route;
@@ -31,6 +35,7 @@ use TYPO3\CMS\Core\Configuration\Features;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\UserAspect;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Exception as CoreException;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\PropagateResponseException;
 use TYPO3\CMS\Core\Http\ServerRequest;
@@ -77,6 +82,7 @@ final class ResetPasswordControllerTest extends FunctionalTestCase
             new ExtensionConfiguration(),
             $this->get(BackendViewFactory::class),
             $this->get(SystemResourceIdentifierFactory::class),
+            new NullLogger(),
         );
 
         $normalizedParams = self::createStub(NormalizedParams::class);
@@ -108,6 +114,7 @@ final class ResetPasswordControllerTest extends FunctionalTestCase
             new ExtensionConfiguration(),
             $this->get(BackendViewFactory::class),
             $this->get(SystemResourceIdentifierFactory::class),
+            new NullLogger(),
         );
     }
 
@@ -220,5 +227,67 @@ final class ResetPasswordControllerTest extends FunctionalTestCase
         $expected = '<form action="/typo3/login/password-reset/finish?' . htmlspecialchars(http_build_query($queryParams));
 
         self::assertStringContainsString($expected, $this->subject->passwordResetAction($request)->getBody()->__toString());
+    }
+
+    public static function mailFailureIsLoggedDataProvider(): array
+    {
+        return [
+            'message cannot be sent' => [new TransportException('Connection refused')],
+            'transport cannot be created' => [new CoreException('Transport is not configured', 1291068569)],
+        ];
+    }
+
+    #[DataProvider('mailFailureIsLoggedDataProvider')]
+    #[Test]
+    public function mailFailureIsLogged(\Exception $exception): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error')->with(
+            'Password reset email to {email} could not be sent.',
+            ['email' => 'editor@example.com', 'exception' => $exception]
+        );
+        $subject = $this->createSubjectWithFailingPasswordReset($exception, $logger);
+        $request = $this->request->withParsedBody(['email' => 'editor@example.com']);
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+
+        $response = $subject->initiatePasswordResetAction($request);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('editor@example.com', (string)$response->getBody());
+        self::assertStringNotContainsString('typo3-forget-password-form', (string)$response->getBody());
+    }
+
+    #[Test]
+    public function exceptionUnrelatedToMailDeliveryIsNotCaught(): void
+    {
+        $subject = $this->createSubjectWithFailingPasswordReset(new CoreException('Unrelated', 1797937365), new NullLogger());
+        $request = $this->request->withParsedBody(['email' => 'editor@example.com']);
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+
+        $this->expectException(CoreException::class);
+        $this->expectExceptionCode(1797937365);
+        $subject->initiatePasswordResetAction($request);
+    }
+
+    private function createSubjectWithFailingPasswordReset(\Exception $exception, LoggerInterface $logger): ResetPasswordController
+    {
+        $passwordResetStub = self::createStub(PasswordReset::class);
+        $passwordResetStub->method('isEnabled')->willReturn(true);
+        $passwordResetStub->method('initiateReset')->willThrowException($exception);
+
+        return new ResetPasswordController(
+            $this->get(Context::class),
+            $this->get(Locales::class),
+            $this->get(Features::class),
+            $this->get(UriBuilder::class),
+            $this->get(PageRenderer::class),
+            $passwordResetStub,
+            $this->get(Typo3Information::class),
+            $this->get(AuthenticationStyleInformation::class),
+            new ExtensionConfiguration(),
+            $this->get(BackendViewFactory::class),
+            $this->get(SystemResourceIdentifierFactory::class),
+            $logger,
+        );
     }
 }
