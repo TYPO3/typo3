@@ -17,13 +17,21 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Backend\Tests\Functional\Authentication;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LoggerTrait;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use TYPO3\CMS\Backend\Authentication\PasswordReset;
+use TYPO3\CMS\Backend\Command\ResetPasswordCommand;
+use TYPO3\CMS\Backend\Controller\ResetPasswordController;
+use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Crypto\HashService;
@@ -31,8 +39,10 @@ use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
 use TYPO3\CMS\Core\Crypto\Random;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\EventDispatcher\NoopEventDispatcher;
+use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Mail\MailerInterface;
 use TYPO3\CMS\Core\Session\SessionManager;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -240,6 +250,68 @@ final class PasswordResetTest extends FunctionalTestCase
         // Now with a password
         $request = $request->withParsedBody(['password' => 'str0NGpassw0RD!', 'passwordrepeat' => 'str0NGpassw0RD!']);
         $subject->resetPassword($request, new Context());
+    }
+
+    public static function mailFailureDoesNotChangeResponseDataProvider(): array
+    {
+        return [
+            'one user with this email address' => ['editor-with-email@example.com'],
+            'several users with this email address' => ['duplicate@example.com'],
+        ];
+    }
+
+    #[DataProvider('mailFailureDoesNotChangeResponseDataProvider')]
+    #[Test]
+    public function mailFailureDoesNotChangeResponse(string $emailAddress): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/be_users.csv');
+        $this->configureUnreachableMailServer();
+        $GLOBALS['BE_USER'] = new BackendUserAuthentication();
+        $GLOBALS['BE_USER']->initializeUserSessionManager();
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->create('default');
+
+        $expected = $this->initiatePasswordReset('does-not-exist@example.com');
+        $actual = $this->initiatePasswordReset($emailAddress);
+
+        self::assertSame(200, $actual->getStatusCode());
+        self::assertSame($expected->getStatusCode(), $actual->getStatusCode());
+        self::assertSame($expected->getHeaders(), $actual->getHeaders());
+        self::assertSame(
+            str_replace('does-not-exist@example.com', $emailAddress, (string)$expected->getBody()),
+            (string)$actual->getBody()
+        );
+        self::assertStringContainsString($emailAddress, (string)$actual->getBody());
+    }
+
+    #[Test]
+    public function resetPasswordCommandReportsMailFailure(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/be_users.csv');
+        $this->configureUnreachableMailServer();
+        $commandTester = new CommandTester(new ResetPasswordCommand(new Context(), $this->get(PasswordReset::class)));
+
+        $this->expectException(TransportExceptionInterface::class);
+        $commandTester->execute(['backendurl' => 'https://localhost/typo3/', 'email' => 'editor-with-email@example.com']);
+    }
+
+    private function configureUnreachableMailServer(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['BE']['passwordReset'] = true;
+        $GLOBALS['TYPO3_CONF_VARS']['MAIL']['transport'] = 'smtp';
+        $GLOBALS['TYPO3_CONF_VARS']['MAIL']['transport_smtp_server'] = '127.0.0.1:1';
+    }
+
+    private function initiatePasswordReset(string $emailAddress): ResponseInterface
+    {
+        $serverParams = ['HTTP_HOST' => 'localhost', 'SCRIPT_NAME' => '/typo3/index.php', 'REMOTE_ADDR' => '192.0.2.1'];
+        $request = new ServerRequest('https://localhost/typo3/', 'POST', null, [], $serverParams);
+        $request = $request
+            ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
+            ->withAttribute('normalizedParams', NormalizedParams::createFromServerParams($serverParams))
+            ->withAttribute('route', new Route('/login/password-reset/initiate-reset', ['packageName' => 'typo3/cms-backend']))
+            ->withParsedBody(['email' => $emailAddress]);
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+        return $this->get(ResetPasswordController::class)->initiatePasswordResetAction($request);
     }
 
     /**
