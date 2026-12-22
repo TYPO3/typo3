@@ -181,7 +181,7 @@ class ShortcutAndMountPointRedirect implements MiddlewareInterface, LoggerAwareI
         return $contentObjectRenderer->createUrl([
             'parameter' => $parameter,
             'addQueryString' => 'untrusted',
-            'addQueryString.' => ['exclude' => 'id,type'],
+            'addQueryString.' => ['exclude' => 'id,type,L,_language'],
             'forceAbsoluteUrl' => true,
         ]);
     }
