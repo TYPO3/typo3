@@ -42,10 +42,31 @@ final class HandleNewQrCodeRecord
             && !MathUtility::canBeInterpretedAsInteger($id)
         ) {
             $incomingFieldArray['source_path'] = StringUtility::getUniqueId('/_redirect/');
-            $incomingFieldArray['keep_query_parameters'] = 1;
-            $incomingFieldArray['protected'] = 1;
-            $incomingFieldArray['is_regexp'] = 0;
-            $incomingFieldArray['disabled'] = 0;
         }
+    }
+
+    /**
+     * Fixed values are set here, as DataHandler removes values of fields the user has no
+     * permission for before this hook is called.
+     */
+    public function processDatamap_postProcessFieldArray(
+        string $status,
+        string $table,
+        int|string $id,
+        array &$fieldArray,
+        DataHandler $dataHandler
+    ): void {
+        if ($table !== 'sys_redirect' || $status !== 'new' || ($fieldArray['redirect_type'] ?? '') !== 'qrcode') {
+            return;
+        }
+
+        if (!isset($dataHandler->datamap[$table][$id]['keep_query_parameters'])
+            || !$dataHandler->BE_USER->check('non_exclude_fields', 'sys_redirect:keep_query_parameters')
+        ) {
+            $fieldArray['keep_query_parameters'] = 1;
+        }
+        $fieldArray['protected'] = 1;
+        $fieldArray['is_regexp'] = 0;
+        $fieldArray['disabled'] = 0;
     }
 }
