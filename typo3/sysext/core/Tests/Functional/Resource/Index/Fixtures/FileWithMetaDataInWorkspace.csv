@@ -1,0 +1,12 @@
+"sys_file",,,,,,,,,
+,"uid","pid","storage","identifier","name",,,,
+,1,0,1,"/image.jpg","image.jpg",,,,
+,2,0,1,"/other.jpg","other.jpg",,,,
+"sys_file_metadata",,,,,,,,,
+,"uid","pid","file","sys_language_uid","l10n_parent","width","height","t3ver_wsid","t3ver_oid"
+,1,0,1,0,0,3240,2160,0,0
+,2,0,1,1,1,3240,2160,0,0
+,3,0,1,0,0,3240,2160,1,1
+,4,0,1,1,1,3240,2160,1,2
+,5,0,2,0,0,3240,2160,0,0
+,6,0,2,0,0,3240,2160,1,5
