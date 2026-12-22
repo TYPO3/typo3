@@ -53,5 +53,14 @@ final class MetaDataEventListener
                 'l10n_parent' => $event->getMetaDataUid(),
             ]
         );
+        // Workspace versions of the default language record, translations are covered above
+        $connection->update(
+            self::TABLE_NAME,
+            $metaData,
+            [
+                'file' => $event->getFileUid(),
+                't3ver_oid' => $event->getMetaDataUid(),
+            ]
+        );
     }
 }

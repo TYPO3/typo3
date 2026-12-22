@@ -128,6 +128,17 @@ final class MetaDataRepositoryTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function updateSynchronizesDimensionsToTranslationsAndWorkspaceVersions(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/FileWithMetaDataInWorkspace.csv');
+        $this->get(MetaDataRepository::class)->update(1, [
+            'width' => 640,
+            'height' => 427,
+        ]);
+        $this->assertCSVDataSet(__DIR__ . '/Fixtures/UpdateSynchronizesDimensionsToWorkspaceVersions.csv');
+    }
+
+    #[Test]
     public function createMetaDataRecordCreatesLocalizedRecord(): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/FileWithMetaData.csv');
