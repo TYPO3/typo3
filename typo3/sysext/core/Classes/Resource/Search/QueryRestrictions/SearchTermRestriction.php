@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Resource\Search\QueryRestrictions;
 
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform as DoctrinePostgreSQLPlatform;
 use TYPO3\CMS\Core\Database\Query\Expression\CompositeExpression;
 use TYPO3\CMS\Core\Database\Query\Expression\ExpressionBuilder;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
@@ -61,6 +62,7 @@ readonly class SearchTermRestriction implements QueryRestrictionInterface
             $this->searchDemand->getSearchFields()[$tableName] ?? []
         );
         if ($fieldsToSearchWithin->count() > 0) {
+            $isPostgres = $this->queryBuilder->getConnection()->getDatabasePlatform() instanceof DoctrinePostgreSQLPlatform;
             $searchTerm = (string)$this->searchDemand->getSearchTerm();
             $searchTermParts = str_getcsv($searchTerm, ' ', '"', '\\');
             foreach ($searchTermParts as $searchTermPart) {
@@ -69,7 +71,7 @@ readonly class SearchTermRestriction implements QueryRestrictionInterface
                     continue;
                 }
                 $constraintsForParts = [];
-                $like = '%' . $this->queryBuilder->escapeLikeWildcards($searchTermPart) . '%';
+                $like = '%' . addcslashes($searchTermPart, '\\_%') . '%';
                 $likeParameter = $this->queryBuilder->createNamedParameter(mb_strtolower($like));
                 foreach ($fieldsToSearchWithin as $fieldName => $field) {
                     $constraintsForParts[] = $this->queryBuilder->expr()->comparison(
@@ -89,7 +91,7 @@ readonly class SearchTermRestriction implements QueryRestrictionInterface
                         ),
                         'LIKE',
                         $likeParameter
-                    );
+                    ) . ($isPostgres ? '' : ' ESCAPE ' . $this->queryBuilder->quote('\\'));
                 }
                 $constraints[] = $this->queryBuilder->expr()->or(...$constraintsForParts);
             }
