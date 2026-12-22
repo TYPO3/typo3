@@ -1,7 +1,13 @@
 "pages"
-,"uid","pid","title","doktype","sorting","perms_everybody"
-,1,0,"Site",1,128,15
-,2,1,"Content storage",254,128,15
+,"uid","pid","title","doktype","sorting","perms_everybody","sys_language_uid","l10n_parent","media","l10n_state"
+,1,0,"Site",1,128,15,0,0,0,
+,2,1,"Content storage",254,128,15,0,0,0,
+,3,1,"Teaser",1,256,15,0,0,1,
+,4,1,"Teaser deutsch",1,256,15,1,3,1,"{""media"":""custom""}"
+,5,1,"Connected teaser",1,384,15,0,0,1,
+,6,1,"Verbundener Teaser",1,384,15,1,5,1,
+,7,1,"Teaser with an image",1,512,15,0,0,1,
+,8,1,"Teaser ohne eigenes Bild",1,512,15,1,7,0,"{""media"":""custom""}"
 "sys_file"
 ,"uid","pid","storage","identifier","identifier_hash","folder_hash","extension","mime_type","name","sha1","size","type","creation_date","modification_date"
 ,1,0,1,"/image.jpg","0123456789012345678901234567890123456789","0123456789012345678901234567890123456789","jpg","image/jpeg","image.jpg","0123456789012345678901234567890123456789",1,2,1500000000,1500000000
@@ -21,3 +27,8 @@
 ,4,2,1,3,"tt_content","image",1,0,0,"Copied English",0
 ,5,2,1,4,"tt_content","image",1,1,4,"Kopiert deutsch",0
 ,6,2,1,5,"tt_content","image",1,0,0,"English only",0
+,7,3,1,3,"pages","media",1,0,0,"Teaser English",0
+,8,3,1,4,"pages","media",1,1,0,"Teaser deutsch",0
+,9,5,1,5,"pages","media",1,0,0,"Connected English",0
+,10,5,1,6,"pages","media",1,1,9,"Verbunden deutsch",0
+,11,7,1,7,"pages","media",1,0,0,"Teaser English only",0

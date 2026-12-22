@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Extbase\Tests\Functional\Persistence;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\LanguageAspect;
@@ -31,6 +32,7 @@ use TYPO3\CMS\Extbase\Configuration\ConfigurationManager;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
 use TYPO3\CMS\Extbase\Domain\Model\FileReference;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+use TYPO3Tests\BlogExample\Domain\Repository\PageRepository as BlogExamplePageRepository;
 use TYPO3Tests\BlogExample\Domain\Repository\TtContentRepository;
 
 /**
@@ -47,6 +49,10 @@ use TYPO3Tests\BlogExample\Domain\Repository\TtContentRepository;
  * deutsch", which has the default reference as `l10n_parent`, as DataHandler writes it when it localizes the content
  * element. The content element 5 "Poster with an image" has the file reference "English only", its German translation 6
  * "Plakat ohne eigenes Bild" has none.
+ *
+ * The pages 3, 5 and 7 below the site root hold the same scenarios for the field `media` of a model mapped to `pages`:
+ * the German translation 4 has the file reference "Teaser deutsch" of its own, the translation 6 has the translated
+ * reference "Verbunden deutsch" and the translation 8 has none.
  */
 final class TranslatedRelationReadTest extends FunctionalTestCase
 {
@@ -289,5 +295,173 @@ final class TranslatedRelationReadTest extends FunctionalTestCase
 
         // Then: no file reference is returned
         self::assertSame([], $titles);
+    }
+
+    /**
+     * Page 3 "Teaser" has the file reference "Teaser English" in its field `media`, its German translation (4) has the
+     * file reference "Teaser deutsch" of its own: the field is in the state "custom" of the language synchronization,
+     * the reference has no `l10n_parent`. Read with German, the core returns "Teaser deutsch" with every overlay type.
+     *
+     * @see theFileReferencesOfAPageTranslationInCustomStateByExtbase()
+     */
+    #[Test]
+    #[DataProvider('overlayTypesOfATranslationDataProvider')]
+    public function theFileReferencesOfAPageTranslationInCustomStateByCore(string $overlayType): void
+    {
+        self::assertSame(['Teaser deutsch'], $this->getMediaTitlesOfPageByCore(3, new LanguageAspect(1, 1, $overlayType)));
+    }
+
+    /**
+     * Read with German, Extbase returns the file reference "Teaser deutsch" of the translation of page 3 "Teaser" and
+     * not "Teaser English" of the default page, like the core.
+     *
+     * @see theFileReferencesOfAPageTranslationInCustomStateByCore()
+     */
+    #[Test]
+    #[DataProvider('overlayTypesOfATranslationDataProvider')]
+    public function theFileReferencesOfAPageTranslationInCustomStateByExtbase(string $overlayType): void
+    {
+        self::assertSame(['Teaser deutsch'], $this->getMediaTitlesOfPageByExtbase(3, new LanguageAspect(1, 1, $overlayType)));
+    }
+
+    /**
+     * Read by the uid 4 of the German translation of page 3 "Teaser" with overlays off, the core returns the file
+     * reference "Teaser deutsch" of the translation.
+     *
+     * @see theFileReferencesOfAPageTranslationReadByItsUidWithOverlaysOffByExtbase()
+     */
+    #[Test]
+    public function theFileReferencesOfAPageTranslationReadByItsUidWithOverlaysOffByCore(): void
+    {
+        self::assertSame(['Teaser deutsch'], $this->getMediaTitlesOfPageByCore(4, new LanguageAspect(1, 1, LanguageAspect::OVERLAYS_OFF)));
+    }
+
+    /**
+     * Read by the uid 4 of the German translation of page 3 "Teaser" with overlays off, Extbase returns the file
+     * reference "Teaser deutsch" of the translation, like the core.
+     *
+     * @see theFileReferencesOfAPageTranslationReadByItsUidWithOverlaysOffByCore()
+     */
+    #[Test]
+    public function theFileReferencesOfAPageTranslationReadByItsUidWithOverlaysOffByExtbase(): void
+    {
+        self::assertSame(['Teaser deutsch'], $this->getMediaTitlesOfPageByExtbase(4, new LanguageAspect(1, 1, LanguageAspect::OVERLAYS_OFF)));
+    }
+
+    /**
+     * Page 5 "Connected teaser" has the file reference "Connected English", its German translation (6) has the
+     * translated reference "Verbunden deutsch" with the default reference as `l10n_parent`. Read with German, the
+     * core returns "Verbunden deutsch" with every overlay type.
+     *
+     * @see theTranslatedFileReferencesOfAConnectedPageTranslationByExtbase()
+     */
+    #[Test]
+    #[DataProvider('overlayTypesOfATranslationDataProvider')]
+    public function theTranslatedFileReferencesOfAConnectedPageTranslationByCore(string $overlayType): void
+    {
+        self::assertSame(['Verbunden deutsch'], $this->getMediaTitlesOfPageByCore(5, new LanguageAspect(1, 1, $overlayType)));
+    }
+
+    /**
+     * Read with German, Extbase returns the translated file reference "Verbunden deutsch" of page 5 "Connected
+     * teaser", like the core.
+     *
+     * @see theTranslatedFileReferencesOfAConnectedPageTranslationByCore()
+     */
+    #[Test]
+    #[DataProvider('overlayTypesOfATranslationDataProvider')]
+    public function theTranslatedFileReferencesOfAConnectedPageTranslationByExtbase(string $overlayType): void
+    {
+        self::assertSame(['Verbunden deutsch'], $this->getMediaTitlesOfPageByExtbase(5, new LanguageAspect(1, 1, $overlayType)));
+    }
+
+    /**
+     * Page 7 "Teaser with an image" has the file reference "Teaser English only", its German translation (8) has none.
+     * Read with German, the core returns no file reference with every overlay type: there is no fallback to the
+     * references of the default page.
+     *
+     * @see aPageTranslationWithoutFileReferencesDoesNotFallBackToTheDefaultPageByExtbase()
+     */
+    #[Test]
+    #[DataProvider('overlayTypesOfATranslationDataProvider')]
+    public function aPageTranslationWithoutFileReferencesDoesNotFallBackToTheDefaultPageByCore(string $overlayType): void
+    {
+        self::assertSame([], $this->getMediaTitlesOfPageByCore(7, new LanguageAspect(1, 1, $overlayType)));
+    }
+
+    /**
+     * Read with German, Extbase returns no file reference for the translation (8) of page 7 "Teaser with an image",
+     * like the core.
+     *
+     * @see aPageTranslationWithoutFileReferencesDoesNotFallBackToTheDefaultPageByCore()
+     */
+    #[Test]
+    #[DataProvider('overlayTypesOfATranslationDataProvider')]
+    public function aPageTranslationWithoutFileReferencesDoesNotFallBackToTheDefaultPageByExtbase(string $overlayType): void
+    {
+        self::assertSame([], $this->getMediaTitlesOfPageByExtbase(7, new LanguageAspect(1, 1, $overlayType)));
+    }
+
+    /**
+     * Page 3 "Teaser" has no translation in the language 2. Read with the language 2 and overlays mixed, the core
+     * falls back to the default page and returns its file reference "Teaser English".
+     *
+     * @see aPageWithoutTranslationFallsBackToTheFileReferencesOfTheDefaultPageByExtbase()
+     */
+    #[Test]
+    public function aPageWithoutTranslationFallsBackToTheFileReferencesOfTheDefaultPageByCore(): void
+    {
+        self::assertSame(['Teaser English'], $this->getMediaTitlesOfPageByCore(3, new LanguageAspect(2, 2, LanguageAspect::OVERLAYS_MIXED)));
+    }
+
+    /**
+     * Read with the language 2 and overlays mixed, Extbase falls back to page 3 "Teaser" in the default language and
+     * returns its file reference "Teaser English", like the core.
+     *
+     * @see aPageWithoutTranslationFallsBackToTheFileReferencesOfTheDefaultPageByCore()
+     */
+    #[Test]
+    public function aPageWithoutTranslationFallsBackToTheFileReferencesOfTheDefaultPageByExtbase(): void
+    {
+        self::assertSame(['Teaser English'], $this->getMediaTitlesOfPageByExtbase(3, new LanguageAspect(2, 2, LanguageAspect::OVERLAYS_MIXED)));
+    }
+
+    public static function overlayTypesOfATranslationDataProvider(): array
+    {
+        return [
+            'overlays on with floating' => [LanguageAspect::OVERLAYS_ON_WITH_FLOATING],
+            'overlays mixed' => [LanguageAspect::OVERLAYS_MIXED],
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getMediaTitlesOfPageByCore(int $uid, LanguageAspect $languageAspect): array
+    {
+        $this->get(Context::class)->setAspect('language', $languageAspect);
+        $row = $this->get(ConnectionPool::class)->getConnectionForTable('pages')
+            ->select(['*'], 'pages', ['uid' => $uid])->fetchAssociative();
+        if ($languageAspect->getOverlayType() !== LanguageAspect::OVERLAYS_OFF) {
+            $row = $this->get(PageRepository::class)->getLanguageOverlay('pages', $row, $languageAspect);
+        }
+        $record = $this->get(RecordFactory::class)->createResolvedRecordFromDatabaseRow('pages', $row);
+        return array_map(
+            static fn(CoreFileReference $reference): string => $reference->getTitle(),
+            iterator_to_array($record->get('media'), false)
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getMediaTitlesOfPageByExtbase(int $uid, LanguageAspect $languageAspect): array
+    {
+        $this->get(Context::class)->setAspect('language', $languageAspect);
+        $page = $this->get(BlogExamplePageRepository::class)->findByUid($uid);
+        return array_map(
+            static fn(FileReference $reference): string => $reference->getOriginalResource()->getTitle(),
+            $page->getMedia()->toArray()
+        );
     }
 }

@@ -71,4 +71,7 @@ return [
     \TYPO3Tests\BlogExample\Domain\Model\FrontendUserGroup::class => [
         'tableName' => 'fe_groups',
     ],
+    \TYPO3Tests\BlogExample\Domain\Model\Page::class => [
+        'tableName' => 'pages',
+    ],
 ];
