@@ -58,6 +58,13 @@ return [
                 --div--;core.form.tabs:access, --palette--;;visibility,
                 --div--;core.form.tabs:notes, description, redirect_type
                 ',
+            'columnsOverrides' => [
+                'keep_query_parameters' => [
+                    'config' => [
+                        'default' => 1,
+                    ],
+                ],
+            ],
         ],
         'short_url' => [
             'title' => 'LLL:EXT:redirects/Resources/Private/Language/locallang_db.xlf:sys_redirect.redirect_type.short_url',
@@ -67,6 +74,13 @@ return [
                 --div--;core.form.tabs:access, --palette--;;visibility,
                 --div--;core.form.tabs:notes, description, redirect_type
                 ',
+            'columnsOverrides' => [
+                'keep_query_parameters' => [
+                    'config' => [
+                        'default' => 1,
+                    ],
+                ],
+            ],
         ],
     ],
     'palettes' => [
@@ -83,10 +97,10 @@ return [
             'showitem' => 'creation_type, integrity_status, --linebreak--, createdby',
         ],
         'qrcode_target' => [
-            'showitem' => 'source_host, target, --linebreak--, createdby, force_https',
+            'showitem' => 'source_host, target, --linebreak--, createdby, force_https, keep_query_parameters',
         ],
         'short_url_target' => [
-            'showitem' => 'short_url, --linebreak--, target, --linebreak--, createdby, force_https',
+            'showitem' => 'short_url, --linebreak--, target, --linebreak--, createdby, force_https, keep_query_parameters',
         ],
     ],
     'columns' => [

@@ -1,0 +1,12 @@
+"be_users"
+,"uid","pid","username","admin","usergroup"
+,1,0,"admin",1,""
+,2,0,"editor",0,"1"
+,3,0,"editor-with-field",0,"2"
+"be_groups"
+,"uid","pid","title","tables_select","tables_modify","non_exclude_fields","db_mountpoints"
+,1,0,"Without fields","sys_redirect","sys_redirect","","1"
+,2,0,"With fields","sys_redirect","sys_redirect","sys_redirect:keep_query_parameters","1"
+"pages"
+,"uid","pid","title","doktype","perms_everybody"
+,1,0,"Root",1,31
