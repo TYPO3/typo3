@@ -19,6 +19,7 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Address;
@@ -49,10 +50,10 @@ class Mailer implements MailerInterface
     protected string $mailerHeader = 'TYPO3';
 
     /**
-     * When constructing, also initializes the Symfony Transport like configured
+     * Captures the mail settings. The transport is created from them on first use, so services can depend
+     * on the mailer even if the mail configuration is broken.
      *
-     * @param TransportInterface|null $transport optionally pass a transport to the constructor.
-     * @throws CoreException
+     * @param TransportInterface|null $transport optionally pass a transport, null until getTransport() created the configured one.
      */
     public function __construct(
         protected ?TransportInterface $transport = null,
@@ -61,14 +62,12 @@ class Mailer implements MailerInterface
         if (empty($this->mailSettings)) {
             $this->injectMailSettings();
         }
-
-        try {
-            $this->initializeTransport();
-        } catch (\Exception $e) {
-            throw new CoreException($e->getMessage(), 1291068569);
-        }
     }
 
+    /**
+     * @throws CoreException if the configured transport cannot be created
+     * @throws TransportExceptionInterface if the message cannot be sent
+     */
     public function send(RawMessage $message, ?Envelope $envelope = null): void
     {
         if ($message instanceof Email) {
@@ -108,7 +107,7 @@ class Mailer implements MailerInterface
         $this->eventDispatcher?->dispatch($event);
 
         // Send message using the defined transport, with message and envelope from the event
-        $this->sentMessage = $this->transport->send($event->getMessage(), $event->getEnvelope());
+        $this->sentMessage = $this->getTransport()->send($event->getMessage(), $event->getEnvelope());
 
         // Finally, allow further processing by listeners after the message has been sent
         $this->eventDispatcher?->dispatch(new AfterMailerSentMessageEvent($this));
@@ -119,13 +118,18 @@ class Mailer implements MailerInterface
         return $this->sentMessage;
     }
 
+    /**
+     * Returns the transport, which is created on the first call unless it was passed to the constructor.
+     *
+     * @throws CoreException if the configured transport cannot be created
+     */
     public function getTransport(): TransportInterface
     {
-        return $this->transport;
+        return $this->transport ??= $this->createTransport();
     }
 
     /**
-     * Prepares a transport using the TYPO3_CONF_VARS configuration
+     * Creates a transport using the TYPO3_CONF_VARS configuration
      *
      * Used options:
      * $TYPO3_CONF_VARS['MAIL']['transport'] = 'smtp' | 'sendmail' | 'null' | 'mbox'
@@ -138,11 +142,14 @@ class Mailer implements MailerInterface
      * $TYPO3_CONF_VARS['MAIL']['transport_sendmail_command'] = '/usr/sbin/sendmail -bs'
      *
      * @throws CoreException
-     * @throws \RuntimeException
      */
-    private function initializeTransport()
+    private function createTransport(): TransportInterface
     {
-        $this->transport ??= $this->getTransportFactory()->get($this->mailSettings);
+        try {
+            return $this->getTransportFactory()->get($this->mailSettings);
+        } catch (\Throwable $e) {
+            throw new CoreException($e->getMessage(), 1291068569, $e);
+        }
     }
 
     /**

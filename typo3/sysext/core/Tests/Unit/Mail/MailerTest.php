@@ -19,13 +19,15 @@ namespace TYPO3\CMS\Core\Tests\Unit\Mail;
 
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Transport\NullTransport;
 use Symfony\Component\Mailer\Transport\SendmailTransport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\RawMessage;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Exception;
 use TYPO3\CMS\Core\Log\Logger;
@@ -76,11 +78,13 @@ final class MailerTest extends UnitTestCase
             'transport_sendmail_command' => 'sendmail -bs',
         ];
         $transportFactory = $this->createMock(TransportFactory::class);
-        $transportFactory->expects($this->atLeastOnce())->method('get')->with($settings)
-            ->willReturn($this->createMock(SendmailTransport::class));
+        $transport = self::createStub(SendmailTransport::class);
+        $transportFactory->expects($this->once())->method('get')->with($settings)->willReturn($transport);
         GeneralUtility::addInstance(TransportFactory::class, $transportFactory);
         $this->subject->injectMailSettings($settings);
         $this->subject->__construct();
+        self::assertSame($transport, $this->subject->getTransport());
+        self::assertSame($transport, $this->subject->getTransport());
     }
 
     #[Test]
@@ -91,11 +95,13 @@ final class MailerTest extends UnitTestCase
             'transport_sendmail_command' => 'sendmail -bs',
         ]);
         $transportFactory = $this->createMock(TransportFactory::class);
-        $transportFactory->expects($this->atLeastOnce())->method('get')->with($settings)
-            ->willReturn($this->createMock(SendmailTransport::class));
+        $transport = self::createStub(SendmailTransport::class);
+        $transportFactory->expects($this->once())->method('get')->with($settings)->willReturn($transport);
         GeneralUtility::addInstance(TransportFactory::class, $transportFactory);
         $this->subject->injectMailSettings($settings);
         $this->subject->__construct();
+        self::assertSame($transport, $this->subject->getTransport());
+        self::assertSame($transport, $this->subject->getTransport());
     }
 
     public static function wrongConfigurationProvider(): array
@@ -103,6 +109,7 @@ final class MailerTest extends UnitTestCase
         return [
             'smtp but no host' => [['transport' => 'smtp']],
             'mbox but no file' => [['transport' => 'mbox']],
+            'class does not exist' => [['transport' => 'Vendor\\Missing\\Transport']],
         ];
     }
 
@@ -110,22 +117,28 @@ final class MailerTest extends UnitTestCase
     #[Test]
     public function wrongConfigurationThrowsException(array $settings): void
     {
-        $this->expectException(Exception::class);
-        $this->expectExceptionCode(1291068569);
         $transportFactory = new TransportFactory($this->eventDispatcher, $this->logManager, new Logger('foo'), new FileNameValidator());
         GeneralUtility::addInstance(TransportFactory::class, $transportFactory);
         $this->subject->injectMailSettings($settings);
         $this->subject->__construct();
+        try {
+            $this->subject->send(new RawMessage('some message'), new Envelope(new Address('from@example.com'), [new Address('to@example.com')]));
+            self::fail('Sending with an invalid transport configuration must throw an exception');
+        } catch (Exception $exception) {
+            self::assertSame(1291068569, $exception->getCode());
+            self::assertNotNull($exception->getPrevious());
+            self::assertSame($exception->getPrevious()->getMessage(), $exception->getMessage());
+        }
     }
 
     #[Test]
-    #[DoesNotPerformAssertions]
     public function providingCorrectClassnameDoesNotThrowException(): void
     {
         $transportFactory = new TransportFactory($this->eventDispatcher, $this->logManager, new Logger('foo'), new FileNameValidator());
         GeneralUtility::addInstance(TransportFactory::class, $transportFactory);
         $this->subject->injectMailSettings(['transport' => NullTransport::class]);
         $this->subject->__construct();
+        self::assertInstanceOf(NullTransport::class, $this->subject->getTransport());
     }
 
     #[Test]

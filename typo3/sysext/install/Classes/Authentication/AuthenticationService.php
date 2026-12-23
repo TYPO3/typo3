@@ -24,6 +24,7 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
 use Symfony\Component\Mime\RawMessage;
 use TYPO3\CMS\Core\Crypto\PasswordHashing\InvalidPasswordHashException;
 use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
+use TYPO3\CMS\Core\Exception as CoreException;
 use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Mail\MailerInterface;
 use TYPO3\CMS\Core\Mail\TemplatedEmailFactory;
@@ -140,6 +141,16 @@ readonly class AuthenticationService
         } catch (RfcComplianceException $e) {
             $logger = GeneralUtility::makeInstance(LogManager::class)->getLogger(__CLASS__);
             $logger->warning('Could not send notification email to ' . $this->getSenderEmailAddress() . ' due to invalid email address', [
+                'recipientList' => $this->getSenderEmailAddress(),
+                'exception' => $e,
+            ]);
+        } catch (CoreException $e) {
+            // Only handle a transport that cannot be created, see Mailer::getTransport()
+            if ($e->getCode() !== 1291068569) {
+                throw $e;
+            }
+            $logger = GeneralUtility::makeInstance(LogManager::class)->getLogger(__CLASS__);
+            $logger->warning('Could not send notification email to ' . $this->getSenderEmailAddress() . ' due to invalid mail transport configuration', [
                 'recipientList' => $this->getSenderEmailAddress(),
                 'exception' => $e,
             ]);
