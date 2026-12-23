@@ -593,7 +593,7 @@ abstract class ActionController implements ControllerInterface
      */
     protected function getErrorFlashMessage(): bool|string
     {
-        return 'An error occurred while trying to call ' . static::class . '->' . $this->actionMethodName . '()';
+        return LocalizationUtility::translate('validation.action.defaultmessage', 'extbase') ?? false;
     }
 
     /**
@@ -658,7 +658,7 @@ abstract class ActionController implements ControllerInterface
      */
     protected function getFlattenedValidationErrorMessage(): string
     {
-        return 'Validation failed while trying to call ' . static::class . '->' . $this->actionMethodName . '().' . PHP_EOL;
+        return LocalizationUtility::translate('validation.action.defaultmessage', 'extbase') ?? '';
     }
 
     /**

@@ -117,6 +117,9 @@
       <trans-unit id="class_configuration">
         <source>Extbase: Class Configuration</source>
       </trans-unit>
+      <trans-unit id="validation.action.defaultmessage">
+        <source>The submitted data is invalid. Please check your input and try again.</source>
+      </trans-unit>
       <trans-unit id="ratelimit.action.defaultmessage">
         <source>Too many requests. Please try again later.</source>
       </trans-unit>

@@ -585,8 +585,10 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
         // Evaluate new view, expect validation failures
         $content = (string)$response->getBody();
 
-        self::assertStringContainsString('[ERROR] An error occurred while trying to call TYPO3Tests\BlogExample\Controller\BlogPostEditingController->createAction()', $content);
+        self::assertStringContainsString('[ERROR] The submitted data is invalid. Please check your input and try again.', $content);
         self::assertStringContainsString('blog.title: The given subject was empty', $content);
+        self::assertStringNotContainsString('BlogPostEditingController', $content);
+        self::assertStringNotContainsString('createAction', $content);
 
         $blogRepository = $this->get(BlogRepository::class);
         $blog = $blogRepository->findByUid(5);
@@ -649,6 +651,53 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
 
         // When: validation fails and Extbase forwards back to the referring form
         $this->executeFrontendSubRequest($request, new InternalRequestContext());
+    }
+
+    /**
+     * A request with failing argument validation and without a referrer (bot, hand-crafted
+     * request) is answered by errorAction() with a plain HTML response and status 400. That
+     * body is shown to visitors as well and must not reveal the controller class or the action
+     * method name (#106462).
+     */
+    #[Test]
+    public function failedValidationWithoutReferrerRespondsWithStatus400WithoutExposingControllerInternals(): void
+    {
+        // Given: a blog form submission with an empty title and no referrer at all
+        $this->importCSVDataSet(__DIR__ . '/Fixture/BlogPostEditingData.csv');
+        $this->setUpFrontendRootPageForTestCase();
+        $this->writeSiteConfiguration(
+            'acme',
+            $this->buildSiteConfiguration(1, 'https://www.acme.com/'),
+            [$this->buildDefaultLanguageConfiguration('EN', '/')]
+        );
+        $query = $this->enrichArgumentsWithChash([
+            'id' => 3,
+            'tx_blogexample_blogpostediting' => ['action' => 'create', 'controller' => 'BlogPostEditing'],
+        ]);
+        $trustedProperties = '{"blog":{"title":1,"categories":[1,1,1,1]},"submit":1}';
+        $payload = [
+            'tx_blogexample_blogpostediting' => [
+                'blog' => ['title' => '', 'categories' => [0 => 7]],
+                '__trustedProperties' => $trustedProperties . $this->calculateHmac($trustedProperties, HashScope::TrustedProperties),
+            ],
+        ];
+        $request = new InternalRequest('https://www.acme.com/home')
+            ->withMethod('POST')
+            ->withQueryParams($query)
+            ->withParsedBody($payload)
+            ->withBody($this->createBodyFromArray($payload))
+            ->withAddedHeader('Content-Type', 'application/x-www-form-urlencoded');
+
+        // When: the frontend request is executed
+        $response = $this->executeFrontendSubRequest($request, new InternalRequestContext());
+        $this->resetLeakedFrontendContextWorkaround();
+
+        // Then: status 400, and the body does not reveal the controller class or action method
+        self::assertSame(400, $response->getStatusCode());
+        $content = (string)$response->getBody();
+        self::assertStringContainsString('The submitted data is invalid. Please check your input and try again.', $content);
+        self::assertStringNotContainsString('BlogPostEditingController', $content);
+        self::assertStringNotContainsString('createAction', $content);
     }
 
     /**

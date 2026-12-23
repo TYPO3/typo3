@@ -387,7 +387,7 @@ final class ActionControllerTest extends FunctionalTestCase
         self::assertCount(1, $flashMessages);
         $flashMessage = $flashMessages[0];
         self::assertSame(ContextualFeedbackSeverity::ERROR, $flashMessage->getSeverity());
-        self::assertStringContainsString(TestController::class . '->bazAction()', $flashMessage->getMessage());
+        self::assertSame('The submitted data is invalid. Please check your input and try again.', $flashMessage->getMessage());
     }
 
     #[Test]
