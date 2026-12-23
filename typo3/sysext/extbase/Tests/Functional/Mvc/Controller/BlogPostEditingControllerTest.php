@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\HttpUtility;
+use TYPO3\CMS\Extbase\Mvc\Exception\InvalidControllerNameException;
 use TYPO3\CMS\Extbase\Security\HashScope;
 use TYPO3\CMS\Frontend\Page\CacheHashCalculator;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
@@ -590,6 +591,64 @@ final class BlogPostEditingControllerTest extends FunctionalTestCase
         $blogRepository = $this->get(BlogRepository::class);
         $blog = $blogRepository->findByUid(5);
         self::assertNull($blog);
+    }
+
+    /**
+     * The referring form belongs to a plugin of another extension, so Extbase forwards
+     * back to a controller the current plugin does not know.
+     */
+    #[Test]
+    public function validationFailureOfFormRenderedByOtherPluginThrowsInvalidControllerNameException(): void
+    {
+        // Given: a form of another extension's plugin which posts to plugin "BlogPostEditing"
+        $this->importCSVDataSet(__DIR__ . '/Fixture/BlogPostEditingData.csv');
+        $this->setUpFrontendRootPageForTestCase();
+        $this->writeSiteConfiguration(
+            'acme',
+            $this->buildSiteConfiguration(1, 'https://www.acme.com/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', '/'),
+                $this->buildLanguageConfiguration('DE', '/de/', ['EN'], 'strict'),
+            ]
+        );
+        $args = [
+            'id' => 3,
+            'tx_blogexample_blogpostediting' => [
+                'action' => 'create',
+                'controller' => 'BlogPostEditing',
+            ],
+        ];
+        $args = $this->enrichArgumentsWithChash($args);
+        $referrer = '{"@extension":"OtherExtension","@controller":"OtherForm","@action":"index"}';
+        $trustedProperties = '{"blog":{"title":1,"categories":[1,1,1,1]},"submit":1}';
+        $postPayload = [
+            'tx_blogexample_blogpostediting' => [
+                'blog' => [
+                    'title' => '', // This intentionally left blank!
+                    'categories' => [
+                        0 => 7,
+                    ],
+                ],
+                '__referrer' => [
+                    '@request' => $referrer . $this->calculateHmac($referrer, HashScope::ReferringRequest),
+                ],
+                '__trustedProperties' => $trustedProperties . $this->calculateHmac($trustedProperties, HashScope::TrustedProperties),
+            ],
+        ];
+        $request = new InternalRequest('https://www.acme.com/de/home')
+            ->withMethod('POST')
+            ->withQueryParams($args)
+            ->withParsedBody($postPayload)
+            ->withBody($this->createBodyFromArray($postPayload))
+            ->withAddedHeader('Content-Type', 'application/x-www-form-urlencoded');
+
+        // Then: the unknown controller is reported
+        $this->expectException(InvalidControllerNameException::class);
+        $this->expectExceptionCode(1798016818);
+        $this->expectExceptionMessage('Cannot forward to controller "OtherForm": it is not configured for plugin "BlogExample_BlogPostEditing". Add it to ExtensionUtility::configurePlugin() to forward to it.');
+
+        // When: validation fails and Extbase forwards back to the referring form
+        $this->executeFrontendSubRequest($request, new InternalRequestContext());
     }
 
     /**

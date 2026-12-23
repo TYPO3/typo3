@@ -83,6 +83,11 @@ class BlogController extends ActionController
         return $this->htmlResponse('testRelatedObject');
     }
 
+    public function testForwardToUnconfiguredControllerAction(): ForwardResponse
+    {
+        return new ForwardResponse('list')->withControllerName('BlogPostEditing');
+    }
+
     /**
      * Disable the default error flash message, otherwise we get an error because the flash message
      * session handling is not available during functional tests.

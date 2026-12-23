@@ -26,6 +26,7 @@ use TYPO3\CMS\Extbase\Http\ForwardResponse;
 use TYPO3\CMS\Extbase\Mvc\Controller\ControllerInterface;
 use TYPO3\CMS\Extbase\Mvc\Exception\InfiniteLoopException;
 use TYPO3\CMS\Extbase\Mvc\Exception\InvalidControllerException;
+use TYPO3\CMS\Extbase\Mvc\Exception\InvalidControllerNameException;
 
 /**
  * Dispatches requests to the controller which was specified by the request and
@@ -50,6 +51,7 @@ class Dispatcher
      *
      * @param RequestInterface $request The request to dispatch
      * @throws Exception\InfiniteLoopException
+     * @throws Exception\InvalidControllerNameException
      */
     public function dispatch(RequestInterface $request): ResponseInterface
     {
@@ -69,7 +71,19 @@ class Dispatcher
             if ($response instanceof ForwardResponse) {
                 // The controller action returned an extbase internal Forward response:
                 // Another action should be dispatched.
-                $request = static::buildRequestFromCurrentRequestAndForwardResponse($request, $response);
+                $forwardedRequest = static::buildRequestFromCurrentRequestAndForwardResponse($request, $response);
+                if ($forwardedRequest->getControllerObjectName() === '') {
+                    throw new InvalidControllerNameException(
+                        sprintf(
+                            'Cannot forward to controller "%s": it is not configured for plugin "%s_%s". Add it to ExtensionUtility::configurePlugin() to forward to it.',
+                            $forwardedRequest->getControllerName(),
+                            $request->getControllerExtensionName(),
+                            $request->getPluginName()
+                        ),
+                        1798016818
+                    );
+                }
+                $request = $forwardedRequest;
             } else {
                 // The controller action returned a casual or a HTTP redirect response.
                 // Dispatching ends here and response is sent to client.
