@@ -68,7 +68,9 @@ readonly class MetaTagGenerator
             $manager->addProperty('og:description', $pageRecord['og_description']);
         }
 
-        if (!empty($pageRecord['og_image'])) {
+        if (!empty($pageRecord['og_image']) && $this->isPropertySet('og:image')) {
+            $twitterCardTagRequired = true;
+        } elseif (!empty($pageRecord['og_image'])) {
             $fileCollector = GeneralUtility::makeInstance(FileCollector::class);
             $fileCollector->addFilesFromRelation('pages', 'og_image', $pageRecord);
             $manager = $this->metaTagManagerRegistry->getManagerForProperty('og:image');
@@ -105,7 +107,9 @@ readonly class MetaTagGenerator
             $manager->addProperty('twitter:description', $pageRecord['twitter_description']);
         }
 
-        if (!empty($pageRecord['twitter_image'])) {
+        if (!empty($pageRecord['twitter_image']) && $this->isPropertySet('twitter:image')) {
+            $twitterCardTagRequired = true;
+        } elseif (!empty($pageRecord['twitter_image'])) {
             $fileCollector = GeneralUtility::makeInstance(FileCollector::class);
             $fileCollector->addFilesFromRelation('pages', 'twitter_image', $pageRecord);
             $manager = $this->metaTagManagerRegistry->getManagerForProperty('twitter:image');
@@ -140,6 +144,16 @@ readonly class MetaTagGenerator
             $manager = $this->metaTagManagerRegistry->getManagerForProperty('robots');
             $manager->addProperty('robots', implode(',', [$noIndex, $noFollow]));
         }
+    }
+
+    /**
+     * Meta tags set by the page content take precedence over the page properties.
+     * This needs to be checked for meta tags which may occur multiple times, as the
+     * meta tag manager would add the page property as another occurrence otherwise.
+     */
+    private function isPropertySet(string $property): bool
+    {
+        return $this->metaTagManagerRegistry->getManagerForProperty($property)->getProperty($property) !== [];
     }
 
     /**
