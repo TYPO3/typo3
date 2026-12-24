@@ -42,6 +42,7 @@ use TYPO3\CMS\Extbase\Persistence\Generic\EntityIdentity;
 use TYPO3\CMS\Extbase\Persistence\Generic\Exception;
 use TYPO3\CMS\Extbase\Persistence\Generic\Exception\InvalidClassException;
 use TYPO3\CMS\Extbase\Persistence\Generic\Exception\UnexpectedTypeException;
+use TYPO3\CMS\Extbase\Persistence\Generic\Exception\UnsupportedRelationException;
 use TYPO3\CMS\Extbase\Persistence\Generic\LazyLoadingProxy;
 use TYPO3\CMS\Extbase\Persistence\Generic\LoadingStrategyInterface;
 use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\ColumnMap\Relation;
@@ -323,7 +324,20 @@ class DataMapper
                  : $targetClassName::from($propertyValue);
         }
 
-        if (in_array($targetClassName, [\SplObjectStorage::class, ObjectStorage::class], true)) {
+        if ($targetClassName === \SplObjectStorage::class) {
+            throw new UnsupportedRelationException(
+                sprintf(
+                    'Property "%s::%s" is typed as \%s, which Extbase does not support for relations. Use \%s instead.',
+                    $parent::class,
+                    $propertyName,
+                    $targetClassName,
+                    ObjectStorage::class
+                ),
+                1798114257
+            );
+        }
+
+        if ($targetClassName === ObjectStorage::class) {
             return $this->mapResultToPropertyValue(
                 $parent,
                 $propertyName,
@@ -967,7 +981,7 @@ class DataMapper
                 throw NoPropertyTypesException::create($parentObject::class, $propertyName);
             }
 
-            if ($primaryType->getBuiltinType() === 'array' || in_array($primaryType->getClassName(), [\ArrayObject::class, \SplObjectStorage::class, ObjectStorage::class], true)) {
+            if ($primaryType->getBuiltinType() === 'array' || in_array($primaryType->getClassName(), [\ArrayObject::class, ObjectStorage::class], true)) {
                 $objects = [];
                 foreach ($result as $value) {
                     $objects[] = $value;

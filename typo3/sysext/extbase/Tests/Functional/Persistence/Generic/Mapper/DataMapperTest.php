@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\DataHandling\TableColumnType;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
 use TYPO3\CMS\Extbase\Persistence\Generic\Exception\InvalidClassException;
+use TYPO3\CMS\Extbase\Persistence\Generic\Exception\UnsupportedRelationException;
 use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\ColumnMap;
 use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMapper;
 use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\Exception\UnknownPropertyTypeException;
@@ -40,6 +41,7 @@ use TYPO3Tests\BlogExample\Domain\Model\DateExample;
 use TYPO3Tests\BlogExample\Domain\Model\DateTimeImmutableExample;
 use TYPO3Tests\BlogExample\Domain\Model\Post;
 use TYPO3Tests\BlogExample\Domain\Model\RestrictedComment;
+use TYPO3Tests\BlogExample\Domain\Model\SplObjectStorageBlog;
 use TYPO3Tests\BlogExample\Domain\Repository\RestrictedCommentRepository;
 use TYPO3Tests\TestDataMapper\Domain\Model\ConstructorPromotionExample;
 use TYPO3Tests\TestDataMapper\Domain\Model\CustomDateTime;
@@ -718,5 +720,27 @@ final class DataMapperTest extends FunctionalTestCase
         self::assertSame('TYPO3', $comments[0]->getAuthor());
         self::assertSame('typo3@example.com', $comments[0]->getEmail());
         self::assertSame('Comment 1', $comments[0]->getContent());
+    }
+
+    /**
+     * A lazy relation declared as \SplObjectStorage would silently resolve to a single empty object
+     * of the related model. It is rejected when the record is mapped, not only when it is accessed.
+     */
+    #[Test]
+    public function relationDeclaredAsSplObjectStorageIsRejected(): void
+    {
+        // Given: the row of a blog with two posts
+        $row = ['uid' => 1, 'pid' => 0, 'posts' => 2];
+
+        // Then: the exception names the property, its type and the type to use
+        $this->expectException(UnsupportedRelationException::class);
+        $this->expectExceptionCode(1798114257);
+        $this->expectExceptionMessage(
+            'Property "TYPO3Tests\BlogExample\Domain\Model\SplObjectStorageBlog::posts" is typed as \SplObjectStorage,'
+            . ' which Extbase does not support for relations. Use \TYPO3\CMS\Extbase\Persistence\ObjectStorage instead.'
+        );
+
+        // When: the row is mapped to a model that declares the posts as \SplObjectStorage
+        $this->get(DataMapper::class)->map(SplObjectStorageBlog::class, [$row]);
     }
 }

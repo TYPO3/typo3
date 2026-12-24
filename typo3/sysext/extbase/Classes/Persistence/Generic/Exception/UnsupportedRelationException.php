@@ -20,6 +20,6 @@ namespace TYPO3\CMS\Extbase\Persistence\Generic\Exception;
 use TYPO3\CMS\Extbase\Persistence\Generic\Exception;
 
 /**
- * An "Unsupported Order" exception: The order you specified in the query is not supported by now.
+ * An "Unsupported Relation" exception: The type of a relation property is not supported by Extbase.
  */
 class UnsupportedRelationException extends Exception {}

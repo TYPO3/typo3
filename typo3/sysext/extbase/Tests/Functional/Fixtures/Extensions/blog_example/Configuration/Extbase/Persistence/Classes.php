@@ -40,6 +40,9 @@ return [
     \TYPO3Tests\BlogExample\Domain\Model\BlogWithSetterOnlyPosts::class => [
         'tableName' => 'tx_blogexample_domain_model_blog',
     ],
+    \TYPO3Tests\BlogExample\Domain\Model\SplObjectStorageBlog::class => [
+        'tableName' => 'tx_blogexample_domain_model_blog',
+    ],
     \TYPO3Tests\BlogExample\Domain\Model\TtContent::class => [
         'tableName' => 'tt_content',
         'properties' => [
