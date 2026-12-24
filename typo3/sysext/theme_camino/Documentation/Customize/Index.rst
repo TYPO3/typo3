@@ -61,7 +61,7 @@ How to change the color scheme
     :alt: Screenshot of the Site settings module
     :zoom: lightbox
 
-:guilabel:`Theme Camino > Color Scheme`
+:guilabel:`Theme Camino > Color scheme`
 
 ..  figure:: /Images/CustomizeThemeSelector.png
     :class: with-border
