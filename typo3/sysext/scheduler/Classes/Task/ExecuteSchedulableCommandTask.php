@@ -262,12 +262,12 @@ class ExecuteSchedulableCommandTask extends AbstractTask
             return [];
         }
         $arguments = [];
-        foreach ($paremeters['arguments'] as $argumentName => $argumentValue) {
-            try {
-                $argumentDefinition = $command->getDefinition()->getArgument($argumentName);
-            } catch (InvalidArgumentException) {
+        // Use the order of the command definition, MySQL does not keep the key order of JSON objects
+        foreach ($command->getDefinition()->getArguments() as $argumentName => $argumentDefinition) {
+            if (!array_key_exists($argumentName, $paremeters['arguments'])) {
                 continue;
             }
+            $argumentValue = $paremeters['arguments'][$argumentName];
             if ($argumentDefinition->isArray() && is_string($argumentValue)) {
                 $argumentValue = GeneralUtility::trimExplode(',', $argumentValue, true);
             }
