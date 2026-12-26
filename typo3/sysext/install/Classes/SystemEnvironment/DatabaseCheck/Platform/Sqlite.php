@@ -45,7 +45,6 @@ class Sqlite extends AbstractPlatform
         }
 
         $this->checkDefaultDatabaseCharset($defaultConnection);
-        $this->checkDefaultDatabaseServerCharset($defaultConnection);
         $this->checkDatabaseName($defaultConnection);
 
         return $this->messageQueue;
@@ -59,16 +58,6 @@ class Sqlite extends AbstractPlatform
     public function checkDefaultDatabaseCharset(Connection $connection): void
     {
         // TODO: Implement getDefaultDatabaseCharset() method.
-    }
-
-    /**
-     * Checks the character set of the database server and reports an info if it is not utf-8.
-     *
-     * @param Connection $connection to the database to be checked
-     */
-    public function checkDefaultDatabaseServerCharset(Connection $connection): void
-    {
-        // TODO: Implement getDefaultDatabaseServerCharset() method.
     }
 
     /**

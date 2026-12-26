@@ -79,16 +79,6 @@ class MySql extends AbstractPlatform
     ];
 
     /**
-     * Charset of the database server that should be fulfilled
-     * @var array
-     */
-    protected $databaseServerCharsetToCheck = [
-        'utf8',
-        'utf8mb3',
-        'utf8mb4',
-    ];
-
-    /**
      * Get all status information as array with status objects
      *
      * @throws \InvalidArgumentException
@@ -105,7 +95,6 @@ class MySql extends AbstractPlatform
         $this->checkMySQLOrMariaDBVersion($defaultConnection);
         $this->checkInvalidSqlModes($defaultConnection);
         $this->checkDefaultDatabaseCharset($defaultConnection);
-        $this->checkDefaultDatabaseServerCharset($defaultConnection);
         $this->checkDatabaseName($defaultConnection);
         return $this->messageQueue;
     }
@@ -219,33 +208,6 @@ class MySql extends AbstractPlatform
     {
         $sqlModes = explode(',', (string)$connection->executeQuery('SELECT @@SESSION.sql_mode;')->fetchOne());
         return array_intersect($this->incompatibleSqlModes, $sqlModes);
-    }
-
-    /**
-     * Checks the character set of the database server and reports an info if it is not utf-8.
-     *
-     * @param Connection $connection to the database to be checked
-     */
-    public function checkDefaultDatabaseServerCharset(Connection $connection): void
-    {
-        $defaultServerCharset = $connection->executeQuery('SHOW VARIABLES LIKE \'character_set_server\'')->fetchAssociative();
-        $platformLabel = $this->getPlatformLabel($connection);
-        if (!in_array($defaultServerCharset['Value'], $this->databaseServerCharsetToCheck, true)) {
-            $this->messageQueue->enqueue(new FlashMessage(
-                sprintf(
-                    'Checking server character set failed, got key "%s" instead of "%s"',
-                    $defaultServerCharset['Value'],
-                    implode(' or ', $this->databaseServerCharsetToCheck)
-                ),
-                $platformLabel . ' database server character set check failed',
-                ContextualFeedbackSeverity::INFO
-            ));
-        } else {
-            $this->messageQueue->enqueue(new FlashMessage(
-                '',
-                sprintf('%s server default uses %s. All good.', $platformLabel, implode(' or ', $this->databaseCharsetToCheck))
-            ));
-        }
     }
 
     /**
