@@ -60,14 +60,6 @@ class PostgreSql extends AbstractPlatform
     ];
 
     /**
-     * Charset of the database server that should be fulfilled
-     * @var array
-     */
-    protected $databaseServerCharsetToCheck = [
-        'utf8',
-    ];
-
-    /**
      * Get all status information as array with status objects
      *
      * @throws \Doctrine\DBAL\Exception
@@ -85,7 +77,6 @@ class PostgreSql extends AbstractPlatform
         $this->checkPostgreSqlVersion($defaultConnection);
         $this->checkLibpqVersion();
         $this->checkDefaultDatabaseCharset($defaultConnection);
-        $this->checkDefaultDatabaseServerCharset($defaultConnection);
         $this->checkDatabaseName($defaultConnection);
         return $this->messageQueue;
     }
@@ -177,33 +168,6 @@ class PostgreSql extends AbstractPlatform
             $this->messageQueue->enqueue(new FlashMessage(
                 '',
                 sprintf('PostgreSQL database uses %s. All good.', implode(' or ', $this->databaseCharsetToCheck))
-            ));
-        }
-    }
-
-    /**
-     * Checks the character set of the database server and reports an info if it is not utf-8.
-     *
-     * @param Connection $connection to the database to be checked
-     */
-    public function checkDefaultDatabaseServerCharset(Connection $connection): void
-    {
-        $defaultServerCharset = $connection->executeQuery('SHOW SERVER_ENCODING')->fetchAssociative();
-
-        if (!in_array(strtolower($defaultServerCharset['server_encoding']), $this->databaseCharsetToCheck, true)) {
-            $this->messageQueue->enqueue(new FlashMessage(
-                sprintf(
-                    'Checking server character set failed, got key "%s" instead of "%s"',
-                    $defaultServerCharset['server_encoding'],
-                    implode(' or ', $this->databaseServerCharsetToCheck)
-                ),
-                'PostgreSQL database character set check failed',
-                ContextualFeedbackSeverity::INFO
-            ));
-        } else {
-            $this->messageQueue->enqueue(new FlashMessage(
-                '',
-                sprintf('PostgreSQL server default uses %s. All good.', implode(' or ', $this->databaseCharsetToCheck))
             ));
         }
     }

@@ -32,12 +32,5 @@ interface PlatformCheckInterface extends CheckInterface
      */
     public function checkDefaultDatabaseCharset(Connection $connection): void;
 
-    /**
-     * Checks the character set of the database server and reports an info if it is not utf-8.
-     *
-     * @param Connection $connection to the database to be checked
-     */
-    public function checkDefaultDatabaseServerCharset(Connection $connection): void;
-
     public static function isValidDatabaseName(string $databaseName): bool;
 }
