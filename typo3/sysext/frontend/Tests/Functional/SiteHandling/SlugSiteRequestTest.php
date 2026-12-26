@@ -327,6 +327,7 @@ final class SlugSiteRequestTest extends AbstractTestCase
             ]
         );
 
+        // @phpstan-ignore internalRequest.pageByUrl (verifies that the parameter has no effect)
         $response = $this->executeFrontendSubRequest(new InternalRequest('https://website.local/?id=1100'));
         self::assertSame(307, $response->getStatusCode());
         self::assertSame('https://website.local/en-en/', $response->getHeaderLine('location'));

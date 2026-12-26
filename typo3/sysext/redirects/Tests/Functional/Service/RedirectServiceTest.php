@@ -1071,6 +1071,7 @@ final class RedirectServiceTest extends FunctionalTestCase
         ];
         // Regression test for https://forge.typo3.org/issues/106768
         yield 'non-configured source_host with site rootpage target and direct id query parameter' => [
+            // @phpstan-ignore internalRequest.pageByUrl (verifies that the parameter has no effect)
             'request' => new InternalRequest('https://non-configured.domain.tld/redirect-to-pid1?id=1'),
             'rootPageTypoScriptFiles' => ['setup' => ['EXT:redirects/Tests/Functional/Service/Fixtures/Redirects.typoscript']],
             'useTestBolt' => false,
@@ -1079,6 +1080,7 @@ final class RedirectServiceTest extends FunctionalTestCase
             'expectedRedirectLocationUri' => 'https://acme.com/',
         ];
         yield 'non-configured source_host with site sub-page target and direct id query parameter' => [
+            // @phpstan-ignore internalRequest.pageByUrl (verifies that the parameter has no effect)
             'request' => new InternalRequest('https://non-configured.domain.tld/redirect-to-pid2?id=2'),
             'rootPageTypoScriptFiles' => ['setup' => ['EXT:redirects/Tests/Functional/Service/Fixtures/Redirects.typoscript']],
             'useTestBolt' => false,
