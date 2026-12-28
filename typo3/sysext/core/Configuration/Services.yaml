@@ -128,10 +128,16 @@ services:
       - name: 'messenger.middleware'
         after: 'Symfony\Component\Messenger\Middleware\SendMessageMiddleware'
 
-  # Wraps the message handling of a worker: close (outermost) around ping around
-  # the handler, so a connection is pinged right before and closed right after
-  # handling. Both act only on asynchronous worker consumption (a
-  # ConsumedByWorkerStamp is present); a synchronous dispatch is passed through.
+  # Wrap the message handling of a worker, from the outside to the inside: the
+  # clock is set to the current time, connections are closed after handling and
+  # pinged right before it. All of them act only on messages consumed by a worker
+  # (a ConsumedByWorkerStamp is present). A synchronous dispatch is passed through.
+  TYPO3\CMS\Core\Messenger\Middleware\RefreshClockMiddleware:
+    tags:
+      - name: 'messenger.middleware'
+        after: 'Symfony\Component\Messenger\Middleware\SendMessageMiddleware'
+        before: 'TYPO3\CMS\Core\Messenger\Middleware\DoctrineCloseConnectionMiddleware'
+
   TYPO3\CMS\Core\Messenger\Middleware\DoctrineCloseConnectionMiddleware:
     tags:
       - name: 'messenger.middleware'
