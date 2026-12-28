@@ -117,6 +117,15 @@ services:
       - name: 'messenger.middleware'
         after: 'Symfony\Component\Messenger\Middleware\SendMessageMiddleware'
 
+  # Wraps the message handling of a worker and sets the clock to the current time.
+  # It acts only on messages consumed by a worker (a ConsumedByWorkerStamp is
+  # present). A synchronous dispatch is passed through.
+  TYPO3\CMS\Core\Messenger\Middleware\RefreshClockMiddleware:
+    tags:
+      - name: 'messenger.middleware'
+        after: 'Symfony\Component\Messenger\Middleware\SendMessageMiddleware'
+        before: 'Symfony\Component\Messenger\Middleware\HandleMessageMiddleware'
+
   messenger.bus.default:
     class: Symfony\Component\Messenger\MessageBusInterface
     factory: [ '@TYPO3\CMS\Core\Messenger\BusFactory', 'createBus' ]
