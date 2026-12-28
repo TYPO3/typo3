@@ -20,6 +20,7 @@ namespace TYPO3\CMS\Core\Tests\Unit\Html;
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\NullLogger;
 use TYPO3\CMS\Core\EventDispatcher\NoopEventDispatcher;
 use TYPO3\CMS\Core\Html\RteHtmlParser;
@@ -808,6 +809,120 @@ final class RteHtmlParserTest extends UnitTestCase
             ['mode' => 'default'] + $options
         );
         self::assertSame('<p class="a" id="b">Text</p>', $result);
+    }
+
+    #[Test]
+    public function processingOptionsAreNotAppliedToFollowingTransformationForRichTextEditor(): void
+    {
+        $eventDispatcher = new NoopEventDispatcher();
+        $subject = new RteHtmlParser($eventDispatcher, new NullLogger(), new LinkService($eventDispatcher));
+        $content = '<abbr>Text</abbr>';
+        self::assertSame(
+            '<abbr>Text</abbr>',
+            $subject->transformTextForRichTextEditor($content, ['mode' => 'default', 'allowTagsOutside' => 'abbr'])
+        );
+        self::assertSame(
+            '<p><abbr>Text</abbr></p>',
+            $subject->transformTextForRichTextEditor($content, ['mode' => 'default'])
+        );
+    }
+
+    #[Test]
+    public function defaultsOfExtendingClassAreKeptAfterTransformationWithProcessingOptions(): void
+    {
+        $eventDispatcher = new NoopEventDispatcher();
+        $subject = new class ($eventDispatcher, new NullLogger(), new LinkService($eventDispatcher)) extends RteHtmlParser {
+            protected array $allowedAttributesForParagraphTags = ['title'];
+
+            public function __construct(NoopEventDispatcher $eventDispatcher, NullLogger $logger, LinkService $linkService)
+            {
+                parent::__construct($eventDispatcher, $logger, $linkService);
+                $this->allowedAttributesForParagraphTags[] = 'dir';
+            }
+        };
+        $content = '<p class="a" title="c" dir="ltr">Text</p>';
+        self::assertSame(
+            '<p class="a">Text</p>',
+            $subject->transformTextForPersistence($content, ['mode' => 'default', 'allowAttributes.' => ['class']])
+        );
+        self::assertSame(
+            '<p title="c" dir="ltr">Text</p>',
+            $subject->transformTextForPersistence($content, ['mode' => 'default'])
+        );
+    }
+
+    #[Test]
+    public function propertyChangedOnceByExtendingClassIsKeptForFollowingTransformations(): void
+    {
+        $eventDispatcher = new NoopEventDispatcher();
+        $subject = new class ($eventDispatcher, new NullLogger(), new LinkService($eventDispatcher)) extends RteHtmlParser {
+            private bool $initialized = false;
+
+            protected function setProcessingConfiguration(array $processingConfiguration): void
+            {
+                parent::setProcessingConfiguration($processingConfiguration);
+                if (!$this->initialized) {
+                    $this->initialized = true;
+                    $this->blockElementList .= ',CUSTOM-BLOCK';
+                    $this->allowedAttributesForParagraphTags[] = 'data-foo';
+                    $this->allowedTagsOutsideOfParagraphs[] = 'abbr';
+                    $this->TS_transform_db_safecounter = 200;
+                }
+            }
+        };
+        $content = '<p data-foo="bar">Text</p><custom-block>Block</custom-block>';
+        $expected = '<p data-foo="bar">Text</p>' . CRLF . '<custom-block>Block</custom-block>';
+        self::assertSame($expected, $subject->transformTextForPersistence($content, ['mode' => 'default']));
+        self::assertSame($expected, $subject->transformTextForPersistence($content, ['mode' => 'default']));
+        self::assertSame('<abbr>Text</abbr>', $subject->transformTextForRichTextEditor('<abbr>Text</abbr>', ['mode' => 'default']));
+        self::assertSame('<abbr>Text</abbr>', $subject->transformTextForRichTextEditor('<abbr>Text</abbr>', ['mode' => 'default']));
+        $nestedContent = str_repeat('<div>', 150) . '<p data-bar="baz">Text</p>' . str_repeat('</div>', 150);
+        self::assertStringContainsString('<p>Text</p>', $subject->transformTextForPersistence($nestedContent, ['mode' => 'default']));
+        self::assertStringContainsString('<p>Text</p>', $subject->transformTextForPersistence($nestedContent, ['mode' => 'default']));
+    }
+
+    #[Test]
+    public function processingOptionsAreNotKeptIfEventListenerUsesSameObject(): void
+    {
+        $eventDispatcher = new class implements EventDispatcherInterface {
+            public ?\Closure $listener = null;
+
+            public function dispatch(object $event): object
+            {
+                $listener = $this->listener;
+                $this->listener = null;
+                $listener?->__invoke();
+                return $event;
+            }
+        };
+        $subject = new RteHtmlParser($eventDispatcher, new NullLogger(), new LinkService($eventDispatcher));
+        $content = '<p class="a" id="b">Text</p>';
+        $eventDispatcher->listener = static function () use ($subject, $content): void {
+            $subject->transformTextForPersistence($content, ['mode' => 'default']);
+        };
+        self::assertSame(
+            '<p class="a">Text</p>',
+            $subject->transformTextForPersistence($content, ['mode' => 'default', 'allowAttributes.' => ['class']])
+        );
+        self::assertSame(
+            '<p class="a" id="b">Text</p>',
+            $subject->transformTextForPersistence($content, ['mode' => 'default'])
+        );
+    }
+
+    #[Test]
+    public function tooDeeplyNestedContentDoesNotAffectFollowingTransformation(): void
+    {
+        $eventDispatcher = new NoopEventDispatcher();
+        $subject = new RteHtmlParser($eventDispatcher, new NullLogger(), new LinkService($eventDispatcher));
+        $subject->transformTextForPersistence(
+            str_repeat('<div>', 99) . str_repeat('<div>Text</div>', 100) . str_repeat('</div>', 99),
+            ['mode' => 'default']
+        );
+        self::assertSame(
+            '<p class="a">Text</p>',
+            $subject->transformTextForPersistence('<p class="a" data-foo="bar">Text</p>', ['mode' => 'default'])
+        );
     }
 
     public static function paragraphWithSpaceAndEmbeddedContentIsKeptOnWayToDatabaseDataProvider(): array
