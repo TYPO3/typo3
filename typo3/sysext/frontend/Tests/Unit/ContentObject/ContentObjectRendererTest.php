@@ -2275,7 +2275,7 @@ final class ContentObjectRendererTest extends UnitTestCase
                         ],
                     ],
                 ],
-                '<div><any data-processed><anyother data-processed>content</anyother></any></div>',
+                '<div><any data-processed=""><anyother data-processed="">content</anyother></any></div>',
             ],
             'list with empty and filled li' => [
                 '<ul>

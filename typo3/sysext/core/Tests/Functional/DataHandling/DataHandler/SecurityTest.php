@@ -56,8 +56,7 @@ final class SecurityTest extends FunctionalTestCase
             [
                 'input' => 'The "test" value might be =< x or > y...', // submitted payload
                 'expectations' => [
-                    // @todo issue in `masterminds/html5`, first `<` should be parsed and encoded to `&lt;`
-                    'The "test" value might be = x or &gt; y...', // default processing, HTML Sanitizer enabled
+                    'The "test" value might be =&lt; x or &gt; y...', // default processing, HTML Sanitizer enabled
                     'The "test" value might be =< x or > y...', // default processing, HTML Sanitizer disabled
                 ],
             ],
@@ -113,7 +112,7 @@ final class SecurityTest extends FunctionalTestCase
             [
                 'input' => '<p title=""""></p>',
                 'expectations' => [
-                    '<p title></p>',
+                    '<p title=""></p>',
                     '<p title></p>',
                 ],
             ],
@@ -127,7 +126,7 @@ final class SecurityTest extends FunctionalTestCase
             [
                 'input' => '<p title=""anything""></p>',
                 'expectations' => [
-                    '<p title></p>',
+                    '<p title=""></p>',
                     '<p title></p>',
                 ],
             ],
@@ -239,7 +238,7 @@ final class SecurityTest extends FunctionalTestCase
             [
                 'input' => '<?xml >s<img src=x onerror=alert(1)> ?>',
                 'expectations' => [
-                    '&lt;?xml &gt;s&lt;img src=x onerror=alert(1)&gt; ?&gt;',
+                    '&lt;?xml &amp;gt;s&lt;img src=x onerror=alert(1)&amp;gt; ?&gt;',
                     '<?xml >s<img src=x onerror=alert(1)> ?>',
                 ],
             ],
