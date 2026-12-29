@@ -242,7 +242,7 @@ final class SecureHtmlRenderingTest extends FunctionalTestCase
             ],
             '#06' => [
                 '06: <strong>Given that x < y and y > z...</strong>',
-                '<p>06: &lt;strong&gt;Given that x  y and y &gt; z...&lt;/strong&gt;</p>',
+                '<p>06: &lt;strong&gt;Given that x &lt; y and y &gt; z...&lt;/strong&gt;</p>',
             ],
             '#07' => [
                 '07: <a href="t3://page?uid=1000" target="_blank" rel="noreferrer" class="button" role="button" onmouseover="alert(1)">TYPO3</a>',

@@ -71,11 +71,10 @@ final class DefaultSanitizerBuilderTest extends FunctionalTestCase
                 '&lt;script&gt;alert(1)&lt;/script&gt;',
                 '&lt;script&gt;alert(1)&lt;/script&gt;',
             ],
-            // @todo bug in https://github.com/Masterminds/html5-php/issues
-            // '#013' => [
-            //    '<strong>Given that x < y and y > z...</strong>',
-            //    '<strong>Given that x &lt; y and y &gt; z...</strong>',
-            // ],
+            '#013' => [
+                '<strong>Given that x < y and y > z...</strong>',
+                '<strong>Given that x &lt; y and y &gt; z...</strong>',
+            ],
             '#020' => [
                 '<div unknown="unknown">value</div>',
                 '<div>value</div>',
@@ -90,7 +89,7 @@ final class DefaultSanitizerBuilderTest extends FunctionalTestCase
             ],
             '#032' => [
                 '<div data-bool>value</div>',
-                '<div data-bool>value</div>',
+                '<div data-bool="">value</div>',
             ],
             '#040' => [
                 '<img src="mailto:noreply@typo3.org" onerror="alert(1)">',
@@ -142,7 +141,7 @@ final class DefaultSanitizerBuilderTest extends FunctionalTestCase
             ],
             '#090' => [
                 '<p data-bool><span data-bool><strong data-bool>value</strong></span></p>',
-                '<p data-bool><span data-bool><strong data-bool>value</strong></span></p>',
+                '<p data-bool=""><span data-bool=""><strong data-bool="">value</strong></span></p>',
             ],
             // @todo `style` used in Introduction Package, inline CSS should be removed
             '#810' => [
@@ -159,7 +158,7 @@ final class DefaultSanitizerBuilderTest extends FunctionalTestCase
             ],
             '#941' => [
                 '<?xml >s<img src=x onerror=alert(1)> ?>',
-                '&lt;?xml &gt;s&lt;img src=x onerror=alert(1)&gt; ?&gt;',
+                '&lt;?xml &amp;gt;s&lt;img src=x onerror=alert(1)&amp;gt; ?&gt;',
             ],
             '#942' => [
                 '<div xmlns:x="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;">text</div>',
