@@ -283,8 +283,8 @@ class EnvironmentController extends AbstractController
             try {
                 $variables = [
                     'headline' => 'TYPO3 Test Mail',
-                    'introduction' => 'Hey TYPO3 Administrator',
-                    'content' => 'Seems like your favorite TYPO3 installation can send out emails!',
+                    'introduction' => 'Dear TYPO3 Administrator',
+                    'content' => 'This TYPO3 installation can send emails.',
                 ];
                 $mailMessage = $this->emailFactory->create($request);
                 $mailMessage
