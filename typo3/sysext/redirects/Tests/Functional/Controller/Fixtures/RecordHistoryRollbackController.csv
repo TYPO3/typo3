@@ -1,0 +1,16 @@
+"be_groups"
+,"uid","pid","title","tables_select","tables_modify","non_exclude_fields"
+,1,0,"Editors without access to redirects","pages","pages","pages:slug"
+"be_users"
+,"uid","pid","username","password","admin","deleted","disable","db_mountpoints","usergroup"
+,1,0,"admin","$1$tCrlLajZ$C0sikFQQ3SWaFAZ1Me0Z/1",1,0,0,"",""
+,2,0,"editor","$1$tCrlLajZ$C0sikFQQ3SWaFAZ1Me0Z/1",0,0,0,"1","1"
+"pages"
+,"uid","pid","sorting","title","slug","is_siteroot","perms_everybody"
+,1,0,128,"Root","/",1,31
+,2,1,128,"Page","/page",0,31
+,3,2,128,"Sub page","/page/sub-page",0,31
+"sys_redirect"
+,"uid","pid","source_host","source_path","target"
+,1,1,"example.com","/on-root-page","https://example.com/target"
+,2,3,"example.com","/on-sub-page","https://example.com/target"
