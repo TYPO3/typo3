@@ -19,8 +19,6 @@ namespace TYPO3\CMS\Redirects\Import;
 
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
-use TYPO3\CMS\Core\Exception\SiteNotFoundException;
-use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Redirects\Event\AfterRedirectImportEvent;
 
@@ -46,7 +44,7 @@ final readonly class RedirectImporter
 
     public function __construct(
         private RedirectImportAnalyzer $analyzer,
-        private SiteFinder $siteFinder,
+        private RedirectStoragePageResolver $storagePageResolver,
         private EventDispatcherInterface $eventDispatcher,
     ) {}
 
@@ -87,7 +85,7 @@ final readonly class RedirectImporter
             $identifier = 'NEW' . $item->getLine();
             $keysByIdentifier[$identifier] = $key;
             $dataMap['sys_redirect'][$identifier] = [
-                'pid' => $this->resolveStoragePid($item),
+                'pid' => $this->storagePageResolver->resolve($item),
                 'source_host' => $item->getSourceHost(),
                 'source_path' => $item->getSourcePath(),
                 'respect_query_parameters' => $item->getRespectQueryParameters() ? 1 : 0,
@@ -113,34 +111,5 @@ final readonly class RedirectImporter
                 ? $items[$key]->withCreatedUid((int)$uid)->withState(RedirectImportItemState::Created)
                 : $items[$key]->withState(RedirectImportItemState::Failed, $errorMessage);
         }
-    }
-
-    /**
-     * Redirects are stored on the root page of their site, the same way SlugService does it
-     * for auto created redirects. Falls back to the site of the source host, and finally to
-     * the root level for an external target on the wildcard host.
-     */
-    private function resolveStoragePid(RedirectImportItem $item): int
-    {
-        if ($item->getPageId() !== null) {
-            try {
-                return $this->siteFinder->getSiteByPageId($item->getPageId())->getRootPageId();
-            } catch (SiteNotFoundException) {
-                // Fall through to the source host below.
-            }
-        }
-
-        $host = $item->getSourceHost();
-        if ($host !== '' && $host !== '*') {
-            foreach ($this->siteFinder->getAllSites() as $site) {
-                foreach ($site->getAllLanguages() as $language) {
-                    if ($language->getBase()->getHost() === $host) {
-                        return $site->getRootPageId();
-                    }
-                }
-            }
-        }
-
-        return 0;
     }
 }

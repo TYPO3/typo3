@@ -26,6 +26,7 @@ use TYPO3\CMS\Core\LinkHandling\Exception\UnknownUrnException;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
 use TYPO3\CMS\Core\Resource\FileInterface;
+use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Redirects\Data\SourceHostProvider;
 
@@ -45,6 +46,7 @@ final class RedirectPermissionGuard
         private readonly LinkService $linkService,
         private readonly TypoLinkCodecService $typoLinkCodecService,
         private readonly SourceHostProvider $sourceHostProvider,
+        private readonly TcaSchemaFactory $tcaSchemaFactory,
         #[Autowire(service: 'cache.runtime')]
         private readonly FrontendInterface $cache,
     ) {}
@@ -57,6 +59,15 @@ final class RedirectPermissionGuard
 
         return $this->isAllowedSourceHost($redirect['source_host'] ?? '')
             && $this->isAllowedTarget($redirect['target'] ?? '');
+    }
+
+    /**
+     * DataHandler silently drops fields the user is not allowed to modify.
+     */
+    public function isAllowedField(string $fieldName): bool
+    {
+        return !$this->tcaSchemaFactory->get('sys_redirect')->getField($fieldName)->supportsAccessControl()
+            || $this->getBackendUser()->check('non_exclude_fields', 'sys_redirect:' . $fieldName);
     }
 
     public function getAllowedHosts(): array

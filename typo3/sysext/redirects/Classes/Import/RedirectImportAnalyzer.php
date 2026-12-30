@@ -18,6 +18,9 @@ declare(strict_types=1);
 namespace TYPO3\CMS\Redirects\Import;
 
 use Psr\EventDispatcher\EventDispatcherInterface;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\DataHandling\DefaultValuesResolver;
 use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Redirects\Event\ModifyRedirectImportItemEvent;
 use TYPO3\CMS\Redirects\Import\Exception\UnresolvableRedirectTargetException;
@@ -40,6 +43,8 @@ final readonly class RedirectImportAnalyzer
         private RedirectTargetResolver $targetResolver,
         private RedirectRepository $redirectRepository,
         private RedirectPermissionGuard $redirectPermissionGuard,
+        private RedirectStoragePageResolver $storagePageResolver,
+        private DefaultValuesResolver $defaultValuesResolver,
         private EventDispatcherInterface $eventDispatcher,
     ) {}
 
@@ -161,6 +166,14 @@ final readonly class RedirectImportAnalyzer
         if (!$isAllowed) {
             return $item->withState(RedirectImportItemState::PermissionDenied);
         }
+        if (!$this->redirectPermissionGuard->isAllowedField('respect_query_parameters')
+            && $item->getRespectQueryParameters() !== $this->isRespectQueryParametersDefault($item, $settings)
+        ) {
+            return $item->withState(
+                RedirectImportItemState::PermissionDenied,
+                $this->label($item->getRespectQueryParameters() ? 'error.queryParametersNotAllowed' : 'error.queryParametersRequired')
+            );
+        }
 
         $existing = $this->redirectRepository->findOneBySource($item->getSourceHost(), $item->getSourcePath());
         if ($existing !== null) {
@@ -168,6 +181,21 @@ final readonly class RedirectImportAnalyzer
         }
 
         return $item->withState(RedirectImportItemState::Importable);
+    }
+
+    /**
+     * DataHandler keeps the default value of a field the user is not allowed to modify.
+     */
+    private function isRespectQueryParametersDefault(RedirectImportItem $item, RedirectImportSettings $settings): bool
+    {
+        $defaultValues = $this->defaultValuesResolver->resolve(
+            'sys_redirect',
+            ['redirect_type' => $settings->getRedirectType()],
+            BackendUtility::getPagesTSconfig($this->storagePageResolver->resolve($item))['TCAdefaults.'] ?? [],
+            $this->getBackendUser()->getTSConfig()['TCAdefaults.'] ?? []
+        );
+
+        return (bool)($defaultValues['respect_query_parameters'] ?? false);
     }
 
     private function asDuplicate(RedirectImportItem $item, string $otherTarget): RedirectImportItem
@@ -197,6 +225,11 @@ final readonly class RedirectImportAnalyzer
     private function label(string $key, array $arguments = []): string
     {
         return $this->getLanguageService()->label('redirects.modules.redirects_import:' . $key, $arguments);
+    }
+
+    private function getBackendUser(): BackendUserAuthentication
+    {
+        return $GLOBALS['BE_USER'];
     }
 
     private function getLanguageService(): LanguageService

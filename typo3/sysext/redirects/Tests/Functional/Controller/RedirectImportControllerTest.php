@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Redirects\Tests\Functional\Controller;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Module\ModuleData;
@@ -26,6 +27,7 @@ use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Tests\Functional\SiteHandling\SiteBasedTestTrait;
+use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Redirects\Controller\RedirectImportController;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -260,5 +262,144 @@ final class RedirectImportControllerTest extends FunctionalTestCase
             0,
             (int)$this->getConnectionPool()->getConnectionForTable('sys_redirect')->count('uid', 'sys_redirect', [])
         );
+    }
+
+    #[Test]
+    public function editorWithoutPermissionForStatusCodeIsNotOfferedAnyStatusCode(): void
+    {
+        $this->setUpEditor('sys_redirect:respect_query_parameters');
+
+        $body = (string)$this->subject->handleRequest($this->request('GET'))->getBody();
+
+        self::assertStringContainsString('The default status code is used', $body);
+        self::assertStringNotContainsString('name="targetStatusCode"', $body);
+        self::assertStringNotContainsString('<option value="307"', $body);
+        self::assertStringNotContainsString('<option value="301"', $body);
+    }
+
+    #[Test]
+    public function editorWithoutPermissionForQueryParametersCannotImportSourceWithQuery(): void
+    {
+        $this->setUpEditor('sys_redirect:target_statuscode');
+        $parsedBody = [
+            'rawInput' => "/old-shoes;https://example.com/products/shoes\n/old-page?id=5;https://example.com/contact",
+            'sourceHost' => 'example.com',
+            'targetStatusCode' => '301',
+        ];
+
+        $preview = (string)$this->subject->handleRequest($this->request('POST', $parsedBody))->getBody();
+        $this->subject->importAction($this->request('POST', $parsedBody));
+
+        self::assertSame(1, substr_count($preview, 'Ready to import'));
+        self::assertSame(1, substr_count($preview, 'Not allowed for your user'));
+        self::assertStringContainsString('A source with query parameters needs the field &quot;Respect GET Parameters&quot;', $preview);
+        self::assertSame([['source_path' => '/old-shoes', 'target_statuscode' => 301]], $this->getRedirects('source_path', 'target_statuscode'));
+    }
+
+    #[Test]
+    public function editorWithFieldPermissionsCanImportStatusCodeAndSourceWithQuery(): void
+    {
+        $this->setUpEditor('sys_redirect:target_statuscode,sys_redirect:respect_query_parameters');
+
+        $this->subject->importAction($this->request('POST', [
+            'rawInput' => '/old-page?id=5;https://example.com/contact',
+            'sourceHost' => 'example.com',
+            'targetStatusCode' => '301',
+        ]));
+
+        self::assertSame(
+            [['source_path' => '/old-page?id=5', 'target_statuscode' => 301, 'respect_query_parameters' => 1]],
+            $this->getRedirects('source_path', 'target_statuscode', 'respect_query_parameters')
+        );
+    }
+
+    public static function defaultsOfRespectQueryParametersDataProvider(): \Generator
+    {
+        $enabled = 'TCAdefaults.sys_redirect.respect_query_parameters = 1';
+        $disabled = 'TCAdefaults.sys_redirect.respect_query_parameters = 0';
+        $enabledForType = 'TCAdefaults.sys_redirect.respect_query_parameters.types.default = 1';
+
+        yield 'enabled in user TSconfig' => [$enabled, '', '/old-page?id=5', 1];
+        yield 'enabled in page TSconfig of the storage page' => ['', $enabled, '/old-page?id=5', 1];
+        yield 'enabled for the redirect type' => ['', $enabledForType, '/old-page?id=5', 1];
+        yield 'page TSconfig wins over user TSconfig' => [$enabled, $disabled, '/old-shoes', 0];
+    }
+
+    #[Test]
+    #[DataProvider('defaultsOfRespectQueryParametersDataProvider')]
+    public function editorWithoutPermissionForQueryParametersCanImportSourcesMatchingTheDefault(
+        string $userTsConfig,
+        string $pageTsConfig,
+        string $expectedSourcePath,
+        int $expectedRespectQueryParameters
+    ): void {
+        $this->setUpEditor('sys_redirect:target_statuscode', $userTsConfig, $pageTsConfig);
+        $parsedBody = [
+            'rawInput' => "/old-shoes;https://example.com/products/shoes\n/old-page?id=5;https://example.org/contact",
+            'sourceHost' => 'example.com',
+        ];
+
+        $preview = (string)$this->subject->handleRequest($this->request('POST', $parsedBody))->getBody();
+        $this->subject->importAction($this->request('POST', $parsedBody));
+
+        self::assertSame(1, substr_count($preview, 'Ready to import'));
+        self::assertSame(1, substr_count($preview, 'Not allowed for your user'));
+        self::assertSame(
+            [['source_path' => $expectedSourcePath, 'respect_query_parameters' => $expectedRespectQueryParameters]],
+            $this->getRedirects('source_path', 'respect_query_parameters')
+        );
+    }
+
+    #[Test]
+    public function editorIsToldThatSourceWithoutQueryNeverMatchesWithTheDefault(): void
+    {
+        $this->setUpEditor('', 'TCAdefaults.sys_redirect.respect_query_parameters = 1');
+
+        $preview = (string)$this->subject->handleRequest($this->request('POST', [
+            'rawInput' => '/old-shoes;https://example.com/products/shoes',
+            'sourceHost' => 'example.com',
+        ]))->getBody();
+
+        self::assertStringContainsString('A source without query parameters never matches', $preview);
+        self::assertStringContainsString('Nothing to import', $preview);
+    }
+
+    #[Test]
+    public function defaultOfRespectQueryParametersIsIgnoredForEditorWithPermission(): void
+    {
+        $this->setUpEditor('sys_redirect:respect_query_parameters', 'TCAdefaults.sys_redirect.respect_query_parameters = 1');
+
+        $this->subject->importAction($this->request('POST', [
+            'rawInput' => '/old-shoes;https://example.com/products/shoes',
+            'sourceHost' => 'example.com',
+        ]));
+
+        self::assertSame(
+            [['source_path' => '/old-shoes', 'respect_query_parameters' => 0]],
+            $this->getRedirects('source_path', 'respect_query_parameters')
+        );
+    }
+
+    private function setUpEditor(string $nonExcludeFields, string $userTsConfig = '', string $pageTsConfig = ''): void
+    {
+        $connectionPool = $this->getConnectionPool();
+        $connectionPool->getConnectionForTable('pages')->update('pages', ['perms_everybody' => Permission::ALL], ['deleted' => 0]);
+        $connectionPool->getConnectionForTable('pages')->update('pages', ['TSconfig' => $pageTsConfig], ['uid' => 1]);
+        $connectionPool->getConnectionForTable('be_groups')->insert('be_groups', [
+            'uid' => 1,
+            'title' => 'Redirect editors',
+            'tables_modify' => 'sys_redirect',
+            'non_exclude_fields' => $nonExcludeFields,
+        ]);
+        $connectionPool->getConnectionForTable('be_users')->update('be_users', ['usergroup' => '1', 'db_mountpoints' => '1', 'TSconfig' => $userTsConfig], ['uid' => 2]);
+        $this->setUpBackendUser(2);
+    }
+
+    private function getRedirects(string ...$fields): array
+    {
+        return $this->getConnectionPool()
+            ->getConnectionForTable('sys_redirect')
+            ->select($fields, 'sys_redirect', [], [], ['source_path' => 'ASC'])
+            ->fetchAllAssociative();
     }
 }

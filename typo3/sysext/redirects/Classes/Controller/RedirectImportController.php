@@ -32,6 +32,7 @@ use TYPO3\CMS\Redirects\Import\RedirectImporter;
 use TYPO3\CMS\Redirects\Import\RedirectImportItem;
 use TYPO3\CMS\Redirects\Import\RedirectImportParser;
 use TYPO3\CMS\Redirects\Import\RedirectImportSettings;
+use TYPO3\CMS\Redirects\Security\RedirectPermissionGuard;
 
 /**
  * Imports redirects from a pasted list, resolving real target URLs to the page they point
@@ -53,6 +54,7 @@ final class RedirectImportController
         private readonly RedirectImportAnalyzer $analyzer,
         private readonly RedirectImporter $importer,
         private readonly SourceHostProvider $sourceHostProvider,
+        private readonly RedirectPermissionGuard $redirectPermissionGuard,
         TcaSchemaFactory $schemaFactory,
     ) {
         $this->schema = $schemaFactory->get('sys_redirect');
@@ -171,6 +173,9 @@ final class RedirectImportController
      */
     private function getAllowedStatusCodes(): array
     {
+        if (!$this->redirectPermissionGuard->isAllowedField('target_statuscode')) {
+            return [];
+        }
         $items = $this->schema->getField('target_statuscode')->getConfiguration()['items'] ?? [];
 
         return array_values(array_map(static fn(array $item): int => (int)$item['value'], $items));

@@ -48,7 +48,7 @@ enum RedirectImportItemState: string
     /** Empty, unparsable, or not usable as a source path. */
     case InvalidSource = 'invalidSource';
 
-    /** The RedirectPermissionGuard rejected the source host or the target. */
+    /** The RedirectPermissionGuard rejected the source host, the target or a required field. */
     case PermissionDenied = 'permissionDenied';
 
     /** The DataHandler refused to write the record. */

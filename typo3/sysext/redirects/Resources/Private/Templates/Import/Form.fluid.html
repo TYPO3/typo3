@@ -83,11 +83,23 @@
                         <label class="form-label" for="targetStatusCode">
                             <f:translate key="redirects.modules.redirects_import:form.targetStatusCode"/>
                         </label>
-                        <select class="form-select" id="targetStatusCode" name="targetStatusCode">
-                            <f:for each="{statusCodes}" as="statusCode">
-                                <option value="{statusCode}" {f:if(condition: '{settings.targetStatusCode} == {statusCode}', then: 'selected="selected"')}>{statusCode}</option>
-                            </f:for>
-                        </select>
+                        <f:if condition="{statusCodes}">
+                            <f:then>
+                                <select class="form-select" id="targetStatusCode" name="targetStatusCode">
+                                    <f:for each="{statusCodes}" as="statusCode">
+                                        <option value="{statusCode}" {f:if(condition: '{settings.targetStatusCode} == {statusCode}', then: 'selected="selected"')}>{statusCode}</option>
+                                    </f:for>
+                                </select>
+                            </f:then>
+                            <f:else>
+                                <select class="form-select" id="targetStatusCode" aria-describedby="targetStatusCodeDescription" disabled="disabled">
+                                    <option><f:translate key="redirects.modules.redirects_import:form.targetStatusCode.default"/></option>
+                                </select>
+                                <div class="form-text" id="targetStatusCodeDescription">
+                                    <f:translate key="redirects.modules.redirects_import:form.targetStatusCode.notAllowed"/>
+                                </div>
+                            </f:else>
+                        </f:if>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label" for="redirectType">

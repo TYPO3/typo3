@@ -36,6 +36,12 @@
       <trans-unit id="form.targetStatusCode">
         <source>HTTP status code</source>
       </trans-unit>
+      <trans-unit id="form.targetStatusCode.default">
+        <source>Default</source>
+      </trans-unit>
+      <trans-unit id="form.targetStatusCode.notAllowed">
+        <source>The default status code is used, because you are not allowed to edit this field.</source>
+      </trans-unit>
       <trans-unit id="form.redirectType">
         <source>Redirect type</source>
       </trans-unit>
@@ -152,6 +158,12 @@
       </trans-unit>
       <trans-unit id="error.targetAmbiguous">
         <source>The relative target "{target}" is ambiguous. Use an absolute URL or pick a concrete source host.</source>
+      </trans-unit>
+      <trans-unit id="error.queryParametersNotAllowed">
+        <source>A source with query parameters needs the field "Respect GET Parameters", which you are not allowed to edit.</source>
+      </trans-unit>
+      <trans-unit id="error.queryParametersRequired">
+        <source>A source without query parameters never matches, because "Respect GET Parameters" is enabled by default and you are not allowed to edit it.</source>
       </trans-unit>
     </body>
   </file>
