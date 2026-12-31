@@ -27,6 +27,7 @@ use TYPO3\CMS\Core\DataHandling\Model\CorrelationId;
 use TYPO3\CMS\Core\Http\JsonResponse;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Redirects\Service\SlugService;
 use TYPO3\CMS\Redirects\Service\TemporaryPermissionMutationService;
 
 /**
@@ -95,24 +96,26 @@ readonly class RecordHistoryRollbackController
             return;
         }
 
-        // Temporary add permissions to the user to perform the action.
-        // Store if we need to revert those changes after the actions.
-        $addedTableSelect = $this->temporaryPermissionMutationService->addTableSelect();
-        $addedTableModify = $this->temporaryPermissionMutationService->addTableModify();
+        // Redirects are created for users without access to the table as well, so they can revert them, too.
+        // Everything else is reverted with the permissions the user has.
+        $isRedirectCreation = $correlationId->getAspects() === [SlugService::CORRELATION_ID_IDENTIFIER, 'redirect'];
+        $addedTableSelect = $isRedirectCreation && $this->temporaryPermissionMutationService->addTableSelect();
+        $addedTableModify = $isRedirectCreation && $this->temporaryPermissionMutationService->addTableModify();
 
-        foreach ($historyEntries as $recordHistoryEntry) {
-            $element = $recordHistoryEntry['tablename'] . ':' . $recordHistoryEntry['recuid'];
-            $tempRecordHistory = GeneralUtility::makeInstance(RecordHistory::class, $element);
-            $tempRecordHistory->setLastHistoryEntryNumber((int)$recordHistoryEntry['uid']);
-            $this->recordHistoryRollback->performRollback('ALL', $tempRecordHistory->getDiff($tempRecordHistory->getChangeLog()));
-        }
-
-        // Revert temporary permissions
-        if ($addedTableSelect) {
-            $this->temporaryPermissionMutationService->removeTableSelect();
-        }
-        if ($addedTableModify) {
-            $this->temporaryPermissionMutationService->removeTableModify();
+        try {
+            foreach ($historyEntries as $recordHistoryEntry) {
+                $element = $recordHistoryEntry['tablename'] . ':' . $recordHistoryEntry['recuid'];
+                $tempRecordHistory = GeneralUtility::makeInstance(RecordHistory::class, $element);
+                $tempRecordHistory->setLastHistoryEntryNumber((int)$recordHistoryEntry['uid']);
+                $this->recordHistoryRollback->performRollback('ALL', $tempRecordHistory->getDiff($tempRecordHistory->getChangeLog()));
+            }
+        } finally {
+            if ($addedTableSelect) {
+                $this->temporaryPermissionMutationService->removeTableSelect();
+            }
+            if ($addedTableModify) {
+                $this->temporaryPermissionMutationService->removeTableModify();
+            }
         }
     }
 
