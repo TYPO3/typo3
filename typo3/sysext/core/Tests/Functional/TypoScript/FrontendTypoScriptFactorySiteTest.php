@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace TYPO3\CMS\Core\Tests\Functional\TypoScript;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend;
 use TYPO3\CMS\Core\Cache\CacheManager;
@@ -34,6 +35,7 @@ final class FrontendTypoScriptFactorySiteTest extends FunctionalTestCase
 
     protected const LANGUAGE_PRESETS = [
         'EN' => ['id' => 0, 'title' => 'English', 'locale' => 'en_US.UTF8'],
+        'DE' => ['id' => 1, 'title' => 'German', 'locale' => 'de_DE.UTF8'],
     ];
 
     protected array $testExtensionsToLoad = [
@@ -177,6 +179,40 @@ final class FrontendTypoScriptFactorySiteTest extends FunctionalTestCase
         $this->flushSystemCaches();
         self::assertStringContainsString('Variant: default', $this->renderPage());
         self::assertStringContainsString('Variant: special', $this->renderPage(['variant' => 'special']));
+    }
+
+    public static function languageModeIsAvailableInConditionDataProvider(): \Generator
+    {
+        yield 'overlays' => ['overlays'];
+        yield 'free' => ['free'];
+    }
+
+    #[DataProvider('languageModeIsAvailableInConditionDataProvider')]
+    #[Test]
+    public function languageModeIsAvailableInCondition(string $languageMode): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('pages')->insert(
+            'pages',
+            ['pid' => 0, 'sys_language_uid' => 1, 'l10n_parent' => 1, 'title' => 'Root DE', 'slug' => '/']
+        );
+        $this->writeSiteConfiguration(
+            'website-local',
+            $this->buildSiteConfiguration(1, '/'),
+            [
+                $this->buildDefaultLanguageConfiguration('EN', '/'),
+                $this->buildLanguageConfiguration('DE', '/de/', [], $languageMode),
+            ],
+        );
+        file_put_contents(
+            Environment::getConfigPath() . '/sites/website-local/setup.typoscript',
+            "page = PAGE\npage.10 = TEXT\npage.10.data = siteLanguage:languageMode\npage.10.wrap = Data:|\n"
+            . "page.20 = TEXT\npage.20.value = , no condition met\n"
+            . "[siteLanguage('languageMode') == 'overlays']\npage.20.value = , condition met: overlays\n[END]\n"
+            . "[siteLanguage('languageMode') == 'free']\npage.20.value = , condition met: free\n[END]\n"
+        );
+        $request = new InternalRequest('http://localhost/de/');
+        $body = (string)$this->executeFrontendSubRequest($request)->getBody();
+        self::assertStringContainsString('Data:' . $languageMode . ', condition met: ' . $languageMode, $body);
     }
 
     private function assertSettingsChangeIsRendered(): void

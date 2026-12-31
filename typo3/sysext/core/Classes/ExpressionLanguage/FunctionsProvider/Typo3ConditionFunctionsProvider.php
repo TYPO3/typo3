@@ -98,7 +98,8 @@ readonly class Typo3ConditionFunctionsProvider implements ExpressionFunctionProv
                 if ($siteLanguage instanceof SiteLanguage) {
                     $methodName = 'get' . ucfirst(trim($str));
                     if (method_exists($siteLanguage, $methodName)) {
-                        return $siteLanguage->$methodName();
+                        $value = $siteLanguage->$methodName();
+                        return $value instanceof \BackedEnum ? $value->value : $value;
                     }
                 }
                 return null;
