@@ -165,8 +165,15 @@ class RteHtmlParser extends HtmlParser implements LoggerAwareInterface
      */
     public function transformTextForRichTextEditor(string $value, array $processingConfiguration): string
     {
+        return $this->runWithProcessingConfiguration(
+            $processingConfiguration,
+            fn(): string => $this->processTextForRichTextEditor($value, $processingConfiguration)
+        );
+    }
+
+    private function processTextForRichTextEditor(string $value, array $processingConfiguration): string
+    {
         $initialValue = $value;
-        $this->setProcessingConfiguration($processingConfiguration);
         $modes = $this->resolveAppliedTransformationModes('rte');
 
         $beforeTransformTextForRichTextEditorEvent = new BeforeTransformTextForRichTextEditorEvent(
@@ -212,8 +219,15 @@ class RteHtmlParser extends HtmlParser implements LoggerAwareInterface
      */
     public function transformTextForPersistence(string $value, array $processingConfiguration): string
     {
+        return $this->runWithProcessingConfiguration(
+            $processingConfiguration,
+            fn(): string => $this->processTextForPersistence($value, $processingConfiguration)
+        );
+    }
+
+    private function processTextForPersistence(string $value, array $processingConfiguration): string
+    {
         $initialValue = $value;
-        $this->setProcessingConfiguration($processingConfiguration);
         $modes = $this->resolveAppliedTransformationModes('db');
 
         $beforeTransformTextForPersistenceEvent = new BeforeTransformTextForPersistenceEvent(
@@ -261,6 +275,38 @@ class RteHtmlParser extends HtmlParser implements LoggerAwareInterface
         );
         $this->eventDispatcher->dispatch($afterTransformTextForPersistenceEvent);
         return $afterTransformTextForPersistenceEvent->getHtmlContent();
+    }
+
+    /**
+     * Some processing options override properties that hold the defaults of this class or of an extending
+     * class. Those are restored, because the same object handles further content. Properties not overridden
+     * by an option are left alone, since an extending class may have changed them on purpose.
+     *
+     * @param \Closure(): string $transformation
+     */
+    private function runWithProcessingConfiguration(array $processingConfiguration, \Closure $transformation): string
+    {
+        $blockElementList = $this->blockElementList;
+        $allowedAttributesForParagraphTags = $this->allowedAttributesForParagraphTags;
+        $allowedTagsOutsideOfParagraphs = $this->allowedTagsOutsideOfParagraphs;
+        $this->setProcessingConfiguration($processingConfiguration);
+        $safeCounter = $this->TS_transform_db_safecounter;
+        // Kept, because an event listener using this object as well replaces the options
+        $options = $this->procOptions;
+        try {
+            return $transformation();
+        } finally {
+            if (!empty($options['blockElementList'])) {
+                $this->blockElementList = $blockElementList;
+            }
+            if (isset($options['allowAttributes.']) || !empty($options['allowAttributes'])) {
+                $this->allowedAttributesForParagraphTags = $allowedAttributesForParagraphTags;
+            }
+            if (isset($options['allowTagsOutside'])) {
+                $this->allowedTagsOutsideOfParagraphs = $allowedTagsOutsideOfParagraphs;
+            }
+            $this->TS_transform_db_safecounter = $safeCounter;
+        }
     }
 
     /**
