@@ -47,9 +47,7 @@ properties.allowedMimeTypes
 
       This property is mandatory. If the list is **empty**, image uploads for this
       element are refused completely (security by default) - configure at least
-      one allowed mime type. This behavior can be disabled by enabling the
-      feature toggle :php:`security.form.allowUnrestrictedFileUploadMimeTypes`,
-      which however is not recommended.
+      one allowed mime type.
 
       In the form editor, only the mime types listed in the
       :ref:`selectOptions <prototypes.prototypeIdentifier.formelementsdefinition.imageupload.formeditor.editors.300>`

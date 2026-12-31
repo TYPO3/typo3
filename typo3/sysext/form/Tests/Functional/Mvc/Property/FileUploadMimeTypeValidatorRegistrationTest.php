@@ -189,22 +189,6 @@ final class FileUploadMimeTypeValidatorRegistrationTest extends FunctionalTestCa
     }
 
     #[Test]
-    public function mimeTypeValidatorIsNotRegisteredWhenEmptyAndFeatureToggleEnabled(): void
-    {
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['features']['security.form.allowUnrestrictedFileUploadMimeTypes'] = true;
-        $formDefinition = $this->buildFormDefinition(['allowedMimeTypes' => []]);
-
-        $this->get(EventDispatcherInterface::class)->dispatch(
-            new AfterFormStateInitializedEvent($this->runtimeAllowingSubmission($formDefinition), new Request(new ServerRequest()->withAttribute('extbase', new ExtbaseRequestParameters())))
-        );
-
-        self::assertFalse(
-            $this->processingRuleHasMimeTypeValidator($formDefinition),
-            'MimeTypeValidator must not be registered when the feature toggle allows an empty list.'
-        );
-    }
-
-    #[Test]
     public function mimeTypeValidatorIsRegisteredOnlyOnceWhenHookRunsMultipleTimes(): void
     {
         $formDefinition = $this->buildFormDefinition(['allowedMimeTypes' => ['application/pdf']]);

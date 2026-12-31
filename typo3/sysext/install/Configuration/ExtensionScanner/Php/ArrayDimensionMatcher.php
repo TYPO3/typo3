@@ -1427,4 +1427,9 @@ return [
             'Breaking-111991-FrontendNoLongerResolvesIdAndLQueryParameters.rst',
         ],
     ],
+    '$GLOBALS[\'TYPO3_CONF_VARS\'][\'SYS\'][\'features\'][\'security.form.allowUnrestrictedFileUploadMimeTypes\']' => [
+        'restFiles' => [
+            'Breaking-112076-FeatureToggleForUnrestrictedFormUploadsRemoved.rst',
+        ],
+    ],
 ];
