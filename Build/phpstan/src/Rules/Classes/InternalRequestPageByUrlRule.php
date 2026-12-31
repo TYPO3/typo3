@@ -26,12 +26,14 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\InterpolatedStringPart;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 
@@ -54,6 +56,17 @@ final readonly class InternalRequestPageByUrlRule implements Rule
     private const array DISALLOWED_PARAMETERS = ['id', 'L'];
 
     /**
+     * Lowercase, since method names are case-insensitive in PHP.
+     */
+    private const array CHECKED_METHODS = [
+        'withpageid',
+        'withlanguageid',
+        'withqueryparameter',
+        'withqueryparameters',
+        'withqueryparams',
+    ];
+
+    /**
      * Stands in for the parts of a URL that are not known to static analysis.
      */
     private const string UNKNOWN_PART = '0';
@@ -69,7 +82,7 @@ final readonly class InternalRequestPageByUrlRule implements Rule
     public function processNode(Node $node, Scope $scope): array
     {
         if ($node instanceof New_) {
-            if (!$this->isInternalRequest($node, $scope)) {
+            if ($node->getRawArgs() === [] || !$this->isInstantiationOfInternalRequest($node, $scope)) {
                 return [];
             }
             return $this->buildErrors(
@@ -80,13 +93,14 @@ final readonly class InternalRequestPageByUrlRule implements Rule
         }
         if (!$node instanceof MethodCall
             || !$node->name instanceof Identifier
-            || !$this->isInternalRequest($node->var, $scope)
+            // Resolving the type is expensive, so look at the name of the method first
+            || !in_array($node->name->toLowerString(), self::CHECKED_METHODS, true)
+            || !$this->isInternalRequest($scope->getType($node->var))
         ) {
             return [];
         }
         // A chain of calls starts at the line of the first call, report the line of the method instead
         $line = $node->name->getStartLine();
-        // Method names are case-insensitive in PHP
         return match ($node->name->toLowerString()) {
             'withpageid' => $this->buildErrors(['id'], 'InternalRequest->withPageId() adds the query parameter "%s".', $line),
             'withlanguageid' => $this->buildErrors(['L'], 'InternalRequest->withLanguageId() adds the query parameter "%s".', $line),
@@ -109,9 +123,17 @@ final readonly class InternalRequestPageByUrlRule implements Rule
         };
     }
 
-    private function isInternalRequest(Expr $expression, Scope $scope): bool
+    private function isInstantiationOfInternalRequest(New_ $node, Scope $scope): bool
     {
-        return new ObjectType(InternalRequest::class)->isSuperTypeOf(TypeCombinator::removeNull($scope->getType($expression)))->yes();
+        // The name is sufficient in most cases, resolving the type of the whole expression is expensive
+        return $this->isInternalRequest(
+            $node->class instanceof Name ? new ObjectType($scope->resolveName($node->class)) : $scope->getType($node)
+        );
+    }
+
+    private function isInternalRequest(Type $type): bool
+    {
+        return new ObjectType(InternalRequest::class)->isSuperTypeOf(TypeCombinator::removeNull($type))->yes();
     }
 
     private function getFirstArgument(CallLike $node, string $name): ?Expr
