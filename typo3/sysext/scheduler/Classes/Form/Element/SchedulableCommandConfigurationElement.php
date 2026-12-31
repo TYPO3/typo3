@@ -175,7 +175,7 @@ class SchedulableCommandConfigurationElement extends AbstractFormElement
         try {
             $input = new ArrayInput($parameters, $command->getDefinition());
             $arguments = $input->__toString();
-            $cliCommand = '<pre class="language-bash mt-2 mb-0"><code class="language-bash">' . $command->getName() . ' ' . $arguments . '</code></pre>';
+            $cliCommand = '<pre class="language-bash mt-2 mb-0"><code class="language-bash">' . htmlspecialchars($command->getName() . ' ' . $arguments) . '</code></pre>';
         } catch (RuntimeException|InvalidArgumentException $e) {
             $cliCommand = '<div class="badge badge-warning mt-2">' . htmlspecialchars(sprintf($this->getLanguageService()->sL('LLL:EXT:scheduler/Resources/Private/Language/locallang.xlf:msg.errorParsingArguments'), $e->getMessage())) . '</div>';
         } catch (InvalidOptionException $e) {
