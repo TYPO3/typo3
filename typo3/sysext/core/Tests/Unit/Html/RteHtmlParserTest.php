@@ -820,8 +820,10 @@ final class RteHtmlParserTest extends UnitTestCase
         self::assertSame('<abbr>Text</abbr>', $subject->transformTextForRichTextEditor('<abbr>Text</abbr>', ['mode' => 'default']));
         self::assertSame('<abbr>Text</abbr>', $subject->transformTextForRichTextEditor('<abbr>Text</abbr>', ['mode' => 'default']));
         $nestedContent = str_repeat('<div>', 150) . '<p data-bar="baz">Text</p>' . str_repeat('</div>', 150);
-        self::assertStringContainsString('<p>Text</p>', $subject->transformTextForPersistence($nestedContent, ['mode' => 'default']));
-        self::assertStringContainsString('<p>Text</p>', $subject->transformTextForPersistence($nestedContent, ['mode' => 'default']));
+        $firstResult = $subject->transformTextForPersistence($nestedContent, ['mode' => 'default']);
+        $secondResult = $subject->transformTextForPersistence($nestedContent, ['mode' => 'default']);
+        self::assertStringContainsString('<p>Text</p>', $firstResult);
+        self::assertStringContainsString('<p>Text</p>', $secondResult);
     }
 
     #[Test]
