@@ -36,12 +36,16 @@ and methods:
 The version is added as query string, or to the file name if
 :php:`$GLOBALS['TYPO3_CONF_VARS']['FE']['versionNumberInFilename']` or
 :php:`$GLOBALS['TYPO3_CONF_VARS']['BE']['versionNumberInFilename']` is enabled.
+In the file name, the version must consist of digits only. The rewrite rules
+that TYPO3 ships for Apache and IIS do not match any other version, so the web
+server does not find the file.
 
 Example
 =======
 
 Use a hash of the file content, so the version only changes when the content
-does:
+does. The hash is converted to a number, so that the version also works in the
+file name:
 
 ..  code-block:: php
     :caption: EXT:my_extension/Classes/EventListener/ContentHashCacheBustingVersion.php
@@ -54,7 +58,8 @@ does:
     {
         public function __invoke(BeforeCacheBustingVersionIsAddedEvent $event): void
         {
-            $event->setVersion(substr($event->resource->getHash(), 0, 12));
+            $hash = substr($event->resource->getHash(), 0, 12);
+            $event->setVersion((string)hexdec($hash));
         }
     }
 

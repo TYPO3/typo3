@@ -379,6 +379,27 @@ final class DefaultResourcePublisherTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function numericContentHashInFileNameMatchesRewriteRuleOfHtaccessTemplate(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['BE']['versionNumberInFilename'] = true;
+        /** @var Container $container */
+        $container = $this->get('service_container');
+        $container->set('cache-busting-version-test', static function (BeforeCacheBustingVersionIsAddedEvent $event): void {
+            $event->setVersion((string)hexdec(substr($event->resource->getHash(), 0, 12)));
+        });
+        $this->get(ListenerProvider::class)->addListener(BeforeCacheBustingVersionIsAddedEvent::class, 'cache-busting-version-test');
+        $resource = $this->get(SystemResourceFactory::class)->createPublicResource('PKG:typo3tests/test-system-resources:Resources/Public/Icons/Extension.svg');
+        $uri = (string)$this->get(DefaultSystemResourcePublisher::class)->generateUri($resource, null);
+
+        $htaccess = file_get_contents(__DIR__ . '/../../../../../install/Resources/Private/FolderStructureTemplateFiles/root-htaccess');
+        self::assertSame(1, preg_match('/^\s*RewriteRule (\S+) %{ENV:CWD}\$1\.\$3 \[L]$/m', $htaccess, $rule));
+        self::assertSame(
+            '/typo3conf/ext/test_system_resources/Resources/Public/Icons/Extension.svg',
+            preg_replace('#' . $rule[1] . '#', '$1.$3', $uri)
+        );
+    }
+
+    #[Test]
     public function unpublishedPublicFileThrowsExceptionWhenBuildingUri(): void
     {
         $this->expectException(CanNotGenerateUriException::class);
